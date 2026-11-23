@@ -18,12 +18,14 @@ import com.howlingwerewolf.companion.CompanionSorting;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -47,10 +49,12 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -97,11 +101,13 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     private final SimpleContainer merchantInventory = new SimpleContainer(CompanionRules.INVENTORY_SIZE);
     private final Set<BlockPos> openedContainers = new HashSet<>();
     private boolean sortBusy;
+    private CompanionRestBedGoal restBedGoal;
 
     public WerewolfCompanionEntity(EntityType<? extends WerewolfCompanionEntity> type, Level level) {
         super(type, level);
         setCanPickUpLoot(false);
         setPersistenceRequired();
+        if (getNavigation() instanceof GroundPathNavigation groundNav) groundNav.setCanOpenDoors(true);
         xpReward = 0;
         expiresAt = level.getGameTime() + CompanionRules.MERCHANT_LIFETIME;
         resetIdleDialogue();
@@ -209,11 +215,9 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     @Override protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
-        goalSelector.addGoal(1, new Goal() {
-            { setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP)); }
-            @Override public boolean canUse() { return record != null && record.mode == CompanionMode.REST; }
-            @Override public void start() { getNavigation().stop(); setTarget(null); }
-        });
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        restBedGoal = new CompanionRestBedGoal(this);
+        goalSelector.addGoal(1, restBedGoal);
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true) {
             @Override public boolean canUse() { return canFight() && super.canUse(); }
             @Override public boolean canContinueToUse() { return canFight() && super.canContinueToUse(); }
@@ -243,13 +247,28 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
             @Override public boolean canContinueToUse() { return !isRecruited() && altar == null && super.canContinueToUse(); }
         });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10) {
-            @Override public boolean canUse() { return !sortBusy && super.canUse(); }
-            @Override public boolean canContinueToUse() { return !sortBusy && super.canContinueToUse(); }
+            @Override public boolean canUse() { return !sortBusy && !isSleeping() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return !sortBusy && !isSleeping() && super.canContinueToUse(); }
         });
         goalSelector.addGoal(8, new RandomLookAroundGoal(this) {
-            @Override public boolean canUse() { return !sortBusy && super.canUse(); }
-            @Override public boolean canContinueToUse() { return !sortBusy && super.canContinueToUse(); }
+            @Override public boolean canUse() { return !sortBusy && !isSleeping() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return !sortBusy && !isSleeping() && super.canContinueToUse(); }
         });
+    }
+    public boolean isResting() { return isRecruited() && record != null && record.mode == CompanionMode.REST; }
+    @Nullable public BlockPos claimedBed() { return restBedGoal == null ? null : restBedGoal.claimedBed(); }
+    public void wakeUpFromBed() {
+        if (restBedGoal != null) restBedGoal.clearTarget();
+        if (isSleeping()) stopSleeping();
+    }
+    public void yieldBedTo(Player user, BlockPos headPos) {
+        if (restBedGoal != null) restBedGoal.markYieldedBed(headPos);
+        if (isSleeping()) stopSleeping();
+        getNavigation().stop();
+        if (record != null && user instanceof ServerPlayer serverPlayer && record.belongsTo(serverPlayer.getUUID())) {
+            deferIdleDialogue();
+            sayTo(serverPlayer, "sleep_yield");
+        }
     }
     private boolean canFight() {
         ServerPlayer player = owner();
@@ -310,8 +329,12 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         CompanionSavedData data = CompanionSavedData.get(level.getServer());
         if (!data.isCurrent(record, this) || !record.mode.hasEntity()) { discard(); return; }
         if (record.mode != CompanionMode.SORT) endSortVisuals();
+        if (record.mode != CompanionMode.REST) {
+            if (isSleeping()) wakeUpFromBed();
+            if (restBedGoal != null) restBedGoal.resetSleepPeriodIfAwakeTime(level);
+        }
         ServerPlayer player = owner();
-        if (player == null) { CompanionManager.remember(this); discard(); return; }
+        if (player == null) { wakeUpFromBed(); CompanionManager.remember(this); discard(); return; }
         if (moonbloodCrashPending && level.getGameTime() >= record.moonblood.surgeEnd()) {
             moonbloodCrashPending = false;
             applyMoonbloodCrash(player, level.getGameTime() - record.moonblood.surgeEnd());
@@ -403,7 +426,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
 
     private void tickIdleDialogue(ServerPlayer player) {
         long now = level().getGameTime();
-        if (now < nextIdleLine || record == null || !record.mode.hasEntity() || getTarget() != null
+        if (now < nextIdleLine || record == null || !record.mode.hasEntity() || getTarget() != null || isSleeping()
                 || now - lastHurt < 100 || player.level() != level() || distanceToSqr(player) > 64
                 || !player.isAlive() || player.isSpectator() || player.isSleeping()
                 || player.containerMenu != player.inventoryMenu) return;
@@ -455,13 +478,13 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         WerewolfTrades.draw(getOffers(), WerewolfTrades.MerchantRole.BROTHER, random);
     }
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
-    // A werewolf merchant barks, pants and whines instead of haggling like a villager.
-    @Override public net.minecraft.sounds.SoundEvent getNotifyTradeSound() {
-        return net.minecraft.sounds.SoundEvents.WOLF_AMBIENT;
+    @Override protected @Nullable SoundEvent getAmbientSound() {
+        return isSleeping() || isTrading() ? null : ModSounds.WEREWOLF_TRIBE_IDLE.get();
     }
-    @Override protected net.minecraft.sounds.SoundEvent getTradeUpdatedSound(boolean validTrade) {
-        return validTrade ? net.minecraft.sounds.SoundEvents.WOLF_PANT : net.minecraft.sounds.SoundEvents.WOLF_WHINE;
-    }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WEREWOLF_HURT.get(); }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.WEREWOLF_DEATH.get(); }
+    @Override public SoundEvent getNotifyTradeSound() { return SoundEvents.EMPTY; }
+    @Override public void notifyTradeUpdated(ItemStack stack) {}
     @Override public boolean showProgressBar() { return false; }
     @Override public void notifyTrade(MerchantOffer offer) {
         if (isRecruited() || !HWConfig.ENABLE_COMPANIONS.get()) return;
@@ -493,6 +516,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         }
         super.actuallyHurt(source, amount);
         if (level().isClientSide()) return;
+        if (restBedGoal != null && isResting()) restBedGoal.onHurtWhileResting();
         CompanionManager.remember(this);
         ServerPlayer player = owner();
         if (isAlive() && getHealth() < previousHealth && source.getEntity() instanceof LivingEntity attacker && canAttack(attacker)) {
@@ -510,6 +534,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     }
     @Override public void remove(RemovalReason reason) {
         if (!level().isClientSide()) {
+            wakeUpFromBed();
             closeSortContainers();
             if (level() instanceof ServerLevel level) CompanionSavedData.get(level.getServer()).untrack(this);
             if (record != null) {
@@ -535,6 +560,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         }
     }
     public void park() {
+        wakeUpFromBed();
         CompanionManager.remember(this);
         ServerPlayer player = owner();
         if (player != null && record != null) CompanionManager.closeInventory(player, record);

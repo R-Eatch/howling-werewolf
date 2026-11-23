@@ -11,9 +11,9 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /** Requests a cosmetic change; the server validates and broadcasts the resulting state. */
-public record SetWerewolfSkinPacket(String modelSetId, String skinId, boolean showEquipment, boolean modernPlayerModel) {
+public record SetWerewolfSkinPacket(String modelSetId, String skinId, boolean showEquipment, boolean modernPlayerModel, boolean glowingEyes) {
     public SetWerewolfSkinPacket(String modelSetId, String skinId, boolean showEquipment) {
-        this(modelSetId, skinId, showEquipment, false);
+        this(modelSetId, skinId, showEquipment, false, true);
     }
 
     public SetWerewolfSkinPacket(String modelSetId, String skinId) {
@@ -28,10 +28,11 @@ public record SetWerewolfSkinPacket(String modelSetId, String skinId, boolean sh
         buf.writeUtf(packet.skinId, WerewolfSkinIds.MAX_ID_LENGTH);
         buf.writeBoolean(packet.showEquipment);
         buf.writeBoolean(packet.modernPlayerModel);
+        buf.writeBoolean(packet.glowingEyes);
     }
 
     public static SetWerewolfSkinPacket decode(FriendlyByteBuf buf) {
-        return new SetWerewolfSkinPacket(buf.readUtf(16), buf.readUtf(WerewolfSkinIds.MAX_ID_LENGTH), buf.readBoolean(), buf.readBoolean());
+        return new SetWerewolfSkinPacket(buf.readUtf(16), buf.readUtf(WerewolfSkinIds.MAX_ID_LENGTH), buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
     }
 
     public static void handle(SetWerewolfSkinPacket packet, Supplier<NetworkEvent.Context> context) {
@@ -46,6 +47,7 @@ public record SetWerewolfSkinPacket(String modelSetId, String skinId, boolean sh
                 data.setAppearance(modelSet, skinId);
                 data.setEquipmentShown(packet.showEquipment);
                 data.setModernPlayerModel(packet.modernPlayerModel);
+                data.setGlowingEyes(packet.glowingEyes);
                 sender.refreshDimensions();
                 ModNetwork.sync(sender, data);
             });

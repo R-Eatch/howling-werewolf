@@ -15,6 +15,9 @@ public final class WerewolfPlayerRenderer
     public WerewolfPlayerRenderer(EntityRendererProvider.Context context) {
         super(context, new WerewolfPlayerModel<>(WerewolfPlayerModel.createBodyLayer().bakeRoot()), 0.55F);
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfSkinRenderContext::glowsEyes,
+                player -> WerewolfEyeTextures.resolve(WerewolfSkinRenderContext.getSkinId(player),
+                        com.howlingwerewolf.WerewolfModelSet.CLASSIC, WerewolfForm.WEREWOLF)));
     }
 
     @Override

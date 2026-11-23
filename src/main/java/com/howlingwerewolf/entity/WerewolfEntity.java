@@ -1,6 +1,7 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -172,8 +173,19 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     }
 
     @Override
+    protected SoundEvent getAmbientSound() {
+        return (isAggressive() ? ModSounds.WEREWOLF_FERAL_GROWL
+                : ModSounds.WEREWOLF_FERAL_IDLE).get();
+    }
+
+    @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WOLF_HURT;
+        return ModSounds.WEREWOLF_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.WEREWOLF_DEATH.get();
     }
 
     public boolean isSummonedByAlpha() {

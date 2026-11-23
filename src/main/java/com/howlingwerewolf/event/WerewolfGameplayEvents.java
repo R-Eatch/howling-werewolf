@@ -577,10 +577,11 @@ public final class WerewolfGameplayEvents {
 
     @SubscribeEvent
     public static void restrictFood(LivingEntityUseItemEvent.Start event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getItem().isEdible()) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || event.getItem().getFoodProperties(player) == null) return;
         WerewolfApi.get(player).ifPresent(data -> {
             if (data.isTransformed() && !data.hasAbility(WerewolfAbility.HARD_LIFE)
-                    && !event.getItem().is(ModTags.WEREWOLF_MEAT)) {
+                    && !com.howlingwerewolf.content.WerewolfDiet.isAllowedMeat(event.getItem())) {
                 event.setCanceled(true);
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.meat_only")
                         .withStyle(ChatFormatting.RED), true);

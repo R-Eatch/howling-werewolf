@@ -8,6 +8,7 @@ import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.world.SettlementData;
 import com.howlingwerewolf.world.SettlementPositions;
+import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -16,6 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -267,6 +270,25 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
 
     @Override protected void updateTrades() { WerewolfTrades.draw(getOffers(), isWarden() ? WerewolfTrades.MerchantRole.WARDEN : WerewolfTrades.MerchantRole.CHIEF, random); }
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
+    @Override protected @Nullable SoundEvent getAmbientSound() {
+        if (isWarden()) return super.getAmbientSound();
+        return isSleeping() || isTrading() ? null : ModSounds.WEREWOLF_TRIBE_IDLE.get();
+    }
+    @Override protected SoundEvent getHurtSound(DamageSource source) {
+        return isWarden() ? super.getHurtSound(source) : ModSounds.WEREWOLF_HURT.get();
+    }
+    @Override protected SoundEvent getDeathSound() {
+        return isWarden() ? super.getDeathSound() : ModSounds.WEREWOLF_DEATH.get();
+    }
+    @Override public SoundEvent getNotifyTradeSound() {
+        return isWarden() ? super.getNotifyTradeSound() : SoundEvents.EMPTY;
+    }
+    @Override public void notifyTradeUpdated(ItemStack stack) {
+        if (isWarden()) super.notifyTradeUpdated(stack);
+    }
+    @Override public void playCelebrateSound() {
+        if (isWarden()) super.playCelebrateSound();
+    }
     @Override public void notifyTrade(MerchantOffer offer) {
         super.notifyTrade(offer);
         if (getTradingPlayer() instanceof ServerPlayer player) dialogue.traded(player);

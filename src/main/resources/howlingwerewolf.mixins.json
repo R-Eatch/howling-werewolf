@@ -5,10 +5,13 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "howlingwerewolf.refmap.json",
   "mixins": [
+    "CompanionBedUseMixin",
     "CrossbowArrowMixin",
     "LocateWatchtowerMixin"
   ],
   "client": [
+    "client.ScentEntityMixin",
+    "client.ScentMinecraftMixin",
     "client.ModernPlayerArmMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin"

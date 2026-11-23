@@ -17,11 +17,14 @@ public final class CompanionDialogue {
             Map.entry("victory", 4), Map.entry("farewell", 2), Map.entry("fallen", 2),
             Map.entry("idle_follow", 3), Map.entry("idle_guard", 3), Map.entry("idle_rest", 3),
             Map.entry("sort", 3), Map.entry("sort_idle_found", 2),
+            Map.entry("sleep_start", 3), Map.entry("sleep_wake", 3), Map.entry("sleep_yield", 2),
             Map.entry("full_moon", 2), Map.entry("sunrise", 1), Map.entry("rain", 1),
             Map.entry("player_low_hp", 1), Map.entry("player_beast", 2),
             Map.entry("biome.taiga", 1), Map.entry("biome.nether", 3), Map.entry("biome.end", 3),
             Map.entry("location.village", 3), Map.entry("location.tribe", 3), Map.entry("water", 1));
-    private static final Set<String> RELIABLE = Set.of("follow", "guard", "rest", "sort", "sort_idle_found", "fallen", "wounded");
+    private static final Set<String> RELIABLE = Set.of(
+            "follow", "guard", "rest", "sort", "sort_idle_found", "fallen", "wounded",
+            "sleep_start", "sleep_wake", "sleep_yield");
 
     public static String key(String occasion, RandomSource random) {
         int count = VARIANTS.getOrDefault(occasion, 0);

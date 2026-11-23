@@ -14,6 +14,9 @@ public final class QuadrupedWerewolfRenderer
         super(context, new QuadrupedWerewolfModel<>(
                 context.bakeLayer(ClientModEvents.QUADRUPED_WEREWOLF_LAYER)), 0.5F);
         addLayer(new QuadrupedHeldItemLayer(this, context.getItemInHandRenderer()));
+        addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfSkinRenderContext::glowsEyes,
+                player -> WerewolfEyeTextures.resolve(WerewolfSkinRenderContext.getSkinId(player),
+                        com.howlingwerewolf.WerewolfModelSet.CLASSIC, WerewolfForm.QUADRUPED)));
     }
 
     @Override

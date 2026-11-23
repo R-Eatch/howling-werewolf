@@ -1,6 +1,7 @@
 package com.howlingwerewolf;
 
 import net.minecraftforge.common.ForgeConfigSpec;
+import java.util.List;
 
 public final class HWConfig {
     private static final int HUNTER_BASE_WEIGHT = 25;
@@ -25,6 +26,8 @@ public final class HWConfig {
     public static final ForgeConfigSpec.BooleanValue ENABLE_COMPANION_SORTING;
     public static final ForgeConfigSpec.IntValue COMPANION_SORTING_REACH;
     public static final ForgeConfigSpec.ConfigValue<String> NPC_MODEL_SET;
+    public static final ForgeConfigSpec.BooleanValue NPC_GLOWING_EYES;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ADDITIONAL_WEREWOLF_MEAT_ENTRIES;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -47,6 +50,16 @@ public final class HWConfig {
                         "The server (including the integrated single-player server) controls this setting. Existing entities update after the config reloads; player skin choices are independent.")
                 .define("npcModelSet", "modern", value -> value instanceof String name
                         && (name.equals("classic") || name.equals("modern")));
+        NPC_GLOWING_EYES = builder.comment(
+                        "Render emissive glowing eyes on NPC werewolves (wild Feral Werewolves, Tribe Werewolves, Tribe Chiefs, Alpha, minions, and companions). Default is true.",
+                        "Player glowing eyes are controlled individually in the Skins screen.")
+                .define("npcGlowingEyes", true);
+        ADDITIONAL_WEREWOLF_MEAT_ENTRIES = builder.comment(
+                        "Additional item tag or item ID patterns treated as meat for transformed werewolves without Hard Life (applies only to edible food items; the #howlingwerewolf:werewolf_meat tag always remains active).",
+                        "Supports '*' wildcards (case-insensitive). Prefix with '#' to match item tags only (e.g. '#c:foods/raw_fish'); entries without '#' match both item tag IDs and item registry IDs (e.g. '*meat*').")
+                .defineListAllowEmpty("additionalWerewolfMeatEntries",
+                        List.of("*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"),
+                        value -> value instanceof String entry && !entry.isBlank() && entry.length() <= 160);
         WOLF_INFECTION_CHANCE = builder.comment(
                         "Chance that damage from an untamed vanilla wolf infects a human player. Default is 10%.")
                 .defineInRange("wolfInfectionChance", 0.10D, 0.0D, 1.0D);

@@ -14,7 +14,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "25";
+    private static final String PROTOCOL = "26";
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(HowlingWerewolf.MOD_ID, "main"))
             .networkProtocolVersion(() -> PROTOCOL)
@@ -78,6 +78,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(PounceTargetPacket.class, nextId++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(PounceTargetPacket::encode).decoder(PounceTargetPacket::decode)
                 .consumerMainThread(PounceTargetPacket::handle).add();
+        CHANNEL.messageBuilder(ScentTrackingPacket.class, nextId++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ScentTrackingPacket::encode).decoder(ScentTrackingPacket::decode)
+                .consumerMainThread(ScentTrackingPacket::handle).add();
         CHANNEL.messageBuilder(ToggleAbilityPacket.class, nextId++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ToggleAbilityPacket::encode).decoder(ToggleAbilityPacket::decode)
                 .consumerMainThread(ToggleAbilityPacket::handle).add();

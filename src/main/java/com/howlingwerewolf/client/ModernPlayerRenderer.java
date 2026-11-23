@@ -40,6 +40,8 @@ final class ModernPlayerRenderer extends LivingEntityRenderer<AbstractClientPlay
                 addLayer(new ModernWingsLayer(this, context));
             }
         }
+        addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfSkinRenderContext::glowsEyes,
+                player -> WerewolfEyeTextures.resolve(WerewolfSkinRenderContext.getSkinId(player), WerewolfModelSet.MODERN, form)));
     }
 
     @Override protected void setupRotations(AbstractClientPlayer player, PoseStack pose, float age, float yaw, float partial) {
