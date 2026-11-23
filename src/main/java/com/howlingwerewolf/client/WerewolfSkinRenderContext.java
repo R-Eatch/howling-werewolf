@@ -30,9 +30,14 @@ public final class WerewolfSkinRenderContext {
 
     public static void withPreview(AbstractClientPlayer player, WerewolfForm form, WerewolfModelSet modelSet,
                                    String skinId, boolean modernPlayerModel, Runnable render) {
+        withPreview(player, form, modelSet, skinId, modernPlayerModel, true, render);
+    }
+
+    public static void withPreview(AbstractClientPlayer player, WerewolfForm form, WerewolfModelSet modelSet,
+                                   String skinId, boolean modernPlayerModel, boolean glowingEyes, Runnable render) {
         Preview previous = PREVIEW.get();
         PREVIEW.set(new Preview(Objects.requireNonNull(player), Objects.requireNonNull(form),
-                Objects.requireNonNull(modelSet), Objects.requireNonNull(skinId), modernPlayerModel));
+                Objects.requireNonNull(modelSet), Objects.requireNonNull(skinId), modernPlayerModel, glowingEyes));
         try {
             render.run();
         } finally {
@@ -75,8 +80,16 @@ public final class WerewolfSkinRenderContext {
                 && data.getModelSet() == WerewolfModelSet.MODERN && data.prefersModernPlayerModel()).orElse(false);
     }
 
+    static boolean glowsEyes(AbstractClientPlayer player) {
+        Preview preview = PREVIEW.get();
+        if (preview != null && preview.player() == player) {
+            return preview.glowingEyes();
+        }
+        return WerewolfApi.get(player).map(data -> data.glowsEyes()).orElse(true);
+    }
+
     private record Preview(AbstractClientPlayer player, WerewolfForm form, WerewolfModelSet modelSet,
-                           String skinId, boolean modernPlayerModel) {}
+                           String skinId, boolean modernPlayerModel, boolean glowingEyes) {}
 
     private WerewolfSkinRenderContext() {}
 }

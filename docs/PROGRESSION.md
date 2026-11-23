@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to all five maintained editions of 1.5.0. The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
+These values apply to all five maintained editions of 1.5.2. The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
 
 ## Experience sources
 
@@ -89,6 +89,7 @@ Skills are unlocked with Skill Points, once each; unlocking all of them takes 28
 | Fire Claws | 2 | — | Transformed empty-hand attacks work like Fire Aspect II (8 seconds of fire). Can be switched on the Abilities page. |
 | Bloody Bite | 3 | B | Bites the aimed target for 1.8× your current claw damage and applies Weakness II, Slowness III, Hunger I and Poison I for 15 seconds each; 60-second cooldown. |
 | Feral Leap | 3 | Z | Press `Z` to aim a landing marker, left-click to leap, or right-click to cancel. Max horizontal range: 25 / 30 / 27 blocks (biped / quadruped / Beast). Grants Speed I for 5 s on landing. Biped (3-block radius, base damage 7) and Beast (4-block radius, base damage 10, plus knockback) deal area damage scaled by Claw Damage; Quadruped applies Slowness. Shared 15-second cooldown. |
+| Scent Tracking | 1 | X / Shift+X | While transformed, highlight creatures by disposition within 48 blocks or record an aimed creature and track its species within 64 blocks. Shift+X cycles the mode. Lasts 15 seconds with a 30-second cooldown. |
 
 ## Reset
 

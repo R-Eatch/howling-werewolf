@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于 1.5.0 维护的全部五个版本：1.20.1 Forge、1.21.1 NeoForge、1.21.1 Fabric、26.1.2 NeoForge 和 26.3 Fabric，各版本的配置项和默认值相同。
+本页适用于 1.5.2 维护的全部五个版本：1.20.1 Forge、1.21.1 NeoForge、1.21.1 Fabric、26.1.2 NeoForge 和 26.3 Fabric，各版本的配置项和默认值相同。
 
 ## 文件位置
 
@@ -24,6 +24,8 @@
 | `enableCompanionSorting` | `true` | true / false | 单独开关整理功能。关闭只停止整理，不删除已登记的容器，也不移动物品。 |
 | `companionSortingReach` | `32` | 3–64 | 随从走不到跟前时，仍可隔空整理的最远距离（格）。能走到时随从总会走过去；设为 3 表示走不到就跳过。 |
 | `npcModelSet` | `"modern"` | `modern` / `classic` | 野生狼人、刷怪蛋狼人、Alpha 及其召唤狼群使用的模型。`modern`：Alpha 与狼群用 Ashen 毛色，野生狼人随机一种毛色并保存；`classic`：全部用 Adrian。配置重载后已有实体随之更新；玩家自己选的皮肤不受影响。 |
+| `npcGlowingEyes` | `true` | true / false | 控制本客户端上的狼人 NPC 眼睛是否发光。 |
+| `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | 字符串列表 | 狼人可额外食用的物品 ID 或标签。支持 `*` 通配符，`#` 开头只匹配标签。Fabric 可用 `/reload` 重新读取该列表。 |
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | 未驯服的原版狼伤害人类玩家时的感染几率。 |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | 野生失控狼人、部落狼人或部落酋长伤害人类玩家时的感染几率。Alpha 召唤的狼人不会感染。 |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | 狼人经验的最终倍率，不影响管理员经验命令。 |

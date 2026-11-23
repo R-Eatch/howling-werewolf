@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 26.1.2, NeoForge 26.1.2.122 and Java 25, Howling Werewolf 1.5.0. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 26.1.2, NeoForge 26.1.2.122 and Java 25, Howling Werewolf 1.5.2. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
 
@@ -71,6 +71,8 @@ Companions out hunting or fallen still count toward the party limit. Respeccing 
 | Dismiss | Below the orders; opens a separate confirmation page. Once confirmed, the companion leaves the pack and its record, tier, name and coat are gone, with nothing spent on it refunded. Whatever it carries is handed back to you, and anything that does not fit drops at your feet. Its slot is free again. Fallen and hunting companions can be dismissed too; a hunt in progress is not settled. |
 
 When there is no safe ground nearby, recall, revival and returning hunters wait for space. Badges and rewards are settled when it succeeds.
+
+During sleeping hours, a resting companion looks for a nearby reachable bed. When a player uses its bed, the companion yields immediately and avoids that bed for the rest of the sleeping period.
 
 ## Sorting
 

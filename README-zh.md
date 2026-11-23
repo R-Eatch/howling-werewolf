@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.0-blue?style=flat-square" alt="最新源码： 1.5.0"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.2-blue?style=flat-square" alt="最新源码： 1.5.2"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="已发布的 GitHub Release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge 下载量"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth 下载量"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
-> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.5.0**。各 Minecraft 版本分支的对应发布包请前往发布页获取。
+> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.5.2**。各 Minecraft 版本分支的对应发布包请前往发布页获取。
 
 > 一款面向 Minecraft Java 版的狼人变身与成长 Mod，围绕感染、月相变身、两套成长体系、三种狼人形态、猎人与银、狼毒花以及 Alpha 试炼展开。
 
@@ -40,7 +40,10 @@
 3. **学会控制变身。** 当前规则允许时，按 `J` 可以变身或恢复人形；月圆高悬，狼人的血脉让你无法控制自己的形态。
 4. **向旧日 Alpha 发起挑战。** 按进阶界面中的说明构筑月誓仪式，击败守夜人与月冠 Alpha，最终唤醒野兽形态。
 
-## v1.5.0 更新摘要（自 v1.3.8 以来）
+## v1.5.2 更新摘要（自 v1.3.8 以来）
+
+- 新增气味追踪、可自定义发光瞳色、狼人饮食规则与随从夜间寻床。服务器核对选靶和遮挡，床会在失去占用者后恢复。
+- 野生狼人、部落狼人和狼人兄弟使用原创语音。狼人商人报价与成交时保持安静。
 
 - **荒野据点、建筑翻新与阵营**：
   - **狼人部落**：在森林、白桦林、针叶林、平原与热带草原五种群系自然生成，使用当地材料构筑中央广场、酋长长屋（含二层月厄珍珠祭坛阁楼与更丰富的室内陈设）、工坊、仓库、民居与现成的月誓祭坛区。由**狼人部落酋长**统领，支持白天补货交易、居民作息与小队治疗支援；部落周围 48 格内不会生成猎人。
@@ -316,7 +319,7 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 
 ## 源码与构建
 
-项目目前维护 **Minecraft 1.20.1 Forge**、**Minecraft 1.21.1 NeoForge**、**Minecraft 1.21.1 Fabric**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**，最新 Mod 版本为 **1.5.0**（五端同步更新，以 NeoForge 1.21.1 为基线）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
+项目目前维护 **Minecraft 1.20.1 Forge**、**Minecraft 1.21.1 NeoForge**、**Minecraft 1.21.1 Fabric**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**，最新 Mod 版本为 **1.5.2**（五端同步更新，以 NeoForge 1.21.1 为基线）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
 
 [GitHub 项目与最新动态](https://github.com/R-Eatch/howling-werewolf) · [版本说明与已发布文件](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [反馈问题](https://github.com/R-Eatch/howling-werewolf/issues)
 

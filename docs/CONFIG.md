@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This page covers all five maintained editions of 1.5.0: Forge 1.20.1, NeoForge 1.21.1, Fabric 1.21.1, NeoForge 26.1.2 and Fabric 26.3. They share the same keys and defaults.
+This page covers all five maintained editions of 1.5.2: Forge 1.20.1, NeoForge 1.21.1, Fabric 1.21.1, NeoForge 26.1.2 and Fabric 26.3. They share the same keys and defaults.
 
 ## Where the files are
 
@@ -24,6 +24,8 @@ This page covers all five maintained editions of 1.5.0: Forge 1.20.1, NeoForge 1
 | `enableCompanionSorting` | `true` | true / false | Switches sorting on its own. Turning it off only stops sorting; registered containers are kept and no items are moved. |
 | `companionSortingReach` | `32` | 3–64 | How far, in blocks, a companion can still sort a container it cannot walk up to. It always walks over when there is a way; 3 means it skips anything it cannot reach on foot. |
 | `npcModelSet` | `"modern"` | `modern` / `classic` | Model set for wild werewolves, spawn-egg werewolves, the Alpha and its summoned pack. `modern`: the Alpha and pack use the Ashen coat, and wild werewolves keep a random coat; `classic`: all of them use Adrian. Existing entities update after the config reloads; players' own skins are not affected. |
+| `npcGlowingEyes` | `true` | true / false | Controls glowing eyes on werewolf NPCs on this client. |
+| `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | List of strings | Extra item IDs or tags that count as meat. Supports `*` wildcards. A leading `#` matches tags only. On Fabric, use `/reload` to refresh the list. |
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | Chance that damage from an untamed vanilla wolf infects a human player. |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Werewolves summoned by the Alpha never infect. |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | Final multiplier on werewolf experience. Administrator XP commands are not affected. |

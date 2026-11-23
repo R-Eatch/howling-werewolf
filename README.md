@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.0-blue?style=flat-square" alt="Latest source: 1.5.0"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.2-blue?style=flat-square" alt="Latest source: 1.5.2"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="Published GitHub release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge downloads"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth downloads"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README-zh.md">简体中文</a></p>
 
-> This page serves as the project's public documentation and wiki, updated for **v1.5.0**. Download builds for each Minecraft edition from the releases page.
+> This page serves as the project's public documentation and wiki, updated for **v1.5.2**. Download builds for each Minecraft edition from the releases page.
 
 > A werewolf transformation and progression Mod for Minecraft Java Edition, centered on infection, lunar transformations, two progression systems, three werewolf forms, Hunters and Silver, Wolfsbane, and the Alpha Trial.
 
@@ -40,7 +40,10 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 3. **Learn to control the transformation.** When the current rules allow it, press `J` to transform or return to human form. Under a full moon, your werewolf blood will leave you unable to control your form.
 4. **Challenge the Alpha of old.** Build the Moon-Oath ritual shown in the progression screen, defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, and finally awaken Beast Form.
 
-## What's new in v1.5.0 (since v1.3.8)
+## What's new in v1.5.2 (since v1.3.8)
+
+- Added Scent Tracking, customizable glowing eyes, configurable werewolf diet rules, and bed-seeking companions. The server checks target visibility, and beds recover when their sleepers disappear.
+- Feral and tribe werewolves and werewolf brothers use original voices. Werewolf merchants stay quiet while quoting or completing a trade.
 
 - **Settlements, Architecture & Factions**:
   - **Werewolf Tribes**: Generate across forests, birch forests, taigas, plains, and savannas using local timber and stone, featuring a central courtyard, the Chieftain's longhouse (with an upper-floor Moonbane Pearl altar loft and detailed furnishings), workshops, storehouse, homes, and a ready-to-use Moon-Oath ritual site. Led by the **Werewolf Chieftain**, who trades and restocks by day and supports the pack with healing potions in combat; Hunters cannot spawn within 48 blocks of tribe buildings.
@@ -316,7 +319,7 @@ When reporting an issue, provide:
 
 ## Source and building
 
-The project currently maintains **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 1.21.1**, **Fabric for Minecraft 1.21.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3**. The latest Mod version is **1.5.0** (synced across all five maintained editions, led by NeoForge 1.21.1). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
+The project currently maintains **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 1.21.1**, **Fabric for Minecraft 1.21.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3**. The latest Mod version is **1.5.2** (synced across all five maintained editions, led by NeoForge 1.21.1). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
 
 [GitHub project and latest news](https://github.com/R-Eatch/howling-werewolf) · [Release notes and available files](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [Report an issue](https://github.com/R-Eatch/howling-werewolf/issues)
 
