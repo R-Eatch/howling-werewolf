@@ -23,6 +23,7 @@ abstract class WerewolfNpcRenderer<T extends LivingEntity>
         super(context, classicModel(form), shadow, HumanoidRenderState::new);
         this.classic = model;
         this.form = form;
+        addLayer(new WerewolfEyeGlowLayer<>(this, form));
     }
 
     private static EntityModel<HumanoidRenderState> classicModel(WerewolfForm form) {

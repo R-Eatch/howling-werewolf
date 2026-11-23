@@ -16,5 +16,17 @@ public final class ModSounds {
     /** Loads the class, registering the sounds. */
     public static void initialize() {}
 
+    public static final Supplier<SoundEvent> WEREWOLF_FERAL_IDLE = voice("werewolf_feral_idle");
+    public static final Supplier<SoundEvent> WEREWOLF_FERAL_GROWL = voice("werewolf_feral_growl");
+    public static final Supplier<SoundEvent> WEREWOLF_TRIBE_IDLE = voice("werewolf_tribe_idle");
+    public static final Supplier<SoundEvent> WEREWOLF_HURT = voice("werewolf_hurt");
+    public static final Supplier<SoundEvent> WEREWOLF_DEATH = voice("werewolf_death");
+
+    private static Supplier<SoundEvent> voice(String name) {
+        var id = ModRegistry.id(name);
+        SoundEvent sound = Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
+        return () -> sound;
+    }
+
     private ModSounds() {}
 }

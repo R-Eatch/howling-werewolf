@@ -11,6 +11,9 @@ public final class ModNetwork {
     public static void register() {
         PayloadTypeRegistry.clientboundPlay().register(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PounceMotionPacket.TYPE, PounceMotionPacket.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ScentTrackingPacket.TYPE, ScentTrackingPacket.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ScentTrackingPacket.TYPE, (packet, context) ->
+                context.server().execute(() -> packet.handle(context.player())));
         PayloadTypeRegistry.serverboundPlay().register(PounceTargetPacket.TYPE, PounceTargetPacket.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PounceTargetPacket.TYPE, (packet, context) -> context.server().execute(() -> PounceTargetPacket.handle(packet, context)));
         PayloadTypeRegistry.serverboundPlay().register(RequestWerewolfSyncPacket.TYPE, RequestWerewolfSyncPacket.STREAM_CODEC);

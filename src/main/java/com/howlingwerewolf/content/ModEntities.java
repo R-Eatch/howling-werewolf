@@ -45,7 +45,7 @@ public final class ModEntities {
 
     public static final Supplier<EntityType<WerewolfCompanionEntity>> WEREWOLF_COMPANION =
             ENTITIES.register("werewolf_companion", () -> EntityType.Builder.of(WerewolfCompanionEntity::new, MobCategory.CREATURE)
-                    .sized(0.9F, 2.0F).clientTrackingRange(10)
+                    .sized(0.6F, 1.95F).clientTrackingRange(10)
                     .build(key("werewolf_companion")));
     public static final Supplier<EntityType<SettlementLeaderEntity>> HUNTER_CAPTAIN =
             ENTITIES.register("hunter_captain", () -> EntityType.Builder.of(SettlementLeaderEntity::new, MobCategory.CREATURE)

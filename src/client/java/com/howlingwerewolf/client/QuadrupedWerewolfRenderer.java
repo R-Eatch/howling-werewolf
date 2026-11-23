@@ -13,6 +13,7 @@ public final class QuadrupedWerewolfRenderer extends WerewolfLivingRenderer<Abst
     public QuadrupedWerewolfRenderer(EntityRendererProvider.Context context) {
         super(context, new QuadrupedWerewolfModel<>(context.bakeLayer(ClientModEvents.QUADRUPED_WEREWOLF_LAYER)), 0.5F, AvatarRenderState::new);
         addLayer(new QuadrupedHeldItemLayer(this));
+        addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfForm.QUADRUPED));
     }
 
     @Override protected void setupRotations(AvatarRenderState state, PoseStack pose, float bodyRot, float scale) {

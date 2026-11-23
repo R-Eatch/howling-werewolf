@@ -13,6 +13,7 @@ public final class BeastPlayerRenderer extends WerewolfLivingRenderer<AbstractCl
     public BeastPlayerRenderer(EntityRendererProvider.Context context) {
         super(context, new BeastPlayerModel<>(BeastPlayerModel.createBodyLayer().bakeRoot()), 0.85F, AvatarRenderState::new);
         addLayer(new ItemInHandLayer<>(this));
+        addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfForm.BEAST));
     }
 
     @Override protected void setupRotations(AvatarRenderState state, PoseStack pose, float bodyRot, float scale) {

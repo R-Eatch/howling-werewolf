@@ -44,12 +44,14 @@ public final class ClientModEvents {
             KEY_CATEGORY);
     public static final KeyMapping POUNCE = new KeyMapping(
             "key.howlingwerewolf.pounce", InputConstants.Type.KEYBOARD, InputConstants.KEY_Z, KEY_CATEGORY);
+    public static final KeyMapping SCENT_TRACKING = new KeyMapping(
+            "key.howlingwerewolf.scent_tracking", InputConstants.Type.KEYBOARD, InputConstants.KEY_X, KEY_CATEGORY);
     public static final KeyMapping MOONBLOOD_SURGE = new KeyMapping(
             "key.howlingwerewolf.moonblood_surge", InputConstants.Type.KEYBOARD, InputConstants.KEY_R,
             KEY_CATEGORY);
 
     public static void initialize() {
-        for (KeyMapping key : new KeyMapping[]{OPEN_PROGRESSION,OPEN_COMPANIONS,TRANSFORM,BEAST_MODE,QUADRUPED_MODE,NIGHT_VISION,SUMMON_WOLF_SPIRIT,BLOODY_BITE,POUNCE,MOONBLOOD_SURGE})
+        for (KeyMapping key : new KeyMapping[]{OPEN_PROGRESSION,OPEN_COMPANIONS,TRANSFORM,BEAST_MODE,QUADRUPED_MODE,NIGHT_VISION,SUMMON_WOLF_SPIRIT,BLOODY_BITE,POUNCE,SCENT_TRACKING,MOONBLOOD_SURGE})
             net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(key);
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(HUNTER_LAYER,HunterModel::createBodyLayer);
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(QUADRUPED_WEREWOLF_LAYER,QuadrupedWerewolfModel::createBodyLayer);

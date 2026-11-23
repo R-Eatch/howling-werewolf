@@ -42,6 +42,7 @@ final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPl
                 addLayer(new ModernWingsLayer(this, context));
             }
         }
+        addLayer(new WerewolfEyeGlowLayer<>(this, form));
     }
 
     @Override protected void setupRotations(AvatarRenderState state, PoseStack pose, float bodyRot, float scale) {

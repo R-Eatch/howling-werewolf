@@ -10,6 +10,8 @@ import java.util.function.Predicate;
 public final class ConfigSpec {
     private final Map<String, ConfigValue<?>> values;
     private ConfigSpec(Map<String, ConfigValue<?>> values) { this.values = Map.copyOf(values); }
+    private volatile boolean loaded;
+    public boolean isLoaded() { return loaded; }
     public void load() {
         Path path = FabricLoader.getInstance().getConfigDir().resolve("howlingwerewolf-common.json");
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
@@ -23,22 +25,33 @@ public final class ConfigSpec {
             });
             Files.createDirectories(path.getParent());
             Files.writeString(path, gson.toJson(output) + "\n");
+            loaded = true;
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using validated defaults.", path, error);
         }
     }
     public static class ConfigValue<T> {
-        private T value;
+        private volatile T value;
         private final Predicate<Object> validator;
         ConfigValue(T value, Predicate<Object> validator) { this.value=value; this.validator=validator; }
         public T get() { return value; }
         @SuppressWarnings("unchecked") void read(JsonElement input) {
             try {
-                Object parsed = value instanceof Integer ? (Object)input.getAsInt() : value instanceof Double ? (Object)input.getAsDouble()
+                Object parsed = value instanceof List<?> ? readStringList(input) : value instanceof Integer ? (Object)input.getAsInt() : value instanceof Double ? (Object)input.getAsDouble()
                     : value instanceof Boolean ? (Object)input.getAsBoolean() : input.getAsString();
                 if (validator.test(parsed)) value=(T)parsed;
             } catch (RuntimeException ignored) { /* Keep the validated default for this entry. */ }
         }
+    }
+    private static List<String> readStringList(JsonElement input) {
+        List<String> entries = new ArrayList<>();
+        for (JsonElement element : input.getAsJsonArray()) {
+            if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+                throw new IllegalArgumentException("Expected a string");
+            }
+            entries.add(element.getAsString());
+        }
+        return List.copyOf(entries);
     }
     public static final class DoubleValue extends ConfigValue<Double> {
         DoubleValue(double value,double min,double max) { super(value,v -> v instanceof Double n && Double.isFinite(n) && n>=min && n<=max); }
@@ -59,6 +72,11 @@ public final class ConfigSpec {
         public IntValue defineInRange(String name,int value,int min,int max) { return add(name,new IntValue(value,min,max)); }
         public BooleanValue define(String name,boolean value) { return add(name,new BooleanValue(value)); }
         public ConfigValue<String> define(String name,String value,Predicate<Object> validator) { return add(name,new ConfigValue<>(value,validator)); }
+        public ConfigValue<List<? extends String>> defineListAllowEmpty(
+                String name, List<? extends String> defaults, Predicate<Object> validator) {
+            return add(name, new ConfigValue<>(List.copyOf(defaults),
+                    value -> value instanceof List<?> entries && entries.stream().allMatch(validator)));
+        }
         public ConfigSpec build() { return new ConfigSpec(values); }
     }
 }
