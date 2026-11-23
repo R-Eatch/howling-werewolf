@@ -13,6 +13,9 @@ public final class BeastPlayerRenderer extends LivingEntityRenderer<AbstractClie
     public BeastPlayerRenderer(EntityRendererProvider.Context context) {
         super(context, new BeastPlayerModel<>(BeastPlayerModel.createBodyLayer().bakeRoot()), 0.85F);
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfSkinRenderContext::glowsEyes,
+                player -> WerewolfEyeTextures.resolve(WerewolfSkinRenderContext.getSkinId(player),
+                        com.howlingwerewolf.WerewolfModelSet.CLASSIC, WerewolfForm.BEAST)));
     }
 
     @Override

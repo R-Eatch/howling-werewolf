@@ -22,6 +22,9 @@ class WerewolfNpcRenderer<T extends LivingEntity & WerewolfNpcAppearance> extend
         super(context, classicModel(form), shadow);
         classic = model;
         this.form = form;
+        addLayer(new WerewolfEyeGlowLayer<>(this,
+                entity -> !entity.isSleeping() && com.howlingwerewolf.HWConfig.SPEC.isLoaded() && com.howlingwerewolf.HWConfig.NPC_GLOWING_EYES.get(),
+                entity -> WerewolfEyeTextures.resolve(entity.getNpcSkinId(), entity.getNpcModelSet(), form)));
     }
 
     private static <T extends LivingEntity> EntityModel<T> classicModel(WerewolfForm form) {

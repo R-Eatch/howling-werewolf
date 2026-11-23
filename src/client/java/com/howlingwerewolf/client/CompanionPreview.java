@@ -67,7 +67,8 @@ final class CompanionPreview {
         Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).mul(camera);
         graphics.enableScissor(viewLeft, viewTop, viewRight, viewBottom);
         try {
-            WerewolfSkinRenderContext.withPreview(player, WerewolfForm.WEREWOLF, WerewolfModelSet.byId(model), skin, () -> {
+            boolean npcGlow = com.howlingwerewolf.HWConfig.SPEC.isLoaded() && com.howlingwerewolf.HWConfig.NPC_GLOWING_EYES.get();
+            WerewolfSkinRenderContext.withPreview(player, WerewolfForm.WEREWOLF, WerewolfModelSet.byId(model), skin, false, npcGlow, () -> {
                 graphics.entity(player, size, (viewLeft + viewRight) / 2F, feet, pose, camera);
             });
         } finally { graphics.disableScissor(); }

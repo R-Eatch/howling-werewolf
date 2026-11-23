@@ -3,6 +3,7 @@
   "package": "com.howlingwerewolf.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CompanionBedUseMixin",
     "LivingEntityMixin",
     "PlayerMixin",
     "ItemEntityMixin",

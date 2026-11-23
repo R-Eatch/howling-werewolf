@@ -134,6 +134,7 @@ public final class CompanionSorting {
                 if (record.mode == CompanionMode.SORT) return;
                 if (!nearby) { CompanionManager.message(player, "sort_nearby"); return; }
                 cancel(server, record.id);
+                entity.wakeUpFromBed();
                 record.sorting = record.sorting.anchoredAt(player.level().dimension().location(), entity.blockPosition());
                 record.mode = CompanionMode.SORT;
                 CompanionDialogue.say(player, record, "sort");

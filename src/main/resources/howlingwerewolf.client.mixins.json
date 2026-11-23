@@ -3,6 +3,8 @@
   "package": "com.howlingwerewolf.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ScentEntityMixin",
+    "ScentMinecraftMixin",
     "PlayerRendererMixin",
     "ItemInHandRendererMixin",
     "PounceClickMixin",
