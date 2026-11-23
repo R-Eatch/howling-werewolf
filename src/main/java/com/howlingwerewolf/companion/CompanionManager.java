@@ -152,6 +152,7 @@ public final class CompanionManager {
         if (entity == null && mode != CompanionMode.REST) { message(player, "no_space"); return; }
         record.mode = mode;
         if (entity != null) {
+            if (mode != CompanionMode.REST) entity.wakeUpFromBed();
             entity.setTarget(null); entity.setAggressive(false); entity.getNavigation().stop(); entity.resetIdleDialogue();
             entity.clearHostileTargets();
         }
@@ -165,7 +166,7 @@ public final class CompanionManager {
         if (record.huntCooldownEnd > now) { message(player, "hunt_cooldown", (record.huntCooldownEnd - now + 1199) / 1200); return; }
         CompanionSavedData data = CompanionSavedData.get(player.serverLevel().getServer());
         WerewolfCompanionEntity entity = data.loaded(record.id);
-        if (entity != null) remember(entity);
+        if (entity != null) { entity.wakeUpFromBed(); remember(entity); }
         if (record.health <= 0) return;
         closeInventory(player, record);
         record.huntStart = player.serverLevel().getServer().overworld().getGameTime();
@@ -382,9 +383,11 @@ public final class CompanionManager {
         }
         float health = record.mode == CompanionMode.DEAD ? 0 : entity.getHealth();
         ResourceLocation dimension = level.dimension().location();
-        if (record.health != health || !record.position.equals(entity.blockPosition()) || !record.dimension.equals(dimension)) {
+        BlockPos rememberedPos = entity.isSleeping() && record.dimension.equals(dimension)
+                ? record.position : entity.blockPosition();
+        if (record.health != health || !record.position.equals(rememberedPos) || !record.dimension.equals(dimension)) {
             record.health = health;
-            record.position = entity.blockPosition().immutable();
+            record.position = rememberedPos.immutable();
             record.dimension = dimension;
             data.setDirty();
         }
@@ -452,7 +455,7 @@ public final class CompanionManager {
         WerewolfCompanionEntity entity = ModEntities.WEREWOLF_COMPANION.get().create(level);
         if (entity == null) return;
         entity.moveTo(record.position.getX() + 0.5, record.position.getY(), record.position.getZ() + 0.5, 0, 0);
-        if (!level.noCollision(entity)) return;
+        if (!level.noCollision(entity) && findSafeSpot(level, entity, record.position, 2) == null) return;
         record.generation++;
         entity.bind(record);
         CompanionSavedData data = CompanionSavedData.get(server);

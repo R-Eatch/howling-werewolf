@@ -35,6 +35,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     private String skinId = WerewolfModelSet.MODERN.defaultSkinId();
     private WerewolfModelSet modelSet = WerewolfModelSet.MODERN;
     private boolean modernPlayerModel;
+    private boolean glowingEyes = true;
     private boolean alphaDefeated;
     private boolean nightVisionEnabled = true;
     private int level = 1;
@@ -49,6 +50,11 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     private long bloodyBiteCooldownEnd;
     private long pounceCooldownEnd;
     private com.howlingwerewolf.ability.PounceAbility.Flight pounceFlight;
+    private long scentTrackingCooldownEnd;
+    private long scentTrackingExpireTime;
+    private com.howlingwerewolf.ability.ScentTracking.Mode scentMode =
+            com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES;
+    private String scentTrackedEntityId = "";
     private long moonbloodSurgeCooldownEnd;
     private long moonbloodCrashTime;
     private int totemExperienceTicks;
@@ -71,6 +77,9 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public WerewolfModelSet getModelSet() { return modelSet; }
     public boolean prefersModernPlayerModel() { return modernPlayerModel; }
     public void setModernPlayerModel(boolean value) { modernPlayerModel = value; }
+    /** Whether emissive eyes render on the transformed werewolf model; defaults to true. */
+    public boolean glowsEyes() { return glowingEyes; }
+    public void setGlowingEyes(boolean value) { glowingEyes = value; }
     /** Whether worn armour and elytra show on the transformed werewolf model; a cosmetic preference like the coat. */
     public boolean showsEquipment() { return equipmentShown; }
     public void setEquipmentShown(boolean value) { equipmentShown = value; }
@@ -88,6 +97,10 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public long getBloodyBiteCooldownEnd() { return bloodyBiteCooldownEnd; }
     public long getPounceCooldownEnd() { return pounceCooldownEnd; }
     public com.howlingwerewolf.ability.PounceAbility.Flight getPounceFlight() { return pounceFlight; }
+    public long getScentTrackingCooldownEnd() { return scentTrackingCooldownEnd; }
+    public long getScentTrackingExpireTime() { return scentTrackingExpireTime; }
+    public com.howlingwerewolf.ability.ScentTracking.Mode getScentMode() { return scentMode; }
+    public String getScentTrackedEntityId() { return scentTrackedEntityId; }
     public long getMoonbloodSurgeCooldownEnd() { return moonbloodSurgeCooldownEnd; }
     public long getMoonbloodCrashTime() { return moonbloodCrashTime; }
     public int getTotemExperienceTicks() { return totemExperienceTicks; }
@@ -99,9 +112,9 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         return 1.0D + getTreeSkillRank(WerewolfTreeSkill.DAMAGE) * 0.30D;
     }
 
-    public void setWerewolf(boolean value) { werewolf = value; if (!value) form = WerewolfForm.HUMAN; }
+    public void setWerewolf(boolean value) { werewolf = value; if (!value) { form = WerewolfForm.HUMAN; scentTrackingExpireTime = 0L; } }
     public void setTransformed(boolean value) {
-        if (!value || !werewolf) form = WerewolfForm.HUMAN;
+        if (!value || !werewolf) { form = WerewolfForm.HUMAN; scentTrackingExpireTime = 0L; }
         else if (form == WerewolfForm.HUMAN) form = WerewolfForm.WEREWOLF;
     }
     public void setInfected(boolean value) { infected = value; }
@@ -116,6 +129,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         WerewolfForm requested = value == null ? WerewolfForm.HUMAN : value;
         if (!werewolf || requested == WerewolfForm.HUMAN) {
             form = WerewolfForm.HUMAN;
+            scentTrackingExpireTime = 0L;
         } else if (requested == WerewolfForm.QUADRUPED && !hasAbility(WerewolfAbility.QUADRUPED_FORM)) {
             form = WerewolfForm.WEREWOLF;
         } else if (requested == WerewolfForm.BEAST && !alphaDefeated) {
@@ -144,6 +158,14 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public void setBloodyBiteCooldownEnd(long value) { bloodyBiteCooldownEnd = Math.max(0L, value); }
     public void setPounceCooldownEnd(long value) { pounceCooldownEnd = Math.max(0L, value); }
     public void setPounceFlight(com.howlingwerewolf.ability.PounceAbility.Flight flight) { pounceFlight = flight; }
+    public void setScentTrackingCooldownEnd(long value) { scentTrackingCooldownEnd = Math.max(0L, value); }
+    public void setScentTrackingExpireTime(long value) { scentTrackingExpireTime = Math.max(0L, value); }
+    public void setScentMode(com.howlingwerewolf.ability.ScentTracking.Mode mode) {
+        scentMode = mode == null ? com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES : mode;
+    }
+    public void setScentTrackedEntityId(String id) {
+        scentTrackedEntityId = id == null ? "" : id.trim();
+    }
     public void setMoonbloodSurgeCooldownEnd(long value) { moonbloodSurgeCooldownEnd = Math.max(0L, value); }
     public void setMoonbloodCrashTime(long value) { moonbloodCrashTime = Math.max(0L, value); }
     public void setTotemExperienceTicks(int value) { totemExperienceTicks = Math.max(0, Math.min(1200, value)); }
@@ -293,23 +315,27 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         bloodyBiteCooldownEnd = 0L;
         pounceCooldownEnd = 0L;
         pounceFlight = null;
+        scentTrackingCooldownEnd = 0L;
+        scentTrackingExpireTime = 0L;
+        scentTrackedEntityId = "";
         moonbloodSurgeCooldownEnd = 0L;
         moonbloodCrashTime = 0L;
         return true;
     }
-    public void prepareAfterDeath() { form = WerewolfForm.HUMAN; moonForced = false; moonbloodCrashTime = 0L; }
+    public void prepareAfterDeath() { form = WerewolfForm.HUMAN; moonForced = false; moonbloodCrashTime = 0L; scentTrackingExpireTime = 0L; }
 
     /** Returns true only for a fully default state, including cosmetic preferences. */
     public boolean isDefaultState() {
         return !werewolf && form == WerewolfForm.HUMAN && !infected && !moonForced && !alphaDefeated
                 && modelSet == WerewolfModelSet.MODERN && skinId.equals(WerewolfModelSet.MODERN.defaultSkinId()) && equipmentShown
-                && !modernPlayerModel
+                && !modernPlayerModel && glowingEyes
                 && nightVisionEnabled && level == 1 && experience == 0
                 && experienceGainRemainder == 0.0D
                 && bonusSkillPoints == 0 && bonusTreePoints == 0 && clawHotbarSlot == 1
                 && awakeningDayTime == -1L && wolfSpiritCooldownEnd == 0L
                 && wolfSpiritExpireTime == 0L && bloodyBiteCooldownEnd == 0L
-                && pounceCooldownEnd == 0L
+                && pounceCooldownEnd == 0L && scentTrackingCooldownEnd == 0L && scentTrackingExpireTime == 0L
+                && scentMode == com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES && scentTrackedEntityId.isEmpty()
                 && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L
                 && totemExperienceTicks == 0 && getSpentTreePoints() == 0 && abilities.isEmpty()
                 && disabledAbilities.isEmpty()
@@ -336,6 +362,10 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         bloodyBiteCooldownEnd = 0L;
         pounceCooldownEnd = 0L;
         pounceFlight = null;
+        scentTrackingCooldownEnd = 0L;
+        scentTrackingExpireTime = 0L;
+        scentMode = com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES;
+        scentTrackedEntityId = "";
         moonbloodSurgeCooldownEnd = 0L;
         moonbloodCrashTime = 0L;
         totemExperienceTicks = 0;
@@ -354,6 +384,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         skinId = other.skinId;
         modelSet = other.modelSet;
         modernPlayerModel = other.modernPlayerModel;
+        glowingEyes = other.glowingEyes;
         equipmentShown = other.equipmentShown;
         alphaDefeated = other.alphaDefeated;
         nightVisionEnabled = other.nightVisionEnabled;
@@ -369,6 +400,10 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         bloodyBiteCooldownEnd = other.bloodyBiteCooldownEnd;
         pounceCooldownEnd = other.pounceCooldownEnd;
         pounceFlight = null;
+        scentTrackingCooldownEnd = other.scentTrackingCooldownEnd;
+        scentTrackingExpireTime = other.scentTrackingExpireTime;
+        scentMode = other.scentMode;
+        scentTrackedEntityId = other.scentTrackedEntityId;
         moonbloodSurgeCooldownEnd = other.moonbloodSurgeCooldownEnd;
         moonbloodCrashTime = other.moonbloodCrashTime;
         totemExperienceTicks = other.totemExperienceTicks;
@@ -389,6 +424,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         tag.putString("Skin", skinId);
         tag.putString("ModelSet", modelSet.id());
         tag.putBoolean("ModernPlayerModel", modernPlayerModel);
+        tag.putBoolean("GlowingEyes", glowingEyes);
         tag.putBoolean("ShowEquipment", equipmentShown);
         tag.putBoolean("AlphaDefeated", alphaDefeated);
         tag.putBoolean("NightVisionEnabled", nightVisionEnabled);
@@ -403,6 +439,10 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         tag.putLong("WolfSpiritExpireTime", wolfSpiritExpireTime);
         tag.putLong("BloodyBiteCooldownEnd", bloodyBiteCooldownEnd);
         tag.putLong("PounceCooldownEnd", pounceCooldownEnd);
+        tag.putLong("ScentTrackingCooldownEnd", scentTrackingCooldownEnd);
+        tag.putLong("ScentTrackingExpireTime", scentTrackingExpireTime);
+        tag.putString("ScentMode", scentMode.id());
+        if (!scentTrackedEntityId.isEmpty()) tag.putString("ScentTrackedEntity", scentTrackedEntityId);
         tag.putLong("MoonbloodSurgeCooldownEnd", moonbloodSurgeCooldownEnd);
         tag.putLong("MoonbloodCrashTime", moonbloodCrashTime);
         tag.putInt("TotemExperienceTicks", totemExperienceTicks);
@@ -439,6 +479,8 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         form = WerewolfForm.byName(tag.getString("Form"));
         setAppearance(WerewolfModelSet.byId(tag.contains("ModelSet") ? tag.getString("ModelSet") : fresh ? "modern" : "classic"), tag.getString("Skin"));
         modernPlayerModel = tag.getBoolean("ModernPlayerModel");
+        // Optional since 1.5.1: emissive werewolf eyes default to on.
+        glowingEyes = !tag.contains("GlowingEyes") || tag.getBoolean("GlowingEyes");
         // Optional since 1.3.3: older saves show their equipment.
         equipmentShown = !tag.contains("ShowEquipment") || tag.getBoolean("ShowEquipment");
         alphaDefeated = tag.getBoolean("AlphaDefeated");
@@ -459,6 +501,11 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         bloodyBiteCooldownEnd = Math.max(0L, tag.getLong("BloodyBiteCooldownEnd"));
         pounceCooldownEnd = Math.max(0L, tag.getLong("PounceCooldownEnd"));
         pounceFlight = null;
+        scentTrackingCooldownEnd = Math.max(0L, tag.getLong("ScentTrackingCooldownEnd"));
+        scentTrackingExpireTime = Math.max(0L, tag.getLong("ScentTrackingExpireTime"));
+        scentMode = com.howlingwerewolf.ability.ScentTracking.Mode.byId(tag.getString("ScentMode"));
+        scentTrackedEntityId = tag.contains("ScentTrackedEntity", Tag.TAG_STRING)
+                ? tag.getString("ScentTrackedEntity").trim() : "";
         moonbloodSurgeCooldownEnd = Math.max(0L, tag.getLong("MoonbloodSurgeCooldownEnd"));
         moonbloodCrashTime = Math.max(0L, tag.getLong("MoonbloodCrashTime"));
         totemExperienceTicks = Math.max(0, Math.min(1200, tag.getInt("TotemExperienceTicks")));

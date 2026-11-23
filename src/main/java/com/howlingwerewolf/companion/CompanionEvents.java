@@ -37,7 +37,7 @@ public final class CompanionEvents {
         CompanionSavedData data = CompanionSavedData.get(player.level().getServer());
         for (CompanionRecord record : data.ownedBy(player.getUUID())) {
             var entity = data.loaded(record.id);
-            if (entity != null) { CompanionManager.remember(entity); entity.discard(); }
+            if (entity != null) { entity.wakeUpFromBed(); CompanionManager.remember(entity); entity.discard(); }
         }
         data.lastRequests.remove(player.getUUID());
         data.lastActions.remove(player.getUUID());

@@ -146,6 +146,7 @@ public final class ModernModelResources extends SimplePreparableReloadListener<M
         }
         models = prepared.models();
         playerParts = prepared.playerParts();
+        WerewolfEyeTextures.clearCache();
         revision++;
         HowlingWerewolf.LOGGER.info("Loaded 3 Modern form models, the player overlay, and 9 skin sets (27 embedded textures)");
     }

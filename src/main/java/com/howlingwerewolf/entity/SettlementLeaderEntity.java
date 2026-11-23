@@ -17,6 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -269,8 +271,30 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
 
     @Override protected void updateTrades() { WerewolfTrades.draw(getOffers(), isWarden() ? WerewolfTrades.MerchantRole.WARDEN : WerewolfTrades.MerchantRole.CHIEF, random); }
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
+    @Override protected @Nullable SoundEvent getAmbientSound() {
+        if (isWarden() || isSleeping()) return super.getAmbientSound();
+        return isTrading() ? SoundEvents.WOLF_PANT : SoundEvents.WOLF_AMBIENT;
+    }
+    @Override protected SoundEvent getHurtSound(DamageSource source) {
+        return isWarden() ? super.getHurtSound(source) : SoundEvents.WOLF_HURT;
+    }
+    @Override protected SoundEvent getDeathSound() {
+        return isWarden() ? super.getDeathSound() : SoundEvents.WOLF_DEATH;
+    }
+    @Override public SoundEvent getNotifyTradeSound() {
+        return isWarden() ? super.getNotifyTradeSound() : SoundEvents.WOLF_AMBIENT;
+    }
+    @Override protected SoundEvent getTradeUpdatedSound(boolean validTrade) {
+        if (isWarden()) return super.getTradeUpdatedSound(validTrade);
+        return validTrade ? SoundEvents.WOLF_PANT : SoundEvents.WOLF_WHINE;
+    }
+    @Override public void playCelebrateSound() {
+        if (isWarden()) super.playCelebrateSound();
+        else makeSound(SoundEvents.WOLF_AMBIENT);
+    }
     @Override public void notifyTrade(MerchantOffer offer) {
         super.notifyTrade(offer);
+        if (!isWarden() && !level().isClientSide()) makeSound(getNotifyTradeSound());
         if (getTradingPlayer() instanceof ServerPlayer player) dialogue.traded(player);
     }
     @Override public boolean showProgressBar() { return false; }

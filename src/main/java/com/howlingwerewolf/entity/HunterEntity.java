@@ -47,6 +47,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.Nullable;
 
 public final class HunterEntity extends PathfinderMob {
+    private static final float CROSSBOW_CHANCE = 0.3F;
     private static final int TRIAL_EFFECT_DURATION = 20 * 60 * 30;
     private static final String TRIAL_NAME_KEY = "entity.howlingwerewolf.trial_hunter";
     private static final ResourceKey<LootTable> HUNTER_LOOT = ResourceKey.create(Registries.LOOT_TABLE,
@@ -154,9 +155,14 @@ public final class HunterEntity extends PathfinderMob {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
                                         MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, spawnType, groupData);
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.SILVER_SWORD.get()));
-        setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        if (!isTrialHunter()) equipRandomWeapon();
         return result;
+    }
+
+    private void equipRandomWeapon() {
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(random.nextFloat() < CROSSBOW_CHANCE
+                ? ModItems.HUNTER_CROSSBOW.get() : ModItems.SILVER_SWORD.get()));
+        setDropChance(EquipmentSlot.MAINHAND, 0.0F);
     }
 
     @Override
@@ -189,9 +195,7 @@ public final class HunterEntity extends PathfinderMob {
         this.villageKey = villageKey;
         restrictTo(BlockPos.of(villageKey), 48);
         setPersistenceRequired();
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(random.nextFloat() < 0.3F
-                ? ModItems.HUNTER_CROSSBOW.get() : ModItems.SILVER_SWORD.get()));
-        setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        if (getMainHandItem().isEmpty()) equipRandomWeapon();
     }
 
     public boolean belongsToVillage(long villageKey) {

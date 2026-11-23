@@ -20,7 +20,6 @@ import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.network.ModNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.core.registries.Registries;
@@ -578,10 +577,10 @@ public final class WerewolfGameplayEvents {
     @SubscribeEvent
     public static void restrictFood(LivingEntityUseItemEvent.Start event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
-                || event.getItem().get(DataComponents.FOOD) == null) return;
+                || event.getItem().getFoodProperties(player) == null) return;
         WerewolfApi.get(player).ifPresent(data -> {
             if (data.isTransformed() && !data.hasAbility(WerewolfAbility.HARD_LIFE)
-                    && !event.getItem().is(ModTags.WEREWOLF_MEAT)) {
+                    && !com.howlingwerewolf.content.WerewolfDiet.isAllowedMeat(event.getItem())) {
                 event.setCanceled(true);
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.meat_only")
                         .withStyle(ChatFormatting.RED), true);

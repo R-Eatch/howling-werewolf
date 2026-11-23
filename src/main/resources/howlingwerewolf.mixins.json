@@ -4,13 +4,16 @@
   "package": "com.howlingwerewolf.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CompanionBedUseMixin",
     "EnchantmentHelperMixin",
     "LocateWatchtowerMixin"
   ],
   "client": [
     "client.ModernPlayerArmMixin",
     "client.PounceClickMixin",
-    "client.PounceMovementMixin"
+    "client.PounceMovementMixin",
+    "client.ScentEntityMixin",
+    "client.ScentMinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 1

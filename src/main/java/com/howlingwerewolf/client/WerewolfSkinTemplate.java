@@ -40,7 +40,14 @@ public final class WerewolfSkinTemplate {
             if (!name.endsWith(".png")) {
                 data = new String(data, StandardCharsets.UTF_8).replace("mywolf", namespace).getBytes(StandardCharsets.UTF_8);
             }
-            contents.put(name.replace("assets/mywolf/", "assets/" + namespace + "/"), data);
+            String mapped = name.replace("assets/mywolf/", "assets/" + namespace + "/");
+            contents.put(mapped, data);
+            if (name.endsWith(".png")) {
+                WerewolfForm form = name.contains("beast") ? WerewolfForm.BEAST
+                        : name.contains("quadruped") ? WerewolfForm.QUADRUPED : WerewolfForm.WEREWOLF;
+                String eyePath = mapped.substring(0, mapped.length() - 4) + "_eye.png";
+                contents.put(eyePath, WerewolfEyeTextures.extractEyePng(data, modelSet, form));
+            }
         }
         Path parent = resourcePackDirectory.toAbsolutePath().normalize();
         Files.createDirectories(parent);

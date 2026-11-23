@@ -47,6 +47,9 @@ public final class ClientModEvents {
     public static final KeyMapping POUNCE = new KeyMapping(
             "key.howlingwerewolf.pounce", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z,
             "key.categories.howlingwerewolf");
+    public static final KeyMapping SCENT_TRACKING = new KeyMapping(
+            "key.howlingwerewolf.scent_tracking", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X,
+            "key.categories.howlingwerewolf");
     public static final KeyMapping MOONBLOOD_SURGE = new KeyMapping(
             "key.howlingwerewolf.moonblood_surge", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R,
             "key.categories.howlingwerewolf");
@@ -76,6 +79,7 @@ public final class ClientModEvents {
         event.register(SUMMON_WOLF_SPIRIT);
         event.register(BLOODY_BITE);
         event.register(POUNCE);
+        event.register(SCENT_TRACKING);
         event.register(MOONBLOOD_SURGE);
         event.register(OPEN_COMPANIONS);
     }

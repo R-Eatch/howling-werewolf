@@ -1,6 +1,6 @@
 # Make your own werewolf skin
 
-For **Howling Werewolf 1.5.0 · Minecraft 1.21.1 NeoForge**. No extra mod is required. [简体中文](CUSTOM_SKINS-zh.md)
+For **Howling Werewolf 1.5.2 · Minecraft 1.21.1 NeoForge**. No extra mod is required. [简体中文](CUSTOM_SKINS-zh.md)
 
 ## Start in the game
 
@@ -22,9 +22,13 @@ In-game exports replace `mywolf` with a unique `wolfskin_…` namespace to keep 
 
 Modern also offers a **Full Model / Player Overlay** switch beside the model set in the Skins screen. Both biped styles use the selected coat’s Werewolf texture. Player Overlay uses your Minecraft skin and animations for the body and the selected coat for its ears, claws, and tail.
 
+### Glowing eyes (`*_eye.png`)
+
+Full models support emissive glowing eyes (toggled in **Skins → Glowing Eyes**, enabled by default). In-game template exports also generate `werewolf_eye.png`, `quadruped_werewolf_eye.png`, and `beast_eye.png` with transparent backgrounds and only the eye pixels filled. Repaint any `*_eye.png` (or add a matching `*_eye.png` next to any built-in or custom skin texture, or declare an optional `"eyes"` block in `custom.json`) to customize the glowing eye color; if no `*_eye.png` is supplied, the mod extracts the eye pixels from the base texture automatically.
+
 ## Sharing and troubleshooting
 
-- Zip the pack with `pack.mcmeta` and `assets` directly at the ZIP root. Friends put it in `resourcepacks` and enable it with version 1.5.0 of this mod. A server can also distribute it through Minecraft's standard server resource-pack feature.
+- Zip the pack with `pack.mcmeta` and `assets` directly at the ZIP root. Friends put it in `resourcepacks` and enable it with version 1.5.2 of this mod. A server can also distribute it through Minecraft's standard server resource-pack feature.
 - Multiplayer synchronizes the model set and skin ID; it does not upload artwork. A viewer missing the pack sees Adrian for Classic or Ashen for Modern. Your selected ID remains saved and works again when the pack is enabled. Keep the namespace folder and JSON filename stable after sharing: together they define the skin ID.
 - Regular 64 × 64 human player skins cannot be used directly. Supply all three PNGs at the base sizes above or an exact **2×, 3× or 4×** scale, with each file at most **1 MiB**.
 - Skin JSON is limited to 16 KiB: name and author at most 48 characters each, description at most 160. The `howlingwerewolf` namespace is reserved. Invalid entries are skipped; see `logs/latest.log` for the reason.

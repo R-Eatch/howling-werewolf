@@ -176,8 +176,18 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     }
 
     @Override
+    protected SoundEvent getAmbientSound() {
+        return isAggressive() ? SoundEvents.WOLF_GROWL : SoundEvents.WOLF_AMBIENT;
+    }
+
+    @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return SoundEvents.WOLF_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.WOLF_DEATH;
     }
 
     public boolean isSummonedByAlpha() {

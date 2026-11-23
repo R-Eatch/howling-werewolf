@@ -6,14 +6,16 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.5.0** |
+| Mod version | **1.5.2** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`; the JAR is `build/libs/howlingwerewolf-1.5.0-neoforge.jar`. Install the same version on the server and on every client.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.2-neoforge.jar`. Install the same version on the server and on every client.
 
-v1.5.0 introduces wilderness werewolf tribes (5 biome variants, 40 templates) and village-side hunter outposts (4 biome variants, 12 templates), Feral Leap (biped base damage 7, Beast Form 10, 15s cooldown), Silverhide armor, Silver-Oath Crossbow, Modern Player Overlay, revised bilingual tutorials/dialogue, 120s Summon Wolf Spirits cooldown, and faction-weighted trading (2:1 preference for Moonwarden silver/pelt/Wolfsbane Potion and Tribe Chief Wolfsbane/Moonbane Pearl/Werewolf Potion; Werewolf Brother unchanged).
+v1.5.2 validates Scent Tracking targets on the server, fixes bed yielding for resting companions and updates diet rules consistently after config reloads. Custom coats stay available when an optional glowing-eye texture fails to load. Werewolf NPCs and their merchants use vanilla wolf sounds.
+
+v1.5.1 adds **Scent Tracking** (`X` / `Shift+X`, 1 Skill Point, Sense All disposition colors & Track Target species sniffing with client-only glowing outlines and scent particles), configurable werewolf meat compatibility (`additionalWerewolfMeatEntries` with `*meat*` wildcard support alongside `#howlingwerewolf:werewolf_meat`), emissive **Glowing Eyes** in the Skins screen (default on, NPC toggle via `npcGlowingEyes`, editable via `*_eye.png` resource-pack overlays), nighttime/thunderstorm bed sleeping with bilingual dialogue for resting companions, and restores the 30% Silver-Oath Crossbow spawn chance for Hunter spawn eggs and natural Hunter spawns.
 
 The tutorial, companion guide, and existing dialogue use revised English and Chinese text. Tribe chiefs and Moonwardens each gain three additional ambient conversations.
 
