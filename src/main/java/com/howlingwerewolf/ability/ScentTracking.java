@@ -26,6 +26,9 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.piglin.Piglin;
+import net.minecraft.world.entity.monster.piglin.PiglinAi;
+import net.minecraft.world.entity.monster.piglin.PiglinArmPose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.EntityHitResult;
@@ -85,13 +88,13 @@ public final class ScentTracking {
 
     public static @Nullable LivingEntity aimedTarget(Player player) {
         Vec3 eye = player.getEyePosition(1.0F);
-        Vec3 offset = player.getViewVector(1.0F).scale(RECORD_RANGE);
         HitResult block = player.pick(RECORD_RANGE, 1.0F, false);
-        double limitSqr = block.getType() == HitResult.Type.MISS
-                ? RECORD_RANGE * RECORD_RANGE : block.getLocation().distanceToSqr(eye);
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, eye.add(offset),
-                player.getBoundingBox().expandTowards(offset).inflate(1.0D),
-                entity -> entity instanceof LivingEntity living && canTrack(player, living), limitSqr);
+        Vec3 end = block.getType() == HitResult.Type.MISS
+                ? eye.add(player.getViewVector(1.0F).scale(RECORD_RANGE)) : block.getLocation();
+        double limitSqr = end.distanceToSqr(eye);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end,
+                player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.0D),
+                entity -> entity instanceof LivingEntity living && entity.isPickable() && canTrack(player, living), limitSqr);
         return hit == null ? null : (LivingEntity) hit.getEntity();
     }
 
@@ -124,6 +127,11 @@ public final class ScentTracking {
         }
         if (living instanceof Mob mob && mob.getTarget() == observer) {
             return COLOR_HOSTILE;
+        }
+        if (living instanceof Piglin piglin) {
+            boolean neutral = piglin.isBaby() || PiglinAi.isWearingGold(observer)
+                    || piglin.getArmPose() == PiglinArmPose.ADMIRING_ITEM;
+            return !piglin.isAggressive() && neutral ? COLOR_NEUTRAL : COLOR_HOSTILE;
         }
         if (living instanceof NeutralMob neutral) {
             // Vanilla does not track every mob's anger timer on the client.
@@ -171,7 +179,11 @@ public final class ScentTracking {
             if (mode == Mode.TARGET) {
                 if (targetEntityId >= 0) {
                     LivingEntity living = aimedTarget(player);
-                    if (living == null || living.getId() != targetEntityId) return;
+                    if (living == null || living.getId() != targetEntityId) {
+                        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.scent_target_missed")
+                                .withStyle(ChatFormatting.GRAY), true);
+                        return;
+                    }
 
                     ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(living.getType());
                     if (key != null && !key.toString().equals(data.getScentTrackedEntityId())) {

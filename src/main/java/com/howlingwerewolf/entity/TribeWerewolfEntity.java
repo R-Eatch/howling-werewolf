@@ -5,13 +5,13 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.world.SettlementData;
 import com.howlingwerewolf.world.SettlementPositions;
+import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -76,10 +76,10 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
     @Override public WerewolfForm getNpcForm() { return WerewolfForm.WEREWOLF; }
 
     @Override protected @Nullable SoundEvent getAmbientSound() {
-        return isSleeping() ? null : SoundEvents.WOLF_AMBIENT;
+        return isSleeping() ? null : ModSounds.WEREWOLF_TRIBE_IDLE.get();
     }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.WOLF_HURT; }
-    @Override protected SoundEvent getDeathSound() { return SoundEvents.WOLF_DEATH; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WEREWOLF_HURT.get(); }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.WEREWOLF_DEATH.get(); }
 
     @Override
     protected void registerGoals() {

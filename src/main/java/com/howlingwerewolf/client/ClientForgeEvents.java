@@ -49,6 +49,7 @@ public final class ClientForgeEvents {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPounceTarget.tick();
         ClientScentTracking.tick();
+        WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
             dimensionResyncTicks = -1;

@@ -1,5 +1,6 @@
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -19,9 +20,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -35,11 +35,16 @@ import java.util.Optional;
  */
 public final class WerewolfEyeTextures {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Map<CacheKey, ResourceLocation> CACHE = new HashMap<>();
-    private static final List<ResourceLocation> DYNAMIC_IDS = new ArrayList<>();
+    private static final long EYE_TEXTURE_BUDGET = 64L * 1024 * 1024;
+    private static final Map<CacheKey, CachedEye> CACHE = new LinkedHashMap<>(16, 0.75F, true);
+    private static final ArrayDeque<ResourceLocation> FREE_TEXTURE_IDS = new ArrayDeque<>();
+    private static long cachedBytes;
+    private static int nextTextureId;
 
     private record CacheKey(ResourceLocation baseTexture, @Nullable ResourceLocation explicitEye,
                             WerewolfModelSet modelSet, WerewolfForm form) {}
+
+    private record CachedEye(@Nullable ResourceLocation texture, long bytes) {}
 
     private record EyeSpec(int refW, int refH, int[][] rects) {}
 
@@ -101,21 +106,22 @@ public final class WerewolfEyeTextures {
         if (baseTexture == null) return null;
         WerewolfForm effectiveForm = form == WerewolfForm.HUMAN ? WerewolfForm.WEREWOLF : form;
         CacheKey key = new CacheKey(baseTexture, explicitEye, modelSet, effectiveForm);
-        if (CACHE.containsKey(key)) return CACHE.get(key);
+        CachedEye cached = CACHE.get(key);
+        if (cached != null) return cached.texture();
 
         Minecraft minecraft = Minecraft.getInstance();
         ResourceManager manager = minecraft.getResourceManager();
 
-        ResourceLocation resolved = explicitEye;
-        if (!validOverlay(manager, key, resolved)) {
-            resolved = companionEyeLocation(baseTexture);
-            if (java.util.Objects.equals(resolved, explicitEye) || !validOverlay(manager, key, resolved)) {
-                resolved = buildDynamicEyeTexture(minecraft, manager, key);
-                if (resolved != null) DYNAMIC_IDS.add(resolved);
-            }
+        ResourceLocation overlay = explicitEye;
+        if (!validOverlay(manager, key, overlay)) {
+            overlay = companionEyeLocation(baseTexture);
+            if (java.util.Objects.equals(overlay, explicitEye) || !validOverlay(manager, key, overlay)) overlay = null;
         }
-        CACHE.put(key, resolved);
-        return resolved;
+        cached = overlay != null ? new CachedEye(overlay, 0) : buildDynamicEyeTexture(minecraft, manager, key);
+        if (cached == null) cached = new CachedEye(null, 0);
+        CACHE.put(key, cached);
+        cachedBytes += cached.bytes();
+        return cached.texture();
     }
 
     private static boolean validOverlay(ResourceManager manager, CacheKey key, @Nullable ResourceLocation texture) {
@@ -131,18 +137,32 @@ public final class WerewolfEyeTextures {
         }
     }
 
-    public static void clearCache() {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft != null && minecraft.getTextureManager() != null) {
-            for (ResourceLocation id : DYNAMIC_IDS) {
-                minecraft.getTextureManager().release(id);
-            }
+    /** Run between rendered frames so no queued draw still references an evicted texture. */
+    public static void trimCache() {
+        if (cachedBytes <= EYE_TEXTURE_BUDGET) return;
+        var entries = CACHE.values().iterator();
+        while (cachedBytes > EYE_TEXTURE_BUDGET && entries.hasNext()) {
+            CachedEye eye = entries.next();
+            if (eye.bytes() == 0) continue;
+            release(eye);
+            entries.remove();
         }
-        DYNAMIC_IDS.clear();
+    }
+
+    public static void clearCache() {
+        for (CachedEye eye : CACHE.values()) {
+            if (eye.bytes() != 0) release(eye);
+        }
         CACHE.clear();
     }
 
-    private static @Nullable ResourceLocation buildDynamicEyeTexture(Minecraft minecraft, ResourceManager manager, CacheKey key) {
+    private static void release(CachedEye eye) {
+        Minecraft.getInstance().getTextureManager().release(eye.texture());
+        FREE_TEXTURE_IDS.addLast(eye.texture());
+        cachedBytes -= eye.bytes();
+    }
+
+    private static @Nullable CachedEye buildDynamicEyeTexture(Minecraft minecraft, ResourceManager manager, CacheKey key) {
         NativeImage source = null;
         NativeImage eyeImage = null;
         boolean closeSource = false;
@@ -163,6 +183,8 @@ public final class WerewolfEyeTextures {
 
             int width = source.getWidth();
             int height = source.getHeight();
+            long bytes = 8L * width * height; // RGBA pixels retained by DynamicTexture plus the GPU copy.
+            if (bytes > EYE_TEXTURE_BUDGET) return null;
             eyeImage = new NativeImage(NativeImage.Format.RGBA, width, height, true);
             EyeSpec mask = spec(key.modelSet(), key.form());
             for (int[] rect : mask.rects()) {
@@ -180,9 +202,13 @@ public final class WerewolfEyeTextures {
                     }
                 }
             }
-            ResourceLocation dynamicId = minecraft.getTextureManager().register("howlingwerewolf_eyes", new DynamicTexture(eyeImage));
+            ResourceLocation dynamicId = FREE_TEXTURE_IDS.pollFirst();
+            if (dynamicId == null) {
+                dynamicId = ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "dynamic/eyes/" + nextTextureId++);
+            }
+            minecraft.getTextureManager().register(dynamicId, new DynamicTexture(eyeImage));
             eyeImage = null; // The registered DynamicTexture owns the image.
-            return dynamicId;
+            return new CachedEye(dynamicId, bytes);
         } catch (Exception error) {
             LOGGER.warn("Unable to extract glowing eye texture for {}: {}", key.baseTexture(), error.getMessage());
             return null;

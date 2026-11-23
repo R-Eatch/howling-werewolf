@@ -270,7 +270,8 @@ final class CompanionRestBedGoal extends Goal {
         if (!level.hasChunkAt(headPos)) return false;
         BlockState state = level.getBlockState(headPos);
         if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != BedPart.HEAD
-                || state.getValue(BedBlock.OCCUPIED) || yieldedBeds.contains(headPos)) {
+                || yieldedBeds.contains(headPos)
+                || state.getValue(BedBlock.OCCUPIED) && !CompanionBeds.hasStaleOccupancy(level, headPos)) {
             return false;
         }
         return !isClaimedByAnotherCompanion(level, headPos);

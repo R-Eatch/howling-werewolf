@@ -18,6 +18,7 @@ import com.howlingwerewolf.companion.CompanionSorting;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -478,22 +479,16 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     }
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
     @Override protected @Nullable SoundEvent getAmbientSound() {
-        if (isSleeping()) return null;
-        return isTrading() ? SoundEvents.WOLF_PANT : SoundEvents.WOLF_AMBIENT;
+        return isSleeping() || isTrading() ? null : ModSounds.WEREWOLF_TRIBE_IDLE.get();
     }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.WOLF_HURT; }
-    @Override protected SoundEvent getDeathSound() { return SoundEvents.WOLF_DEATH; }
-    @Override public SoundEvent getNotifyTradeSound() { return SoundEvents.WOLF_AMBIENT; }
-    @Override protected SoundEvent getTradeUpdatedSound(boolean validTrade) {
-        return validTrade ? SoundEvents.WOLF_PANT : SoundEvents.WOLF_WHINE;
-    }
-    @Override public void playCelebrateSound() { makeSound(SoundEvents.WOLF_AMBIENT); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WEREWOLF_HURT.get(); }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.WEREWOLF_DEATH.get(); }
+    @Override public SoundEvent getNotifyTradeSound() { return SoundEvents.EMPTY; }
+    @Override public void notifyTradeUpdated(ItemStack stack) {}
     @Override public boolean showProgressBar() { return false; }
     @Override public void notifyTrade(MerchantOffer offer) {
         if (isRecruited() || !HWConfig.ENABLE_COMPANIONS.get()) return;
         super.notifyTrade(offer);
-        // Both normal and shift-clicked result slots notify the server here.
-        if (!level().isClientSide()) makeSound(getNotifyTradeSound());
         if (getTradingPlayer() instanceof ServerPlayer player && level().getGameTime() >= nextMerchantTrade) {
             nextMerchantTrade = level().getGameTime() + 100;
             sayTo(player, "traded");
