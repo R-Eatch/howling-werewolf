@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Requests a cosmetic change; the server validates and broadcasts the resulting state. */
 public record SetWerewolfSkinPacket(String modelSetId, String skinId, boolean showEquipment,
-                                    boolean modernPlayerModel) implements CustomPacketPayload {
+                                    boolean modernPlayerModel, boolean glowingEyes) implements CustomPacketPayload {
     public static final Type<SetWerewolfSkinPacket> TYPE = new Type<>(
             Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "set_werewolf_skin"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SetWerewolfSkinPacket> STREAM_CODEC = StreamCodec.of(
@@ -23,16 +23,21 @@ public record SetWerewolfSkinPacket(String modelSetId, String skinId, boolean sh
                 buf.writeUtf(packet.skinId(), WerewolfSkinIds.MAX_ID_LENGTH);
                 buf.writeBoolean(packet.showEquipment());
                 buf.writeBoolean(packet.modernPlayerModel());
+                buf.writeBoolean(packet.glowingEyes());
             },
             buf -> new SetWerewolfSkinPacket(buf.readUtf(16), buf.readUtf(WerewolfSkinIds.MAX_ID_LENGTH),
-                    buf.readBoolean(), buf.readBoolean()));
+                    buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
+
+    public SetWerewolfSkinPacket(String modelSetId, String skinId, boolean showEquipment, boolean modernPlayerModel) {
+        this(modelSetId, skinId, showEquipment, modernPlayerModel, true);
+    }
 
     public SetWerewolfSkinPacket(String modelSetId, String skinId, boolean showEquipment) {
-        this(modelSetId, skinId, showEquipment, false);
+        this(modelSetId, skinId, showEquipment, false, true);
     }
 
     public SetWerewolfSkinPacket(String modelSetId, String skinId) {
-        this(modelSetId, skinId, true);
+        this(modelSetId, skinId, true, false, true);
     }
 
     public SetWerewolfSkinPacket(WerewolfSkin skin) {
@@ -56,6 +61,7 @@ public record SetWerewolfSkinPacket(String modelSetId, String skinId, boolean sh
                 data.setAppearance(modelSet, skinId);
                 data.setEquipmentShown(packet.showEquipment());
                 data.setModernPlayerModel(packet.modernPlayerModel());
+                data.setGlowingEyes(packet.glowingEyes());
                 sender.refreshDimensions();
                 ModNetwork.sync(sender, data);
             });

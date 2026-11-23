@@ -246,6 +246,7 @@ The current entity textures and ear fine-tuning were supplied via the user-edite
 ## 1.3.7 Moonblood howl, altar sides, Hunter
 
 - `assets/howlingwerewolf/sounds/moonblood_howl.ogg` is cut from "Cooper Creek 20160313_014852 solitary wolf howl, very clear" by betchkal on Freesound (sound 500646, https://freesound.org/people/betchkal/sounds/500646/), released under CC0 1.0. One howl (29.2–31.3 s and 34.0–37.7 s of the recording) was joined by a crossfade, high-passed at 120 Hz, faded out, peak-normalised to −1.5 dBFS and encoded as mono Ogg Vorbis.
+- The feral and tribe werewolf voices are original synthesized effects. The mono Ogg Vorbis clips combine a pitched voice with filtered breath. They use no samples from Minecraft or external recordings and are covered by the repository's original asset license.
 - The two altar side PNGs drop the wolfsbane panel for plain stone brick; the central altar keeps its gold bands, gold frame and diamonds. Original 16 × 16 work under CC BY-SA 4.0. The top textures are unchanged.
 - The Hunter model (hat crown and brim, high collar, front and back coat tails on the vanilla humanoid skeleton) and its two 64 × 64 textures, `hunter.png` and `hunter_watcher.png` for the Silver-Oath Watcher, are original work under CC BY-SA 4.0 and replace the earlier Hunter look.
 - `textures/item/silver_sword.png` is redrawn: a slim silver blade with a fuller, a gold crescent guard, a white-wrapped grip and a moonstone pommel. Original 16 × 16 work under CC BY-SA 4.0.

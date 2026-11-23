@@ -57,6 +57,7 @@ public final class WerewolfSkinScreen extends Screen {
     private RemotePlayer previewPlayer;
     private MoonUi.Pill applyButton;
     private MoonUi.Pill equipmentButton;
+    private MoonUi.Pill eyesButton;
     private MoonUi.Pill modelButton;
     private MoonUi.Pill bipedModelButton;
     private int wide, tall, stageX, stageWidth, moonX, moonY, moonRadius;
@@ -65,6 +66,8 @@ public final class WerewolfSkinScreen extends Screen {
     private boolean pendingEquipment;
     private boolean modernPlayerModel;
     private boolean pendingModernPlayerModel;
+    private boolean glowingEyes = true;
+    private boolean pendingGlowingEyes;
     private boolean draggingPreview;
     private boolean confirmationTimedOut;
     private int pendingTicks;
@@ -123,12 +126,19 @@ public final class WerewolfSkinScreen extends Screen {
             })));
         }
         int rowY = tall - BOTTOM_BAND - 20;
-        equipmentButton = addRenderableWidget(new MoonUi.Pill(moonX - 134, rowY, 130, 16, equipmentLabel(), false, () -> {
+        int controlWidth = Math.min(112, (stageWidth - 16) / 3);
+        int rowStart = moonX - (controlWidth * 3 + 8) / 2;
+        equipmentButton = addRenderableWidget(new MoonUi.Pill(rowStart, rowY, controlWidth, 16, equipmentLabel(), false, () -> {
             showEquipment = !showEquipment;
             refreshPreviewPlayer();
             updateButtons();
         }));
-        addRenderableWidget(new MoonUi.Pill(moonX + 4, rowY, 130, 16, Component.translatable("screen.howlingwerewolf.skins.reset_view"), false, this::resetView));
+        eyesButton = addRenderableWidget(new MoonUi.Pill(rowStart + controlWidth + 4, rowY, controlWidth, 16, eyesLabel(), false, () -> {
+            glowingEyes = !glowingEyes;
+            updateButtons();
+        }));
+        addRenderableWidget(new MoonUi.Pill(rowStart + (controlWidth + 4) * 2, rowY, controlWidth, 16,
+                Component.translatable("screen.howlingwerewolf.skins.reset_view"), false, this::resetView));
         int actionY = tall - 24;
         addRenderableWidget(new MoonUi.Pill(MARGIN, actionY, 64, 18, Component.translatable("gui.back"), false, this::onClose));
         addRenderableWidget(new MoonUi.Pill(wide - MARGIN - 110 - 4 - 122 - 4 - 92, actionY, 92, 18, Component.translatable("screen.howlingwerewolf.skins.packs"), false, this::openPacks));
@@ -144,6 +154,7 @@ public final class WerewolfSkinScreen extends Screen {
             modelSet = data.getModelSet();
             showEquipment = data.showsEquipment();
             modernPlayerModel = data.prefersModernPlayerModel();
+            glowingEyes = data.glowsEyes();
             rememberedSkins.put(modelSet, selectedSkin);
             List<WerewolfSkinCatalog.Entry> skins = WerewolfSkinCatalog.entries(modelSet);
             for (int index = 0; index < skins.size(); index++) {
@@ -168,9 +179,10 @@ public final class WerewolfSkinScreen extends Screen {
         pendingModelSet = modelSet;
         pendingEquipment = showEquipment;
         pendingModernPlayerModel = modernPlayerModel;
+        pendingGlowingEyes = glowingEyes;
         pendingTicks = 0;
         confirmationTimedOut = false;
-        ClientPacketDistributor.sendToServer(new SetWerewolfSkinPacket(modelSet.id(), selectedSkin, showEquipment, modernPlayerModel));
+        ClientPacketDistributor.sendToServer(new SetWerewolfSkinPacket(modelSet.id(), selectedSkin, showEquipment, modernPlayerModel, glowingEyes));
         updateButtons();
     }
 
@@ -183,7 +195,8 @@ public final class WerewolfSkinScreen extends Screen {
         if (noticeTicks > 0 && --noticeTicks == 0) notice = null;
         if (pendingSkin != null) {
             if (data != null && pendingModelSet == data.getModelSet() && pendingSkin.equals(data.getSkinId())
-                    && pendingEquipment == data.showsEquipment() && pendingModernPlayerModel == data.prefersModernPlayerModel()) {
+                    && pendingEquipment == data.showsEquipment() && pendingModernPlayerModel == data.prefersModernPlayerModel()
+                    && pendingGlowingEyes == data.glowsEyes()) {
                 pendingSkin = null;
                 confirmationTimedOut = false;
             } else if (++pendingTicks >= 200) {
@@ -208,6 +221,10 @@ public final class WerewolfSkinScreen extends Screen {
         if (equipmentButton != null) {
             equipmentButton.setMessage(equipmentLabel());
             equipmentButton.active = pendingSkin == null && !usesPlayerModelPreview();
+        }
+        if (eyesButton != null) {
+            eyesButton.setMessage(eyesLabel());
+            eyesButton.active = pendingSkin == null && !usesPlayerModelPreview();
         }
         if (modelButton != null) modelButton.active = pendingSkin == null;
         if (bipedModelButton != null) {
@@ -368,7 +385,7 @@ public final class WerewolfSkinScreen extends Screen {
         // The scissor follows the GUI matrix; the deferred entity viewport uses screen coordinates.
         graphics.enableScissor(x0, y0, x1, y1);
         try {
-            WerewolfSkinRenderContext.withPreview(previewPlayer, previewForm, modelSet, selectedSkin, () -> {
+            WerewolfSkinRenderContext.withPreview(previewPlayer, previewForm, modelSet, selectedSkin, modernPlayerModel, glowingEyes, () -> {
                 var dispatcher = minecraft.getEntityRenderDispatcher();
                 var state = dispatcher.getRenderer(previewPlayer).createRenderState(previewPlayer, 1.0F);
                 state.shadowPieces.clear();
@@ -457,6 +474,12 @@ public final class WerewolfSkinScreen extends Screen {
                 : "screen.howlingwerewolf.skins.equipment_off");
     }
 
+    private Component eyesLabel() {
+        if (usesPlayerModelPreview()) return Component.translatable("screen.howlingwerewolf.skins.eyes_player");
+        return Component.translatable(glowingEyes ? "screen.howlingwerewolf.skins.eyes_on"
+                : "screen.howlingwerewolf.skins.eyes_off");
+    }
+
     private static Component skinName(String id) {
         WerewolfSkinCatalog.Entry entry = WerewolfSkinCatalog.find(id);
         return entry == null ? Component.literal(id) : Component.literal(entry.name());
@@ -474,7 +497,8 @@ public final class WerewolfSkinScreen extends Screen {
 
     private boolean isCurrent(WerewolfData data) {
         return data != null && modelSet == data.getModelSet() && selectedSkin.equals(data.getSkinId())
-                && showEquipment == data.showsEquipment() && modernPlayerModel == data.prefersModernPlayerModel();
+                && showEquipment == data.showsEquipment() && modernPlayerModel == data.prefersModernPlayerModel()
+                && glowingEyes == data.glowsEyes();
     }
 
     private boolean usesPlayerModelPreview() {

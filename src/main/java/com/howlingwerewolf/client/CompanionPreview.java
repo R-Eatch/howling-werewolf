@@ -69,7 +69,8 @@ final class CompanionPreview {
         Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).mul(camera);
         graphics.enableScissor(viewLeft, viewTop, viewRight, viewBottom);
         try {
-            WerewolfSkinRenderContext.withPreview(player, WerewolfForm.WEREWOLF, WerewolfModelSet.byId(model), skin, () -> {
+            boolean npcGlow = com.howlingwerewolf.HWConfig.NPC_GLOWING_EYES.get();
+            WerewolfSkinRenderContext.withPreview(player, WerewolfForm.WEREWOLF, WerewolfModelSet.byId(model), skin, false, npcGlow, () -> {
                 var state = minecraft.getEntityRenderDispatcher().getRenderer(player).createRenderState(player, 1);
                 state.shadowPieces.clear(); state.outlineColor = 0; state.nameTag = null; state.scoreText = null;
                 graphics.entity(state, size * uiScale,

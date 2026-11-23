@@ -46,6 +46,8 @@ public final class ClientForgeEvents {
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPounceTarget.tick();
+        ClientScentTracking.tick();
+        WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
             dimensionResyncTicks = -1;
@@ -96,6 +98,9 @@ public final class ClientForgeEvents {
         while (ClientModEvents.BLOODY_BITE.consumeClick()) useBloodyBite();
         while (ClientModEvents.POUNCE.consumeClick()) {
             ClientPounceTarget.toggle();
+        }
+        while (ClientModEvents.SCENT_TRACKING.consumeClick()) {
+            ClientScentTracking.onKeyPressed();
         }
         while (ClientModEvents.MOONBLOOD_SURGE.consumeClick()) {
             ClientPacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE));

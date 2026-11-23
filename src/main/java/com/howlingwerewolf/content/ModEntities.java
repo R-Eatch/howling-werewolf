@@ -51,7 +51,7 @@ public final class ModEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<WerewolfCompanionEntity>> WEREWOLF_COMPANION =
             ENTITIES.register("werewolf_companion", () -> EntityType.Builder.of(WerewolfCompanionEntity::new, MobCategory.CREATURE)
-                    .sized(0.9F, 2.0F).clientTrackingRange(10)
+                    .sized(0.6F, 1.95F).clientTrackingRange(10)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE,
                             Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_companion"))));
 

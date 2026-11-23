@@ -128,7 +128,7 @@ final class CompanionContextDialogue {
         for (CompanionRecord record : records) {
             if (!record.mode.hasEntity() || travelingOnly && !travelsWithPlayer(record)) continue;
             var entity = data.loaded(record.id);
-            if (entity == null || !entity.isAlive() || entity.level() != player.level()
+            if (entity == null || !entity.isAlive() || entity.isSleeping() || entity.level() != player.level()
                     || !canSpeakInCombat && entity.getTarget() != null) continue;
             double distance = entity.distanceToSqr(player);
             if (distance <= nearest) {

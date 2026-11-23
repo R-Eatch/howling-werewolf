@@ -66,7 +66,7 @@ public final class WerewolfProgressionScreen extends Screen {
     private final List<Line> article = new ArrayList<>();
     private final MoonUi.Backdrop backdrop = new MoonUi.Backdrop();
 
-    private MoonUi.Pill upgrade, reset, unlock, summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, beast, clawSwitch;
+    private MoonUi.Pill upgrade, reset, unlock, summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, beast, clawSwitch, scentMode, scentUse;
     private float uiScale = 1;
     private int wide, tall, band, stageBottom, moonY, moonRadius, orbitX, orbitY, rowGap;
     private int articleX, articleY, articleWidth, articleHeight, articleLength;
@@ -91,7 +91,7 @@ public final class WerewolfProgressionScreen extends Screen {
         clearWidgets();
         nodes.clear();
         tabs.clear();
-        upgrade = reset = unlock = summon = toggleForm = toggleVision = clawLeft = clawRight = bite = surge = beast = clawSwitch = null;
+        upgrade = reset = unlock = summon = toggleForm = toggleVision = clawLeft = clawRight = bite = surge = beast = clawSwitch = scentMode = scentUse = null;
         float fit = Math.min((float) width / MIN_WIDTH, (float) height / MIN_HEIGHT);
         uiScale = fit < 1 ? fit : Math.max(1, (int) Math.min((float) width / COMFORT_WIDTH, (float) height / COMFORT_HEIGHT));
         wide = Math.round(width / uiScale);
@@ -215,6 +215,10 @@ public final class WerewolfProgressionScreen extends Screen {
         // Long, Tool and Fire Claws can be switched off once learned, and on again at no cost.
         clawSwitch = addRenderableWidget(new MoonUi.Pill(right - 80, row, 80, 16, Component.translatable(KEY + "ability_disable"), false,
                 () -> ClientPacketDistributor.sendToServer(new ToggleAbilityPacket(selectedAbility))));
+        scentMode = addRenderableWidget(new MoonUi.Pill(right - 104, row, 72, 16, Component.translatable(KEY + "scent_mode"), false,
+                ClientScentTracking::cycleModeFromUi));
+        scentUse = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("X"), false,
+                ClientScentTracking::triggerFromUi));
     }
 
     /** The tutorial: the chapter rail, the open chapter's text and its own controls. */
@@ -383,6 +387,8 @@ public final class WerewolfProgressionScreen extends Screen {
             control(clawRight, data, WerewolfAbility.EMPTY_CLAW_SLOT);
             control(bite, data, WerewolfAbility.BLOODY_BITE);
             control(surge, data, WerewolfAbility.MOONBLOOD_SURGE);
+            control(scentMode, data, WerewolfAbility.SCENT_TRACKING);
+            control(scentUse, data, WerewolfAbility.SCENT_TRACKING);
             clawSwitch.visible = selectedAbility.switchable();
             clawSwitch.active = data != null && data.hasAbility(selectedAbility);
             clawSwitch.setMessage(Component.translatable(data != null && data.isAbilityDisabled(selectedAbility)
@@ -481,7 +487,8 @@ public final class WerewolfProgressionScreen extends Screen {
         Quaternionf pose = new Quaternionf().rotateZ(Mth.PI).mul(camera);
         graphics.enableScissor(x0, y0, x1, y1);
         try {
-            WerewolfSkinRenderContext.withPreview(player, form, modelSet, skin, () -> {
+            WerewolfSkinRenderContext.withPreview(player, form, modelSet, skin, data != null && data.prefersModernPlayerModel(),
+                    data == null || data.glowsEyes(), () -> {
                 var state = mc.getEntityRenderDispatcher().getRenderer(player).createRenderState(player, 1);
                 state.shadowPieces.clear(); state.outlineColor = 0; state.nameTag = null; state.scoreText = null;
                 graphics.entity(state, size * uiScale, new Vector3f(0, (feet - (y0 + y1) / 2F) / size, 0), pose, camera,
@@ -725,6 +732,15 @@ public final class WerewolfProgressionScreen extends Screen {
                 if (data.hasAbility(shown.ability)) {
                     if (shown.ability == WerewolfAbility.QUADRUPED_FORM) state = Component.translatable(data.isQuadrupedMode() ? KEY + "active" : KEY + "inactive");
                     else if (shown.ability == WerewolfAbility.EMPTY_CLAW_SLOT) state = Component.translatable(KEY + "claw_slot", data.getClawHotbarSlot() + 1);
+                    else if (shown.ability == WerewolfAbility.SCENT_TRACKING) {
+                        Component modeName = Component.translatable(data.getScentMode().translationKey());
+                        if (data.getScentMode() == com.howlingwerewolf.ability.ScentTracking.Mode.TARGET) {
+                            Component tracked = com.howlingwerewolf.ability.ScentTracking.trackedEntityName(data.getScentTrackedEntityId());
+                            state = tracked != null ? Component.translatable(KEY + "scent_target", modeName, tracked) : modeName;
+                        } else {
+                            state = modeName;
+                        }
+                    }
                     else if (shown.ability.switchable()) state = Component.translatable(data.isAbilityDisabled(shown.ability) ? KEY + "inactive" : KEY + "active");
                 }
                 if (state != null) graphics.text(font, state, x, top, 0xFFEE7A8C, false);
@@ -742,7 +758,7 @@ public final class WerewolfProgressionScreen extends Screen {
         if (unlock != null) {
             unlock.visible = visible;
             refresh();
-            if (!visible) for (MoonUi.Pill pill : List.of(summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, clawSwitch)) pill.visible = false;
+            if (!visible) for (MoonUi.Pill pill : List.of(summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, clawSwitch, scentMode, scentUse)) pill.visible = false;
         }
     }
 
@@ -798,6 +814,7 @@ public final class WerewolfProgressionScreen extends Screen {
             case FIRE_CLAWS -> Items.BLAZE_POWDER;
             case BLOODY_BITE -> Items.BEEF;
             case POUNCE -> com.howlingwerewolf.content.ModItems.WEREWOLF_PELT.get();
+            case SCENT_TRACKING -> Items.COMPASS;
         };
     }
 

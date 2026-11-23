@@ -6,14 +6,14 @@ This is the source of Howling Werewolf for **Minecraft 26.1.2**, branch `26.1.2-
 
 | | |
 |---|---|
-| Mod version | **1.5.0** |
+| Mod version | **1.5.2** |
 | Minecraft Java Edition | 26.1.2 |
 | NeoForge | 26.1.2.122 or a later 26.1.2.x release |
 | Java | 25 |
 
-Build with `./gradlew build`; the JAR is `build/libs/howlingwerewolf-1.5.0-neoforge-26.1.2.jar`. Install the same version on the server and on every client.
+Build with `./gradlew build`; the JAR is `build/libs/howlingwerewolf-1.5.2-neoforge-26.1.2.jar`. Install the same version on the server and on every client.
 
-v1.5.0 introduces wilderness werewolf tribes (5 biome variants, 40 templates) and village-side hunter outposts (4 biome variants, 12 templates), Feral Leap (biped base damage 7, Beast Form 10, 15s cooldown), Silverhide armor, Silver-Oath Crossbow, Modern Player Overlay, revised bilingual tutorials/dialogue, 120s Summon Wolf Spirits cooldown, and faction-weighted trading (2:1 preference for Moonwarden silver/pelt/Wolfsbane Potion and Tribe Chief Wolfsbane/Moonbane Pearl/Werewolf Potion; Werewolf Brother unchanged).
+v1.5.2 adds Scent Tracking, glowing eyes, configurable meat rules, and bed-seeking companions. The server checks target visibility, and beds recover when their sleepers disappear. Feral and tribe werewolves and werewolf brothers use original voices. Werewolf merchants stay quiet while quoting or completing a trade.
 
 The gameplay guide, the other editions and downloads are on the [main branch](https://github.com/R-Eatch/howling-werewolf).
 

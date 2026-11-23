@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "25";
+    private static final String PROTOCOL = "26";
 
     /** Registers all gameplay payloads; handlers run on the main game thread by default. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -40,6 +40,7 @@ public final class ModNetwork {
         registrar.playToServer(UseAbilityPacket.TYPE, UseAbilityPacket.STREAM_CODEC,
                 UseAbilityPacket::handle);
         registrar.playToServer(PounceTargetPacket.TYPE, PounceTargetPacket.STREAM_CODEC, PounceTargetPacket::handle);
+        registrar.playToServer(ScentTrackingPacket.TYPE, ScentTrackingPacket.STREAM_CODEC, ScentTrackingPacket::handle);
         registrar.playToServer(SetClawSlotPacket.TYPE, SetClawSlotPacket.STREAM_CODEC,
                 SetClawSlotPacket::handle);
         registrar.playToServer(ResetProgressionPacket.TYPE, ResetProgressionPacket.STREAM_CODEC,
