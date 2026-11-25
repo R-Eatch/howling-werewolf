@@ -89,9 +89,9 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     @Override public com.howlingwerewolf.ModernSkin getNpcCoat() { return NpcAppearanceData.coat(entityData, APPEARANCE); }
     @Override public com.howlingwerewolf.WerewolfForm getNpcForm() { return com.howlingwerewolf.WerewolfForm.BEAST; }
 
-    @Override protected SoundEvent getAmbientSound() { return ModSounds.WEREWOLF_FERAL_GROWL.get(); }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WEREWOLF_HURT.get(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.WEREWOLF_DEATH.get(); }
+    @Override protected SoundEvent getAmbientSound() { return ModSounds.classicWolfSounds().growlSound().value(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.classicWolfSounds().hurtSound().value(); }
+    @Override protected SoundEvent getDeathSound() { return canRevive() ? null : ModSounds.classicWolfSounds().deathSound().value(); }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
@@ -281,18 +281,22 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
             minion.snapTo(getX() + Math.cos(angle) * 2.5D, getY(),
                     getZ() + Math.sin(angle) * 2.5D, getYRot(), 0.0F);
             minion.configureForAlpha(getUUID(), getNpcCoat(), target);
-            serverLevel.addFreshEntity(minion);
+            if (!serverLevel.addFreshEntity(minion)) continue;
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,
                     minion.getX(), minion.getY() + 0.5D, minion.getZ(),
                     18, 0.35D, 0.4D, 0.35D, 0.06D);
         }
     }
 
+    private boolean canRevive() {
+        Difficulty difficulty = level().getDifficulty();
+        return !revived && (difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD);
+    }
+
     /** Cancels the first fatal blow on Normal or Hard and enters the Alpha's final combat state. */
     public boolean tryRevive() {
         Difficulty difficulty = level().getDifficulty();
-        if (level().isClientSide() || revived
-                || (difficulty != Difficulty.NORMAL && difficulty != Difficulty.HARD)) return false;
+        if (level().isClientSide() || !canRevive()) return false;
         revived = true;
         float healthRatio = difficulty == Difficulty.HARD ? 0.42F : 0.20F;
         setHealth(getMaxHealth() * healthRatio);

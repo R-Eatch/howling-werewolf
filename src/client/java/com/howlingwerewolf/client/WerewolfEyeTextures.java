@@ -181,23 +181,27 @@ public final class WerewolfEyeTextures {
             }
             if (source == null) return null;
 
-            int width = source.getWidth();
-            int height = source.getHeight();
-            long bytes = 8L * width * height; // RGBA pixels retained by DynamicTexture plus the GPU copy.
-            if (bytes > EYE_TEXTURE_BUDGET) return null;
+            int sourceWidth = source.getWidth();
+            int sourceHeight = source.getHeight();
+            int scale = Math.max(1, (Math.max(sourceWidth, sourceHeight) + 255) / 256);
+            int width = Math.max(1, sourceWidth / scale);
+            int height = Math.max(1, sourceHeight / scale);
+            long bytes = 8L * width * height; // RGBA on the CPU and GPU.
             eyeImage = new NativeImage(NativeImage.Format.RGBA, width, height, true);
             EyeSpec mask = spec(key.modelSet(), key.form());
             for (int[] rect : mask.rects()) {
-                int x0 = clamp((int) Math.floor(rect[0] * (double) width / mask.refW()), 0, width);
-                int y0 = clamp((int) Math.floor(rect[1] * (double) height / mask.refH()), 0, height);
-                int x1 = clamp(Math.max(x0 + 1, (int) Math.ceil(rect[2] * (double) width / mask.refW())), 0, width);
-                int y1 = clamp(Math.max(y0 + 1, (int) Math.ceil(rect[3] * (double) height / mask.refH())), 0, height);
+                int x0 = rect[0] * sourceWidth / mask.refW();
+                int y0 = rect[1] * sourceHeight / mask.refH();
+                int x1 = (rect[2] * sourceWidth + mask.refW() - 1) / mask.refW();
+                int y1 = (rect[3] * sourceHeight + mask.refH() - 1) / mask.refH();
                 for (int y = y0; y < y1; y++) {
                     for (int x = x0; x < x1; x++) {
-                        int argb = source.getPixel(x, y);
-                        // Keep non-transparent pixels only; RenderType.eyes uses additive blending.
-                        if (((argb >>> 24) & 0xFF) > 0) {
-                            eyeImage.setPixel(x, y, argb);
+                        int color = source.getPixel(x, y);
+                        int targetX = x * width / sourceWidth;
+                        int targetY = y * height / sourceHeight;
+                        // Keep the strongest source pixel when several map to the same UV texel.
+                        if ((color >>> 24) > (eyeImage.getPixel(targetX, targetY) >>> 24)) {
+                            eyeImage.setPixel(targetX, targetY, color);
                         }
                     }
                 }

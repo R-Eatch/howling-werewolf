@@ -10,7 +10,8 @@
     "NaturalSpawnerMixin",
     "EnchantmentHelperMixin",
     "MobMixin",
-    "LocateWatchtowerMixin"
+    "LocateWatchtowerMixin",
+    "WolfSpiritMixin"
   ],
   "injectors": {
     "defaultRequire": 1

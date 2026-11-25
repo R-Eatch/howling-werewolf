@@ -66,6 +66,7 @@ public final class WerewolfData {
     /** Learned switchable abilities the player has turned off; everything else stays on. */
     private final EnumSet<WerewolfAbility> disabledAbilities = EnumSet.noneOf(WerewolfAbility.class);
     private boolean equipmentShown = true;
+    private boolean spiritRegistryInitialized;
     private final List<UUID> spiritWolfIds = new ArrayList<>();
 
     public boolean isWerewolf() { return werewolf; }
@@ -105,6 +106,8 @@ public final class WerewolfData {
     public long getMoonbloodSurgeCooldownEnd() { return moonbloodSurgeCooldownEnd; }
     public long getMoonbloodCrashTime() { return moonbloodCrashTime; }
     public int getTotemExperienceTicks() { return totemExperienceTicks; }
+    public boolean isSpiritRegistryInitialized() { return spiritRegistryInitialized; }
+    public void markSpiritRegistryInitialized() { spiritRegistryInitialized = true; }
     public List<UUID> getSpiritWolfIds() { return spiritWolfIds; }
     public static int getMaxLevel() { return HWConfig.MAX_WEREWOLF_LEVEL.get(); }
     public int getEffectiveMaxLevel() { return syncedMaxLevel > 0 ? syncedMaxLevel : getMaxLevel(); }
@@ -412,6 +415,7 @@ public final class WerewolfData {
         treeSkills.clear(); treeSkills.putAll(other.treeSkills);
         abilities.clear(); abilities.addAll(other.abilities);
         disabledAbilities.clear(); disabledAbilities.addAll(other.disabledAbilities);
+        spiritRegistryInitialized = other.spiritRegistryInitialized;
         spiritWolfIds.clear(); spiritWolfIds.addAll(other.spiritWolfIds);
     }
 
@@ -438,6 +442,7 @@ public final class WerewolfData {
         tag.putLong("AwakeningDayTime", awakeningDayTime);
         tag.putLong("WolfSpiritCooldownEnd", wolfSpiritCooldownEnd);
         tag.putLong("WolfSpiritExpireTime", wolfSpiritExpireTime);
+        if (spiritRegistryInitialized) tag.putBoolean("SpiritRegistryInitialized", true);
         tag.putLong("BloodyBiteCooldownEnd", bloodyBiteCooldownEnd);
         tag.putLong("PounceCooldownEnd", pounceCooldownEnd);
         tag.putLong("ScentTrackingCooldownEnd", scentTrackingCooldownEnd);
@@ -496,6 +501,7 @@ public final class WerewolfData {
                 ? Math.max(0, Math.min(8, tag.getIntOr("ClawHotbarSlot", 0))) : 1;
         awakeningDayTime = tag.contains("AwakeningDayTime") ? tag.getLongOr("AwakeningDayTime", 0L) : -1L;
         wolfSpiritCooldownEnd = Math.max(0L, tag.getLongOr("WolfSpiritCooldownEnd", 0L));
+        spiritRegistryInitialized = tag.getBooleanOr("SpiritRegistryInitialized", false);
         wolfSpiritExpireTime = Math.max(0L, tag.getLongOr("WolfSpiritExpireTime", 0L));
         bloodyBiteCooldownEnd = Math.max(0L, tag.getLongOr("BloodyBiteCooldownEnd", 0L));
         pounceCooldownEnd = Math.max(0L, tag.getLongOr("PounceCooldownEnd", 0L));

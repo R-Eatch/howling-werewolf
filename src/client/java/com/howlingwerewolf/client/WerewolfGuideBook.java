@@ -49,7 +49,7 @@ final class WerewolfGuideBook {
             new Chapter("traits", "guide.traits.title", () -> Items.IRON_CHESTPLATE, List.of("guide.traits.intro",
                     "•info.armor", "•info.fire", "•info.silver", "•guide.traits.hunters")),
             new Chapter("growth", "guide.growth.title", () -> Items.EXPERIENCE_BOTTLE, List.of("info.progression",
-                    "•kill_xp_rule", "•info.level_scaling", "•guide.growth.points", "•guide.growth.badge", "•guide.growth.pounce")),
+                    "•kill_xp_rule", "•info.level_scaling", "•guide.growth.points", "•guide.growth.badge", "•guide.growth.pounce", "•guide.growth.scent")),
             new Chapter("quadruped", "guide.quadruped.title", () -> Items.LEATHER_BOOTS, List.of("info.quadruped",
                     "•guide.quadruped.key")),
             new Chapter("trial", "tab.trial", ModItems.ALPHA_WEREWOLF_BADGE::get, List.of("trial.intro",

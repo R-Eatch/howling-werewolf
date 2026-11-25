@@ -1,5 +1,9 @@
 package com.howlingwerewolf.world;
 
+import net.minecraft.tags.TagKey;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.Codec;
+import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModStructures;
 import com.mojang.serialization.MapCodec;
@@ -30,19 +34,29 @@ import java.util.Optional;
 public final class VillageWatchtower extends Structure {
     public static final ResourceKey<Structure> KEY = ResourceKey.create(Registries.STRUCTURE,
             Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter_watchtower"));
-    public static final MapCodec<VillageWatchtower> CODEC = simpleCodec(VillageWatchtower::new);
+    public static final TagKey<Structure> TAG = TagKey.create(Registries.STRUCTURE,
+            Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter_watchtowers"));
+    public static final MapCodec<VillageWatchtower> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            settingsCodec(instance), Codec.STRING.optionalFieldOf("village", "").forGetter(tower -> tower.village)
+    ).apply(instance, VillageWatchtower::new));
 
     private static final int[] DISTANCES = {30, 38, 46};
     private static final BlockPos TEMPLATE_CENTER = new BlockPos(6, 0, 6);
     private static final List<Module> MODULES = List.of(new Module("watchtower", BlockPos.ZERO),
             new Module("armory", new BlockPos(13, 0, 0)), new Module("training_yard", new BlockPos(-11, 0, 0)));
 
-    public VillageWatchtower(StructureSettings settings) { super(settings); }
+    private final String village;
+
+    private VillageWatchtower(StructureSettings settings, String village) {
+        super(settings);
+        this.village = village;
+    }
 
     @Override public StructureType<?> type() { return ModStructures.HUNTER_WATCHTOWER.get(); }
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (!HWConfig.GENERATE_HUNTER_WATCHTOWERS.get()) return Optional.empty();
         var villageSet = context.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).get(BuiltinStructureSets.VILLAGES).map(holder -> holder.value()).orElse(null);
         if (villageSet == null || !(villageSet.placement() instanceof RandomSpreadStructurePlacement placement)
                 || !placement.getPotentialStructureChunk(context.seed(), context.chunkPos().x(), context.chunkPos().z()).equals(context.chunkPos())) {
@@ -51,7 +65,9 @@ public final class VillageWatchtower extends Structure {
 
         RandomSource towerRandom = RandomSource.create(context.seed() ^ context.chunkPos().pack() ^ 0x57385332L);
         if (towerRandom.nextInt(4) == 0) return Optional.empty();
-        return findVillage(context, villageSet).flatMap(village -> findTower(context, village, towerRandom));
+        return findVillage(context, villageSet)
+                .filter(match -> village.isEmpty() || village.equals(match.type()))
+                .flatMap(match -> findTower(context, match, towerRandom));
     }
 
     /** Follow the village structure set's weighted draw, including its fallback on invalid biomes. */
@@ -89,6 +105,8 @@ public final class VillageWatchtower extends Structure {
             default -> "plains";
         };
         var pieces = village.start().getPiecesBuilder();
+        var villagePieces = pieces.build().pieces();
+        if (villagePieces.isEmpty() || isZombieVillageCenter(villagePieces.get(0))) return Optional.empty();
         var elements = MODULES.stream().map(module -> StructurePoolElement.single(
                 HowlingWerewolf.MOD_ID + ":hunter/" + module.template() + "/" + variant).apply(StructureTemplatePool.Projection.RIGID)).toList();
         BlockPos center = village.start().position();
@@ -117,6 +135,11 @@ public final class VillageWatchtower extends Structure {
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean isZombieVillageCenter(net.minecraft.world.level.levelgen.structure.StructurePiece start) {
+        // Vanilla abandoned villages have their own town-center templates in the zombie folder.
+        return start instanceof PoolElementStructurePiece pool && pool.getElement().toString().contains("/zombie/");
     }
 
     private static boolean fitsTerrain(GenerationContext context, int x, int y, int z, int villageY) {

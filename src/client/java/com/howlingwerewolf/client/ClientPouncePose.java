@@ -36,7 +36,8 @@ public final class ClientPouncePose {
     public static boolean flyingLocally() {
         var player = Minecraft.getInstance().player;
         var phase = player == null ? null : sample(player, 0);
-        return phase != null && phase.motion() == PounceAbility.Motion.FLIGHT;
+        return phase != null
+                && (phase.motion() == PounceAbility.Motion.FLIGHT || phase.motion() == PounceAbility.Motion.WINDUP);
     }
 
     static Sample sample(LivingEntity entity, float partialTick) {

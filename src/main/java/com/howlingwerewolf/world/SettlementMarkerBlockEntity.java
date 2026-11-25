@@ -1,5 +1,6 @@
 package com.howlingwerewolf.world;
 
+import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.content.ModBlockEntities;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.entity.SettlementLeaderEntity;
@@ -31,11 +32,9 @@ public final class SettlementMarkerBlockEntity extends BlockEntity {
                 || server.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 72, player -> player.isAlive() && !player.isSpectator()) == null) return;
 
         boolean tribe = state.getValue(SettlementMarkerBlock.TRIBE);
+        if (tribe ? !HWConfig.GENERATE_WEREWOLF_TRIBES.get() : !HWConfig.GENERATE_HUNTER_WATCHTOWERS.get()) return;
         if (!tribe && marker.villageKey == null) {
-            var structures = server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-            var tower = structures.get(VillageWatchtower.KEY).map(holder -> holder.value()).orElse(null);
-            var village = tower == null ? net.minecraft.world.level.levelgen.structure.StructureStart.INVALID_START
-                    : server.structureManager().getStructureWithPieceAt(pos.getX(), pos.getY(), pos.getZ(), tower);
+            var village = server.structureManager().getStructureWithPieceAt(pos, VillageWatchtower.TAG);
             if (!village.isValid()) village = server.structureManager().getStructureWithPieceAt(pos, StructureTags.VILLAGE);
             if (!village.isValid()) return;
             marker.villageKey = village.getChunkPos().getWorldPosition().asLong();

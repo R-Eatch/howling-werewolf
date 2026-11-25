@@ -18,13 +18,21 @@ public final class ConfigSpec {
         try {
             JsonObject input = Files.exists(path) ? JsonParser.parseString(Files.readString(path)).getAsJsonObject() : new JsonObject();
             JsonObject output = new JsonObject();
-            values.forEach((key,value) -> {
+            boolean valid = true;
+            for (var entry : values.entrySet()) {
+                String key = entry.getKey();
+                ConfigValue<?> value = entry.getValue();
                 JsonElement raw = input.get(key);
-                if (raw != null) value.read(raw);
+                if (raw != null && !value.read(raw)) {
+                    HowlingWerewolf.LOGGER.warn("Invalid configuration value for {}. Keeping its last valid value.", key);
+                    valid = false;
+                }
                 output.add(key, gson.toJsonTree(value.get()));
-            });
-            Files.createDirectories(path.getParent());
-            Files.writeString(path, gson.toJson(output) + "\n");
+            }
+            if (valid) {
+                Files.createDirectories(path.getParent());
+                Files.writeString(path, gson.toJson(output) + "\n");
+            }
             loaded = true;
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using validated defaults.", path, error);
@@ -35,12 +43,20 @@ public final class ConfigSpec {
         private final Predicate<Object> validator;
         ConfigValue(T value, Predicate<Object> validator) { this.value=value; this.validator=validator; }
         public T get() { return value; }
-        @SuppressWarnings("unchecked") void read(JsonElement input) {
+        @SuppressWarnings("unchecked") boolean read(JsonElement input) {
             try {
-                Object parsed = value instanceof List<?> ? readStringList(input) : value instanceof Integer ? (Object)input.getAsInt() : value instanceof Double ? (Object)input.getAsDouble()
-                    : value instanceof Boolean ? (Object)input.getAsBoolean() : input.getAsString();
-                if (validator.test(parsed)) value=(T)parsed;
-            } catch (RuntimeException ignored) { /* Keep the validated default for this entry. */ }
+                if (value instanceof Boolean && (!input.isJsonPrimitive() || !input.getAsJsonPrimitive().isBoolean())) {
+                    return false;
+                }
+                Object parsed = value instanceof List<?> ? readStringList(input) : value instanceof Integer ? (Object) input.getAsInt()
+                        : value instanceof Double ? (Object) input.getAsDouble() : value instanceof Boolean ? (Object) input.getAsBoolean()
+                        : input.getAsString();
+                if (!validator.test(parsed)) return false;
+                value = (T) parsed;
+                return true;
+            } catch (RuntimeException ignored) {
+                return false;
+            }
         }
     }
     private static List<String> readStringList(JsonElement input) {

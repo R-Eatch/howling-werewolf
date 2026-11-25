@@ -1,5 +1,6 @@
 package com.howlingwerewolf.world;
 
+import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModStructures;
@@ -56,6 +57,7 @@ public final class WerewolfTribe extends Structure {
     @Override public StructureType<?> type() { return ModStructures.WEREWOLF_TRIBE.get(); }
 
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (!HWConfig.GENERATE_WEREWOLF_TRIBES.get()) return Optional.empty();
         // Native pool pieces have a ground delta of 1. Recess the bottom two foundation layers.
         BlockPos origin = context.chunkPos().getWorldPosition().below(2);
         return JigsawPlacement.addPieces(context, startPool, Optional.empty(), 1, origin, false,
