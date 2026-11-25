@@ -1,5 +1,6 @@
 package com.howlingwerewolf.entity;
 
+import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
@@ -8,7 +9,6 @@ import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.world.SettlementData;
 import com.howlingwerewolf.world.SettlementPositions;
-import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -274,26 +274,27 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
     @Override protected @Nullable SoundEvent getAmbientSound() {
         if (isWarden()) return super.getAmbientSound();
-        return isSleeping() || isTrading() ? null : ModSounds.WEREWOLF_TRIBE_IDLE.get();
+        return isSleeping() || isTrading() ? null : SoundEvents.WOLF_AMBIENT;
     }
     @Override protected SoundEvent getHurtSound(DamageSource source) {
-        return isWarden() ? super.getHurtSound(source) : ModSounds.WEREWOLF_HURT.get();
+        return isWarden() ? super.getHurtSound(source) : SoundEvents.WOLF_HURT;
     }
     @Override protected SoundEvent getDeathSound() {
-        return isWarden() ? super.getDeathSound() : ModSounds.WEREWOLF_DEATH.get();
+        return isWarden() ? super.getDeathSound() : SoundEvents.WOLF_DEATH;
     }
     @Override public SoundEvent getNotifyTradeSound() {
-        return isWarden() ? super.getNotifyTradeSound() : SoundEvents.EMPTY;
+        return SoundEvents.EMPTY;
     }
-    @Override public void notifyTradeUpdated(ItemStack stack) {
-        if (isWarden()) super.notifyTradeUpdated(stack);
-    }
+    @Override public void notifyTradeUpdated(ItemStack stack) {}
     @Override public void playCelebrateSound() {
         if (isWarden()) super.playCelebrateSound();
     }
     @Override public void notifyTrade(MerchantOffer offer) {
         super.notifyTrade(offer);
-        if (getTradingPlayer() instanceof ServerPlayer player) dialogue.traded(player);
+        if (getTradingPlayer() instanceof ServerPlayer player) {
+            ModSounds.playTradeConfirmation(player, isWarden());
+            dialogue.traded(player);
+        }
     }
     @Override public boolean showProgressBar() { return false; }
     @Override public boolean canUsePortal(boolean ignorePassenger) { return false; }

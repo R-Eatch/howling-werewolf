@@ -11,6 +11,9 @@ public final class HWConfig {
     public static final ConfigSpec.DoubleValue FERAL_WEREWOLF_INFECTION_CHANCE;
     public static final ConfigSpec.DoubleValue WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER;
     public static final ConfigSpec.IntValue MAX_WEREWOLF_LEVEL;
+    public static final ConfigSpec.BooleanValue GENERATE_HUNTER_WATCHTOWERS;
+    public static final ConfigSpec.BooleanValue GENERATE_WEREWOLF_TRIBES;
+    public static final ConfigSpec.BooleanValue SPAWN_VILLAGE_HUNTER_PATROLS;
     public static final ConfigSpec.BooleanValue GENERATE_SILVER;
     public static final ConfigSpec.BooleanValue GENERATE_WOLFSBANE;
     public static final ConfigSpec.DoubleValue HUNTER_SPAWN_WEIGHT_MULTIPLIER;
@@ -92,6 +95,15 @@ public final class HWConfig {
                 .define("preventWerewolfFullMoonSleep", false);
         builder.pop();
         builder.push("worldGeneration");
+        GENERATE_HUNTER_WATCHTOWERS = builder.comment(
+                        "Generate new hunter watchtowers and spawn their wardens. Disabling this keeps existing towers and wardens but prevents initial and replacement spawns. Default is true. Restart the world after changing it.")
+                .worldRestart().define("generateHunterWatchtowers", true);
+        GENERATE_WEREWOLF_TRIBES = builder.comment(
+                        "Generate new werewolf tribes and spawn their residents. Disabling this keeps existing tribes and residents but prevents initial and replacement spawns. Default is true. Restart the world after changing it.")
+                .worldRestart().define("generateWerewolfTribes", true);
+        SPAWN_VILLAGE_HUNTER_PATROLS = builder.comment(
+                        "Spawn and replenish hunter patrols in villages. Disabling this keeps existing patrol members. Default is true. Restart the world after changing it.")
+                .worldRestart().define("spawnVillageHunterPatrols", true);
         GENERATE_SILVER = builder.comment(
                         "Generate silver ore in newly generated chunks. Existing chunks are not changed. Default is true.")
                 .define("generateSilverOre", true);

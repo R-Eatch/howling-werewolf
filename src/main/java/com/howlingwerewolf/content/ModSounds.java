@@ -1,5 +1,8 @@
 package com.howlingwerewolf.content;
 
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
@@ -8,7 +11,7 @@ import java.util.function.Supplier;
 
 public final class ModSounds {
     private static final SoundEvent HOWL = Registry.register(BuiltInRegistries.SOUND_EVENT, ModRegistry.id("moonblood_howl"),
-            SoundEvent.createFixedRangeEvent(ModRegistry.id("moonblood_howl"), 48.0F));
+            SoundEvent.createFixedRangeEvent(ModRegistry.id("moonblood_howl"), 64.0F));
 
     /** A solitary wolf's long howl for Moonblood Surge, carried farther than the default sixteen blocks. */
     public static final Supplier<SoundEvent> MOONBLOOD_HOWL = () -> HOWL;
@@ -16,16 +19,10 @@ public final class ModSounds {
     /** Loads the class, registering the sounds. */
     public static void initialize() {}
 
-    public static final Supplier<SoundEvent> WEREWOLF_FERAL_IDLE = voice("werewolf_feral_idle");
-    public static final Supplier<SoundEvent> WEREWOLF_FERAL_GROWL = voice("werewolf_feral_growl");
-    public static final Supplier<SoundEvent> WEREWOLF_TRIBE_IDLE = voice("werewolf_tribe_idle");
-    public static final Supplier<SoundEvent> WEREWOLF_HURT = voice("werewolf_hurt");
-    public static final Supplier<SoundEvent> WEREWOLF_DEATH = voice("werewolf_death");
-
-    private static Supplier<SoundEvent> voice(String name) {
-        var id = ModRegistry.id(name);
-        SoundEvent sound = Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
-        return () -> sound;
+    public static void playTradeConfirmation(ServerPlayer player, boolean warden) {
+        SoundEvent sound = warden ? SoundEvents.WOODEN_BUTTON_CLICK_ON : SoundEvents.BUNDLE_INSERT;
+        float volume = warden ? 0.75F : 0.45F;
+        player.playNotifySound(sound, SoundSource.NEUTRAL, volume, 1.0F);
     }
 
     private ModSounds() {}

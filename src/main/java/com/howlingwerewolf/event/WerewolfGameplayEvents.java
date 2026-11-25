@@ -1,5 +1,8 @@
 package com.howlingwerewolf.event;
 
+import java.util.List;
+import java.util.ArrayList;
+import com.howlingwerewolf.ability.WolfSpiritRegistry;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.ability.PounceAbility;
@@ -763,15 +766,16 @@ public final class WerewolfGameplayEvents {
     private static void summonWolfSpirits(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.SUMMON_WOLF_SPIRIT)) return;
-            long gameTime = player.level().getGameTime();
+            MinecraftServer server = player.level().getServer();
+            long gameTime = server.overworld().getGameTime();
             if (gameTime < data.getWolfSpiritCooldownEnd()) {
                 long seconds = (data.getWolfSpiritCooldownEnd() - gameTime + 19L) / 20L;
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.spirit_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY));
                 return;
             }
-            removeSpiritWolves(player, data);
             ServerLevel level = player.serverLevel();
+            List<UUID> spawned = new ArrayList<>();
             for (int i = 0; i < 5; i++) {
                 Wolf wolf = net.minecraft.world.entity.EntityType.WOLF.create(level);
                 if (wolf == null) continue;
@@ -783,12 +787,23 @@ public final class WerewolfGameplayEvents {
                 wolf.setGlowingTag(true);
                 wolf.setPersistenceRequired();
                 wolf.setCustomName(Component.translatable("entity.howlingwerewolf.wolf_spirit"));
-                level.addFreshEntity(wolf);
-                data.getSpiritWolfIds().add(wolf.getUUID());
+                if (!level.addFreshEntity(wolf)) continue;
+                spawned.add(wolf.getUUID());
                 level.sendParticles(ParticleTypes.SOUL, wolf.getX(), wolf.getY() + 0.8D, wolf.getZ(),
                         14, 0.3D, 0.5D, 0.3D, 0.03D);
             }
-            data.setWolfSpiritExpireTime(gameTime + SPIRIT_DURATION_TICKS);
+            if (spawned.isEmpty()) {
+                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.spirit_spawn_rejected")
+                        .withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            removeSpiritWolves(player, data);
+            long expiry = gameTime + SPIRIT_DURATION_TICKS;
+            WolfSpiritRegistry spirits = WolfSpiritRegistry.get(server);
+            spawned.forEach(id -> spirits.remember(id, expiry));
+            data.markSpiritRegistryInitialized();
+            data.getSpiritWolfIds().addAll(spawned);
+            data.setWolfSpiritExpireTime(expiry);
             data.setWolfSpiritCooldownEnd(gameTime + SPIRIT_COOLDOWN_TICKS);
             level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(),
                     SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -827,11 +842,14 @@ public final class WerewolfGameplayEvents {
                     player.getZ(), 48, 0.55D, 0.8D, 0.55D, 0.025D);
             level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(), player.getY() + 1.0D,
                     player.getZ(), 18, 0.4D, 0.65D, 0.4D, 0.05D);
-            level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT,
-                    SoundSource.PLAYERS, 1.1F, 0.72F);
-            // One long howl over the heartbeat; a slight pitch spread keeps repeats from sounding identical.
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.MOONBLOOD_HOWL.get(),
-                    SoundSource.PLAYERS, 1.0F, 0.94F + player.getRandom().nextFloat() * 0.12F);
+            level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT,
+                    SoundSource.PLAYERS, 1.35F, 0.72F);
+            // Layered long howl over the heartbeat for stronger presence; a slight pitch spread keeps repeats fresh.
+            float howlPitch = 0.94F + player.getRandom().nextFloat() * 0.12F;
+            level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), ModSounds.MOONBLOOD_HOWL.get(),
+                    SoundSource.PLAYERS, 2.2F, howlPitch);
+            level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), ModSounds.MOONBLOOD_HOWL.get(),
+                    SoundSource.PLAYERS, 1.8F, howlPitch * 0.92F);
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.moonblood_on")
                     .withStyle(ChatFormatting.DARK_RED));
             ModNetwork.sync(player, data);
@@ -963,17 +981,27 @@ public final class WerewolfGameplayEvents {
 
     public static void removeSpiritWolves(ServerPlayer player, WerewolfData data) {
         if (data.getSpiritWolfIds().isEmpty()) return;
+        MinecraftServer server = player.level().getServer();
+        WolfSpiritRegistry spirits = WolfSpiritRegistry.get(server);
+        migrateSpiritWolves(data, spirits);
         for (UUID id : data.getSpiritWolfIds()) {
-            for (ServerLevel level : player.level().getServer().getAllLevels()) {
-                Entity entity = level.getEntity(id);
-                if (entity != null) {
-                    entity.discard();
+            spirits.revoke(id);
+            for (ServerLevel level : server.getAllLevels()) {
+                if (level.getEntity(id) instanceof Wolf wolf) {
+                    wolf.discard();
+                    spirits.forget(id);
                     break;
                 }
             }
         }
         data.getSpiritWolfIds().clear();
         data.setWolfSpiritExpireTime(0L);
+    }
+
+    private static void migrateSpiritWolves(WerewolfData data, WolfSpiritRegistry spirits) {
+        if (data.isSpiritRegistryInitialized()) return;
+        for (UUID id : data.getSpiritWolfIds()) spirits.remember(id, data.getWolfSpiritExpireTime());
+        data.markSpiritRegistryInitialized();
     }
 
     public static void clearTransientTracking(net.minecraft.world.entity.player.Player player) {
@@ -988,9 +1016,12 @@ public final class WerewolfGameplayEvents {
 
     private static void processSpiritWolves(ServerPlayer player, WerewolfData data) {
         if (player.tickCount % 20 != 0 || data.getSpiritWolfIds().isEmpty()) return;
-        if (!data.isTransformed() || player.level().getGameTime() >= data.getWolfSpiritExpireTime()) {
+        MinecraftServer server = player.level().getServer();
+        if (!data.isTransformed() || server.overworld().getGameTime() >= data.getWolfSpiritExpireTime()) {
             removeSpiritWolves(player, data);
             ModNetwork.sync(player, data);
+        } else if (!data.isSpiritRegistryInitialized()) {
+            migrateSpiritWolves(data, WolfSpiritRegistry.get(server));
         }
     }
 

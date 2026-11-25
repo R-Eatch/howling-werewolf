@@ -1,5 +1,6 @@
 package com.howlingwerewolf.world;
 
+import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.entity.HunterEntity;
 import net.minecraft.core.BlockPos;
@@ -22,6 +23,7 @@ public final class VillageHunterSpawner {
     private static final long FAILED_SPAWN_RETRY_INTERVAL = 1200L;
 
     public static void playerTick(com.howlingwerewolf.event.GameplayContext.Tick event) {
+        if (!HWConfig.SPAWN_VILLAGE_HUNTER_PATROLS.get()) return;
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || player.tickCount % CHECK_INTERVAL != 0) return;
         ServerLevel level = player.serverLevel();

@@ -37,7 +37,8 @@ public final class ClientPouncePose {
         var player = Minecraft.getInstance().player;
         if (player == null) return false;
         var phase = MOTION.get(player);
-        return phase != null && phase.motion() == PounceAbility.Motion.FLIGHT
+        return phase != null
+                && (phase.motion() == PounceAbility.Motion.FLIGHT || phase.motion() == PounceAbility.Motion.WINDUP)
                 && player.level().getGameTime() - phase.startedAt() <= PounceAbility.MAX_FLIGHT_TICKS;
     }
 

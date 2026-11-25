@@ -50,6 +50,10 @@ public final class ModNetwork {
     public static void sendToPlayer(ServerPlayer player, net.minecraft.network.protocol.common.custom.CustomPacketPayload packet) {
         if (ServerPlayNetworking.canSend(player, packet.type())) ServerPlayNetworking.send(player, packet);
     }
+    public static void syncToSelf(ServerPlayer player, WerewolfData data) {
+        ServerPlayNetworking.send(player, createSyncPacket(player.getId(), data));
+    }
+
     public static void sync(ServerPlayer player, WerewolfData data) {
         WerewolfPersistence.save(player, data);
         var packet = createSyncPacket(player.getId(), data);
