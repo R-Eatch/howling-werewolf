@@ -76,10 +76,10 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
     @Override public WerewolfForm getNpcForm() { return WerewolfForm.WEREWOLF; }
 
     @Override protected @Nullable SoundEvent getAmbientSound() {
-        return isSleeping() ? null : ModSounds.WEREWOLF_TRIBE_IDLE.get();
+        return isSleeping() ? null : ModSounds.classicWolfSounds().ambientSound().value();
     }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WEREWOLF_HURT.get(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.WEREWOLF_DEATH.get(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.classicWolfSounds().hurtSound().value(); }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.classicWolfSounds().deathSound().value(); }
 
     @Override
     protected void registerGoals() {

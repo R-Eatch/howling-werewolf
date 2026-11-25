@@ -1,6 +1,5 @@
 package com.howlingwerewolf.client;
 
-import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.network.SyncWerewolfDataPacket;
@@ -11,7 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -20,12 +19,21 @@ public final class ClientPacketHandlers {
      * Dimension/respawn packets can arrive while the client is between LocalPlayer instances.
      * Keep those authoritative snapshots briefly instead of silently discarding them.
      */
-    private static final Map<Integer, CompoundTag> PENDING_SYNCS = new HashMap<>();
+    private static final int MAX_PENDING = 64;
+    private static final int PENDING_TICKS = 100;
+    private static final Map<Integer, PendingSync> PENDING_SYNCS = new LinkedHashMap<>();
+    private static int clientTick;
+
+    private record PendingSync(CompoundTag data, int expires) {}
 
     public static void applySync(SyncWerewolfDataPacket packet) {
-        if (!tryApply(packet.entityId(), packet.data())) {
-            PENDING_SYNCS.put(packet.entityId(), packet.data().copy());
+        int entityId = packet.entityId();
+        PENDING_SYNCS.remove(entityId);
+        if (tryApply(entityId, packet.data())) return;
+        if (PENDING_SYNCS.size() >= MAX_PENDING) {
+            PENDING_SYNCS.remove(PENDING_SYNCS.keySet().iterator().next());
         }
+        PENDING_SYNCS.put(entityId, new PendingSync(packet.data().copy(), clientTick + PENDING_TICKS));
     }
 
     public static void clearPendingSyncs() {
@@ -33,16 +41,12 @@ public final class ClientPacketHandlers {
     }
 
     public static void applyPendingSyncs() {
-        if (PENDING_SYNCS.isEmpty()) return;
-        Iterator<Map.Entry<Integer, CompoundTag>> iterator = PENDING_SYNCS.entrySet().iterator();
+        clientTick++;
+        Iterator<Map.Entry<Integer, PendingSync>> iterator = PENDING_SYNCS.entrySet().iterator();
         while (iterator.hasNext()) {
-            Map.Entry<Integer, CompoundTag> entry = iterator.next();
-            if (tryApply(entry.getKey(), entry.getValue())) iterator.remove();
-        }
-        // A stale remote-player entity id should not grow the map forever.
-        if (PENDING_SYNCS.size() > 64) {
-            HowlingWerewolf.LOGGER.warn("Clearing {} stale client werewolf sync snapshots", PENDING_SYNCS.size());
-            PENDING_SYNCS.clear();
+            Map.Entry<Integer, PendingSync> entry = iterator.next();
+            PendingSync sync = entry.getValue();
+            if (clientTick - sync.expires() >= 0 || tryApply(entry.getKey(), sync.data())) iterator.remove();
         }
     }
 

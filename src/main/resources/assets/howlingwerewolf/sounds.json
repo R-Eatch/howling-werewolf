@@ -4,41 +4,9 @@
     "sounds": [
       {
         "name": "howlingwerewolf:moonblood_howl",
-        "attenuation_distance": 48
+        "volume": 1.4,
+        "attenuation_distance": 64
       }
-    ]
-  },
-  "werewolf_feral_idle": {
-    "subtitle": "subtitles.howlingwerewolf.werewolf_feral_idle",
-    "sounds": [
-      "howlingwerewolf:feral_idle_1",
-      "howlingwerewolf:feral_idle_2"
-    ]
-  },
-  "werewolf_feral_growl": {
-    "subtitle": "subtitles.howlingwerewolf.werewolf_feral_growl",
-    "sounds": [
-      "howlingwerewolf:feral_growl"
-    ]
-  },
-  "werewolf_tribe_idle": {
-    "subtitle": "subtitles.howlingwerewolf.werewolf_tribe_idle",
-    "sounds": [
-      "howlingwerewolf:tribe_idle_1",
-      "howlingwerewolf:tribe_idle_2"
-    ]
-  },
-  "werewolf_hurt": {
-    "subtitle": "subtitles.howlingwerewolf.werewolf_hurt",
-    "sounds": [
-      "howlingwerewolf:werewolf_hurt_1",
-      "howlingwerewolf:werewolf_hurt_2"
-    ]
-  },
-  "werewolf_death": {
-    "subtitle": "subtitles.howlingwerewolf.werewolf_death",
-    "sounds": [
-      "howlingwerewolf:werewolf_death"
     ]
   }
 }

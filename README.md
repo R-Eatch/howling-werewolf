@@ -6,14 +6,14 @@ This is the source of Howling Werewolf for **Minecraft 26.1.2**, branch `26.1.2-
 
 | | |
 |---|---|
-| Mod version | **1.5.2** |
+| Mod version | **1.5.3** |
 | Minecraft Java Edition | 26.1.2 |
 | NeoForge | 26.1.2.122 or a later 26.1.2.x release |
 | Java | 25 |
 
-Build with `./gradlew build`; the JAR is `build/libs/howlingwerewolf-1.5.2-neoforge-26.1.2.jar`. Install the same version on the server and on every client.
+Build with `./gradlew build`; the JAR is `build/libs/howlingwerewolf-1.5.3-neoforge-26.1.2.jar`. Install the same version on the server and on every client.
 
-v1.5.2 adds Scent Tracking, glowing eyes, configurable meat rules, and bed-seeking companions. The server checks target visibility, and beds recover when their sleepers disappear. Feral and tribe werewolves and werewolf brothers use original voices. Werewolf merchants stay quiet while quoting or completing a trade.
+v1.5.3 upgrades Scent Tracking (2 Skill Points, outward terrain-hugging scent wave with sudden reveal bursts, Wild Winds 32 / Marked Quarry 64 blocks, +25% in Quadruped Wolf form, full-moon boost and rain dampening, 12s duration / 40s cooldown), refines Feral Leap (multi-arc trajectory solving, high-visibility 3D reticle and parabolic arc preview, windup input lock), boosts Moonblood Surge howl volume, and keeps glowing eyes, configurable meat rules, bed-seeking companions, vanilla wolf sounds, and quiet werewolf merchant quotes.
 
 The gameplay guide, the other editions and downloads are on the [main branch](https://github.com/R-Eatch/howling-werewolf).
 

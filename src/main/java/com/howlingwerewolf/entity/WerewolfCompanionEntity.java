@@ -458,19 +458,22 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     }
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
     @Override protected @Nullable SoundEvent getAmbientSound() {
-        return isSleeping() || isTrading() ? null : ModSounds.WEREWOLF_TRIBE_IDLE.get();
+        return isSleeping() || isTrading() ? null : ModSounds.classicWolfSounds().ambientSound().value();
     }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.WEREWOLF_HURT.get(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.WEREWOLF_DEATH.get(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.classicWolfSounds().hurtSound().value(); }
+    @Override protected SoundEvent getDeathSound() { return ModSounds.classicWolfSounds().deathSound().value(); }
     @Override public SoundEvent getNotifyTradeSound() { return SoundEvents.EMPTY; }
     @Override public void notifyTradeUpdated(ItemStack stack) {}
     @Override public boolean showProgressBar() { return false; }
     @Override public void notifyTrade(MerchantOffer offer) {
         if (isRecruited() || !HWConfig.ENABLE_COMPANIONS.get()) return;
         super.notifyTrade(offer);
-        if (getTradingPlayer() instanceof ServerPlayer player && level().getGameTime() >= nextMerchantTrade) {
-            nextMerchantTrade = level().getGameTime() + 100;
-            sayTo(player, "traded");
+        if (getTradingPlayer() instanceof ServerPlayer player) {
+            ModSounds.playTradeConfirmation(player, false);
+            if (level().getGameTime() >= nextMerchantTrade) {
+                nextMerchantTrade = level().getGameTime() + 100;
+                sayTo(player, "traded");
+            }
         }
     }
     @Override public boolean stillValid(Player player) {
