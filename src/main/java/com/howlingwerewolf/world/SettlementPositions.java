@@ -70,7 +70,7 @@ public final class SettlementPositions {
     static Map<String, List<BlockPos>> schedule(ServerLevel level, BlockPos marker, boolean tribe) {
         var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         HolderSet<Structure> allowed = tribe ? registry.getTag(WerewolfTribe.TAG).orElse(null)
-                : registry.getHolder(VillageWatchtower.KEY).map(HolderSet::direct).orElse(null);
+                : registry.getTag(VillageWatchtower.TAG).orElse(null);
         if (allowed == null) return Map.of();
         StructureManager manager = level.structureManager();
         Predicate<Structure> matches = structure -> allowed.contains(registry.wrapAsHolder(structure));

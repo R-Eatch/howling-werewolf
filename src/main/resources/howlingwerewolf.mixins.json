@@ -7,7 +7,8 @@
   "mixins": [
     "CompanionBedUseMixin",
     "CrossbowArrowMixin",
-    "LocateWatchtowerMixin"
+    "LocateWatchtowerMixin",
+    "WolfSpiritMixin"
   ],
   "client": [
     "client.ScentEntityMixin",

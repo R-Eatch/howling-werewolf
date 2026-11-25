@@ -1,5 +1,8 @@
 package com.howlingwerewolf.content;
 
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerPlayer;
 import com.howlingwerewolf.HowlingWerewolf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -12,16 +15,12 @@ public final class ModSounds {
 
     /** A solitary wolf's long howl for Moonblood Surge, carried farther than the default sixteen blocks. */
     public static final RegistryObject<SoundEvent> MOONBLOOD_HOWL = SOUNDS.register("moonblood_howl",
-            () -> SoundEvent.createFixedRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "moonblood_howl"), 48.0F));
+            () -> SoundEvent.createFixedRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "moonblood_howl"), 64.0F));
 
-    public static final RegistryObject<SoundEvent> WEREWOLF_FERAL_IDLE = voice("werewolf_feral_idle");
-    public static final RegistryObject<SoundEvent> WEREWOLF_FERAL_GROWL = voice("werewolf_feral_growl");
-    public static final RegistryObject<SoundEvent> WEREWOLF_TRIBE_IDLE = voice("werewolf_tribe_idle");
-    public static final RegistryObject<SoundEvent> WEREWOLF_HURT = voice("werewolf_hurt");
-    public static final RegistryObject<SoundEvent> WEREWOLF_DEATH = voice("werewolf_death");
-
-    private static RegistryObject<SoundEvent> voice(String name) {
-        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, name)));
+    public static void playTradeConfirmation(ServerPlayer player, boolean warden) {
+        SoundEvent sound = warden ? SoundEvents.WOODEN_BUTTON_CLICK_ON : SoundEvents.BUNDLE_INSERT;
+        float volume = warden ? 0.75F : 0.45F;
+        player.playNotifySound(sound, SoundSource.NEUTRAL, volume, 1.0F);
     }
 
     private ModSounds() {}

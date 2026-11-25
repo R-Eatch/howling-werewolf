@@ -86,6 +86,10 @@ public final class ModNetwork {
                 .consumerMainThread(ToggleAbilityPacket::handle).add();
     }
 
+    public static void syncToSelf(ServerPlayer player, WerewolfData data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), createSyncPacket(player.getId(), data));
+    }
+
     public static void sync(ServerPlayer player, WerewolfData data) {
         WerewolfPersistence.save(player, data);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),

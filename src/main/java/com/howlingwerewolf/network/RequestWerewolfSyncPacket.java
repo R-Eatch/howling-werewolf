@@ -23,7 +23,7 @@ public final class RequestWerewolfSyncPacket {
     public static void handle(RequestWerewolfSyncPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
         if (sender != null) {
-            WerewolfApi.get(sender).ifPresent(data -> ModNetwork.sync(sender, data));
+            WerewolfApi.get(sender).ifPresent(data -> ModNetwork.syncToSelf(sender, data));
         }
         context.get().setPacketHandled(true);
     }

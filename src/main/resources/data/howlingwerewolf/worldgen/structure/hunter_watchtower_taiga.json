@@ -1,0 +1,8 @@
+{
+  "type": "howlingwerewolf:hunter_watchtower",
+  "biomes": "#minecraft:has_structure/village_taiga",
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin",
+  "village": "village_taiga"
+}
