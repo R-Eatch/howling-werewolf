@@ -3,6 +3,22 @@
     {
       "structure": "howlingwerewolf:hunter_watchtower",
       "weight": 1
+    },
+    {
+      "structure": "howlingwerewolf:hunter_watchtower_desert",
+      "weight": 1
+    },
+    {
+      "structure": "howlingwerewolf:hunter_watchtower_savanna",
+      "weight": 1
+    },
+    {
+      "structure": "howlingwerewolf:hunter_watchtower_taiga",
+      "weight": 1
+    },
+    {
+      "structure": "howlingwerewolf:hunter_watchtower_snowy",
+      "weight": 1
     }
   ],
   "placement": {

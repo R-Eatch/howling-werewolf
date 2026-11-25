@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.entity;
 
+import net.minecraft.world.level.ChunkPos;
+import java.util.Map;
+import java.util.HashMap;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.companion.CompanionSavedData;
 import net.minecraft.core.BlockPos;
@@ -112,7 +115,7 @@ final class CompanionRestBedGoal extends Goal {
         mob.getNavigation().stop();
         targetBed = null;
         walkTicks = 0;
-        scanCooldown = 0;
+        scanCooldown = Math.floorMod(mob.getId(), SCAN_INTERVAL_TICKS);
     }
 
     @Override public void stop() {
@@ -229,6 +232,13 @@ final class CompanionRestBedGoal extends Goal {
     private void findAndStartBedApproach(ServerLevel level) {
         BlockPos origin = mob.blockPosition();
         List<BlockPos> candidates = new ArrayList<>();
+        Set<BlockPos> claimedBeds = new HashSet<>();
+        for (WerewolfCompanionEntity other : CompanionSavedData.get(level.getServer()).activeEntities()) {
+            if (other == mob || !other.isAlive() || other.level() != level) continue;
+            BlockPos claimed = other.claimedBed();
+            if (claimed != null) claimedBeds.add(claimed);
+        }
+        Map<Long, Boolean> loadedChunks = new HashMap<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         int minY = Math.max(level.getMinY(), origin.getY() - VERTICAL_RADIUS);
         int maxY = Math.min(level.getMaxY(), origin.getY() + VERTICAL_RADIUS);
@@ -237,10 +247,11 @@ final class CompanionRestBedGoal extends Goal {
                 if (dx * dx + dz * dz > HORIZONTAL_RADIUS * HORIZONTAL_RADIUS) continue;
                 int x = origin.getX() + dx;
                 int z = origin.getZ() + dz;
-                if (!level.hasChunkAt(cursor.set(x, origin.getY(), z))) continue;
+                long chunk = ChunkPos.pack(x >> 4, z >> 4);
+                if (!loadedChunks.computeIfAbsent(chunk, ignored -> level.hasChunkAt(cursor.set(x, origin.getY(), z)))) continue;
                 for (int y = minY; y <= maxY; y++) {
                     cursor.set(x, y, z);
-                    if (isUsableFreeBed(level, cursor)) {
+                    if (!claimedBeds.contains(cursor) && isFreeBed(level, cursor)) {
                         candidates.add(cursor.immutable());
                     }
                 }
@@ -249,6 +260,7 @@ final class CompanionRestBedGoal extends Goal {
         if (candidates.isEmpty()) return;
         candidates.sort(Comparator.comparingDouble(origin::distSqr));
         for (BlockPos candidate : candidates) {
+            if (!isUsableFreeBed(level, candidate)) continue;
             if (canDirectlyReachBed(level, candidate)) {
                 enterBed(level, candidate);
                 return;
@@ -269,14 +281,17 @@ final class CompanionRestBedGoal extends Goal {
     }
 
     private boolean isUsableFreeBed(ServerLevel level, BlockPos headPos) {
-        if (!level.hasChunkAt(headPos)) return false;
+        return level.hasChunkAt(headPos) && isFreeBed(level, headPos) && !isClaimedByAnotherCompanion(level, headPos);
+    }
+
+    private boolean isFreeBed(ServerLevel level, BlockPos headPos) {
         BlockState state = level.getBlockState(headPos);
         if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != BedPart.HEAD
                 || yieldedBeds.contains(headPos)
                 || state.getValue(BedBlock.OCCUPIED) && !CompanionBeds.hasStaleOccupancy(level, headPos)) {
             return false;
         }
-        return !isClaimedByAnotherCompanion(level, headPos);
+        return true;
     }
 
     private boolean isClaimedByAnotherCompanion(ServerLevel level, BlockPos headPos) {

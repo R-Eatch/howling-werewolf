@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.2-blue?style=flat-square" alt="Latest source: 1.5.2"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.3-blue?style=flat-square" alt="Latest source: 1.5.3"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="Published GitHub release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge downloads"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth downloads"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README-zh.md">简体中文</a></p>
 
-> This page serves as the project's public documentation and wiki, updated for **v1.5.2**. Download builds for each Minecraft edition from the releases page.
+> This page serves as the project's public documentation and wiki, updated for **v1.5.3**. Download builds for each Minecraft edition from the releases page.
 
 > A werewolf transformation and progression Mod for Minecraft Java Edition, centered on infection, lunar transformations, two progression systems, three werewolf forms, Hunters and Silver, Wolfsbane, and the Alpha Trial.
 
@@ -40,10 +40,15 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 3. **Learn to control the transformation.** When the current rules allow it, press `J` to transform or return to human form. Under a full moon, your werewolf blood will leave you unable to control your form.
 4. **Challenge the Alpha of old.** Build the Moon-Oath ritual shown in the progression screen, defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, and finally awaken Beast Form.
 
-## What's new in v1.5.2 (since v1.3.8)
+## What's new in v1.5.3 (since v1.3.8)
 
-- Added Scent Tracking, customizable glowing eyes, configurable werewolf diet rules, and bed-seeking companions. The server checks target visibility, and beds recover when their sleepers disappear.
-- Feral and tribe werewolves and werewolf brothers use original voices. Werewolf merchants stay quiet while quoting or completing a trade.
+- Hunter watchtowers skip abandoned villages. Server settings can disable watchtowers, tribes or village hunter patrols.
+- Rejected Alpha Trial opponents trigger a full offering refund. Wolf spirits expire even if their chunks were unloaded.
+
+- Upgraded **Scent Tracking** (`X` / `Shift+X`, 2 Skill Points): sweeps an unhurried, terrain-hugging scent wave outward from the player that reveals creatures with sudden particle bursts and glowing outlines (**Wild Winds** 32 blocks / **Marked Quarry** 64 blocks; +25% range in Quadruped Wolf form, +20% on full-moon nights, -25% in rain; 12s duration, 40s cooldown), with immersive bilingual prompts and layered wolf-sniff audio.
+- Upgraded **Feral Leap** (`Z`): adaptive multi-arc trajectory solving with canopy/wall-edge forgiveness and windup input stabilization, plus a high-visibility terrain-hugging 3D landing reticle with rising translucent rim, central beacon pin, parabolic arc preview, and blocked-obstacle marker.
+- Boosted **Moonblood Surge** howl presence with eye-height layered audio and wider range, alongside customizable glowing eyes, configurable werewolf diet rules, and bed-seeking companions (with server visibility verification and automatic bed recovery).
+- Feral and tribe werewolves and werewolf brothers use vanilla wolf sounds. A completed trade plays a bundle sound for werewolf merchants or a wooden button click for the Silver Oath Warden. Quotes are silent.
 
 - **Settlements, Architecture & Factions**:
   - **Werewolf Tribes**: Generate across forests, birch forests, taigas, plains, and savannas using local timber and stone, featuring a central courtyard, the Chieftain's longhouse (with an upper-floor Moonbane Pearl altar loft and detailed furnishings), workshops, storehouse, homes, and a ready-to-use Moon-Oath ritual site. Led by the **Werewolf Chieftain**, who trades and restocks by day and supports the pack with healing potions in combat; Hunters cannot spawn within 48 blocks of tribe buildings.
@@ -181,6 +186,7 @@ All key bindings can be changed in Minecraft's Controls settings.
 | `B` | Use Bloody Bite |
 | `R` | Release Moonblood Surge |
 | `Z` | Aim and use Feral Leap |
+| `X` | Trigger Scent Tracking (`Shift+X` shifts focus) |
 | `C` | Open the companion window |
 
 ## Settlements, factions, and wild encounters
@@ -191,7 +197,7 @@ Hostile **Hunter Outposts** and **Werewolf Tribes** now dot the Overworld alongs
 - **Werewolf Tribes**: Generate in forests, birch forests, taigas, plains, and savannas from native materials, featuring the Chieftain's longhouse, workshops, storehouse, homes, and a ready-to-use **Moon-Oath ritual site** (bring offerings to start an Alpha Trial or summon a werewolf brother directly). Residents work by day and sleep at night; the **Werewolf Chieftain** trades and restocks by day (6 offers favoring Wolfsbane and Moonbane Pearls, with Werewolf Potions only) and heals nearby kin in combat. See the [trade tables](docs/COMPANION-TABLES.md#merchant-trades).
 - **Silverhide Armor & Pelts**: Slain Feral Werewolves, tribe members, and trades yield **Werewolf Pelts**, which combine with Silver Ingots and Wolfsbane into **Silver-Tanned Hide** and a four-piece armor set matching iron protection and durability while being lighter, easier to enchant, and granting speed. Each piece reduces freezing and werewolf damage by 10%, with an extra 10% damage reduction for the full set.
 - **Silver Swords, Wolfsbane, and Feral Werewolves**: Silver Swords deal 50% extra damage to werewolves and inflict Weakness II. Ordinary Hunters drop at least one Wolfsbane Flower, making them the steadiest source. Feral Werewolves naturally spawn only in eligible Overworld forests on dark full-moon nights. Moonbane Pearls are crafted from an Ender Pearl and Wolfsbane for rituals, companion upgrades, and Alpha Werewolf Badges.
-- **Locate Commands**: With command permissions, use `/locate structure #howlingwerewolf:werewolf_tribes` to locate the nearest werewolf tribe, or `/locate structure howlingwerewolf:hunter_watchtower` to find a watchtower.
+- **Locate Commands**: With command permissions, use `/locate structure #howlingwerewolf:werewolf_tribes` to locate the nearest werewolf tribe, or `/locate structure #howlingwerewolf:hunter_watchtowers` to find a watchtower.
 
 ## The Moon-Oath and Alpha Trial
 
@@ -304,6 +310,17 @@ Datapacks can extend the following item tags:
 
 Server operators and testers can consult the [administrator command guide](docs/ADMIN_COMMANDS.md), also available in [Simplified Chinese](docs/ADMIN_COMMANDS-zh.md).
 
+### Quick test commands (cheats enabled)
+
+Want to preview all forms, skills, and structures right away in a test world?
+
+- `/werewolf awaken @s` — awaken immediately and enter Werewolf form
+- `/werewolf setlevel @s 20` — set werewolf level to 20 (`settreepoints` and `setskillpoints` are also available)
+- `/werewolf unlockalpha @s` — unlock **Beast Form (`H`)** and Alpha companion slots
+- `/locate structure #howlingwerewolf:werewolf_tribes` — locate the nearest **Werewolf Tribe**
+- `/locate structure #howlingwerewolf:hunter_watchtowers` — locate the nearest **Hunter Watchtower**
+- Locate an individual variant with the `howlingwerewolf:` namespace. Tribes use `werewolf_tribe` for forest and the suffixes `_birch`, `_taiga`, `_plains`, and `_savanna`. Towers use `hunter_watchtower` for plains and towers from older worlds, plus `_desert`, `_savanna`, `_taiga`, and `_snowy`.
+
 ## Testing and compatibility
 
 Version 1.1.3 completed a full in-game playthrough, from a new survival world to defeating the Ender Dragon and obtaining elytra. Please report bugs through [GitHub Issues](https://github.com/R-Eatch/howling-werewolf/issues).
@@ -319,7 +336,7 @@ When reporting an issue, provide:
 
 ## Source and building
 
-The project currently maintains **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 1.21.1**, **Fabric for Minecraft 1.21.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3**. The latest Mod version is **1.5.2** (synced across all five maintained editions, led by NeoForge 1.21.1). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
+The project currently maintains **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 1.21.1**, **Fabric for Minecraft 1.21.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3**. The latest Mod version is **1.5.3** (synced across all five maintained editions, led by NeoForge 1.21.1). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
 
 [GitHub project and latest news](https://github.com/R-Eatch/howling-werewolf) · [Release notes and available files](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [Report an issue](https://github.com/R-Eatch/howling-werewolf/issues)
 

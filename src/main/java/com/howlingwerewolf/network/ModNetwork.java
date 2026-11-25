@@ -51,6 +51,10 @@ public final class ModNetwork {
                 SetWerewolfSkinPacket::handle);
     }
 
+    public static void syncToSelf(ServerPlayer player, WerewolfData data) {
+        PacketDistributor.sendToPlayer(player, createSyncPacket(player.getId(), data));
+    }
+
     public static void sync(ServerPlayer player, WerewolfData data) {
         WerewolfPersistence.save(player, data);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, createSyncPacket(player.getId(), data));

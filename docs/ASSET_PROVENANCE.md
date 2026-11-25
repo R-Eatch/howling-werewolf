@@ -268,5 +268,3 @@ The current entity textures and ear fine-tuning were supplied via the user-edite
 
 - `assets/howlingwerewolf/models/entity/modern/werewolf_player.bbmodel` extracts the geometry and UVs of the ears, claws, and tail from the maintainer-supplied `design/blockbench/Modern/Werewolf (Player) 2.bbmodel`.
 - The overlay reads the nine existing Modern Werewolf PNGs by thewolfulti. Each matches the corresponding embedded PNG in the supplied overlay project byte-for-byte.
-
-The feral and tribe werewolf voices are original synthesized effects. The mono Ogg Vorbis clips combine a pitched voice with filtered breath. They use no samples from Minecraft or external recordings and are covered by the repository's original asset license.

@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于 1.5.2 维护的全部五个版本：1.20.1 Forge、1.21.1 NeoForge、1.21.1 Fabric、26.1.2 NeoForge 和 26.3 Fabric，各版本的配置项和默认值相同。
+本页适用于 1.5.3 维护的全部五个版本：1.20.1 Forge、1.21.1 NeoForge、1.21.1 Fabric、26.1.2 NeoForge 和 26.3 Fabric，各版本的配置项和默认值相同。
 
 ## 文件位置
 
@@ -14,7 +14,7 @@
 - 首次启动游戏后自动生成文件，缺少的项会按默认值补上。
 - TOML 按 `[gameplay]`、`[worldGeneration]` 分节，每项上方带英文说明。
 - Fabric 的 JSON 没有分节，键名直接带前缀，例如 `"gameplay.enableCompanions": true`。
-- 超出范围或格式不对的值不会生效，游戏会改用合法值；Fabric 的文件整体无法解析时，全部使用默认值，并在日志里报错。
+- Fabric 的布尔值使用 JSON 的 `true` 或 `false`。单项无效时会记录键名、沿用上次有效值，并保留原文件。首次读取时使用默认值。
 
 ## 玩法（gameplay）
 
@@ -43,6 +43,9 @@
 |---|---|---|---|
 | `generateSilverOre` | `true` | true / false | 在新生成的区块中生成银矿，不改动已有区块。 |
 | `generateWolfsbane` | `true` | true / false | 在新生成的区块中生成狼毒花，不改动已有区块。 |
+| `generateHunterWatchtowers` | `true` | true / false | 生成新守望塔与银誓守卫。关闭后保留已有塔和守卫，旧塔也停止首次刷新与补员。 |
+| `generateWerewolfTribes` | `true` | true / false | 生成新狼人部落与居民。关闭后保留已有部落和居民，旧部落也停止首次刷新与补员。 |
+| `spawnVillageHunterPatrols` | `true` | true / false | 在村庄组建并补充猎人巡逻队。关闭后保留现有巡逻队员。 |
 | `hunterSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | 猎人自然生成权重（默认 25）的倍率；0 关闭自然生成。这是相对权重，不是生成概率。修改后需重新进入世界。 |
 | `feralWerewolfSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | 失控狼人自然生成权重（默认 200）的倍率；0 关闭自然生成。满月、夜晚和亮度规则仍然生效。修改后需重新进入世界。 |
 | `wolfsbaneGenerationWeight` | `100` | 0–200 | 狼毒花生成频率。0 不生成；100 为默认频率（约每 8 个针叶林区块或 22 个森林区块尝试一次）；200 为两倍。 |
@@ -55,6 +58,6 @@
 
 ## 修改建议
 
-- 世界生成类设置只影响之后新生成的区块；涉及世界生成或已有存档的修改，请先备份重要世界。
+- 修改这三个建筑和巡逻队开关后请重启世界或服务器。建筑生成影响新区块，居民与巡逻队的首次刷新和补员也受旧区块内的开关控制。
 - 多人服务器以服务端的通用配置为准，客户端配置只影响自己的界面。
 - 管理员命令见[管理员命令指南](ADMIN_COMMANDS-zh.md)。

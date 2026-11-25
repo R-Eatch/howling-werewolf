@@ -2,7 +2,7 @@
 
 [简体中文](ALPHA-TRIAL-zh.md) · [Back to README](../README.md)
 
-This page lists numbers only and applies to all five maintained editions of 1.5.2. For the ritual itself and tactics, see "The Moon-Oath and Alpha Trial" in the README.
+This page lists numbers only and applies to all five maintained editions of 1.5.3. For the ritual itself and tactics, see "The Moon-Oath and Alpha Trial" in the README.
 
 Damage below is the mob's attack attribute. Vanilla also scales mob damage to players by game difficulty: about half plus 1 on Easy, unchanged on Normal and ×1.5 on Hard.
 
@@ -36,7 +36,7 @@ Any of the following ends the trial at once:
 - any of the five altars is broken;
 - the game difficulty is set to Peaceful.
 
-On failure the Alpha Werewolf Badge on the central altar drops as an item; the four Moonbane Pearls are not returned. Watchers, the Alpha and summoned werewolves are removed.
+On defeat or interruption after starting, the Alpha Werewolf Badge drops beside the central altar and the four Moonbane Pearls are consumed. If the game rejects a required Watcher or the Alpha during spawning, the altar returns the badge and all four pearls. Either outcome removes this trial's remaining opponents.
 
 ## Silver-Oath Watchers
 

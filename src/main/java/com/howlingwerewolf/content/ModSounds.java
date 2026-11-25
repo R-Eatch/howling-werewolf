@@ -1,9 +1,16 @@
 package com.howlingwerewolf.content;
 
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import com.howlingwerewolf.HowlingWerewolf;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -12,16 +19,18 @@ public final class ModSounds {
 
     /** A solitary wolf's long howl for Moonblood Surge, carried farther than the default sixteen blocks. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONBLOOD_HOWL = SOUNDS.register("moonblood_howl",
-            () -> SoundEvent.createFixedRangeEvent(Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "moonblood_howl"), 48.0F));
+            () -> SoundEvent.createFixedRangeEvent(Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "moonblood_howl"), 64.0F));
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_FERAL_IDLE = voice("werewolf_feral_idle");
-    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_FERAL_GROWL = voice("werewolf_feral_growl");
-    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_TRIBE_IDLE = voice("werewolf_tribe_idle");
-    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_HURT = voice("werewolf_hurt");
-    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_DEATH = voice("werewolf_death");
+    public static WolfSoundVariant.WolfSoundSet classicWolfSounds() {
+        return SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds();
+    }
 
-    private static DeferredHolder<SoundEvent, SoundEvent> voice(String name) {
-        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, name)));
+    public static void playTradeConfirmation(ServerPlayer player, boolean warden) {
+        SoundEvent sound = warden ? SoundEvents.WOODEN_BUTTON_CLICK_ON : SoundEvents.BUNDLE_INSERT;
+        float volume = warden ? 0.75F : 0.45F;
+        player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
+                SoundSource.NEUTRAL, player.getX(), player.getY(), player.getZ(), volume, 1.0F,
+                player.getRandom().nextLong()));
     }
 
     private ModSounds() {}

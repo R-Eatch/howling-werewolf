@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.2-blue?style=flat-square" alt="最新源码： 1.5.2"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.3-blue?style=flat-square" alt="最新源码： 1.5.3"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="已发布的 GitHub Release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge 下载量"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth 下载量"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
-> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.5.2**。各 Minecraft 版本分支的对应发布包请前往发布页获取。
+> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.5.3**。各 Minecraft 版本分支的对应发布包请前往发布页获取。
 
 > 一款面向 Minecraft Java 版的狼人变身与成长 Mod，围绕感染、月相变身、两套成长体系、三种狼人形态、猎人与银、狼毒花以及 Alpha 试炼展开。
 
@@ -40,10 +40,15 @@
 3. **学会控制变身。** 当前规则允许时，按 `J` 可以变身或恢复人形；月圆高悬，狼人的血脉让你无法控制自己的形态。
 4. **向旧日 Alpha 发起挑战。** 按进阶界面中的说明构筑月誓仪式，击败守夜人与月冠 Alpha，最终唤醒野兽形态。
 
-## v1.5.2 更新摘要（自 v1.3.8 以来）
+## v1.5.3 更新摘要（自 v1.3.8 以来）
 
-- 新增气味追踪、可自定义发光瞳色、狼人饮食规则与随从夜间寻床。服务器核对选靶和遮挡，床会在失去占用者后恢复。
-- 野生狼人、部落狼人和狼人兄弟使用原创语音。狼人商人报价与成交时保持安静。
+- 猎人守望塔避开僵尸村庄。服主可分别关闭守望塔、狼人部落和村庄猎人巡逻队。
+- Alpha 试炼因对手生成失败而中止时退还全部供品；狼灵所在区块卸载后，重新加载时也会清除到期狼灵。
+
+- 升级**气味追踪**（`X` / `Shift+X`，2 技能点）：以玩家为中心缓慢展开贴地嗅觉风波，风波扫到目标瞬间高亮轮廓并爆出气息粒子（「风中众息」32 格 /「锁味追猎」64 格；四足狼形态范围 +25%、满月夜 +20%、雨中 -25%；持续 12 秒，冷却 40 秒），配沉浸双语提示与狼嗅混合音效。
+- 优化**野性飞跃**（`Z`）：多弧线自适应路径求解、林下与贴边落点微调、蓄力期防偏移锁定，以及更醒目的贴地立体光幕选择盘、中心光针、抛物线轨迹预览与阻挡点标记。
+- 增强**月血沸腾**狼嚎音效响度与穿透力；并新增可自定义发光瞳色、狼人饮食规则与随从夜间寻床（服务器核对选靶和遮挡，床会在失去占用者后恢复）。
+- 野生狼人、部落狼人和狼人兄弟使用原版狼音效。狼人商人成交时播放收纳袋音效，银誓守卫成交时播放木按钮音效，报价时保持安静。
 
 - **荒野据点、建筑翻新与阵营**：
   - **狼人部落**：在森林、白桦林、针叶林、平原与热带草原五种群系自然生成，使用当地材料构筑中央广场、酋长长屋（含二层月厄珍珠祭坛阁楼与更丰富的室内陈设）、工坊、仓库、民居与现成的月誓祭坛区。由**狼人部落酋长**统领，支持白天补货交易、居民作息与小队治疗支援；部落周围 48 格内不会生成猎人。
@@ -181,6 +186,7 @@ Alpha 狼人徽章放在快捷栏任意位置时具有两种效果：
 | `B` | 使用血腥撕咬 |
 | `R` | 释放月血沸腾 |
 | `Z` | 瞄准并释放野性飞跃 |
+| `X` | 发动气味追踪（`Shift+X` 切换嗅觉） |
 | `C` | 打开随从窗口 |
 
 ## 荒野据点、阵营与野外遭遇
@@ -191,7 +197,7 @@ Alpha 狼人徽章放在快捷栏任意位置时具有两种效果：
 - **狼人部落**：自然生成于森林、白桦林、针叶林、平原与热带草原，使用当地木材与石材修建酋长长屋、工坊、仓库、民居与现成的**月誓祭坛区**（带齐供品可直接开启 Alpha 试炼或召唤狼人兄弟）。居民白天在广场与工坊活动、夜间回屋歇息；**狼人部落酋长**白天补货交易（6 条交易，偏向狼毒花与月厄珍珠，药水仅限狼人药水），战斗时以治疗药水支援族人。详见[商人交易表](docs/COMPANION-TABLES-zh.md#商人交易)。
 - **银鞣皮甲与材料**：击败失控狼人、部落成员或交易可获得**狼人毛皮**，与银锭、狼毒花合成**银鞣狼皮**与四件套；护甲和耐久等同铁甲、附魔更容易且附带移速加成，每件减免 10% 冰冻与狼人伤害，穿齐四件再获额外 10% 减伤。
 - **银剑、狼毒花与失控狼人**：银剑对狼人额外造成 50% 伤害并施加虚弱 II。普通猎人必掉至少一株狼毒花，是最稳定的来源；失控狼人仅在主世界符合条件的森林、黑暗满月夜自然生成。月厄珍珠由末影珍珠与狼毒花合成，用于月誓仪式、随从升阶及合成 Alpha 狼人徽章。
-- **定位指令**：开启命令权限时，可使用 `/locate structure #howlingwerewolf:werewolf_tribes` 查找最近的狼人部落，或用 `/locate structure howlingwerewolf:hunter_watchtower` 查找猎人守望塔。
+- **定位指令**：开启命令权限时，可使用 `/locate structure #howlingwerewolf:werewolf_tribes` 查找最近的狼人部落，或用 `/locate structure #howlingwerewolf:hunter_watchtowers` 查找猎人守望塔。
 
 ## 月誓与 Alpha 试炼
 
@@ -304,6 +310,17 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 
 服务器管理员与测试人员可以查阅[管理员命令指南](docs/ADMIN_COMMANDS-zh.md)，该文档也提供[英文版本](docs/ADMIN_COMMANDS.md)。
 
+### 快速试玩命令（需开启作弊）
+
+想在测试存档里快速体验全部形态、技能与建筑？
+
+- `/werewolf awaken @s` —— 立即觉醒并进入普通狼人形态
+- `/werewolf setlevel @s 20` —— 设为 20 级（同时支持 `settreepoints` / `setskillpoints` 直接加点）
+- `/werewolf unlockalpha @s` —— 一键解锁**野兽形态（`H`）**与 Alpha 随从位
+- `/locate structure #howlingwerewolf:werewolf_tribes` —— 定位最近的**狼人部落**
+- `/locate structure #howlingwerewolf:hunter_watchtowers` —— 定位最近的**猎人守望塔**
+- 单独定位变种时，部落 ID 为 `werewolf_tribe`（森林）及 `_birch`、`_taiga`、`_plains`、`_savanna` 后缀。守望塔 ID 为 `hunter_watchtower`（平原和旧存档中的塔）及 `_desert`、`_savanna`、`_taiga`、`_snowy` 后缀。所有 ID 使用 `howlingwerewolf:` 命名空间。
+
 ## 测试与兼容性
 
 1.1.3 已完成全流程实机测试：从新存档常规生存到击败末影龙、取得鞘翅。遇到问题请到 [GitHub Issues](https://github.com/R-Eatch/howling-werewolf/issues) 反馈。
@@ -319,7 +336,7 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 
 ## 源码与构建
 
-项目目前维护 **Minecraft 1.20.1 Forge**、**Minecraft 1.21.1 NeoForge**、**Minecraft 1.21.1 Fabric**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**，最新 Mod 版本为 **1.5.2**（五端同步更新，以 NeoForge 1.21.1 为基线）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
+项目目前维护 **Minecraft 1.20.1 Forge**、**Minecraft 1.21.1 NeoForge**、**Minecraft 1.21.1 Fabric**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**，最新 Mod 版本为 **1.5.3**（五端同步更新，以 NeoForge 1.21.1 为基线）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
 
 [GitHub 项目与最新动态](https://github.com/R-Eatch/howling-werewolf) · [版本说明与已发布文件](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [反馈问题](https://github.com/R-Eatch/howling-werewolf/issues)
 

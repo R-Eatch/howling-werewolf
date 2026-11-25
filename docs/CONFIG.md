@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This page covers all five maintained editions of 1.5.2: Forge 1.20.1, NeoForge 1.21.1, Fabric 1.21.1, NeoForge 26.1.2 and Fabric 26.3. They share the same keys and defaults.
+This page covers all five maintained editions of 1.5.3: Forge 1.20.1, NeoForge 1.21.1, Fabric 1.21.1, NeoForge 26.1.2 and Fabric 26.3. They share the same keys and defaults.
 
 ## Where the files are
 
@@ -14,7 +14,7 @@ This page covers all five maintained editions of 1.5.2: Forge 1.20.1, NeoForge 1
 - The files are created on first launch, and missing entries are filled in with their defaults.
 - The TOML files are split into `[gameplay]` and `[worldGeneration]` sections, with an English comment above each entry.
 - Fabric's JSON has no sections; each key carries its prefix, for example `"gameplay.enableCompanions": true`.
-- Values that are out of range or malformed do not take effect, and the game uses a valid value instead. If a Fabric file cannot be parsed at all, every entry uses its default and the log reports an error.
+- Fabric boolean settings use the JSON literals `true` and `false`. Invalid entries are logged by key, keep their last valid value, and leave the file untouched. The default applies on first load.
 
 ## Gameplay (gameplay)
 
@@ -43,6 +43,9 @@ This page covers all five maintained editions of 1.5.2: Forge 1.20.1, NeoForge 1
 |---|---|---|---|
 | `generateSilverOre` | `true` | true / false | Generates silver ore in newly generated chunks. Existing chunks are not changed. |
 | `generateWolfsbane` | `true` | true / false | Generates Wolfsbane in newly generated chunks. Existing chunks are not changed. |
+| `generateHunterWatchtowers` | `true` | true / false | Generates new watchtowers and spawns wardens. Turning it off keeps existing towers and wardens and stops initial spawns and replacements at existing towers. |
+| `generateWerewolfTribes` | `true` | true / false | Generates new tribes and spawns residents. Turning it off keeps existing tribes and residents and stops initial spawns and replacements at existing tribes. |
+| `spawnVillageHunterPatrols` | `true` | true / false | Spawns and replenishes village hunter patrols. Turning it off keeps existing patrol members. |
 | `hunterSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | Multiplier on the Hunter's natural spawn weight (25 by default); 0 turns natural spawning off. This is a relative weight, not a spawn chance. Rejoin the world after changing it. |
 | `feralWerewolfSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | Multiplier on the Feral Werewolf's natural spawn weight (200 by default); 0 turns natural spawning off. The full-moon, night and light rules still apply. Rejoin the world after changing it. |
 | `wolfsbaneGenerationWeight` | `100` | 0–200 | How often Wolfsbane generates. 0 turns it off; 100 is the default rate (about one attempt per 8 taiga chunks or 22 forest chunks); 200 doubles it. |
@@ -55,6 +58,6 @@ This page covers all five maintained editions of 1.5.2: Forge 1.20.1, NeoForge 1
 
 ## Tips
 
-- World-generation settings only affect chunks generated afterwards. Back up important worlds before changing anything that touches world generation or existing saves.
+- Restart the world or server after changing the three settlement and patrol switches. Structure generation applies to new chunks. Initial NPC spawns and replenishment also use these settings in existing chunks.
 - On a multiplayer server the server's common config applies; the client config only changes your own interface.
 - For administrator commands, see the [administrator command guide](ADMIN_COMMANDS.md).

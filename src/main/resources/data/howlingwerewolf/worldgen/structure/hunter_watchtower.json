@@ -1,7 +1,8 @@
 {
   "type": "howlingwerewolf:hunter_watchtower",
-  "biomes": "#howlingwerewolf:has_structure/hunter_watchtower",
+  "biomes": "#minecraft:has_structure/village_plains",
   "step": "top_layer_modification",
   "spawn_overrides": {},
-  "terrain_adaptation": "beard_thin"
+  "terrain_adaptation": "beard_thin",
+  "village": "village_plains"
 }
