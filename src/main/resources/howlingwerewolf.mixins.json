@@ -6,7 +6,8 @@
   "mixins": [
     "CompanionBedUseMixin",
     "EnchantmentHelperMixin",
-    "LocateWatchtowerMixin"
+    "LocateWatchtowerMixin",
+    "WolfSpiritMixin"
   ],
   "client": [
     "client.ModernPlayerArmMixin",

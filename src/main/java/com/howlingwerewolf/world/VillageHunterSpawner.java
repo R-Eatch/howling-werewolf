@@ -1,5 +1,6 @@
 package com.howlingwerewolf.world;
 
+import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.entity.HunterEntity;
@@ -27,6 +28,7 @@ public final class VillageHunterSpawner {
 
     @SubscribeEvent
     public static void playerTick(PlayerTickEvent.Post event) {
+        if (!HWConfig.SPAWN_VILLAGE_HUNTER_PATROLS.get()) return;
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || player.tickCount % CHECK_INTERVAL != 0) return;
         ServerLevel level = player.serverLevel();

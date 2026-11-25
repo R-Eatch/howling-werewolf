@@ -1,7 +1,6 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -30,6 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import org.jetbrains.annotations.Nullable;
 
@@ -177,18 +177,17 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return (isAggressive() ? ModSounds.WEREWOLF_FERAL_GROWL
-                : ModSounds.WEREWOLF_FERAL_IDLE).get();
+        return isAggressive() ? SoundEvents.WOLF_GROWL : SoundEvents.WOLF_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.WEREWOLF_HURT.get();
+        return SoundEvents.WOLF_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.WEREWOLF_DEATH.get();
+        return SoundEvents.WOLF_DEATH;
     }
 
     public boolean isSummonedByAlpha() {

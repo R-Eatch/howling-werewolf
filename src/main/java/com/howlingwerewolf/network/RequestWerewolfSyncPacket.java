@@ -26,7 +26,7 @@ public record RequestWerewolfSyncPacket() implements CustomPacketPayload {
 
     public static void handle(RequestWerewolfSyncPacket packet, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer sender) {
-            WerewolfApi.get(sender).ifPresent(data -> ModNetwork.sync(sender, data));
+            WerewolfApi.get(sender).ifPresent(data -> ModNetwork.syncToSelf(sender, data));
         }
     }
 }

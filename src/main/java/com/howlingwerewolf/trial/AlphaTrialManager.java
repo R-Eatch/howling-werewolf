@@ -48,10 +48,14 @@ public final class AlphaTrialManager {
     private static final String PENDING_FAILURE_TAG = "HowlingWerewolfAlphaTrialFailed";
     private static final Map<UUID, TrialLocation> ACTIVE_TRIALS = new ConcurrentHashMap<>();
 
-    public enum FailureReason { OWNER_MISSING, OWNER_LEFT, ALTAR_BROKEN, PEACEFUL }
+    public enum FailureReason { OWNER_MISSING, OWNER_LEFT, ALTAR_BROKEN, PEACEFUL, SPAWN_REJECTED }
 
     public static void tryStart(ServerPlayer player, BlockPos center) {
         ServerLevel level = player.serverLevel();
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+            reject(player, "message.howlingwerewolf.trial.peaceful");
+            return;
+        }
         if (level.dimension() != Level.OVERWORLD) {
             reject(player, "message.howlingwerewolf.trial.overworld_only");
             return;
@@ -205,10 +209,14 @@ public final class AlphaTrialManager {
     private static void spawnHunters(RitualAltarBlockEntity altar, ServerPlayer owner) {
         ServerLevel level = (ServerLevel)altar.getLevel();
         BlockPos center = altar.getBlockPos();
-        List<UUID> ids = new ArrayList<>();
+        List<HunterEntity> spawned = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
             HunterEntity hunter = ModEntities.HUNTER.get().create(level);
-            if (hunter == null) continue;
+            if (hunter == null) {
+                spawned.forEach(Entity::discard);
+                fail(altar, FailureReason.SPAWN_REJECTED);
+                return;
+            }
             double angle = Math.PI * 2.0D * i / 7.0D;
             double x = center.getX() + 0.5D + Math.cos(angle) * 8.0D;
             double z = center.getZ() + 0.5D + Math.sin(angle) * 8.0D;
@@ -216,12 +224,20 @@ public final class AlphaTrialManager {
                     (float)Math.toDegrees(angle + Math.PI), 0.0F);
             hunter.configureForTrial();
             hunter.setTarget(owner);
-            level.addFreshEntity(hunter);
-            ids.add(hunter.getUUID());
+            if (!level.addFreshEntity(hunter)) {
+                spawned.forEach(Entity::discard);
+                fail(altar, FailureReason.SPAWN_REJECTED);
+                return;
+            }
+            spawned.add(hunter);
+        }
+        altar.beginHunterPhase(spawned.stream().map(Entity::getUUID).toList());
+        for (HunterEntity hunter : spawned) {
+            double x = hunter.getX();
+            double z = hunter.getZ();
             level.sendParticles(ParticleTypes.POOF, x, center.getY() + 1.6D, z,
                     24, 0.5D, 0.8D, 0.5D, 0.07D);
         }
-        altar.beginHunterPhase(ids);
         owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.trial.hunters_arrive")
                 .withStyle(ChatFormatting.DARK_RED));
         level.playSound(null, center, SoundEvents.ILLUSIONER_PREPARE_MIRROR,
@@ -233,14 +249,17 @@ public final class AlphaTrialManager {
         BlockPos center = altar.getBlockPos();
         AlphaWerewolfEntity alpha = ModEntities.ALPHA_WEREWOLF.get().create(level);
         if (alpha == null) {
-            fail(altar, FailureReason.ALTAR_BROKEN);
+            fail(altar, FailureReason.SPAWN_REJECTED);
             return;
         }
         alpha.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D,
                 owner.getYRot() + 180.0F, 0.0F);
         alpha.configureForTrial(owner.getUUID(), center);
         alpha.setTarget(owner);
-        level.addFreshEntity(alpha);
+        if (!level.addFreshEntity(alpha)) {
+            fail(altar, FailureReason.SPAWN_REJECTED);
+            return;
+        }
         altar.beginAlphaPhase(alpha.getUUID());
         owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.trial.alpha_arrives")
                 .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
@@ -276,14 +295,20 @@ public final class AlphaTrialManager {
             if (distance < BARRIER_RADIUS + 1.5D) pushRadially(player, middle, true, 1.25D);
         }
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, boundaryArea,
-                entity -> entity instanceof HunterEntity hunter && hunter.isTrialHunter()
-                        || entity instanceof AlphaWerewolfEntity
-                        || entity instanceof WerewolfEntity werewolf && werewolf.isSummonedByAlpha()
-                        || entity instanceof AlphaMinionEntity)) {
+                entity -> belongsToTrial(altar, entity))) {
             if (horizontalDistance(entity.position(), middle) > BARRIER_RADIUS - 1.0D) {
                 pushRadially(entity, middle, false, 1.0D);
             }
         }
+    }
+
+    private static boolean belongsToTrial(RitualAltarBlockEntity altar, LivingEntity entity) {
+        UUID alphaId = altar.getAlphaId();
+        if (altar.getHunterIds().contains(entity.getUUID())) return true;
+        if (alphaId == null) return false;
+        if (alphaId.equals(entity.getUUID())) return true;
+        return entity instanceof AlphaMinionEntity minion && alphaId.equals(minion.getAlphaOwner())
+                || entity instanceof WerewolfEntity werewolf && alphaId.equals(werewolf.getAlphaOwner());
     }
 
     private static void pushRadially(LivingEntity entity, Vec3 center, boolean outward, double strength) {
@@ -300,11 +325,13 @@ public final class AlphaTrialManager {
         if (ownerId != null) ACTIVE_TRIALS.remove(ownerId);
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
         if (owner != null) {
-            owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.trial.failed")
+            owner.sendSystemMessage(Component.translatable(reason == FailureReason.SPAWN_REJECTED
+                            ? "message.howlingwerewolf.trial.spawn_rejected" : "message.howlingwerewolf.trial.failed")
                     .withStyle(ChatFormatting.DARK_RED));
         }
-        // The four Moonbane Pearls remain consumed; only the central badge is returned on failure.
-        // 四颗月厄珍珠仍会被消耗，失败时只把中央徽章作为掉落物返还。
+        if (reason == FailureReason.SPAWN_REJECTED) {
+            Block.popResource(level, altar.getBlockPos().above(), new ItemStack(ModItems.MOONBANE_PEARL.get(), 4));
+        }
         Block.popResource(level, altar.getBlockPos().above(),
                 new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()));
         discardTrialEntities(level, altar);
@@ -323,12 +350,9 @@ public final class AlphaTrialManager {
             if (alpha != null) alpha.discard();
         }
         AABB arena = new AABB(altar.getBlockPos()).inflate(BARRIER_RADIUS + 4.0D);
-        for (AlphaMinionEntity minion : level.getEntitiesOfClass(AlphaMinionEntity.class, arena)) {
+        for (LivingEntity minion : level.getEntitiesOfClass(LivingEntity.class, arena,
+                entity -> belongsToTrial(altar, entity))) {
             minion.discard();
-        }
-        for (WerewolfEntity werewolf : level.getEntitiesOfClass(WerewolfEntity.class, arena,
-                WerewolfEntity::isSummonedByAlpha)) {
-            werewolf.discard();
         }
     }
 
