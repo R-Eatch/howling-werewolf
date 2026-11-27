@@ -9,31 +9,33 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.event.WerewolfGameplayEvents;
 import com.howlingwerewolf.network.SkillVisualPacket;
-import com.howlingwerewolf.network.SkillVisualPacket.BloodyBite;
-import com.howlingwerewolf.network.SkillVisualPacket.MoonbloodBurst;
-import com.howlingwerewolf.network.SkillVisualPacket.MoonbloodCrash;
-import com.howlingwerewolf.network.SkillVisualPacket.MoonbloodResonance;
-import com.howlingwerewolf.network.SkillVisualPacket.ScentWave;
+import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.network.SkillVisualPacket.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static com.howlingwerewolf.client.ClientSkillGeometry.*;
+import static com.howlingwerewolf.client.ClientSkillScenes.*;
 
 /** Receives public cues and owns the transient client scene. */
 public final class ClientSkillVisuals {
@@ -44,6 +46,12 @@ public final class ClientSkillVisuals {
     private static final ArrayDeque<Cue> CUES = new ArrayDeque<>();
     private static final LinkedHashMap<Integer, Wavefront> WAVES = new LinkedHashMap<>();
     private static final ArrayDeque<Sonar> SONAR = new ArrayDeque<>();
+    private static final Map<Integer, Mark> WOUNDS = new HashMap<>();
+    private static final Map<Integer, Mark> SPIRITS = new HashMap<>();
+    private static final Map<Integer, FlightTrail> FLIGHT_TRAILS = new HashMap<>();
+    private static final ArrayList<LivingEntity> SURGING = new ArrayList<>();
+    private static final DustColorTransitionOptions EMBER = dust(0xFF5668, 0x680927, 0.59F);
+    private static final DustColorTransitionOptions POISON_WISP = dust(0x3C771D, 0x203B19, 0.46F);
     private static final DustColorTransitionOptions VAPOR = dust(BLOOD, 0x3C343B, 0.62F);
     private static final DustColorTransitionOptions BITE_MIST = dust(0xD91E2A, DARK_BLOOD, 0.79F);
     private static final DustColorTransitionOptions COLD_MIST = dust(CRASH_GRAY, 0x424852, 0.76F);
@@ -56,7 +64,12 @@ public final class ClientSkillVisuals {
     private static long biteTick = Long.MIN_VALUE;
     private static long crashTick = Long.MIN_VALUE;
 
-    private record Cue(SkillVisualPacket packet, long start, int duration) {}
+    private record Cue(SkillVisualPacket packet, long start, int duration) {
+        double age(double now) { return Math.max(0, now - start); }
+    }
+    private record Mark(LivingEntity entity, long received, long end, boolean poisoned) {}
+    private record FlightPoint(Vec3 position, long tick) {}
+    private record FlightTrail(WerewolfForm form, ArrayDeque<FlightPoint> points) {}
     private record Sonar(LivingEntity target, int rgb, long start) {}
 
     public static void receive(SkillVisualPacket packet) {
@@ -65,24 +78,26 @@ public final class ClientSkillVisuals {
         long now = scene.getGameTime();
         boolean local = packet.casterId() == localPlayer.getId();
         boolean enhanced = HWClientConfig.skillVisualEffects();
+        ClientSkillScreenEffects.accept(packet.effect(), now, local, localPlayer);
         switch (packet.effect()) {
             case MoonbloodBurst burst -> {
                 if (local) burstTick = now;
-                moonbloodParticles(burst.feet(), enhanced ? 16 : 8);
-                addCue(packet, now, 16);
+                moonbloodParticles(burst.feet(), enhanced ? 32 : 8);
+                addCue(packet, now, 28);
             }
             case MoonbloodResonance link -> {
-                moonbloodParticles(link.feet(), enhanced ? 9 : 4);
-                addCue(packet, now, 10);
+                moonbloodParticles(link.feet(), enhanced ? 14 : 4);
+                addCue(packet, now, 22);
             }
             case MoonbloodCrash crash -> {
                 if (local) crashTick = now;
                 crashParticles(crash, enhanced);
+                addCue(packet, now, 19);
             }
             case BloodyBite bite -> {
                 if (local) biteTick = now;
-                biteParticles(bite, enhanced);
-                addCue(packet, now, 8);
+                if (!enhanced) biteParticles(bite, false);
+                addCue(packet, now, 10);
             }
             case ScentWave wave -> {
                 if (local) ClientScentTracking.acceptWave(scene, packet.gameTick(), wave);
@@ -90,6 +105,44 @@ public final class ClientSkillVisuals {
                 if (WAVES.size() >= MAX_WAVES) WAVES.pollFirstEntry();
                 WAVES.put(packet.casterId(), new Wavefront(wave, Math.min(now, packet.gameTick())));
             }
+            case Transform transform -> {
+                if (scene.getEntity(packet.casterId()) instanceof Player player) {
+                    ClientFormPresentation.start(player, transform, now);
+                }
+                int light = transform.cause() == TransformCause.FULL_MOON ? SOUL_WHITE : formLight(transform.to());
+                spray(transform.feet().add(0, 0.62, 0), enhanced ? 20 : 8, 0.5,
+                        enhanced ? dust(light, SILVER, 0.65F) : ParticleTypes.CLOUD, 0.09);
+                addCue(packet, now, 24);
+            }
+            case WolfSpiritSummon summon -> {
+                for (Vec3 feet : summon.arrivals()) {
+                    spray(feet.add(0, 0.37, 0), enhanced ? 7 : 4, 0.3, ParticleTypes.SOUL, 0.09);
+                }
+                addCue(packet, now, 30);
+            }
+            case PounceLaunch launch -> {
+                spray(launch.feet().add(0, 0.2, 0), enhanced ? 17 : 7, 0.66, ParticleTypes.CLOUD, 0.12);
+                FlightTrail trail = new FlightTrail(launch.form(), new ArrayDeque<>());
+                trail.points.add(new FlightPoint(launch.feet().add(0, 0.58, 0), now));
+                FLIGHT_TRAILS.put(packet.casterId(), trail);
+                addCue(packet, now, 17);
+            }
+            case PounceImpact impact -> {
+                if (enhanced || impact.form() == WerewolfForm.QUADRUPED) {
+                    spray(impact.feet().add(0, 0.17, 0), enhanced ? 18 : 7,
+                            impact.radius() * 0.50, ParticleTypes.CLOUD, 0.15);
+                }
+                addCue(packet, now, 24);
+            }
+            case TrialCue trial -> {
+                ClientRitualVisuals.cueParticles(scene, trial, enhanced);
+                addCue(packet, now, ClientRitualVisuals.duration(trial.moment()));
+            }
+            case WoundMark wound -> {
+                if (wound.remainingTicks() <= 0) WOUNDS.remove(packet.casterId());
+                else WOUNDS.put(packet.casterId(), mark(packet.casterId(), now, now + wound.remainingTicks(), wound.poisoned()));
+            }
+            case SpiritTrail ignored -> SPIRITS.put(packet.casterId(), mark(packet.casterId(), now, Long.MAX_VALUE, false));
         }
     }
 
@@ -121,6 +174,20 @@ public final class ClientSkillVisuals {
             if (!wave.tick(scene, casterId, now, enhanced, !local)) waves.remove();
         }
 
+        for (Cue cue : CUES) {
+            if (enhanced && cue.packet.effect() instanceof BloodyBite bite && now - cue.start == 3) {
+                Vec3 feet = scene.getEntity(bite.targetId()) instanceof LivingEntity target ? target.position() : bite.feet();
+                biteParticles(new BloodyBite(bite.targetId(), feet, bite.strike(), bite.width(), bite.height()), true);
+            }
+            if (enhanced && cue.packet.effect() instanceof MoonbloodBurst burst && now - cue.start == 12) {
+                spray(burst.feet().add(0, 3.5, 0), 30, 0.78, EMBER, 0.20);
+            }
+        }
+        tickMarks(WOUNDS, now, true, enhanced);
+        tickMarks(SPIRITS, now, false, enhanced);
+        tickTrails(now);
+        ClientRitualVisuals.tick(scene, localPlayer, enhanced);
+        SURGING.clear();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         for (Entity observerTarget : scene.entitiesForRendering()) {
             if (!(observerTarget instanceof Player || observerTarget instanceof WerewolfCompanionEntity)
@@ -129,8 +196,13 @@ public final class ClientSkillVisuals {
             LivingEntity entity = (LivingEntity) observerTarget;
             long end = moonbloodEnd(entity);
             if (!entity.isAlive()) continue;
-            if (now < end && Math.floorMod(now + entity.getId(), enhanced ? 4 : 12) == 0) {
-                vapor(entity, enhanced);
+            if (now < end) {
+                SURGING.add(entity);
+                if (Math.floorMod(now + entity.getId(), enhanced ? 4 : 12) == 0) vapor(entity, enhanced);
+                if (enhanced && Math.floorMod(now + entity.getId(), 11L) == 0) {
+                    Vec3 point = entity.position().add(0, entity.getBbHeight() * 0.63, 0);
+                    spray(point, 2, entity.getBbWidth() * 0.56, EMBER, 0.086);
+                }
             }
             if (now < moonbloodCrashEnd(entity) && Math.floorMod(now + entity.getId(), 17) == 0) {
                 scene.addParticle(ParticleTypes.ASH, entity.getX(), entity.getY() + 0.13, entity.getZ(), 0, -0.02, 0);
@@ -140,34 +212,66 @@ public final class ClientSkillVisuals {
 
     static void draw(PoseStack pose, Camera camera, float partialTick) {
         if (scene == null || scene != Minecraft.getInstance().level || !HWClientConfig.skillVisualEffects()) return;
+        Minecraft mc = Minecraft.getInstance();
+        double now = scene.getGameTime() + partialTick;
+        drawScent(pose, camera, partialTick, now);
+        if (CUES.isEmpty() && SURGING.isEmpty() && WOUNDS.isEmpty() && FLIGHT_TRAILS.isEmpty()
+                && !ClientRitualVisuals.hasActiveAltars()) return;
+        drawLayers(pose, camera, layers -> {
+            for (Cue cue : CUES) {
+                boolean firstPersonCaster = !camera.isDetached() && camera.getEntity() != null
+                        && camera.getEntity().getId() == cue.packet.casterId();
+                double age = cue.age(now);
+                if (age >= cue.duration) continue;
+                switch (cue.packet.effect()) {
+                    case MoonbloodBurst burst -> moonblood(layers, burst.feet(), age, firstPersonCaster);
+                    case MoonbloodResonance link -> resonance(layers, link, age, firstPersonCaster);
+                    case MoonbloodCrash crash -> moonbloodCrash(layers, crash, age);
+                    case BloodyBite bite -> {
+                        Vec3 feet = bite.feet();
+                        if (scene.getEntity(bite.targetId()) instanceof LivingEntity target) {
+                            feet = target.getPosition(partialTick);
+                        }
+                        ClientSkillScenes.bite(layers, feet.add(0, bite.height() * 0.53, 0), bite.strike(),
+                                Mth.clamp(bite.width(), 0.72, 2.25), Mth.clamp(bite.height(), 0.69, 2.15), age);
+                    }
+                    case Transform transform -> {
+                        Entity caster = scene.getEntity(cue.packet.casterId());
+                        Vec3 feet = caster == null ? transform.feet() : caster.getPosition(partialTick);
+                        ClientSkillScenes.transform(layers, feet, transform, age, firstPersonCaster);
+                    }
+                    case WolfSpiritSummon summon -> summon(layers, summon, age);
+                    case PounceLaunch launch -> launch(layers, launch, age);
+                    case PounceImpact impact -> impact(layers, impact, age);
+                    case TrialCue trial -> ClientRitualVisuals.drawCue(layers, trial, age);
+                    case ScentWave ignored -> {}
+                    case WoundMark ignored -> {}
+                    case SpiritTrail ignored -> {}
+                }
+            }
+            for (LivingEntity entity : SURGING) {
+                if (entity.isAlive() && now < moonbloodEnd(entity) && (camera.isDetached() || camera.getEntity() != entity)) {
+                    moonbloodOrbits(layers, entity.getPosition(partialTick), entity.getBbWidth(), entity.getBbHeight(),
+                            now + entity.getId());
+                }
+            }
+            for (Mark mark : WOUNDS.values()) {
+                LivingEntity entity = mark.entity;
+                if (entity != null && entity.isAlive() && !entity.isInvisible() && now < mark.end
+                        && entity.distanceToSqr(localPlayer) < 48 * 48) {
+                    wound(layers, entity.getPosition(partialTick), entity.getBbWidth(), now + entity.getId());
+                }
+            }
+            drawTrails(layers, camera, now, partialTick);
+            ClientRitualVisuals.draw(layers, mc.player, camera.getPosition(), now, partialTick);
+        });
+    }
+
+    private static void drawScent(PoseStack pose, Camera camera, float partialTick, double now) {
         LivingEntity quarry = ClientScentTracking.nearestQuarry();
-        if (CUES.isEmpty() && SONAR.isEmpty() && WAVES.isEmpty() && quarry == null) return;
+        if (SONAR.isEmpty() && WAVES.isEmpty() && quarry == null) return;
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         Mesh mesh = new Mesh(buffers.getBuffer(LAYER), pose.last().pose(), camera.getPosition());
-        double now = scene.getGameTime() + partialTick;
-        for (Cue cue : CUES) {
-            double age = Math.max(0, now - cue.start);
-            boolean firstPersonCaster = !camera.isDetached() && camera.getEntity() != null
-                    && camera.getEntity().getId() == cue.packet.casterId();
-            switch (cue.packet.effect()) {
-                case MoonbloodBurst burst -> moonblood(mesh, scene, burst.feet(), age, false, firstPersonCaster);
-                case MoonbloodResonance link -> {
-                    moonblood(mesh, scene, link.feet(), age, true, false);
-                    resonance(mesh, link.from(), link.to(), age, firstPersonCaster);
-                }
-                case BloodyBite bite -> {
-                    Vec3 feet = bite.feet();
-                    if (scene.getEntity(bite.targetId()) instanceof LivingEntity target) {
-                        feet = target.getPosition(partialTick);
-                    }
-                    Vec3 center = feet.add(0, bite.height() * 0.53, 0);
-                    jaw(mesh, center, bite.strike(), Mth.clamp(bite.width(), 0.72, 2.25),
-                            Mth.clamp(bite.height(), 0.69, 2.15), age);
-                }
-                case MoonbloodCrash ignored -> {}
-                case ScentWave ignored -> {}
-            }
-        }
         for (Wavefront wave : WAVES.values()) wave.draw(mesh, now, partialTick);
         for (Sonar sonar : SONAR) {
             double progress = Mth.clamp((now - sonar.start) / 10.0, 0.0, 1.0);
@@ -215,6 +319,12 @@ public final class ClientSkillVisuals {
             CUES.clear();
             SONAR.clear();
             WAVES.clear();
+            WOUNDS.clear();
+            SPIRITS.clear();
+            FLIGHT_TRAILS.clear();
+            SURGING.clear();
+            ClientSkillScreenEffects.reset();
+            ClientRitualVisuals.setLevel(mc.level);
             burstTick = biteTick = crashTick = Long.MIN_VALUE;
             scene = mc.level;
             localPlayer = mc.player;
@@ -262,7 +372,7 @@ public final class ClientSkillVisuals {
         Vec3 side = new Vec3(-strike.z, 0, strike.x);
         double width = Mth.clamp(bite.width(), 0.5, 2.4);
         Vec3 center = bite.feet().add(0, bite.height() * 0.57, 0).subtract(strike.scale(width * 0.30));
-        int count = enhanced ? 16 : 5;
+        int count = enhanced ? 38 : 5;
         RandomSource random = scene.random;
         for (int i = 0; i < count; i++) {
             double bend = (random.nextDouble() - 0.5) * 1.8;
@@ -271,10 +381,128 @@ public final class ClientSkillVisuals {
             double speed = 0.16 + random.nextDouble() * 0.26;
             scene.addParticle(enhanced ? BITE_MIST : ParticleTypes.DAMAGE_INDICATOR, point.x, point.y, point.z,
                     direction.x * speed, 0.026 + random.nextDouble() * 0.085, direction.z * speed);
-            if (enhanced && i % 4 == 0) {
+            if (enhanced && i % 3 == 0) {
                 scene.addParticle(BloodyBiteWound.BLOOD_DROP, point.x, point.y, point.z,
                         direction.x * speed * 0.85, 0.11, direction.z * speed * 0.85);
             }
+        }
+    }
+
+    private static Mark mark(int id, long now, long end, boolean poisoned) {
+        LivingEntity entity = scene.getEntity(id) instanceof LivingEntity living ? living : null;
+        return new Mark(entity, now, end, poisoned);
+    }
+
+    private static void tickMarks(Map<Integer, Mark> marks, long now, boolean wounds, boolean enhanced) {
+        var entries = marks.entrySet().iterator();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            Mark mark = entry.getValue();
+            if (now >= mark.end) {
+                entries.remove();
+                continue;
+            }
+            if (mark.entity == null) {
+                if (scene.getEntity(entry.getKey()) instanceof LivingEntity entity) {
+                    mark = new Mark(entity, mark.received, mark.end, mark.poisoned);
+                    entry.setValue(mark);
+                } else {
+                    if (now - mark.received >= 8) entries.remove();
+                    continue;
+                }
+            }
+            LivingEntity entity = mark.entity;
+            if (!entity.isAlive() || scene.getEntity(entry.getKey()) != entity || !wounds && !(entity instanceof Wolf)) {
+                entries.remove();
+                continue;
+            }
+            if (entity.isInvisible() || entity.distanceToSqr(localPlayer) > 48 * 48) continue;
+            long phase = now + entity.getId();
+            if (wounds) {
+                if (phase % 7 == 0) {
+                    double radius = entity.getBbWidth() * 0.32;
+                    spray(entity.position().add(0, entity.getBbHeight() * 0.49, 0), enhanced ? 2 : 1,
+                            radius, BloodyBiteWound.BLOOD_DROP, 0.025);
+                }
+                if (mark.poisoned && phase % (enhanced ? 4 : 12) == 0) {
+                    double a = phase * 0.46;
+                    for (int i = 0; i < (enhanced ? 3 : 1); i++) {
+                        Vec3 point = radial(entity.position(), entity.getBbWidth() * 0.61, a - i * 0.71,
+                                entity.getBbHeight() * (0.20 + i * 0.17));
+                        scene.addParticle(POISON_WISP, point.x, point.y, point.z, 0, 0.06, 0);
+                    }
+                }
+            } else if (phase % (enhanced ? 7 : 16) == 0) {
+                Vec3 point = entity.position().add(0, 0.23, 0).subtract(entity.getLookAngle().scale(0.44));
+                scene.addParticle(ParticleTypes.SOUL_FIRE_FLAME, point.x, point.y, point.z, 0, 0.035, 0);
+            }
+        }
+    }
+
+    private static void tickTrails(long now) {
+        var trails = FLIGHT_TRAILS.entrySet().iterator();
+        while (trails.hasNext()) {
+            var entry = trails.next();
+            FlightTrail trail = entry.getValue();
+            ArrayDeque<FlightPoint> points = trail.points;
+            points.removeIf(point -> now - point.tick >= 13);
+            if (scene.getEntity(entry.getKey()) instanceof Player player && ClientPouncePose.inFlight(player)) {
+                Vec3 position = player.position().add(0, player.getBbHeight() * 0.40, 0);
+                if (points.isEmpty() || position.distanceToSqr(points.getLast().position) > 0.018) {
+                    if (!points.isEmpty() && position.distanceToSqr(points.getLast().position) > 10 * 10) points.clear();
+                    points.addLast(new FlightPoint(position, now));
+                    if (!HWClientConfig.skillVisualEffects() && now % 3 == 0) {
+                        scene.addParticle(ParticleTypes.CLOUD, position.x, position.y, position.z, 0, 0.024, 0);
+                    }
+                }
+            }
+            if (points.isEmpty()) trails.remove();
+        }
+    }
+
+    private static void drawTrails(Layers layers, Camera camera, double now, float partialTick) {
+        for (var entry : FLIGHT_TRAILS.entrySet()) {
+            FlightTrail trail = entry.getValue();
+            int color = formColor(trail.form), light = formLight(trail.form);
+            boolean local = !camera.isDetached() && camera.getEntity() != null
+                    && camera.getEntity().getId() == entry.getKey();
+            FlightPoint previous = null;
+            for (FlightPoint point : trail.points) {
+                if (previous != null) trailSegment(layers, camera, previous, point, now, color, light, local);
+                previous = point;
+            }
+            if (previous != null && scene.getEntity(entry.getKey()) instanceof Player player && ClientPouncePose.inFlight(player)) {
+                Vec3 leading = player.getPosition(partialTick).add(0, player.getBbHeight() * 0.40, 0);
+                if (leading.distanceToSqr(previous.position) < 100) {
+                    trailSegment(layers, camera, previous, new FlightPoint(leading, scene.getGameTime()), now, color, light, local);
+                }
+            }
+        }
+    }
+
+    private static void trailSegment(Layers layers, Camera camera, FlightPoint from, FlightPoint to, double now,
+                                     int color, int light, boolean local) {
+        if (local && Math.min(from.position.distanceToSqr(camera.getPosition()),
+                to.position.distanceToSqr(camera.getPosition())) < 2.7) return;
+        double a = fade(now - from.tick, 13), b = fade(now - to.tick, 13);
+        Vec3 side = UP.cross(to.position.subtract(from.position)).normalize();
+        for (int strand : new int[]{-1, 1}) {
+            double offset = strand * 0.34;
+            Vec3 x = from.position.add(side.scale(offset)).add(0, strand * 0.11, 0);
+            Vec3 y = to.position.add(side.scale(offset)).add(0, strand * 0.11, 0);
+            beam(layers.aura(), x, y, 0.55, color, a * 0.32, b * 0.32);
+            beam(layers.glow(), x, y, 0.15, light, a * 0.66, b * 0.72);
+        }
+    }
+
+    private static void spray(Vec3 center, int count, double radius, ParticleOptions particle, double speed) {
+        double rotation = scene.random.nextDouble() * TAU;
+        for (int i = 0; i < count; i++) {
+            double angle = rotation + i * TAU / count;
+            Vec3 point = radial(center, radius * (0.65 + scene.random.nextDouble() * 0.45), angle,
+                    (scene.random.nextDouble() - 0.5) * radius * 0.55);
+            scene.addParticle(particle, point.x, point.y, point.z,
+                    Math.cos(angle) * speed, speed * (0.4 + scene.random.nextDouble()), Math.sin(angle) * speed);
         }
     }
 

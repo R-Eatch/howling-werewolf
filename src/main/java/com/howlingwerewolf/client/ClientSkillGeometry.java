@@ -1,14 +1,21 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+
+import java.util.LinkedHashMap;
+import java.util.function.Consumer;
 
 /** Depth-tested, color-only geometry using vanilla's position/color shader. */
 final class ClientSkillGeometry {
@@ -20,6 +27,22 @@ final class ClientSkillGeometry {
                     .setWriteMaskState(RenderType.COLOR_WRITE)
                     .createCompositeState(false));
 
+    static final RenderType GLOW = RenderType.create("howlingwerewolf_skill_glow", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS, 8192, false, false, RenderType.CompositeState.builder()
+                    .setShaderState(RenderType.POSITION_COLOR_SHADER)
+                    .setTransparencyState(RenderType.ADDITIVE_TRANSPARENCY)
+                    .setCullState(RenderType.NO_CULL)
+                    .setWriteMaskState(RenderType.COLOR_WRITE)
+                    .createCompositeState(false));
+
+    private static final MultiBufferSource.BufferSource EFFECT_BUFFERS;
+    static {
+        var fixed = new LinkedHashMap<RenderType, ByteBufferBuilder>();
+        fixed.put(LAYER, new ByteBufferBuilder(32_768));
+        fixed.put(GLOW, new ByteBufferBuilder(65_536));
+        EFFECT_BUFFERS = MultiBufferSource.immediateWithBuffers(fixed, new ByteBufferBuilder(1024));
+    }
+
     static final int BLOOD = 0xC81D2E;
     static final int DARK_BLOOD = 0x5A0B14;
     static final int MOON_WHITE = 0xF5E6EA;
@@ -28,12 +51,26 @@ final class ClientSkillGeometry {
     static final int AMBER = 0xE6B85C;
     static final int CYAN = 0x4CE0F5;
     static final int ICE = 0xD8FBFF;
-    private static final int FANG = 0xEDF4FF;
-    private static final int TEAR = 0xD91E2A;
-    private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final double TAU = 2.0 * Math.PI;
+    static final Vec3 UP = new Vec3(0, 1, 0);
+    static final double TAU = 2.0 * Math.PI;
 
-    record Mesh(VertexConsumer out, Matrix4f pose, Vec3 camera) {
+    record Layers(Mesh aura, Mesh glow, Vec3 viewForward) {}
+
+    static void drawLayers(PoseStack pose, Camera camera, Consumer<Layers> draw) {
+        Matrix4f matrix = pose.last().pose();
+        Vec3 view = camera.getPosition();
+        var forward = camera.getLookVector();
+        Vec3 heading = new Vec3(forward.x(), 0, forward.z()).normalize();
+        draw.accept(new Layers(new Mesh(EFFECT_BUFFERS.getBuffer(LAYER), matrix, view),
+                new Mesh(EFFECT_BUFFERS.getBuffer(GLOW), matrix, view, true), heading));
+        EFFECT_BUFFERS.endBatch();
+    }
+
+    record Mesh(VertexConsumer out, Matrix4f pose, Vec3 camera, boolean additive) {
+        Mesh(VertexConsumer out, Matrix4f pose, Vec3 camera) {
+            this(out, pose, camera, false);
+        }
+
         void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca, int cb, int cc, int cd) {
             vertex(a, ca);
             vertex(b, cb);
@@ -46,6 +83,14 @@ final class ClientSkillGeometry {
         }
 
         private void vertex(Vec3 point, int color) {
+            if (additive) {
+                // Vanilla additive blending uses ONE/ONE. Fade the light's RGB before submission.
+                int alpha = color >>> 24;
+                int red = (color >> 16 & 255) * alpha / 255;
+                int green = (color >> 8 & 255) * alpha / 255;
+                int blue = (color & 255) * alpha / 255;
+                color = alpha << 24 | red << 16 | green << 8 | blue;
+            }
             out.addVertex(pose, (float) (point.x - camera.x), (float) (point.y - camera.y),
                     (float) (point.z - camera.z)).setColor(color);
         }
@@ -56,98 +101,230 @@ final class ClientSkillGeometry {
         return (alpha << 24) | rgb;
     }
 
-    static void moonblood(Mesh mesh, ClientLevel level, Vec3 feet, double age, boolean resonance, boolean localFirstPerson) {
-        double life = resonance ? 10.0 : 16.0;
-        double progress = Mth.clamp(age / life, 0.0, 1.0);
-        double spread = 1.0 - (1.0 - progress) * (1.0 - progress);
-        double radius = 0.42 + (resonance ? 1.65 : 4.15) * spread;
-        double fade = (1.0 - progress) * Math.min(1.0, 0.45 + age * 0.55);
-        terrainRing(mesh, level, feet, radius, resonance ? 0.28 : 0.50, BLOOD, fade * 0.38, 32);
-        terrainRing(mesh, level, feet.add(0, 0.018, 0), radius * 0.96, 0.12, MOON_WHITE, fade * 0.27, 32);
-        if (!resonance && age < 11.0) moonbloodColumn(mesh, feet, age, localFirstPerson);
-    }
-
-    private static void moonbloodColumn(Mesh mesh, Vec3 feet, double age, boolean localFirstPerson) {
-        double progress = age / 11.0;
-        double energy = (1.0 - progress) * (1.0 - progress);
-        double base = 0.23;
-        double height = 5.6 - 1.75 * progress;
-        double radius = 0.14 + 0.48 * energy;
-        double cameraDistance = Math.hypot(mesh.camera.x - feet.x, mesh.camera.z - feet.z);
-        double cameraFade = localFirstPerson ? Mth.clamp(cameraDistance / 1.5, 0.20, 1.0) : 1.0;
-        int bottom = tint(DARK_BLOOD, energy * 0.25 * cameraFade);
-        int middle = tint(BLOOD, energy * 0.20 * Math.sqrt(cameraFade));
-        int top = tint(DARK_BLOOD, 0.0);
-        for (int i = 0; i < 10; i++) {
-            double a = TAU * i / 10.0 + age * 0.09;
-            double b = TAU * (i + 1) / 10.0 + age * 0.09;
-            Vec3 lowA = radial(feet, radius, a, base), lowB = radial(feet, radius, b, base);
-            Vec3 midA = radial(feet, radius * 0.61, a + 0.18, height * 0.66 + base);
-            Vec3 midB = radial(feet, radius * 0.61, b + 0.18, height * 0.66 + base);
-            Vec3 highA = radial(feet, 0.05, a, height + base), highB = radial(feet, 0.05, b, height + base);
-            mesh.quad(lowA, lowB, midB, midA, bottom, bottom, middle, middle);
-            mesh.quad(midA, midB, highB, highA, middle, middle, top, top);
+    static void ring(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
+                     int color, double opacity, int segments) {
+        Vec3 last = x;
+        for (int i = 1; i <= segments; i++) {
+            double angle = TAU * i / segments;
+            Vec3 direction = x.scale(Math.cos(angle)).add(y.scale(Math.sin(angle)));
+            feather(mesh, center.add(last.scale(radius)), center.add(direction.scale(radius)),
+                    last, direction, width, color, color, opacity, opacity);
+            last = direction;
         }
     }
 
-    static void resonance(Mesh mesh, Vec3 from, Vec3 to, double age, boolean localFirstPerson) {
-        Vec3 delta = to.subtract(from);
-        if (delta.lengthSqr() < 0.04) return;
-        Vec3 side = UP.cross(delta).normalize();
-        double start = localFirstPerson ? Math.min(0.45, 1.25 / delta.length()) : 0.0;
-        double fade = 1.0 - Mth.clamp(age / 10.0, 0.0, 1.0);
-        Vec3 last = resonancePoint(from, delta, side, start, age);
-        for (int i = 1; i <= 20; i++) {
-            double t = Mth.lerp(i / 20.0, start, 1.0);
-            Vec3 point = resonancePoint(from, delta, side, t, age);
-            double glint = 0.65 + 0.35 * Math.sin(t * 22.0 - age * 0.75);
-            ribbon(mesh, last, point, side, 0.024 + 0.044 * fade, DARK_BLOOD, BLOOD, fade * glint * 0.40);
-            last = point;
+    static final Vec3 EAST = new Vec3(1, 0, 0);
+    static final Vec3 SOUTH = new Vec3(0, 0, 1);
+
+    static void ring(Mesh mesh, Vec3 center, double radius, double width, int color, double opacity) {
+        ring(mesh, center, EAST, SOUTH, radius, width, color, opacity, 48);
+    }
+
+    /** A crossed strip keeps the center of a beam visible from opposing view angles. */
+    static void beam(Mesh mesh, Vec3 from, Vec3 to, double width, int color, double start, double end) {
+        Vec3 axis = to.subtract(from).normalize();
+        Vec3 x = Math.abs(axis.y) > 0.94 ? axis.cross(EAST).normalize() : axis.cross(UP).normalize();
+        Vec3 y = axis.cross(x);
+        feather(mesh, from, to, x, x, width, color, color, start, end);
+        feather(mesh, from, to, y, y, width, color, color, start, end);
+    }
+
+    static void sigil(Layers layers, Vec3 center, double radius, int points, double time,
+                      int color, int light, double opacity) {
+        if (opacity <= 0 || radius <= 0.01) return;
+        Mesh glow = layers.glow, aura = layers.aura;
+        double rotation = time * 0.043;
+        ring(aura, center, radius * 0.89, radius * 0.30, color, opacity * 0.36);
+        ring(glow, center, radius, radius * 0.038, light, opacity * 0.78);
+        ring(glow, center.add(0, 0.022, 0), radius * 0.86, radius * 0.038, color, opacity);
+        Vec3 inner = center.add(0, 0.065, 0);
+        for (int i = 0; i < points; i++) {
+            double angle = TAU * i / points - rotation * 1.25;
+            double tip = TAU * (i + 2) / points - rotation * 1.25;
+            Vec3 a = radial(inner, radius * 0.80, angle, 0);
+            Vec3 b = radial(inner, radius * 0.80, tip, 0);
+            lineOnPlane(glow, a, b, radius * 0.044, light, opacity * 0.70);
+            glint(glow, a, radius * 0.065, light, opacity * 0.90);
+        }
+        for (int i = 0; i < 36; i++) {
+            double angle = TAU * i / 36 + rotation;
+            lineOnPlane(glow, radial(center, radius * 0.97, angle, 0),
+                    radial(center, radius * (i % 3 == 0 ? 0.87 : 0.92), angle, 0),
+                    radius * 0.027, light, opacity * (i % 3 == 0 ? 0.84 : 0.52));
+        }
+        for (int i = 0; i < 8; i++) {
+            double angle = TAU * i / 8 + rotation;
+            Vec3 moon = radial(center, radius * 1.075, angle, 0.075);
+            double size = radius * 0.055;
+            for (int j = 0; j < 12; j++) {
+                double a = TAU * j / 12 + angle;
+                double b = a + TAU / 12;
+                Vec3 rim = radial(moon, size, a, 0);
+                Vec3 next = radial(moon, size, b, 0);
+                Vec3 terminator = moon.add(Math.cos(angle) * size * (4 - i) / 5.0, 0,
+                        Math.sin(angle) * size * (4 - i) / 5.0);
+                if (i == 4 || Math.cos(a - angle) > (i - 4) / 3.9) {
+                    glow.triangle(rim, next, terminator, tint(light, opacity * 0.76),
+                            tint(light, opacity * 0.76), tint(color, opacity * 0.35));
+                } else {
+                    lineOnPlane(glow, rim, next, radius * 0.018, light, opacity * 0.52);
+                }
+            }
         }
     }
 
-    private static Vec3 resonancePoint(Vec3 from, Vec3 delta, Vec3 side, double t, double age) {
-        double envelope = Math.sin(Math.PI * t);
-        return from.add(delta.scale(t)).add(0, 0.48 * envelope, 0)
-                .add(side.scale(0.18 * envelope * Math.sin(t * 15.0 - age * 0.4)));
+    static void lineOnPlane(Mesh mesh, Vec3 a, Vec3 b, double width, int color, double opacity) {
+        ribbon(mesh, a, b, UP.cross(b.subtract(a)).normalize(), width, color, color, opacity);
     }
 
-    static void jaw(Mesh mesh, Vec3 center, Vec3 strike, double width, double height, double age) {
-        double close = Mth.clamp(age / 3.0, 0.0, 1.0);
-        double gap = 0.055 + 0.40 * height * (1.0 - close) * (1.0 - close);
-        double fade = 1.0 - Mth.clamp((age - 3.0) / 5.0, 0.0, 1.0);
-        Vec3 side = UP.cross(strike).normalize();
-        Vec3 face = center.add(strike.scale(-width * 0.49));
-        for (int i = -3; i <= 3; i++) {
-            double offset = i * width * 0.18;
-            double curve = Math.abs(i / 3.0);
-            Vec3 root = face.add(side.scale(offset)).add(strike.scale(width * 0.28 * curve * curve));
-            double tooth = height * (Math.abs(i) == 2 ? 0.34 : 0.22) * (1.0 - 0.24 * curve);
-            fang(mesh, root.add(0, gap + tooth, 0), side, strike, width * 0.065, -tooth, fade);
-            fang(mesh, root.add(0, -gap - tooth * 0.82, 0), side, strike, width * 0.061, tooth * 0.82, fade);
-        }
-        if (age < 3.0) return;
-        Vec3 line = face.add(strike.scale(-0.06));
-        Vec3 last = line.add(side.scale(-width * 0.77));
-        for (int i = 1; i <= 7; i++) {
-            double x = (i / 7.0 * 2.0 - 1.0) * width * 0.77;
-            Vec3 point = line.add(side.scale(x)).add(0, Math.sin(i * 4.3) * height * 0.048, 0);
-            ribbon(mesh, last, point, UP, 0.034 + 0.065 * fade, TEAR, FANG,
-                    fade * (0.40 + 0.35 * Math.sin(Math.PI * (i - 0.5) / 7.0)));
-            last = point;
+    static void glint(Mesh glow, Vec3 point, double size, int color, double opacity) {
+        beam(glow, point.add(0, -size, 0), point, size * 0.42, color, 0, opacity);
+        beam(glow, point, point.add(0, size, 0), size * 0.42, color, opacity, 0);
+        lineOnPlane(glow, point.add(-size * 0.55, 0, 0), point.add(size * 0.55, 0, 0),
+                size * 0.10, color, opacity * 0.68);
+    }
+
+    static void helix(Layers layers, Vec3 from, Vec3 to, double radius, double arc, double time,
+                      int color, int light, double opacity, int segments) {
+        if (from.distanceToSqr(to) < 0.001 || opacity <= 0) return;
+        Vec3 axis = to.subtract(from).normalize();
+        Vec3 x = Math.abs(axis.y) > 0.94 ? EAST : axis.cross(UP).normalize();
+        Vec3 y = axis.cross(x);
+        for (int strand = 0; strand < 2; strand++) {
+            Vec3 previous = from;
+            Vec3 previousSide = x;
+            double previousOpacity = 0.0;
+            for (int i = 1; i <= segments; i++) {
+                double t = i / (double) segments;
+                double envelope = Math.sin(Math.PI * t);
+                double spin = (strand == 0 ? 1 : -1) * TAU * (t * 2.3 - time * 0.047) + strand * Math.PI;
+                Vec3 side = x.scale(Math.cos(spin)).add(y.scale(Math.sin(spin)));
+                Vec3 point = from.lerp(to, t).add(0, arc * envelope, 0).add(side.scale(radius * envelope));
+                double brightness = opacity * envelope * (0.72 + 0.28 * Math.sin(t * 25.0 - time * 0.6));
+                feather(layers.aura, previous, point, previousSide, side, radius * 0.77,
+                        color, color, previousOpacity * 0.42, brightness * 0.42);
+                feather(layers.glow, previous, point, previousSide, side, radius * 0.32,
+                        color, strand == 0 ? light : color, previousOpacity, brightness);
+                previous = point;
+                previousSide = side;
+                previousOpacity = brightness;
+            }
         }
     }
 
-    private static void fang(Mesh mesh, Vec3 root, Vec3 side, Vec3 strike, double width, double height, double fade) {
-        Vec3 left = root.add(side.scale(-width)), right = root.add(side.scale(width));
-        Vec3 rim = root.add(strike.scale(-width * 0.63));
-        Vec3 back = root.add(strike.scale(width * 0.68));
-        Vec3 tip = rim.add(0, height, 0).add(strike.scale(width * 0.61));
-        int blood = tint(TEAR, fade * 0.37), edge = tint(FANG, fade * 0.72), point = tint(FANG, fade * 0.88);
-        mesh.triangle(left, rim, tip, blood, edge, point);
-        mesh.triangle(rim, right, tip, edge, blood, point);
-        mesh.triangle(right, back, tip, blood, tint(DARK_BLOOD, fade * 0.38), edge);
-        mesh.triangle(back, left, tip, tint(DARK_BLOOD, fade * 0.38), blood, edge);
+    static void column(Layers layers, Vec3 feet, double height, double radius, double time,
+                       int color, int light, double opacity, boolean firstPerson) {
+        if (opacity <= 0) return;
+        double hollow = firstPerson ? 1.10 : 0;
+        int base = tint(color, opacity * (firstPerson ? 0.08 : 0.26));
+        int top = tint(color, 0);
+        for (int i = 0; i < 16; i++) {
+            double a = TAU * i / 16 + time * 0.025, b = a + TAU / 16;
+            Vec3 lowA = radial(feet, radius + hollow, a, 0), lowB = radial(feet, radius + hollow, b, 0);
+            Vec3 highA = radial(feet, radius * 0.46 + hollow, a + 0.18, height);
+            Vec3 highB = radial(feet, radius * 0.46 + hollow, b + 0.18, height);
+            if (firstPerson && inReticleSector(layers, lowA.lerp(lowB, 0.5), 0.84)) continue;
+            layers.aura.quad(lowA, lowB, highB, highA, base, base, top, top);
+        }
+        if (firstPerson) {
+            // Keep the bright center away from the eye and put the highlights on the outer strands.
+            for (int i = 0; i < 5; i++) {
+                Vec3 side = radial(feet, radius + hollow, TAU * i / 5 + time * 0.07, 0);
+                if (inReticleSector(layers, side, 0.89)) continue;
+                helix(layers, side, side.add(0, height * 0.82, 0), radius * 0.32, 0, time + i,
+                        color, light, opacity * 0.52, 22);
+            }
+        } else {
+            beam(layers.glow, feet, feet.add(0, height, 0), radius * 0.66, light, opacity * 0.90, 0);
+            beam(layers.glow, feet, feet.add(0, height * 0.76, 0), radius * 1.65, color, opacity * 0.55, 0);
+            helix(layers, feet, feet.add(0, height, 0), radius * 1.42, 0, time, color, light, opacity, 40);
+        }
+    }
+
+    private static boolean inReticleSector(Layers layers, Vec3 point, double cosine) {
+        Vec3 direction = point.subtract(layers.glow.camera).multiply(1, 0, 1).normalize();
+        return direction.dot(layers.viewForward) > cosine;
+    }
+
+    static void orb(Layers layers, Vec3 center, double radius, double time, int color, int light,
+                    double opacity, int orbits) {
+        if (radius < 0.01 || opacity <= 0) return;
+        for (int band = 0; band < 8; band++) {
+            double low = Math.PI * band / 8 - Math.PI / 2;
+            double high = low + Math.PI / 8;
+            for (int index = 0; index < 16; index++) {
+                double a = TAU * index / 16 + time * 0.12, b = a + TAU / 16;
+                Vec3 p = spherePoint(center, radius, a, low), q = spherePoint(center, radius, b, low);
+                Vec3 r = spherePoint(center, radius, b, high), t = spherePoint(center, radius, a, high);
+                double glimmer = 0.5 + 0.5 * Math.cos(index * 2.37 + band * 1.63 - time * 0.13);
+                int base = tint(color, opacity * (0.21 + glimmer * 0.25));
+                int highlight = tint(light, opacity * (0.06 + glimmer * 0.16));
+                layers.aura.quad(p, q, r, t, base, base, base, base);
+                layers.glow.triangle(p, r, t, highlight, highlight, tint(color, 0));
+                if (index % 2 == 0) beam(layers.glow, p, t, 0.027 * radius, light,
+                        opacity * 0.24, opacity * 0.43);
+            }
+        }
+        for (int i = 0; i < orbits; i++) {
+            orbit(layers.glow, center, radius * (1.25 + i * 0.15), time * (i % 2 == 0 ? 1 : -1),
+                    i * TAU / Math.max(1, orbits), (i % 2 == 0 ? 1 : -1) * (0.32 + i * 0.32),
+                    i % 2 == 0 ? light : color, opacity * 0.69);
+        }
+    }
+
+    static void orbit(Mesh glow, Vec3 center, double radius, double time, double heading, double tilt,
+                      int light, double opacity) {
+        double rotation = heading + time * 0.052;
+        Vec3 x = new Vec3(Math.cos(rotation), 0, Math.sin(rotation));
+        Vec3 y = UP.cross(x).scale(Math.cos(tilt)).add(UP.scale(Math.sin(tilt)));
+        ring(glow, center, x, y, radius, 0.052 + radius * 0.019, light, opacity * 0.56, 36);
+        for (int i = 0; i < 3; i++) {
+            double angle = TAU * i / 3 + time * 0.17;
+            Vec3 point = center.add(x.scale(radius * Math.cos(angle))).add(y.scale(radius * Math.sin(angle)));
+            glint(glow, point, 0.065 + radius * 0.048, light, opacity);
+        }
+    }
+
+    private static Vec3 spherePoint(Vec3 center, double radius, double heading, double latitude) {
+        return radial(center, radius * Math.cos(latitude), heading, radius * Math.sin(latitude));
+    }
+
+    static void dome(Layers layers, Vec3 center, double radius, double height, int color, int light, double opacity) {
+        if (opacity <= 0 || radius < 0.02) return;
+        for (int band = 0; band < 5; band++) {
+            double a = Math.PI * band / 10, b = a + Math.PI / 10;
+            double ra = radius * Math.cos(a), rb = radius * Math.cos(b);
+            double ya = height * Math.sin(a), yb = height * Math.sin(b);
+            int low = tint(color, opacity * (0.22 - band * 0.034));
+            int high = tint(color, opacity * (0.19 - band * 0.034));
+            for (int i = 0; i < 40; i++) {
+                double heading = TAU * i / 40, next = heading + TAU / 40;
+                Vec3 p = radial(center, ra, heading, ya), q = radial(center, ra, next, ya);
+                Vec3 r = radial(center, rb, next, yb), t = radial(center, rb, heading, yb);
+                layers.aura.quad(p, q, r, t, low, low, high, high);
+                if (i % 4 == 0) beam(layers.glow, p, t, 0.054, light,
+                        opacity * (0.58 - band * 0.10), opacity * (0.48 - band * 0.10));
+            }
+            if (band % 2 == 0) ring(layers.glow, center.add(0, ya, 0), ra, 0.12, light, opacity * (0.65 - band * 0.08));
+        }
+    }
+
+    static void fissures(Mesh glow, Vec3 feet, double radius, int rays, int color, double opacity) {
+        for (int i = 0; i < rays; i++) {
+            double heading = TAU * i / rays + Math.sin(i * 2.714) * 0.19;
+            double length = radius * (0.74 + 0.24 * Math.cos(i * 2.8));
+            Vec3 last = radial(feet, length * 0.14, heading, 0.015);
+            for (int j = 1; j <= 5; j++) {
+                Vec3 point = radial(feet, length * (j + 0.5) / 5.5,
+                        heading + Math.sin(j * 8.13 + i * 21.5) * 0.087, 0.015);
+                lineOnPlane(glow, last, point, 0.17 - j * 0.022, color, opacity * (1.0 - j * 0.13));
+                if (j == 2 || j == 3) {
+                    Vec3 branch = radial(feet, length * (j + 1.6) / 5.5, heading + (j == 2 ? 0.18 : -0.21), 0.017);
+                    lineOnPlane(glow, point, branch, 0.051, color, opacity * 0.39);
+                }
+                last = point;
+            }
+        }
     }
 
     static void terrainRing(Mesh mesh, ClientLevel level, Vec3 origin, double radius, double width,
@@ -248,11 +425,11 @@ final class ClientSkillGeometry {
         return new Vec3(point.x, y + 0.28 + Math.sin(distance * 1.8 - time * 0.21) * 0.12, point.z);
     }
 
-    private static void ribbon(Mesh mesh, Vec3 a, Vec3 b, Vec3 side, double width, int edge, int core, double alpha) {
+    static void ribbon(Mesh mesh, Vec3 a, Vec3 b, Vec3 side, double width, int edge, int core, double alpha) {
         feather(mesh, a, b, side, side, width, edge, core, alpha, alpha);
     }
 
-    private static void feather(Mesh mesh, Vec3 a, Vec3 b, Vec3 sideA, Vec3 sideB, double width,
+    static void feather(Mesh mesh, Vec3 a, Vec3 b, Vec3 sideA, Vec3 sideB, double width,
                                 int edge, int core, double alphaA, double alphaB) {
         Vec3 da = sideA.scale(width / 2), db = sideB.scale(width / 2);
         int ca = tint(core, alphaA), cb = tint(core, alphaB), clear = tint(edge, 0);
@@ -260,7 +437,7 @@ final class ClientSkillGeometry {
         mesh.quad(a, b, b.add(db), a.add(da), ca, cb, clear, clear);
     }
 
-    private static Vec3 radial(Vec3 origin, double radius, double angle, double y) {
+    static Vec3 radial(Vec3 origin, double radius, double angle, double y) {
         return origin.add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
     }
 

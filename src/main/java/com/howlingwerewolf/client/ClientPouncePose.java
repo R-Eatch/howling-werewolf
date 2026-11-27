@@ -33,6 +33,12 @@ public final class ClientPouncePose {
 
     static boolean active(LivingEntity entity) { return MOTION.containsKey(entity); }
 
+    static boolean inFlight(Player player) {
+        Phase phase = MOTION.get(player);
+        return phase != null && phase.motion() == PounceAbility.Motion.FLIGHT
+                && player.level().getGameTime() - phase.startedAt() <= PounceAbility.MAX_FLIGHT_TICKS;
+    }
+
     public static boolean flyingLocally() {
         var player = Minecraft.getInstance().player;
         if (player == null) return false;

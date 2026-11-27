@@ -9,6 +9,7 @@ import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -100,6 +101,8 @@ public final class PounceAbility {
         WerewolfGuide.firstActiveSkill(player);
         ModNetwork.sync(player, data);
         ModNetwork.showPounce(player, Motion.FLIGHT);
+        ModNetwork.showSkill(player, new SkillVisualPacket.PounceLaunch(
+                player.position(), velocity.normalize(), flight.form()));
         flight.level().playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 0.6F,
                 flight.form() == WerewolfForm.BEAST ? 0.65F : 0.95F);
     }
@@ -121,6 +124,7 @@ public final class PounceAbility {
                 target.knockback(1.1, -horizontal.x, -horizontal.z);
             }
         }
+        ModNetwork.showSkill(player, new SkillVisualPacket.PounceImpact(player.position(), flight.form(), (float) radius));
         var surface = level.getBlockState(player.getOnPos());
         if (!surface.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, surface),
                 player.getX(), player.getY() + 0.12, player.getZ(), beast ? 36 : 16, radius * 0.35, 0.12, radius * 0.35, 0.13);

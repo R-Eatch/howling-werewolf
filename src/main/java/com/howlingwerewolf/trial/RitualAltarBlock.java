@@ -134,8 +134,11 @@ public final class RitualAltarBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T>
     getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type,
-                com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
+        if (level.isClientSide) {
+            return central ? createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
+                    com.howlingwerewolf.client.ClientRitualVisuals::trackAltar) : null;
+        }
+        return createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
                 RitualAltarBlockEntity::serverTick);
     }
 }

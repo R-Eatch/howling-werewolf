@@ -61,10 +61,12 @@ public final class WolfsbanePotionItem extends Item {
             }
             optional.ifPresent(data -> {
                 if (data.isWerewolf()) {
+                    var previous = data.getForm();
                     WerewolfGameplayEvents.removeSpiritWolves(player, data);
                     WerewolfGameplayEvents.removeWerewolfModifiers(player);
                     data.reset();
                     player.refreshDimensions();
+                    WerewolfGameplayEvents.showTransformation(player, previous, data);
                     ModNetwork.sync(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.cured")
                             .withStyle(ChatFormatting.GREEN));

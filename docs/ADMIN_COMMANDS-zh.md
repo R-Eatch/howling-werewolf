@@ -2,7 +2,7 @@
 
 [English](ADMIN_COMMANDS.md)
 
-本文适用于 Howling Werewolf `1.5.5`（Minecraft 1.21.1 / NeoForge 21.1.248）。这些命令用于开发、验收、服务器管理和存档诊断。
+本文适用于 Howling Werewolf `1.5.6`（Minecraft 1.21.1 / NeoForge 21.1.248）。这些命令用于开发、验收、服务器管理和存档诊断。 客户端与服务端需安装相同版本（协议 28）。变身命令改变形态时会触发相应的客户端演出。
 
 ## 使用条件
 

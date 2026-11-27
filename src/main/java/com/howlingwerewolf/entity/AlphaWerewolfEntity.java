@@ -304,7 +304,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         nextTeleportTick = tickCount + REVIVED_TELEPORT_COOLDOWN - TELEPORT_WARNING;
         pendingForcedSummons++;
         speakToTrialOwner("message.howlingwerewolf.trial.alpha_revives");
-        if (level() instanceof ServerLevel serverLevel) {
+        if (level() instanceof ServerLevel serverLevel && !com.howlingwerewolf.trial.AlphaTrialManager.onAlphaRevived(this)) {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
                     getX(), getY() + 1.3D, getZ(), 90, 0.8D, 1.2D, 0.8D, 0.14D);
         }

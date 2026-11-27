@@ -6,12 +6,18 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.5.5** |
+| Mod 版本 | **1.5.6** |
 | Minecraft Java 版 | 1.21.1 |
 | NeoForge | 21.1.248 或更新的 21.1.x |
 | Java | 21 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.5.5-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 27）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.5.6-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 28）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+
+## v1.5.6
+
+- 狼人自然减伤、火焰与银器易伤、银誓猎弩加成和银鞣皮减伤在法术改写伤害后结算。完全免伤和二级摔落缓冲在入伤阶段直接拦截。
+- 月血沸腾加入血月法阵、光柱和心跳血脉暗角。血腥撕咬加入双颚獠牙与交叉撕裂，狼灵召唤和野性飞跃加入各自的阵法、流光与落地冲击。各形态变身采用独立演出、模型过渡和镜头眼高缓动。
+- 月誓仪式加入四方汇聚与降临演出。Alpha 试炼的 18 格结界带近距符文网和撞击涟漪，随试炼阶段换色。 [随从指南](docs/COMPANIONS-zh.md) · [客户端特效开关](docs/CONFIG-zh.md#技能特效effects)
 
 ## v1.5.5
 

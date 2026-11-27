@@ -10,6 +10,8 @@
     "WolfSpiritMixin"
   ],
   "client": [
+    "client.FormCameraMixin",
+    "client.FormRenderMixin",
     "client.ModernPlayerArmMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",

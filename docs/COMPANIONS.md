@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.5.5. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.5.6. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
 
@@ -27,6 +27,8 @@ Right-click the center altar with an empty hand to begin. Before it starts, snea
 The Brother runs in from safe ground at least 16 blocks away. If the way is blocked he comes straight to the altar, and he also returns there after 15 seconds of being stuck. If the altars are broken, you leave the dimension or there is no room, the rite stops and returns its offerings.
 
 The rite works at any hour and moon phase. A successful ritual spends the four Wolfsbane and leaves the Moonbane Pearl on the central altar for reuse. The merchant stays 12000 game ticks (ten minutes at 20 TPS). The timer keeps running while you trade, and he also leaves if his chunk unloads.
+
+Emerald and violet streams converge on the pearl for 80 ticks. A silver-blue column marks completion. The Alpha Trial’s 18-block ward turns from silver-blue to violet when the Alpha arrives and turns crimson if it rises again. Runes brighten near the boundary.
 
 ## Trading and recruiting
 
@@ -173,7 +175,7 @@ npcModelSet = "modern"
 
 The splash damage of a player's Long Claws passes over every recruited companion. A companion hit directly takes that hit under the usual rules, unless its Ignore My Hits switch is on.
 
-When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent.
+When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent. Crimson orbits and eyes mark affected companions.
 
 A red strand and a small ground ring mark each companion reached by the howl. Their eyes glow red during the surge if NPC glowing eyes and enhanced skill visuals are enabled. [Configuration guide](CONFIG.md)
 

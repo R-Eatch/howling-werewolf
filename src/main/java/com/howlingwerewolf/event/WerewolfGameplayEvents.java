@@ -28,7 +28,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -94,7 +93,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.joml.Vector3f;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WerewolfGameplayEvents {
@@ -256,12 +254,14 @@ public final class WerewolfGameplayEvents {
 
         if (data.isInfected() && night && data.getAwakeningDayTime() >= 0L
                 && absoluteDayTime >= data.getAwakeningDayTime()) {
+            WerewolfForm previous = data.getForm();
             data.setInfected(false);
             data.setWerewolf(true);
             data.setTransformed(true);
             data.setMoonForced(fullMoon);
             applyHumanWerewolfTransitionEffects(player, data, true);
             playTransformation(player, true);
+            showTransformation(player, previous, data);
             player.refreshDimensions();
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.awakened").withStyle(ChatFormatting.DARK_PURPLE));
             ModNetwork.sync(player, data);
@@ -278,23 +278,27 @@ public final class WerewolfGameplayEvents {
         }
         if (fullMoon) WerewolfGuide.firstFullMoon(player);
         if (fullMoon && !data.isTransformed()) {
+            WerewolfForm previous = data.getForm();
             data.setTransformed(true);
             data.setMoonForced(true);
             applyHumanWerewolfTransitionEffects(player, data, true);
             playTransformation(player, true);
             player.refreshDimensions();
+            showTransformation(player, previous, data);
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.full_moon").withStyle(ChatFormatting.RED));
             ModNetwork.sync(player, data);
         } else if (fullMoon && !data.isMoonForced()) {
             data.setMoonForced(true);
             ModNetwork.sync(player, data);
         } else if (!fullMoon && data.isMoonForced()) {
+            WerewolfForm previous = data.getForm();
             data.setMoonForced(false);
             data.setTransformed(false);
             applyHumanWerewolfTransitionEffects(player, data, false);
             removeSpiritWolves(player, data);
             playTransformation(player, false);
             player.refreshDimensions();
+            showTransformation(player, previous, data);
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.moon_sets").withStyle(ChatFormatting.GRAY));
             ModNetwork.sync(player, data);
         }
@@ -362,7 +366,6 @@ public final class WerewolfGameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void livingHurt(LivingIncomingDamageEvent event) {
-        event.setAmount(HunterCrossbowItem.damage(event.getEntity(), event.getSource(), event.getAmount()));
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
         WerewolfApi.get(victim).ifPresent(data -> {
             Entity infectionSource = event.getSource().getEntity();
@@ -382,53 +385,54 @@ public final class WerewolfGameplayEvents {
                 ModNetwork.sync(victim, data);
             }
             if (!data.isWerewolf() || !data.isTransformed()) return;
-            if (event.getSource().is(DamageTypes.GENERIC_KILL)
-                    && data.isBeastMode() && data.getLevel() >= WerewolfData.getMaxLevel()) {
+            DamageSource source = event.getSource();
+            boolean killImmune = source.is(DamageTypes.GENERIC_KILL)
+                    && data.isBeastMode() && data.getLevel() >= WerewolfData.getMaxLevel();
+            boolean fallImmune = source.is(DamageTypes.FALL)
+                    && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) >= 2;
+            if (killImmune || fallImmune || naturalReduction(victim, data, source) >= 1.0D) {
                 event.setCanceled(true);
-                return;
             }
-            float amount = event.getAmount();
-            if (event.getSource().is(DamageTypeTags.IS_FIRE)) amount *= WEREWOLF_FIRE_MULTIPLIER;
-            if (!HunterCrossbowItem.firedArrow(event.getSource()) && event.getSource().getEntity() instanceof LivingEntity attacker
-                    && attacker.getMainHandItem().is(ModTags.SILVER_WEAPONS)) {
-                amount *= 1.5F;
-                victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
-            }
-            // Only kill bypasses the werewolf reduction; void keeps half of it, and every other
-            // type, including other mods' additions to bypasses_invulnerability, is reduced normally.
-            // 只有 kill 完全不减；虚空减伤减半；其他类型（包括其他模组加进该标签的）正常减免。
-            if (!event.getSource().is(DamageTypes.GENERIC_KILL)) {
-                double rawReduction = data.getLevel() * 0.02D
-                        + data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) * 0.08D;
-                int armorPieces = data.getForm() == WerewolfForm.WEREWOLF
-                        && data.hasAbility(WerewolfAbility.ARMORED_INSTINCT)
-                        ? countArmorBearingPieces(victim) : 0;
-                double armorSuppression = Math.max(0.0D, 1.0D - armorPieces * 0.25D);
-                // Normal biped and quadruped forms share the 90% cap. Beast Form is the
-                // deliberate exception and may use its full boosted reduction up to 100%.
-                double reductionCap = data.isBeastMode() ? 1.0D : 0.90D;
-                double formMultiplier = data.isBeastMode() ? BEAST_DEFENSE_MULTIPLIER : 1.0D;
-                double reduction = Math.min(reductionCap,
-                        rawReduction * armorSuppression * formMultiplier);
-                if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) reduction *= 0.5D;
-                // Full reduction returns 0 directly: infinite damage times zero would be NaN.
-                amount = reduction >= 1.0D ? 0.0F : amount * (float)(1.0D - reduction);
-            }
-            if (event.getSource().is(DamageTypes.FALL)) {
-                int fallResistance = data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE);
-                if (fallResistance >= 2) {
-                    event.setCanceled(true);
-                    return;
-                }
-                else if (fallResistance == 1) amount *= 0.5F;
-            }
-        event.setAmount(amount);
         });
     }
 
-    @SubscribeEvent
-    public static void reduceSilverhideDamage(LivingDamageEvent.Pre event) {
-        event.setNewDamage(PeltArmor.reduce(event.getEntity(), event.getSource(), event.getNewDamage()));
+    private static double naturalReduction(ServerPlayer victim, WerewolfData data, DamageSource source) {
+        if (source.is(DamageTypes.GENERIC_KILL)) return 0.0D;
+        double rawReduction = data.getLevel() * 0.02D + data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) * 0.08D;
+        int armorPieces = data.getForm() == WerewolfForm.WEREWOLF && data.hasAbility(WerewolfAbility.ARMORED_INSTINCT)
+                ? countArmorBearingPieces(victim) : 0;
+        double armorSuppression = Math.max(0.0D, 1.0D - armorPieces * 0.25D);
+        double cap = data.isBeastMode() ? 1.0D : 0.90D;
+        double formMultiplier = data.isBeastMode() ? BEAST_DEFENSE_MULTIPLIER : 1.0D;
+        double reduction = Math.min(cap, rawReduction * armorSuppression * formMultiplier);
+        return source.is(DamageTypes.FELL_OUT_OF_WORLD) ? reduction * 0.5D : reduction;
+    }
+
+    // Spell modifiers may rebuild damage from the original hit before this stage.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void finalizeWerewolfDamage(LivingDamageEvent.Pre event) {
+        LivingEntity victim = event.getEntity();
+        DamageSource source = event.getSource();
+        float damage = HunterCrossbowItem.damage(victim, source, event.getNewDamage());
+        if (victim instanceof ServerPlayer player) {
+            WerewolfData data = WerewolfApi.get(player).orElse(null);
+            if (data != null && data.isWerewolf() && data.isTransformed()) {
+                if (source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
+                if (!HunterCrossbowItem.firedArrow(source) && source.getEntity() instanceof LivingEntity attacker
+                        && attacker.getMainHandItem().is(ModTags.SILVER_WEAPONS)) {
+                    damage *= 1.5F;
+                    if (damage > 0.0F) player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+                }
+                if (!source.is(DamageTypes.GENERIC_KILL)) {
+                    double reduction = naturalReduction(player, data, source);
+                    damage = reduction >= 1.0D ? 0.0F : damage * (float) (1.0D - reduction);
+                }
+                if (source.is(DamageTypes.FALL)
+                        && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) == 1) damage *= 0.5F;
+            }
+        }
+        damage = PeltArmor.reduce(victim, source, damage);
+        event.setNewDamage(Math.max(0.0F, damage));
     }
 
     @SubscribeEvent
@@ -690,11 +694,13 @@ public final class WerewolfGameplayEvents {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.moon_forced").withStyle(ChatFormatting.RED));
                 return;
             }
+            WerewolfForm previous = data.getForm();
             boolean transforming = !data.isTransformed();
             data.setTransformed(transforming);
             applyHumanWerewolfTransitionEffects(player, data, transforming);
             if (!transforming) removeSpiritWolves(player, data);
             playTransformation(player, transforming);
+            showTransformation(player, previous, data);
             refreshWerewolfModifiers(player, data);
             player.refreshDimensions();
             player.sendSystemMessage(Component.translatable(transforming
@@ -712,11 +718,13 @@ public final class WerewolfGameplayEvents {
                         .withStyle(ChatFormatting.DARK_RED));
                 return;
             }
+            WerewolfForm previous = data.getForm();
             data.setBeastMode(!data.isBeastMode());
             enforceFormEquipmentRules(player, data);
             refreshWerewolfModifiers(player, data);
             player.refreshDimensions();
             playBeastTransformation(player, data.isBeastMode());
+            showTransformation(player, previous, data);
             player.addEffect(new MobEffectInstance(MobEffects.HUNGER,
                     BEAST_TRANSITION_HUNGER_TICKS, 0));
             player.sendSystemMessage(Component.translatable(data.isBeastMode()
@@ -731,12 +739,14 @@ public final class WerewolfGameplayEvents {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isWerewolf() || !data.isTransformed()
                     || !data.hasAbility(WerewolfAbility.QUADRUPED_FORM)) return;
+            WerewolfForm previous = data.getForm();
             boolean entering = !data.isQuadrupedMode();
             data.setQuadrupedMode(entering);
             enforceFormEquipmentRules(player, data);
             refreshWerewolfModifiers(player, data);
             player.refreshDimensions();
             playQuadrupedTransformation(player, entering);
+            showTransformation(player, previous, data);
             player.sendSystemMessage(Component.translatable(entering
                             ? "message.howlingwerewolf.quadruped_on"
                             : "message.howlingwerewolf.quadruped_off")
@@ -848,7 +858,7 @@ public final class WerewolfGameplayEvents {
                 return;
             }
             ServerLevel level = player.serverLevel();
-            List<UUID> spawned = new ArrayList<>();
+            List<Wolf> spawned = new ArrayList<>();
             for (int i = 0; i < 5; i++) {
                 Wolf wolf = EntityType.WOLF.create(level);
                 if (wolf == null) continue;
@@ -862,9 +872,7 @@ public final class WerewolfGameplayEvents {
                 wolf.setPersistenceRequired();
                 wolf.setCustomName(Component.translatable("entity.howlingwerewolf.wolf_spirit"));
                 if (!level.addFreshEntity(wolf)) continue;
-                spawned.add(wolf.getUUID());
-                level.sendParticles(ParticleTypes.SOUL, wolf.getX(), wolf.getY() + 0.8D, wolf.getZ(),
-                        14, 0.3D, 0.5D, 0.3D, 0.03D);
+                spawned.add(wolf);
             }
             if (spawned.isEmpty()) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.spirit_spawn_rejected")
@@ -874,9 +882,14 @@ public final class WerewolfGameplayEvents {
             removeSpiritWolves(player, data);
             long expiry = gameTime + SPIRIT_DURATION_TICKS;
             WolfSpiritRegistry spirits = WolfSpiritRegistry.get(server);
-            spawned.forEach(id -> spirits.remember(id, expiry));
+            for (Wolf wolf : spawned) {
+                spirits.remember(wolf.getUUID(), expiry);
+                data.getSpiritWolfIds().add(wolf.getUUID());
+                ModNetwork.showSkill(wolf, new SkillVisualPacket.SpiritTrail());
+            }
+            ModNetwork.showSkill(player, spawned, new SkillVisualPacket.WolfSpiritSummon(
+                    player.position(), spawned.stream().map(Entity::position).toList()));
             data.markSpiritRegistryInitialized();
-            data.getSpiritWolfIds().addAll(spawned);
             data.setWolfSpiritExpireTime(expiry);
             data.setWolfSpiritCooldownEnd(gameTime + SPIRIT_COOLDOWN_TICKS);
             level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(),
@@ -993,6 +1006,7 @@ public final class WerewolfGameplayEvents {
     }
 
     public static void awaken(ServerPlayer player, WerewolfData data) {
+        WerewolfForm previous = data.getForm();
         data.setInfected(false);
         data.setWerewolf(true);
         data.setTransformed(true);
@@ -1000,6 +1014,7 @@ public final class WerewolfGameplayEvents {
         data.setAwakeningDayTime(-1L);
         applyHumanWerewolfTransitionEffects(player, data, true);
         playTransformation(player, true);
+        showTransformation(player, previous, data);
         refreshWerewolfModifiers(player, data);
         player.refreshDimensions();
         WerewolfGuide.infection(player);
@@ -1442,25 +1457,12 @@ public final class WerewolfGameplayEvents {
 
     public static void playBeastTransformation(ServerPlayer player, boolean enteringBeastForm) {
         ServerLevel level = player.serverLevel();
-        double x = player.getX();
-        double y = player.getY() + 1.35D;
-        double z = player.getZ();
         if (enteringBeastForm) {
-            DustParticleOptions bloodDust = new DustParticleOptions(
-                    new Vector3f(0.34F, 0.025F, 0.015F), 1.35F);
-            level.sendParticles(bloodDust, x, y, z, 48, 0.5D, 1.05D, 0.5D, 0.035D);
-            level.sendParticles(ParticleTypes.POOF, x, y, z, 42, 0.65D, 0.95D, 0.65D, 0.09D);
-            level.sendParticles(ParticleTypes.CRIT, x, y + 0.25D, z, 28,
-                    0.55D, 0.8D, 0.55D, 0.16D);
             level.playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL,
                     SoundSource.PLAYERS, 1.35F, 0.55F);
             level.playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR,
                     SoundSource.PLAYERS, 0.95F, 0.72F);
         } else {
-            level.sendParticles(ParticleTypes.CLOUD, x, y, z, 36,
-                    0.55D, 0.9D, 0.55D, 0.045D);
-            level.sendParticles(ParticleTypes.POOF, x, y, z, 24,
-                    0.45D, 0.75D, 0.45D, 0.035D);
             level.playSound(null, player.blockPosition(), SoundEvents.WOLF_WHINE,
                     SoundSource.PLAYERS, 1.0F, 0.82F);
             level.playSound(null, player.blockPosition(), SoundEvents.WOLF_AMBIENT,
@@ -1470,34 +1472,26 @@ public final class WerewolfGameplayEvents {
 
     public static void playQuadrupedTransformation(ServerPlayer player, boolean enteringQuadrupedForm) {
         ServerLevel level = player.serverLevel();
-        double x = player.getX();
-        double y = player.getY() + 0.65D;
-        double z = player.getZ();
-        level.sendParticles(ParticleTypes.POOF, x, y, z, enteringQuadrupedForm ? 32 : 22,
-                0.45D, 0.45D, 0.45D, 0.055D);
-        level.sendParticles(enteringQuadrupedForm ? ParticleTypes.CRIT : ParticleTypes.CLOUD,
-                x, y, z, enteringQuadrupedForm ? 18 : 14,
-                0.35D, 0.35D, 0.35D, 0.07D);
         level.playSound(null, player.blockPosition(), enteringQuadrupedForm
                         ? SoundEvents.WOLF_GROWL : SoundEvents.WOLF_AMBIENT,
                 SoundSource.PLAYERS, 1.0F, enteringQuadrupedForm ? 0.78F : 0.96F);
     }
 
+    public static void showTransformation(ServerPlayer player, WerewolfForm previous, WerewolfData data) {
+        if (previous == data.getForm()) return;
+        ModNetwork.showSkill(player, new SkillVisualPacket.Transform(player.position(), previous, data.getForm(),
+                previous == WerewolfForm.HUMAN && data.isMoonForced() ? SkillVisualPacket.TransformCause.FULL_MOON
+                        : SkillVisualPacket.TransformCause.VOLUNTARY));
+    }
+
     public static void playTransformation(ServerPlayer player, boolean transforming) {
         ServerLevel level = player.serverLevel();
-        double x = player.getX();
-        double y = player.getY() + 1.0D;
-        double z = player.getZ();
         if (transforming) {
-            level.sendParticles(ParticleTypes.POOF, x, y, z, 36, 0.45D, 0.75D, 0.45D, 0.08D);
-            level.sendParticles(ParticleTypes.CRIT, x, y + 0.25D, z, 18, 0.35D, 0.55D, 0.35D, 0.12D);
             level.playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL,
                     SoundSource.PLAYERS, 1.25F, 0.72F);
             level.playSound(null, player.blockPosition(), SoundEvents.WOLF_AMBIENT,
                     SoundSource.PLAYERS, 1.0F, 0.58F);
         } else {
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 24, 0.45D, 0.7D, 0.45D, 0.04D);
-            level.sendParticles(ParticleTypes.POOF, x, y, z, 18, 0.35D, 0.6D, 0.35D, 0.04D);
             level.playSound(null, player.blockPosition(), SoundEvents.WOLF_WHINE,
                     SoundSource.PLAYERS, 0.9F, 1.08F);
         }

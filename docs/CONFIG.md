@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.5.5 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.5.6 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
@@ -65,5 +65,5 @@ Edit the `[effects]` section of `config/howlingwerewolf-client.toml`. Set either
 
 | Key | Default | What it does |
 |---|---|---|
-| `skillVisualEffects` | `true` | Enables enhanced 3D geometry, temporary crimson eye tint and richer particles for Moonblood Surge, Bloody Bite and Scent Tracking. Off uses lighter vanilla particle feedback. Scent Tracking's colored creature outlines remain part of the skill. |
-| `skillScreenEffects` | `true` | Enables screen-edge vignettes, the Marked Quarry direction arc, Moonblood Surge's FOV pulse and quiet heartbeat rhythm, and Bloody Bite's brief camera motion. Off removes those cues. Casting sounds still play. |
+| `skillVisualEffects` | `true` | Enables enhanced 3D skill and ritual effects, transformation scaling, and crimson eyes during Moonblood Surge. Off uses light vanilla particles, including for the trial boundary. Scent Tracking’s colored creature outlines still appear. |
+| `skillScreenEffects` | `true` | Enables screen-edge cues, FOV pulses, camera shake, tilt and pullback, and the Moonblood heartbeat rhythm. Eye-height easing and casting sounds remain active with this setting off. |

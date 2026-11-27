@@ -1,6 +1,6 @@
 # 随从狩猎与交易表
 
-适用于 Howling Werewolf 1.5.5（Minecraft 1.21.1 / NeoForge）。狩猎表来自模组内置的 JSON，可由数据包覆盖。商人交易写在代码中。[随从指南](COMPANIONS-zh.md) · [English](COMPANION-TABLES.md)
+适用于 Howling Werewolf 1.5.6（Minecraft 1.21.1 / NeoForge）。狩猎表来自模组内置的 JSON，可由数据包覆盖。商人交易写在代码中。[随从指南](COMPANIONS-zh.md) · [English](COMPANION-TABLES.md)
 
 ## 狩猎权重与数量
 

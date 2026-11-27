@@ -2,6 +2,7 @@ package com.howlingwerewolf.command;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfTreeSkill;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
@@ -94,7 +95,7 @@ public final class WerewolfCommands {
     }
 
     private static int awaken(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
-        return mutate(ctx, player, data -> WerewolfGameplayEvents.awaken(player, data), "awakened");
+        return mutate(ctx, player, data -> WerewolfGameplayEvents.awaken(player, data), "awakened", false);
     }
 
     private static int cure(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
@@ -208,6 +209,11 @@ public final class WerewolfCommands {
 
     private static int mutate(CommandContext<CommandSourceStack> ctx, ServerPlayer player,
                               java.util.function.Consumer<WerewolfData> action, String result) {
+        return mutate(ctx, player, action, result, true);
+    }
+
+    private static int mutate(CommandContext<CommandSourceStack> ctx, ServerPlayer player,
+                              java.util.function.Consumer<WerewolfData> action, String result, boolean showFormChange) {
         java.util.Optional<WerewolfData> optional = WerewolfApi.get(player);
         if (!optional.isPresent()) {
             ctx.getSource().sendFailure(Component.literal("Werewolf capability is unavailable for "
@@ -215,8 +221,10 @@ public final class WerewolfCommands {
             return 0;
         }
         optional.ifPresent(data -> {
+            WerewolfForm previous = data.getForm();
             action.accept(data);
             player.refreshDimensions();
+            if (showFormChange) WerewolfGameplayEvents.showTransformation(player, previous, data);
             WerewolfGameplayEvents.refreshWerewolfModifiers(player, data);
             ModNetwork.sync(player, data);
         });

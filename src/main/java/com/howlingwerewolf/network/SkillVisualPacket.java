@@ -2,8 +2,10 @@
 package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.ability.ScentTracking;
 import com.howlingwerewolf.client.ClientSkillVisuals;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -11,17 +13,42 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Transient, server-authored cues. Ongoing gameplay state is synchronized separately. */
 public record SkillVisualPacket(int casterId, long gameTick, Effect effect) implements CustomPacketPayload {
-    private enum Kind { MOONBLOOD_BURST, MOONBLOOD_RESONANCE, MOONBLOOD_CRASH, BLOODY_BITE, SCENT_WAVE }
+    private enum Kind {
+        MOONBLOOD_BURST, MOONBLOOD_RESONANCE, MOONBLOOD_CRASH, BLOODY_BITE, SCENT_WAVE,
+        TRANSFORM, WOLF_SPIRIT_SUMMON, POUNCE_LAUNCH, POUNCE_IMPACT, TRIAL_CUE, WOUND_MARK, SPIRIT_TRAIL
+    }
 
-    public sealed interface Effect permits MoonbloodBurst, MoonbloodResonance, MoonbloodCrash, BloodyBite, ScentWave {}
+    public sealed interface Effect permits MoonbloodBurst, MoonbloodResonance, MoonbloodCrash, BloodyBite,
+            ScentWave, Transform, WolfSpiritSummon, PounceLaunch, PounceImpact, TrialCue, WoundMark, SpiritTrail {}
     public record MoonbloodBurst(Vec3 feet) implements Effect {}
     public record MoonbloodResonance(Vec3 from, Vec3 to, Vec3 feet) implements Effect {}
     public record MoonbloodCrash(Vec3 feet, float height) implements Effect {}
     public record BloodyBite(int targetId, Vec3 feet, Vec3 strike, float width, float height) implements Effect {}
     public record ScentWave(Vec3 origin, ScentTracking.Mode mode, float range, boolean fullMoon, boolean rain)
             implements Effect {}
+
+    public enum TransformCause { VOLUNTARY, FULL_MOON }
+    public record Transform(Vec3 feet, WerewolfForm from, WerewolfForm to, TransformCause cause) implements Effect {}
+
+    public record WolfSpiritSummon(Vec3 feet, List<Vec3> arrivals) implements Effect {
+        public WolfSpiritSummon {
+            arrivals = List.copyOf(arrivals);
+            if (arrivals.size() > 5) throw new IllegalArgumentException("Too many wolf spirit arrivals");
+        }
+    }
+
+    public record PounceLaunch(Vec3 feet, Vec3 direction, WerewolfForm form) implements Effect {}
+    public record PounceImpact(Vec3 feet, WerewolfForm form, float radius) implements Effect {}
+    public enum TrialMoment { ACTIVATION, HUNTERS_ARRIVE, ALPHA_ARRIVES, ALPHA_REVIVES, VICTORY, BARRIER_IMPACT, BROTHER_COMPLETE }
+    public record TrialCue(TrialMoment moment, Vec3 center, Vec3 focus, int phase, boolean alphaRevived)
+            implements Effect {}
+    public record WoundMark(int remainingTicks, boolean poisoned) implements Effect {}
+    public record SpiritTrail() implements Effect {}
 
     public static final Type<SkillVisualPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "skill_visual"));
@@ -63,6 +90,44 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
                 buf.writeBoolean(wave.fullMoon());
                 buf.writeBoolean(wave.rain());
             }
+            case Transform change -> {
+                buf.writeEnum(Kind.TRANSFORM);
+                buf.writeVec3(change.feet());
+                buf.writeEnum(change.from());
+                buf.writeEnum(change.to());
+                buf.writeEnum(change.cause());
+            }
+            case WolfSpiritSummon summon -> {
+                buf.writeEnum(Kind.WOLF_SPIRIT_SUMMON);
+                buf.writeVec3(summon.feet());
+                buf.writeCollection(summon.arrivals(), (out, point) -> out.writeVec3(point));
+            }
+            case PounceLaunch launch -> {
+                buf.writeEnum(Kind.POUNCE_LAUNCH);
+                buf.writeVec3(launch.feet());
+                buf.writeVec3(launch.direction());
+                buf.writeEnum(launch.form());
+            }
+            case PounceImpact impact -> {
+                buf.writeEnum(Kind.POUNCE_IMPACT);
+                buf.writeVec3(impact.feet());
+                buf.writeEnum(impact.form());
+                buf.writeFloat(impact.radius());
+            }
+            case TrialCue trial -> {
+                buf.writeEnum(Kind.TRIAL_CUE);
+                buf.writeEnum(trial.moment());
+                buf.writeVec3(trial.center());
+                buf.writeVec3(trial.focus());
+                buf.writeVarInt(trial.phase());
+                buf.writeBoolean(trial.alphaRevived());
+            }
+            case WoundMark wound -> {
+                buf.writeEnum(Kind.WOUND_MARK);
+                buf.writeVarInt(wound.remainingTicks());
+                buf.writeBoolean(wound.poisoned());
+            }
+            case SpiritTrail ignored -> buf.writeEnum(Kind.SPIRIT_TRAIL);
         }
     }
 
@@ -77,6 +142,17 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
                     buf.readFloat(), buf.readFloat());
             case SCENT_WAVE -> new ScentWave(buf.readVec3(), buf.readEnum(ScentTracking.Mode.class),
                     buf.readFloat(), buf.readBoolean(), buf.readBoolean());
+            case TRANSFORM -> new Transform(buf.readVec3(), buf.readEnum(WerewolfForm.class),
+                    buf.readEnum(WerewolfForm.class), buf.readEnum(TransformCause.class));
+            case WOLF_SPIRIT_SUMMON -> new WolfSpiritSummon(buf.readVec3(),
+                    buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 5),
+                            input -> input.readVec3()));
+            case POUNCE_LAUNCH -> new PounceLaunch(buf.readVec3(), buf.readVec3(), buf.readEnum(WerewolfForm.class));
+            case POUNCE_IMPACT -> new PounceImpact(buf.readVec3(), buf.readEnum(WerewolfForm.class), buf.readFloat());
+            case TRIAL_CUE -> new TrialCue(buf.readEnum(TrialMoment.class), buf.readVec3(), buf.readVec3(),
+                    buf.readVarInt(), buf.readBoolean());
+            case WOUND_MARK -> new WoundMark(buf.readVarInt(), buf.readBoolean());
+            case SPIRIT_TRAIL -> new SpiritTrail();
         };
         return new SkillVisualPacket(casterId, gameTick, effect);
     }

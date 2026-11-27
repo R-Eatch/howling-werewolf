@@ -1,6 +1,6 @@
 # Companion hunt and trade tables
 
-For Howling Werewolf 1.5.5 on Minecraft 1.21.1 / NeoForge. The hunt table comes from the JSON built into the mod and can be overridden by a data pack. Merchant trades are defined in code. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
+For Howling Werewolf 1.5.6 on Minecraft 1.21.1 / NeoForge. The hunt table comes from the JSON built into the mod and can be overridden by a data pack. Merchant trades are defined in code. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
 
 ## Hunt weights and counts
 

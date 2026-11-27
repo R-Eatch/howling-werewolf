@@ -17,9 +17,9 @@ public final class HWClientConfig {
                 .define("progressionNightfall", false);
         builder.pop();
         builder.push("effects");
-        SKILL_VISUAL_EFFECTS = builder.comment("Show enhanced skill geometry, eye tint and particles. Disable for lighter vanilla particle feedback.")
+        SKILL_VISUAL_EFFECTS = builder.comment("Show enhanced skill and ritual geometry, transformation scaling and crimson eyes. Disable for lighter vanilla particles.")
                 .define("skillVisualEffects", true);
-        SKILL_SCREEN_EFFECTS = builder.comment("Show skill edge effects, FOV pulses, and brief camera motion.")
+        SKILL_SCREEN_EFFECTS = builder.comment("Show skill and ritual screen-edge effects, FOV pulses, camera motion and third-person framing. Form eye-height easing is always active.")
                 .define("skillScreenEffects", true);
         builder.pop();
         SPEC = builder.build();

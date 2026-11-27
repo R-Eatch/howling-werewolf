@@ -21,6 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
@@ -116,7 +117,7 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void renderSkillGeometry(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
             ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
         }
@@ -135,6 +136,11 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void skillCamera(ViewportEvent.ComputeCameraAngles event) {
         ClientSkillScreenEffects.camera(event);
+    }
+
+    @SubscribeEvent
+    public static void skillCameraDistance(CalculateDetachedCameraDistanceEvent event) {
+        ClientFormPresentation.cameraDistance(event);
     }
 
     static void useBloodyBite() {

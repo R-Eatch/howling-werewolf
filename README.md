@@ -6,12 +6,18 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.5.5** |
+| Mod version | **1.5.6** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.5-neoforge.jar`. Install the same version on the server and on every client (network protocol 27). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.6-neoforge.jar`. Install the same version on the server and on every client (network protocol 28). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## v1.5.6
+
+- Werewolf resistance, fire and silver vulnerability, Silver-Oath Crossbow damage and Silverhide mitigation resolve after spell damage rewrites. Full immunity and rank-two fall protection cancel damage at entry.
+- Moonblood Surge gains a blood-moon sigil, an energy column and a heartbeat vignette. Bloody Bite adds spectral jaws and crossing slashes. Wolf Spirits and Feral Leap gain summon, trail and impact effects. Each transformation has its own animation and eased camera eye height.
+- Both Moon Oath rituals gain convergence and arrival effects. The Alpha Trial’s 18-block ward changes color by phase, shows runes up close, and ripples on contact. [Companion guide](docs/COMPANIONS.md) · [Client effect settings](docs/CONFIG.md#skill-effects-effects)
 
 ## v1.5.5
 

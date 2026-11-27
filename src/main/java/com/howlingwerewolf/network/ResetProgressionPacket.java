@@ -30,10 +30,12 @@ public record ResetProgressionPacket() implements CustomPacketPayload {
                         .withStyle(ChatFormatting.RED));
                 return;
             }
+            var previous = data.getForm();
             WerewolfGameplayEvents.removeSpiritWolves(sender, data);
             if (!data.resetProgressionWithLevelCost()) return;
             WerewolfGameplayEvents.refreshWerewolfModifiers(sender, data);
             sender.refreshDimensions();
+            WerewolfGameplayEvents.showTransformation(sender, previous, data);
             ModNetwork.sync(sender, data);
             sender.sendSystemMessage(Component.translatable("message.howlingwerewolf.reset_success",
                     data.getLevel(), data.getAvailableSkillPoints(), data.getAvailableTreePoints())
