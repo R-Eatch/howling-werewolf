@@ -1,10 +1,12 @@
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.ability.ScentTracking;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.network.ScentTrackingPacket;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -53,10 +55,24 @@ public final class ClientScentTracking {
     private static Vec3 pulseOrigin = Vec3.ZERO;
     private static double pulseMaxRange = 0.0D;
     private static ScentTracking.Mode pulseMode = ScentTracking.Mode.ALL_CREATURES;
-    private static String pulseDimension = "";
+    private static ClientLevel pulseLevel;
     private static boolean pulseWaveFinished = false;
+    private static LivingEntity nearestQuarry;
+    private static Cast cast;
     private static final IntOpenHashSet REVEALED_ENTITIES = new IntOpenHashSet();
     private static final BlockPos.MutableBlockPos SURFACE_POS = new BlockPos.MutableBlockPos();
+
+    private record Cast(ClientLevel level, long gameTick, SkillVisualPacket.ScentWave wave) {}
+
+    static void acceptWave(ClientLevel level, long gameTick, SkillVisualPacket.ScentWave wave) {
+        if (pulseLevel == level && pulseMode == wave.mode()
+                && trackedExpireTime == gameTick + ScentTracking.DURATION_TICKS) {
+            pulseStartTick = Math.min(pulseStartTick, gameTick);
+            pulseOrigin = wave.origin();
+            return;
+        }
+        cast = new Cast(level, gameTick, wave);
+    }
 
     public static void onKeyPressed() {
         Minecraft minecraft = Minecraft.getInstance();
@@ -87,8 +103,9 @@ public final class ClientScentTracking {
         trackedExpireTime = 0L;
         pulseStartTick = 0L;
         pulseMaxRange = 0.0D;
-        pulseDimension = "";
+        pulseLevel = null;
         pulseWaveFinished = false;
+        nearestQuarry = null;
         REVEALED_ENTITIES.clear();
     }
 
@@ -100,19 +117,25 @@ public final class ClientScentTracking {
 
         long now = level.getGameTime();
         long expire = data.getScentTrackingExpireTime();
-        String dim = level.dimension().location().toString();
         double effectiveMax = ScentTracking.effectiveRange(player, data);
 
-        if (expire != trackedExpireTime || !dim.equals(pulseDimension) || data.getScentMode() != pulseMode) {
+        if (expire != trackedExpireTime || level != pulseLevel || data.getScentMode() != pulseMode) {
             trackedExpireTime = expire;
-            pulseDimension = dim;
+            pulseLevel = level;
             pulseMode = data.getScentMode();
             pulseMaxRange = effectiveMax;
             long remaining = expire - now;
             long alreadyElapsed = Math.max(0L, ScentTracking.DURATION_TICKS - remaining);
-            pulseStartTick = alreadyElapsed <= 10L ? now : now - alreadyElapsed;
-            pulseOrigin = player.position();
+            if (cast != null && cast.level == level && cast.gameTick + ScentTracking.DURATION_TICKS == expire) {
+                pulseStartTick = Math.min(now, cast.gameTick);
+                pulseOrigin = cast.wave.origin();
+                cast = null;
+            } else {
+                pulseStartTick = alreadyElapsed <= 10L ? now : now - alreadyElapsed;
+                pulseOrigin = player.position();
+            }
             pulseWaveFinished = (now - pulseStartTick) >= ScentTracking.waveDurationTicks(pulseMaxRange);
+            nearestQuarry = null;
             REVEALED_ENTITIES.clear();
             if (!pulseWaveFinished) {
                 spawnOriginBurst(level, player, pulseMode);
@@ -148,8 +171,11 @@ public final class ClientScentTracking {
         ClientLevel level = minecraft.level;
         if (player == null || level == null) {
             if (trackedExpireTime != 0L) clearPulse();
+            cast = null;
             return;
         }
+        if (cast != null && cast.level != level) cast = null;
+        if (minecraft.isPaused()) return;
         WerewolfData data = WerewolfApi.get(player).orElse(null);
         if (!syncPulseState(player, level, data)) return;
 
@@ -210,6 +236,23 @@ public final class ClientScentTracking {
         if (showAmbient && pulseMode == ScentTracking.Mode.TARGET && nearestQuarry != null && nearestQuarryDistSqr > 36.0D) {
             spawnQuarryWindThread(level, player, nearestQuarry, random);
         }
+        ClientScentTracking.nearestQuarry = nearestQuarry;
+    }
+
+    static LivingEntity nearestQuarry() {
+        if (nearestQuarry == null || !nearestQuarry.isAlive() || nearestQuarry.isRemoved()) return null;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || nearestQuarry.level() != player.level()) return null;
+        WerewolfData data = WerewolfApi.get(player).orElse(null);
+        return ScentTracking.isActive(player, data) && data.getScentMode() == ScentTracking.Mode.TARGET
+                && ScentTracking.classifyColor(player, nearestQuarry, data, pulseMaxRange) >= 0 ? nearestQuarry : null;
+    }
+
+    static ScentTracking.Mode activeMode() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return null;
+        WerewolfData data = WerewolfApi.get(player).orElse(null);
+        return ScentTracking.isActive(player, data) ? data.getScentMode() : null;
     }
 
     private static void spawnOriginBurst(ClientLevel level, LocalPlayer player, ScentTracking.Mode mode) {
@@ -217,8 +260,9 @@ public final class ClientScentTracking {
         double baseX = player.getX();
         double baseY = player.getY() + player.getBbHeight() * 0.65D;
         double baseZ = player.getZ();
-        for (int i = 0; i < 16; i++) {
-            double angle = (Math.PI * 2.0D * i) / 16.0D;
+        int count = HWClientConfig.skillVisualEffects() ? 16 : 8;
+        for (int i = 0; i < count; i++) {
+            double angle = (Math.PI * 2.0D * i) / count;
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
             level.addParticle(lead, baseX + cos * 0.7D, baseY, baseZ + sin * 0.7D,
@@ -237,7 +281,8 @@ public final class ClientScentTracking {
         DustColorTransitionOptions echo = mode == ScentTracking.Mode.TARGET ? TARGET_WAVE_ECHO : WILD_WAVE_ECHO;
         RandomSource random = level.random;
 
-        int ringCount = Mth.clamp((int) (radius * 1.4D) + 12, 14, 52);
+        boolean enhanced = HWClientConfig.skillVisualEffects();
+        int ringCount = enhanced ? Mth.clamp((int) (radius * 1.4D) + 12, 14, 52) : 10;
         double phase = (elapsed * 0.23D) % (Math.PI * 2.0D);
         double fadeEdge = maxRange > 0.0D ? Math.max(0.0D, 1.0D - (radius / maxRange) * 0.25D) : 1.0D;
 
@@ -252,19 +297,19 @@ public final class ClientScentTracking {
             level.addParticle(lead, x, groundY + undulate, z,
                     cos * 0.04D * fadeEdge, 0.025D, sin * 0.04D * fadeEdge);
 
-            if (i % 5 == 0) {
+            if (enhanced && i % 5 == 0) {
                 double windY = groundY + 0.95D + random.nextDouble() * 0.65D;
                 level.addParticle(echo, x, windY, z,
                         cos * 0.08D, 0.02D, sin * 0.08D);
             }
-            if (i % 9 == 0) {
+            if (enhanced && i % 9 == 0) {
                 level.addParticle(ParticleTypes.CLOUD, x, groundY + 0.45D, z,
                         cos * 0.05D, 0.012D, sin * 0.05D);
             }
         }
 
         double echoRadius = radius - 4.2D;
-        if (echoRadius > 1.2D) {
+        if (enhanced && echoRadius > 1.2D) {
             int echoCount = Math.max(8, ringCount / 3);
             double echoPhase = -phase * 0.7D;
             for (int i = 0; i < echoCount; i++) {
@@ -278,7 +323,7 @@ public final class ClientScentTracking {
         }
     }
 
-    private static double surfaceY(ClientLevel level, double x, double referenceY, double z) {
+    static double surfaceY(ClientLevel level, double x, double referenceY, double z) {
         int bx = Mth.floor(x);
         int by = Mth.floor(referenceY);
         int bz = Mth.floor(z);
@@ -305,6 +350,7 @@ public final class ClientScentTracking {
     }
 
     private static void spawnRevealBurst(ClientLevel level, LivingEntity target, int rgb, RandomSource random) {
+        ClientSkillVisuals.sonar(target, rgb);
         Vector3f color = toColorVector(rgb);
         DustColorTransitionOptions flash = new DustColorTransitionOptions(WHITE_FLASH, color, 1.65F);
         DustParticleOptions plume = new DustParticleOptions(color, 1.35F);
@@ -315,7 +361,8 @@ public final class ClientScentTracking {
         double cy = target.getY() + height * 0.52D;
         double cz = target.getZ();
 
-        int burstRing = 12;
+        boolean enhanced = HWClientConfig.skillVisualEffects();
+        int burstRing = enhanced ? 12 : 5;
         for (int i = 0; i < burstRing; i++) {
             double angle = (Math.PI * 2.0D * i) / burstRing;
             double cos = Math.cos(angle);
@@ -325,6 +372,7 @@ public final class ClientScentTracking {
                     cos * 0.09D, 0.045D, sin * 0.09D);
         }
 
+        if (!enhanced) return;
         for (int i = 0; i < 4; i++) {
             double ox = (random.nextDouble() - 0.5D) * halfW;
             double oz = (random.nextDouble() - 0.5D) * halfW;
@@ -346,7 +394,8 @@ public final class ClientScentTracking {
         DustParticleOptions dust = new DustParticleOptions(toColorVector(rgb), 1.15F);
         double halfWidth = Math.max(0.3D, target.getBbWidth() * 0.55D);
         double height = Math.max(0.6D, target.getBbHeight());
-        for (int i = 0; i < 2; i++) {
+        int count = HWClientConfig.skillVisualEffects() ? 2 : 1;
+        for (int i = 0; i < count; i++) {
             double x = target.getX() + (random.nextDouble() * 2.0D - 1.0D) * halfWidth;
             double y = target.getY() + height * (0.35D + random.nextDouble() * 0.65D);
             double z = target.getZ() + (random.nextDouble() * 2.0D - 1.0D) * halfWidth;

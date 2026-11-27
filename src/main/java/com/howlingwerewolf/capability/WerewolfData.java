@@ -57,6 +57,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     private String scentTrackedEntityId = "";
     private long moonbloodSurgeCooldownEnd;
     private long moonbloodCrashTime;
+    private long moonbloodCrashVisualEnd;
     private int totemExperienceTicks;
     /** Server maximum carried only by S2C snapshots; zero means use this side's loaded config. */
     private int syncedMaxLevel;
@@ -104,6 +105,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public String getScentTrackedEntityId() { return scentTrackedEntityId; }
     public long getMoonbloodSurgeCooldownEnd() { return moonbloodSurgeCooldownEnd; }
     public long getMoonbloodCrashTime() { return moonbloodCrashTime; }
+    public long getMoonbloodCrashVisualEnd() { return moonbloodCrashVisualEnd; }
     public int getTotemExperienceTicks() { return totemExperienceTicks; }
     public boolean isSpiritRegistryInitialized() { return spiritRegistryInitialized; }
     public void markSpiritRegistryInitialized() { spiritRegistryInitialized = true; }
@@ -171,6 +173,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     }
     public void setMoonbloodSurgeCooldownEnd(long value) { moonbloodSurgeCooldownEnd = Math.max(0L, value); }
     public void setMoonbloodCrashTime(long value) { moonbloodCrashTime = Math.max(0L, value); }
+    public void setMoonbloodCrashVisualEnd(long value) { moonbloodCrashVisualEnd = Math.max(0L, value); }
     public void setTotemExperienceTicks(int value) { totemExperienceTicks = Math.max(0, Math.min(1200, value)); }
     public void setClawHotbarSlot(int value) { clawHotbarSlot = Math.max(0, Math.min(8, value)); }
 
@@ -323,9 +326,16 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         scentTrackedEntityId = "";
         moonbloodSurgeCooldownEnd = 0L;
         moonbloodCrashTime = 0L;
+        moonbloodCrashVisualEnd = 0L;
         return true;
     }
-    public void prepareAfterDeath() { form = WerewolfForm.HUMAN; moonForced = false; moonbloodCrashTime = 0L; scentTrackingExpireTime = 0L; }
+    public void prepareAfterDeath() {
+        form = WerewolfForm.HUMAN;
+        moonForced = false;
+        moonbloodCrashTime = 0L;
+        moonbloodCrashVisualEnd = 0L;
+        scentTrackingExpireTime = 0L;
+    }
 
     /** Returns true only for a fully default state, including cosmetic preferences. */
     public boolean isDefaultState() {
@@ -339,7 +349,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
                 && wolfSpiritExpireTime == 0L && bloodyBiteCooldownEnd == 0L
                 && pounceCooldownEnd == 0L && scentTrackingCooldownEnd == 0L && scentTrackingExpireTime == 0L
                 && scentMode == com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES && scentTrackedEntityId.isEmpty()
-                && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L
+                && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L && moonbloodCrashVisualEnd == 0L
                 && totemExperienceTicks == 0 && getSpentTreePoints() == 0 && abilities.isEmpty()
                 && disabledAbilities.isEmpty()
                 && spiritWolfIds.isEmpty();
@@ -371,6 +381,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         scentTrackedEntityId = "";
         moonbloodSurgeCooldownEnd = 0L;
         moonbloodCrashTime = 0L;
+        moonbloodCrashVisualEnd = 0L;
         totemExperienceTicks = 0;
         treeSkills.clear();
         abilities.clear();
@@ -409,6 +420,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         scentTrackedEntityId = other.scentTrackedEntityId;
         moonbloodSurgeCooldownEnd = other.moonbloodSurgeCooldownEnd;
         moonbloodCrashTime = other.moonbloodCrashTime;
+        moonbloodCrashVisualEnd = other.moonbloodCrashVisualEnd;
         totemExperienceTicks = other.totemExperienceTicks;
         syncedMaxLevel = other.syncedMaxLevel;
         treeSkills.clear(); treeSkills.putAll(other.treeSkills);
@@ -450,6 +462,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         if (!scentTrackedEntityId.isEmpty()) tag.putString("ScentTrackedEntity", scentTrackedEntityId);
         tag.putLong("MoonbloodSurgeCooldownEnd", moonbloodSurgeCooldownEnd);
         tag.putLong("MoonbloodCrashTime", moonbloodCrashTime);
+        if (moonbloodCrashVisualEnd != 0L) tag.putLong("MoonbloodCrashVisualEnd", moonbloodCrashVisualEnd);
         tag.putInt("TotemExperienceTicks", totemExperienceTicks);
         CompoundTag treeTag = new CompoundTag();
         for (Map.Entry<WerewolfTreeSkill, Integer> entry : treeSkills.entrySet()) {
@@ -514,6 +527,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
                 ? tag.getString("ScentTrackedEntity").trim() : "";
         moonbloodSurgeCooldownEnd = Math.max(0L, tag.getLong("MoonbloodSurgeCooldownEnd"));
         moonbloodCrashTime = Math.max(0L, tag.getLong("MoonbloodCrashTime"));
+        moonbloodCrashVisualEnd = Math.max(0L, tag.getLong("MoonbloodCrashVisualEnd"));
         totemExperienceTicks = Math.max(0, Math.min(1200, tag.getInt("TotemExperienceTicks")));
         treeSkills.clear();
         CompoundTag treeTag = tag.getCompound("TreeSkills");

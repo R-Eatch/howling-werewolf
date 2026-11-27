@@ -2,6 +2,7 @@ package com.howlingwerewolf.event;
 
 import java.util.List;
 import java.util.ArrayList;
+import com.howlingwerewolf.ability.BloodyBiteWound;
 import com.howlingwerewolf.ability.WolfSpiritRegistry;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
@@ -12,7 +13,7 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfTreeSkill;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
-import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.content.AlphaBadgeEquipment;
 import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.content.ModTags;
 import com.howlingwerewolf.content.HunterCrossbowItem;
@@ -21,6 +22,7 @@ import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -113,7 +115,7 @@ public final class WerewolfGameplayEvents {
     private static final int MOONBLOOD_ABSORPTION_TICKS = 20 * 60;
     private static final int MOONBLOOD_RESISTANCE_I_TICKS = 20 * 60;
     private static final int MOONBLOOD_RESISTANCE_II_TICKS = 20 * 25;
-    private static final int MOONBLOOD_RESISTANCE_III_TICKS = 20 * 10;
+    public static final int MOONBLOOD_RESISTANCE_III_TICKS = 20 * 10;
     public static final int MOONBLOOD_SURGE_TICKS = 20 * 90;
     public static final int MOONBLOOD_CRASH_TICKS = 20 * 60;
     private static final int MOONBLOOD_COOLDOWN_TICKS = 20 * 60 * 4;
@@ -527,10 +529,11 @@ public final class WerewolfGameplayEvents {
         boolean preserve = HWConfig.PRESERVE_ALPHA_BADGE_ON_REVIVAL.get();
         if (!preserve && event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         WerewolfApi.get(player).ifPresent(data -> {
-            ItemStack badge = findAlphaBadgeInHotbar(player);
-            if (!data.isWerewolf() || !data.isTransformed() || badge.isEmpty()) return;
+            if (!data.isWerewolf() || !data.isTransformed()) return;
+            boolean protectedByBadge = preserve ? AlphaBadgeEquipment.hasBadge(player)
+                    : AlphaBadgeEquipment.consumeBadge(player);
+            if (!protectedByBadge) return;
             event.setCanceled(true);
-            if (!preserve) badge.shrink(1);
             // Only a real fall below the world returns the player; void-typed attacks inside it do not.
             if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)
                     && player.getY() < player.level().getMinBuildHeight()) VOID_RETURNS.add(player.getUUID());
@@ -809,17 +812,21 @@ public final class WerewolfGameplayEvents {
             }
             if (!hurt) return;
 
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, BLOODY_BITE_EFFECT_TICKS, 1), player);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, BLOODY_BITE_EFFECT_TICKS, 2), player);
-            target.addEffect(new MobEffectInstance(MobEffects.HUNGER, BLOODY_BITE_EFFECT_TICKS, 0), player);
-            target.addEffect(new MobEffectInstance(MobEffects.POISON, BLOODY_BITE_EFFECT_TICKS, 0), player);
+            BloodyBiteWound.apply(target, player, BLOODY_BITE_EFFECT_TICKS);
             data.setBloodyBiteCooldownEnd(gameTime + BLOODY_BITE_COOLDOWN_TICKS);
             player.swing(InteractionHand.MAIN_HAND, true);
             ServerLevel level = player.serverLevel();
-            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY() + target.getBbHeight() * 0.6D,
-                    target.getZ(), 12, 0.35D, 0.35D, 0.35D, 0.05D);
+            Vec3 strike = target.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
+            if (strike.lengthSqr() < 1.0E-6) {
+                strike = Vec3.directionFromRotation(0.0F, player.getYRot());
+            }
+            ModNetwork.showSkill(player, target, new SkillVisualPacket.BloodyBite(target.getId(), target.position(),
+                    strike.normalize(), target.getBbWidth(), target.getBbHeight()));
             level.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT,
                     SoundSource.PLAYERS, 1.0F, 0.75F);
+            level.playSound(null, target.blockPosition(), SoundEvents.EVOKER_FANGS_ATTACK,
+                    SoundSource.PLAYERS, 0.76F, 0.65F);
+            WerewolfGuide.firstActiveSkill(player);
             ModNetwork.sync(player, data);
         });
     }
@@ -874,6 +881,7 @@ public final class WerewolfGameplayEvents {
             data.setWolfSpiritCooldownEnd(gameTime + SPIRIT_COOLDOWN_TICKS);
             level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(),
                     SoundSource.PLAYERS, 1.0F, 0.8F);
+            WerewolfGuide.firstActiveSkill(player);
             ModNetwork.sync(player, data);
         });
     }
@@ -900,9 +908,11 @@ public final class WerewolfGameplayEvents {
             }
 
             applyMoonbloodSurge(player, 0);
+            data.setMoonbloodCrashVisualEnd(0L);
             data.setMoonbloodCrashTime(gameTime + MOONBLOOD_SURGE_TICKS);
             data.setMoonbloodSurgeCooldownEnd(gameTime + MOONBLOOD_COOLDOWN_TICKS);
             ServerLevel level = player.serverLevel();
+            ModNetwork.showSkill(player, new SkillVisualPacket.MoonbloodBurst(player.position()));
             // The surge also reaches the caster's own recruited companions nearby, crash included.
             // 月血沸腾同时作用于附近属于施放者的已招募随从，结束后的虚脱也一样。
             for (WerewolfCompanionEntity companion : level.getEntitiesOfClass(WerewolfCompanionEntity.class,
@@ -910,24 +920,20 @@ public final class WerewolfGameplayEvents {
                             && companion.isRecruited() && companion.record() != null
                             && companion.record().belongsTo(player.getUUID())
                             && companion.distanceToSqr(player) <= MOONBLOOD_COMPANION_RADIUS * MOONBLOOD_COMPANION_RADIUS)) {
-                companion.startMoonblood(gameTime);
-                level.sendParticles(ParticleTypes.CRIMSON_SPORE, companion.getX(), companion.getY() + 1.0D,
-                        companion.getZ(), 24, 0.45D, 0.7D, 0.45D, 0.025D);
+                if (companion.startMoonblood(gameTime)) {
+                    ModNetwork.showSkill(player, companion, new SkillVisualPacket.MoonbloodResonance(
+                            player.position().add(0, player.getBbHeight() * 0.56, 0),
+                            companion.position().add(0, companion.getBbHeight() * 0.56, 0), companion.position()));
+                }
             }
-            level.sendParticles(ParticleTypes.CRIMSON_SPORE, player.getX(), player.getY() + 1.0D,
-                    player.getZ(), 48, 0.55D, 0.8D, 0.55D, 0.025D);
-            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(), player.getY() + 1.0D,
-                    player.getZ(), 18, 0.4D, 0.65D, 0.4D, 0.05D);
             level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT,
                     SoundSource.PLAYERS, 1.35F, 0.72F);
-            // Layered long howl over the heartbeat for stronger presence; a slight pitch spread keeps repeats fresh.
             float howlPitch = 0.94F + player.getRandom().nextFloat() * 0.12F;
             level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), ModSounds.MOONBLOOD_HOWL.get(),
                     SoundSource.PLAYERS, 2.2F, howlPitch);
-            level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), ModSounds.MOONBLOOD_HOWL.get(),
-                    SoundSource.PLAYERS, 1.8F, howlPitch * 0.92F);
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.moonblood_on")
                     .withStyle(ChatFormatting.DARK_RED));
+            WerewolfGuide.howlingWerewolf(player);
             ModNetwork.sync(player, data);
         });
     }
@@ -960,9 +966,8 @@ public final class WerewolfGameplayEvents {
         target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, remainingTicks, 2));
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, remainingTicks, 0));
         removeResistedEffects(target, resistanceRank);
-        if (remainingTicks == MOONBLOOD_CRASH_TICKS && target.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.ASH, target.getX(), target.getY() + 1.0D, target.getZ(),
-                    42, 0.5D, 0.7D, 0.5D, 0.02D);
+        if (remainingTicks == MOONBLOOD_CRASH_TICKS && target.level() instanceof ServerLevel) {
+            ModNetwork.showSkill(target, new SkillVisualPacket.MoonbloodCrash(target.position(), target.getBbHeight()));
         }
     }
 
@@ -970,6 +975,7 @@ public final class WerewolfGameplayEvents {
         long crashTime = data.getMoonbloodCrashTime();
         if (crashTime <= 0L || player.serverLevel().getGameTime() < crashTime) return;
         data.setMoonbloodCrashTime(0L);
+        data.setMoonbloodCrashVisualEnd(player.serverLevel().getGameTime() + MOONBLOOD_CRASH_TICKS);
         applyMoonbloodCrash(player, data.getTreeSkillRank(WerewolfTreeSkill.RESISTANCE), MOONBLOOD_CRASH_TICKS);
         player.playNotifySound(SoundEvents.WOLF_WHINE, SoundSource.PLAYERS, 1.0F, 0.65F);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.moonblood_crash")
@@ -1354,16 +1360,8 @@ public final class WerewolfGameplayEvents {
         return count;
     }
 
-    private static ItemStack findAlphaBadgeInHotbar(ServerPlayer player) {
-        for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = player.getInventory().getItem(slot);
-            if (stack.is(ModItems.ALPHA_WEREWOLF_BADGE.get())) return stack;
-        }
-        return ItemStack.EMPTY;
-    }
-
     private static void processTotemExperience(ServerPlayer player, WerewolfData data) {
-        if (!data.isWerewolf() || findAlphaBadgeInHotbar(player).isEmpty()) {
+        if (!data.isWerewolf() || !AlphaBadgeEquipment.hasBadge(player)) {
             data.setTotemExperienceTicks(0);
             return;
         }

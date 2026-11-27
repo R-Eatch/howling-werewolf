@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/first_active_skill",
+  "display": {
+    "icon": { "id": "minecraft:echo_shard" },
+    "title": { "translate": "advancement.howlingwerewolf.howling_werewolf.title" },
+    "description": { "translate": "advancement.howlingwerewolf.howling_werewolf.desc" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

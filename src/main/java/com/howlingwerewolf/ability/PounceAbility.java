@@ -7,6 +7,7 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
+import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -96,6 +97,7 @@ public final class PounceAbility {
         player.hasImpulse = true;
         data.setPounceFlight(new Flight(flight.level(), flight.form(), flight.target(), now, true, false, player.getY()));
         data.setPounceCooldownEnd(now + COOLDOWN);
+        WerewolfGuide.firstActiveSkill(player);
         ModNetwork.sync(player, data);
         ModNetwork.showPounce(player, Motion.FLIGHT);
         flight.level().playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 0.6F,

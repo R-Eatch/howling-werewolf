@@ -1,7 +1,6 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.content.ModBlockEntities;
-import com.howlingwerewolf.content.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -61,8 +60,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     public boolean hasExpectedOffering() {
-        return isCentral() ? offering.is(ModItems.ALPHA_WEREWOLF_BADGE.get())
-                : offering.is(ModItems.MOONBANE_PEARL.get());
+        return MoonOathRitual.ALPHA_TRIAL.matchesOffering(offering, isCentral());
     }
 
     public void consumeOffering() {

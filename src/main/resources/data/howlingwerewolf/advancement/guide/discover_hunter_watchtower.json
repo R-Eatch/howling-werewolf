@@ -1,0 +1,23 @@
+{
+  "parent": "howlingwerewolf:guide/infection",
+  "display": {
+    "icon": { "id": "howlingwerewolf:hunter_crossbow" },
+    "title": { "translate": "advancement.howlingwerewolf.discover_hunter_watchtower.title" },
+    "description": { "translate": "advancement.howlingwerewolf.discover_hunter_watchtower.desc" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "discover": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": { "structures": "#howlingwerewolf:hunter_watchtowers" }
+        }
+      }
+    }
+  },
+  "requirements": [["discover"]]
+}

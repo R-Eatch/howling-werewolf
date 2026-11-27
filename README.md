@@ -6,12 +6,29 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.5.3** |
+| Mod version | **1.5.5** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.3-neoforge.jar`. Install the same version on the server and on every client.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.5-neoforge.jar`. Install the same version on the server and on every client (network protocol 27). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## v1.5.5
+
+- Moonblood Surge sends out a blood-moon shockwave, links nearby recruited companions and tints their glowing eyes during the surge. Falling gray ash marks the crash. Bloody Bite adds spectral fangs, directional blood mist and a wound that drips while the bite's debuffs last. [Companion guide](docs/COMPANIONS.md)
+- Scent Tracking adds a terrain-hugging wave with full-moon glints and rain mist. The wave reveals targets with colored ripples. Marked Quarry adds a cyan trail and a subtle edge cue toward the nearest quarry.
+- World visuals and screen effects have separate client switches, both enabled by default. [Configuration guide](docs/CONFIG.md)
+- The first-companion advancement is now called **Werewolves**. Successfully casting Moonblood Surge while transformed earns **Howling Werewolf**. The Chinese JEI Moon Oath entries also wrap more cleanly.
+
+## v1.5.4
+
+- Tribe chiefs sell Hunter Watchtower Explorer Maps, Silver-Oath Moonwardens sell Werewolf Tribe Explorer Maps, and summoned Werewolf Brothers can sell both. Pay 14 Emeralds and a Compass for a map in the Overworld when the destination can be located. [Merchant trades](docs/COMPANION-TABLES.md#merchant-trades)
+- Five advancements cover a first active skill, discovering each faction's structure, wearing a complete Silverhide set, and trading with either settlement leader. The Silver-Oath Crossbow now unlocks in the recipe book.
+- Moonblood Surge plays one loud howl from eye height with a 64-block broadcast range. Its heartbeat still plays.
+- With Curios installed, a Charm slot grants the Alpha Werewolf Badge's hotbar effects. It gives 10 base werewolf XP per minute and protects against fatal damage while transformed. Revival consumes the badge from its slot according to `preserveAlphaBadgeOnRevival`.
+- With JEI installed, look up the uses of either Moon Oath altar for both rituals. The two potion brews and the Alpha Werewolf Badge's crafting layout also appear in their respective categories.
+
+## Earlier updates
 
 v1.5.3 upgrades Scent Tracking (2 Skill Points, outward terrain-hugging scent wave with sudden reveal bursts, Wild Winds 32 / Marked Quarry 64 blocks, +25% in Quadruped Wolf form, full-moon boost and rain dampening, 12s duration / 40s cooldown), refines Feral Leap (multi-arc trajectory solving, high-visibility 3D reticle and parabolic arc preview, windup input lock), boosts Moonblood Surge howl volume, and keeps glowing eyes, configurable meat rules, bed-seeking companions, vanilla wolf sounds, and quiet werewolf merchant quotes.
 

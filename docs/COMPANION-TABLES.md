@@ -1,6 +1,6 @@
 # Companion hunt and trade tables
 
-For Minecraft 1.21.1 / NeoForge. The hunt table comes from the JSON built into the mod, and once a data pack overrides it, what the server loaded is what counts; the merchant's trades are defined in code. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
+For Howling Werewolf 1.5.5 on Minecraft 1.21.1 / NeoForge. The hunt table comes from the JSON built into the mod and can be overridden by a data pack. Merchant trades are defined in code. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
 
 ## Hunt weights and counts
 
@@ -70,7 +70,7 @@ Each companion keeps its own cooldown of **48000 game ticks**, 40 minutes at 20 
 
 ## Merchant trades
 
-The default pool holds **13 trades**. All three traders draw at least one offer to buy and one offer to sell Werewolf Pelts. The stock limits below apply to each offer.
+The regular pool holds **13 trades**. All three traders draw at least one offer to buy and one offer to sell Werewolf Pelts. The stock limits below apply to each regular offer.
 
 | Trader | Offers | Supplies | Pelts | Pearls | Potions |
 |---|---:|---:|---:|---:|---:|
@@ -96,9 +96,22 @@ The Moonwarden uses a moderate 2:1 weight preference for silver-ingot and silver
 | 4 Wolfsbane + 2 Emeralds | 1 Werewolf Potion | Potion |
 | 4 Silver Ingots + 2 Emeralds | 1 Wolfsbane Potion | Potion |
 
+### Explorer maps
+
+| Trader | Extra map offers |
+|---|---|
+| Tribe chief | Hunter Watchtower Explorer Map |
+| Silver-Oath Moonwarden | Werewolf Tribe Explorer Map |
+| Summoned Werewolf Brother | Both maps |
+
+Each map costs **14 Emeralds and 1 Compass** and can be purchased twice per stock. Explorer maps have their own offer slots. A settlement leader restocks the same map under the regular work rules. The Werewolf Brother sells two copies of each available map for the duration of his visit.
+
+Maps are offered in the Overworld when the destination's generation switch is enabled and a target can be found. On the first opening of the trade list, the search follows vanilla explorer-map rules to prefer an unreferenced structure, then falls back to the nearest available structure within range. The green map with a taiga village marker leads to a tribe. The red map with a mansion marker leads to a watchtower.
+
 ## Data pack paths and code
 
 - The hunt table is at `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`.
 - Trade prices and offer selection are defined in [WerewolfTrades.java](../src/main/java/com/howlingwerewolf/entity/WerewolfTrades.java).
+- Map offers and searches are defined in [FactionExplorerMaps.java](../src/main/java/com/howlingwerewolf/entity/FactionExplorerMaps.java).
 - Tier, length and cooldown rules are defined in [CompanionRules.java](../src/main/java/com/howlingwerewolf/companion/CompanionRules.java).
 - Hunt settlement, inventory merging and overflow are handled by [CompanionManager.java](../src/main/java/com/howlingwerewolf/companion/CompanionManager.java).

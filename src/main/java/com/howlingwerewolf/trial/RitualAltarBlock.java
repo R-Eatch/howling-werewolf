@@ -1,7 +1,5 @@
 package com.howlingwerewolf.trial;
 
-import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.companion.CompanionRitual;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -70,9 +68,8 @@ public final class RitualAltarBlock extends BaseEntityBlock {
                     : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
 
-        boolean validOffering = central
-                ? held.is(ModItems.ALPHA_WEREWOLF_BADGE.get()) || held.is(ModItems.MOONBANE_PEARL.get())
-                : held.is(ModItems.MOONBANE_PEARL.get()) || held.is(ModBlocks.WOLFSBANE.asItem());
+        boolean validOffering = MoonOathRitual.ALPHA_TRIAL.matchesOffering(held, central)
+                || MoonOathRitual.SUMMON_BROTHER.matchesOffering(held, central);
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
@@ -105,7 +102,7 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             AlphaTrialManager.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;
         }
-        if (central && altar.getOffering().is(ModItems.MOONBANE_PEARL.get())
+        if (central && MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)
                 && player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
             CompanionRitual.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;

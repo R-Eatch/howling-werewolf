@@ -25,6 +25,15 @@ public final class WerewolfGuide {
         award(player, "guide/first_point");
     }
 
+    public static void firstActiveSkill(ServerPlayer player) {
+        award(player, "guide/first_active_skill");
+    }
+
+    public static void howlingWerewolf(ServerPlayer player) {
+        firstActiveSkill(player);
+        award(player, "guide/howling_werewolf");
+    }
+
     public static void firstBeastTransformation(ServerPlayer player) {
         award(player, "guide/first_beast");
     }

@@ -3,9 +3,8 @@ package com.howlingwerewolf.companion;
 
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModEntities;
-import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
-import com.howlingwerewolf.trial.AlphaTrialManager;
+import com.howlingwerewolf.trial.MoonOathRitual;
 import com.howlingwerewolf.trial.RitualAltarBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -33,16 +32,16 @@ public final class CompanionRitual {
         if (!(level.getBlockEntity(center) instanceof RitualAltarBlockEntity altar) || !altar.isCentral()) return;
         if (altar.isTrialActive() || altar.isCompanionRitualActive()) { CompanionManager.message(player, "ritual_busy"); return; }
         List<RitualAltarBlockEntity> outer = new ArrayList<>();
-        for (BlockPos offset : AlphaTrialManager.OUTER_OFFSETS) {
+        for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
             BlockPos pos = center.offset(offset);
             if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(ModBlocks.RITUAL_ALTAR.get())
                     || !(level.getBlockEntity(pos) instanceof RitualAltarBlockEntity other)
-                    || !other.getOffering().is(ModBlocks.WOLFSBANE.asItem())) {
+                    || !MoonOathRitual.SUMMON_BROTHER.matchesOffering(other.getOffering(), false)) {
                 CompanionManager.message(player, "ritual_invalid"); return;
             }
             outer.add(other);
         }
-        if (!altar.getOffering().is(ModItems.MOONBANE_PEARL.get())) return;
+        if (!MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) return;
         outer.forEach(RitualAltarBlockEntity::consumeOffering);
         altar.startCompanionRitual(player.getUUID());
         level.playSound(null, center, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2F, 0.7F);
@@ -52,14 +51,14 @@ public final class CompanionRitual {
         if (!com.howlingwerewolf.HWConfig.ENABLE_COMPANIONS.get()) { cancel(altar); return; }
         if (!(altar.getLevel() instanceof ServerLevel level)) return;
         BlockPos center = altar.getBlockPos();
-        for (BlockPos offset : AlphaTrialManager.OUTER_OFFSETS) {
+        for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
             if (!level.hasChunkAt(center.offset(offset))) return; // Pause across chunk boundaries without loading terrain.
             if (!level.getBlockState(center.offset(offset)).is(ModBlocks.RITUAL_ALTAR.get())) { cancel(altar); return; }
         }
         int tick = altar.advanceCompanionRitual();
         double progress = Math.min(1, tick / (double) DURATION);
         if (tick % 2 == 0) {
-            for (BlockPos offset : AlphaTrialManager.OUTER_OFFSETS) {
+            for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
                 double spiral = tick * 0.16;
                 double x = center.getX() + 0.5 + offset.getX() * (1 - progress);
                 double z = center.getZ() + 0.5 + offset.getZ() * (1 - progress);

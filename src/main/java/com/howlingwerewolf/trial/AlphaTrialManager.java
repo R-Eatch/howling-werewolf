@@ -40,10 +40,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class AlphaTrialManager {
     public static final double BARRIER_RADIUS = 18.0D;
-    public static final BlockPos[] OUTER_OFFSETS = {
-            new BlockPos(0, 0, -3), new BlockPos(3, 0, 0),
-            new BlockPos(0, 0, 3), new BlockPos(-3, 0, 0)
-    };
+    public static final int MIN_LEVEL = 10;
+    public static final BlockPos[] OUTER_OFFSETS = MoonOathRitual.OUTER_OFFSETS.toArray(BlockPos[]::new);
     private static final int ACTIVATION_TICKS = 20 * 12;
     private static final String PENDING_FAILURE_TAG = "HowlingWerewolfAlphaTrialFailed";
     private static final Map<UUID, TrialLocation> ACTIVE_TRIALS = new ConcurrentHashMap<>();
@@ -73,7 +71,7 @@ public final class AlphaTrialManager {
         }
 
         WerewolfData data = WerewolfApi.get(player).orElse(null);
-        if (data == null || !data.isWerewolf() || data.getLevel() < 10) {
+        if (data == null || !data.isWerewolf() || data.getLevel() < MIN_LEVEL) {
             reject(player, "message.howlingwerewolf.trial.level_required");
             return;
         }

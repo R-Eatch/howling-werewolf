@@ -26,9 +26,12 @@ import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, value = Dist.CLIENT)
@@ -48,7 +51,9 @@ public final class ClientForgeEvents {
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPounceTarget.tick();
+        ClientSkillVisuals.tick();
         ClientScentTracking.tick();
+        ClientSkillScreenEffects.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
@@ -110,10 +115,26 @@ public final class ClientForgeEvents {
     }
 
     @SubscribeEvent
-    public static void renderPounceTarget(RenderLevelStageEvent event) {
+    public static void renderSkillGeometry(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
+            ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
         }
+    }
+
+    @SubscribeEvent
+    public static void renderSkillHud(RenderGuiEvent.Post event) {
+        ClientSkillScreenEffects.draw(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void skillFov(ViewportEvent.ComputeFov event) {
+        ClientSkillScreenEffects.fov(event);
+    }
+
+    @SubscribeEvent
+    public static void skillCamera(ViewportEvent.ComputeCameraAngles event) {
+        ClientSkillScreenEffects.camera(event);
     }
 
     static void useBloodyBite() {

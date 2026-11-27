@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.5.3. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.5.5. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
 
@@ -30,7 +30,7 @@ The rite works at any hour and moon phase. A successful ritual spends the four W
 
 ## Trading and recruiting
 
-Each merchant draws eight of thirteen trades, each with limited uses. Summoned Werewolf Brothers do not restock. See the [trade table](COMPANION-TABLES.md#merchant-trades).
+Each merchant draws eight of thirteen regular trades. In the Overworld, a summoned Werewolf Brother can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
 
 Hold an Alpha Werewolf Badge and right-click the merchant, then confirm to spend one badge and recruit him. The prompt lasts ten seconds. On confirming, the server checks distance, health, skill, party size and the badge again, and takes the badge once everything passes. He then stays with you for good, named after his coat by default.
 
@@ -174,6 +174,8 @@ npcModelSet = "modern"
 The splash damage of a player's Long Claws passes over every recruited companion. A companion hit directly takes that hit under the usual rules, unless its Ignore My Hits switch is on.
 
 When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent.
+
+A red strand and a small ground ring mark each companion reached by the howl. Their eyes glow red during the surge if NPC glowing eyes and enhanced skill visuals are enabled. [Configuration guide](CONFIG.md)
 
 ## Data and multiplayer
 

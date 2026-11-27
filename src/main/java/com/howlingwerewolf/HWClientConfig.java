@@ -7,6 +7,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class HWClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue NIGHTFALL;
+    private static final ModConfigSpec.BooleanValue SKILL_VISUAL_EFFECTS;
+    private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -14,10 +16,18 @@ public final class HWClientConfig {
         NIGHTFALL = builder.comment("Show the progression screen on its dark Nightfall canvas instead of the white Moonlight one.")
                 .define("progressionNightfall", false);
         builder.pop();
+        builder.push("effects");
+        SKILL_VISUAL_EFFECTS = builder.comment("Show enhanced skill geometry, eye tint and particles. Disable for lighter vanilla particle feedback.")
+                .define("skillVisualEffects", true);
+        SKILL_SCREEN_EFFECTS = builder.comment("Show skill edge effects, FOV pulses, and brief camera motion.")
+                .define("skillScreenEffects", true);
+        builder.pop();
         SPEC = builder.build();
     }
 
     public static boolean nightfall() { return SPEC.isLoaded() && NIGHTFALL.get(); }
+    public static boolean skillVisualEffects() { return !SPEC.isLoaded() || SKILL_VISUAL_EFFECTS.get(); }
+    public static boolean skillScreenEffects() { return !SPEC.isLoaded() || SKILL_SCREEN_EFFECTS.get(); }
     public static void setNightfall(boolean value) {
         if (!SPEC.isLoaded()) return;
         NIGHTFALL.set(value);

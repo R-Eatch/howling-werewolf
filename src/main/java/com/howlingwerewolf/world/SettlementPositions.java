@@ -2,6 +2,7 @@ package com.howlingwerewolf.world;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Comparator;
@@ -31,6 +33,13 @@ public final class SettlementPositions {
     private static final ResourceKey<StructureSet> TRIBES = ResourceKey.create(Registries.STRUCTURE_SET,
             ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
     private static final String SCHEDULE_PREFIX = HowlingWerewolf.MOD_ID + ":schedule/";
+
+    @Nullable
+    public static BlockPos mainPieceCenter(ServerLevel level, BlockPos located, Holder<Structure> structure) {
+        var chunk = level.getChunk(located.getX() >> 4, located.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+        var start = chunk.getStartForStructure(structure.value());
+        return start == null || !start.isValid() ? null : start.getPieces().getFirst().getBoundingBox().getCenter();
+    }
 
     /** Check native start bounds. Compact per-start caching avoids a locate search on every spawn attempt. */
     public static boolean blocksHunterSpawn(ServerLevel level, BlockPos pos) {
