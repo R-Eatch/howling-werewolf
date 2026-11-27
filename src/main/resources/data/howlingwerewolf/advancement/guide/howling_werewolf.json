@@ -1,7 +1,7 @@
 {
   "parent": "howlingwerewolf:guide/first_active_skill",
   "display": {
-    "icon": { "id": "minecraft:echo_shard" },
+    "icon": { "id": "howlingwerewolf:alpha_werewolf_badge" },
     "title": { "translate": "advancement.howlingwerewolf.howling_werewolf.title" },
     "description": { "translate": "advancement.howlingwerewolf.howling_werewolf.desc" },
     "frame": "goal",

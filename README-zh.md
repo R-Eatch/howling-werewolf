@@ -6,12 +6,18 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.5.6** |
+| Mod 版本 | **1.5.7** |
 | Minecraft Java 版 | 1.21.1 |
 | NeoForge | 21.1.248 或更新的 21.1.x |
 | Java | 21 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.5.6-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 28）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.5.7-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 29）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+
+## v1.5.7
+
+- 增强特效采用血月、弯月、兽爪地裂与厚重夜雾。空手命中会交替划出短促的爪芒，随形态、长爪、火焰爪、月血狂暴和暴击改变。野性飞跃扬起脚下碎块与贴地尘浪，气味追踪新增渐隐兽迹与满月微芒。Alpha 复起与复起结界改用苍白月火白光，Alpha 召唤狼群新增落点召唤光柱，**Howling Werewolf** 进度图标改为 Alpha 狼人徽章。
+- 将 `effects.visualStyle` 设为 `"classic"` 可切回经典粒子、双层风息环与试炼红石结界。默认 `"enhanced"` 风格下，`skillScreenEffects` 独立控制屏幕与镜头反馈。 [配置指南](docs/CONFIG-zh.md#技能特效effects)
+- 服务端可用 `werewolfClawDamageMultiplier` 调整空手爪击和有伤害的野性飞跃落地。长爪与血腥撕咬各继承一次倍率，裂月伤害独立结算。 [进阶与伤害](docs/PROGRESSION-zh.md)
 
 ## v1.5.6
 

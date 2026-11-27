@@ -3,6 +3,8 @@ package com.howlingwerewolf.entity;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModEntities;
+import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.BlockPos;
@@ -43,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcAppearance {
@@ -271,6 +275,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
 
     private void finishSummoning(@Nullable LivingEntity target) {
         if (!(level() instanceof ServerLevel serverLevel)) return;
+        List<Vec3> arrivals = new ArrayList<>(4);
         for (int i = 0; i < 4; i++) {
             WerewolfEntity minion = ModEntities.WEREWOLF.get().create(serverLevel);
             if (minion == null) continue;
@@ -279,9 +284,10 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
                     getZ() + Math.sin(angle) * 2.5D, getYRot(), 0.0F);
             minion.configureForAlpha(getUUID(), getNpcCoat(), target);
             if (!serverLevel.addFreshEntity(minion)) continue;
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,
-                    minion.getX(), minion.getY() + 0.5D, minion.getZ(),
-                    18, 0.35D, 0.4D, 0.35D, 0.06D);
+            arrivals.add(minion.position());
+        }
+        if (!arrivals.isEmpty()) {
+            ModNetwork.showSkill(this, new SkillVisualPacket.AlphaPackSummon(position(), arrivals, revived));
         }
     }
 

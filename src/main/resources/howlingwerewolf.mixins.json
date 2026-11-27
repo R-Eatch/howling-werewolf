@@ -13,6 +13,7 @@
     "client.FormCameraMixin",
     "client.FormRenderMixin",
     "client.ModernPlayerArmMixin",
+    "client.ParticleAlphaMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",
     "client.ScentEntityMixin",

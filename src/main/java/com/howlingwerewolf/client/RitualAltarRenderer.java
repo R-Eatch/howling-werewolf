@@ -1,6 +1,5 @@
 package com.howlingwerewolf.client;
 
-import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.trial.AlphaTrialManager;
 import com.howlingwerewolf.trial.RitualAltarBlockEntity;
@@ -35,7 +34,7 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
     @Override
     public void render(RitualAltarBlockEntity altar, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        if (HWClientConfig.skillVisualEffects() && altar.isCentral() && altar.isCompanionRitualActive()) {
+        if (ClientEffectStyle.current().usesWorldGeometry() && altar.isCentral() && altar.isCompanionRitualActive()) {
             float ticks = (float) altar.clientRitualAge(altar.getLevel().getGameTime() + (double) partialTick, true);
             float progress = Math.min(1, ticks / com.howlingwerewolf.companion.CompanionRitual.DURATION);
             renderStack(new ItemStack(ModItems.MOONBANE_PEARL.get()), poseStack, buffer, packedLight, 0.5, 1 + progress * 2, 0.5, ticks * 4, 0.8F);
@@ -48,7 +47,7 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
             }
             return;
         }
-        if (HWClientConfig.skillVisualEffects() && altar.isCentral() && altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
+        if (ClientEffectStyle.current().usesWorldGeometry() && altar.isCentral() && altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
             renderActivation(altar, partialTick, poseStack, buffer, packedLight);
             return;
         }

@@ -20,11 +20,13 @@ import java.util.List;
 public record SkillVisualPacket(int casterId, long gameTick, Effect effect) implements CustomPacketPayload {
     private enum Kind {
         MOONBLOOD_BURST, MOONBLOOD_RESONANCE, MOONBLOOD_CRASH, BLOODY_BITE, SCENT_WAVE,
-        TRANSFORM, WOLF_SPIRIT_SUMMON, POUNCE_LAUNCH, POUNCE_IMPACT, TRIAL_CUE, WOUND_MARK, SPIRIT_TRAIL
+        TRANSFORM, WOLF_SPIRIT_SUMMON, POUNCE_LAUNCH, POUNCE_IMPACT, TRIAL_CUE, WOUND_MARK, SPIRIT_TRAIL, CLAW_STRIKE,
+        ALPHA_PACK_SUMMON
     }
 
     public sealed interface Effect permits MoonbloodBurst, MoonbloodResonance, MoonbloodCrash, BloodyBite,
-            ScentWave, Transform, WolfSpiritSummon, PounceLaunch, PounceImpact, TrialCue, WoundMark, SpiritTrail {}
+            ScentWave, Transform, WolfSpiritSummon, PounceLaunch, PounceImpact, TrialCue, WoundMark, SpiritTrail,
+            ClawStrike, AlphaPackSummon {}
     public record MoonbloodBurst(Vec3 feet) implements Effect {}
     public record MoonbloodResonance(Vec3 from, Vec3 to, Vec3 feet) implements Effect {}
     public record MoonbloodCrash(Vec3 feet, float height) implements Effect {}
@@ -49,6 +51,25 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
             implements Effect {}
     public record WoundMark(int remainingTicks, boolean poisoned) implements Effect {}
     public record SpiritTrail() implements Effect {}
+    public record ClawStrike(int targetId, Vec3 center, float heading, WerewolfForm form, int flags) implements Effect {
+        public static final int LONG_CLAWS = 1;
+        public static final int FIRE_CLAWS = 1 << 1;
+        public static final int MOONBLOOD = 1 << 2;
+        public static final int CRITICAL = 1 << 3;
+        public static final int REVERSE = 1 << 4;
+
+        public boolean has(int flag) { return (flags & flag) != 0; }
+
+        public Vec3 direction() {
+            return new Vec3(Math.cos(heading), 0, Math.sin(heading));
+        }
+    }
+    public record AlphaPackSummon(Vec3 origin, List<Vec3> arrivals, boolean revived) implements Effect {
+        public AlphaPackSummon {
+            arrivals = List.copyOf(arrivals);
+            if (arrivals.size() > 8) throw new IllegalArgumentException("Too many alpha pack arrivals");
+        }
+    }
 
     public static final Type<SkillVisualPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "skill_visual"));
@@ -128,6 +149,20 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
                 buf.writeBoolean(wound.poisoned());
             }
             case SpiritTrail ignored -> buf.writeEnum(Kind.SPIRIT_TRAIL);
+            case ClawStrike strike -> {
+                buf.writeEnum(Kind.CLAW_STRIKE);
+                buf.writeVarInt(strike.targetId());
+                buf.writeVec3(strike.center());
+                buf.writeFloat(strike.heading());
+                buf.writeEnum(strike.form());
+                buf.writeByte(strike.flags());
+            }
+            case AlphaPackSummon summon -> {
+                buf.writeEnum(Kind.ALPHA_PACK_SUMMON);
+                buf.writeVec3(summon.origin());
+                buf.writeCollection(summon.arrivals(), (out, point) -> out.writeVec3(point));
+                buf.writeBoolean(summon.revived());
+            }
         }
     }
 
@@ -153,6 +188,12 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
                     buf.readVarInt(), buf.readBoolean());
             case WOUND_MARK -> new WoundMark(buf.readVarInt(), buf.readBoolean());
             case SPIRIT_TRAIL -> new SpiritTrail();
+            case CLAW_STRIKE -> new ClawStrike(buf.readVarInt(), buf.readVec3(), buf.readFloat(),
+                    buf.readEnum(WerewolfForm.class), buf.readUnsignedByte());
+            case ALPHA_PACK_SUMMON -> new AlphaPackSummon(buf.readVec3(),
+                    buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 8),
+                            input -> input.readVec3()),
+                    buf.readBoolean());
         };
         return new SkillVisualPacket(casterId, gameTick, effect);
     }

@@ -78,6 +78,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -93,6 +94,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WerewolfGameplayEvents {
@@ -136,6 +138,9 @@ public final class WerewolfGameplayEvents {
     private static final ThreadLocal<Boolean> LONG_CLAW_SPLASH = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<Boolean> BLOODY_BITE_DAMAGE = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<RawClawHit> RAW_CLAW_HIT = new ThreadLocal<>();
+    private static final ThreadLocal<DamageSource> BEAST_VOID_MELEE = new ThreadLocal<>();
+    private static final ThreadLocal<ClawSwing> CLAW_SWING = new ThreadLocal<>();
+    private static final Map<ServerPlayer, Boolean> NEXT_CLAW_REVERSED = new WeakHashMap<>();
     private static final ItemStack[] IRON_CLAW_SPEED_TOOLS = {
             new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL),
             new ItemStack(Items.IRON_HOE), new ItemStack(Items.SHEARS)
@@ -318,7 +323,15 @@ public final class WerewolfGameplayEvents {
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.FELL_OUT_OF_WORLD);
             float damage = event.getAmount() * BEAST_ATTACK_MULTIPLIER
                     + moonRendDamage(attacker, event.getEntity(), data);
-            event.getEntity().hurt(new DamageSource(voidType, attacker, attacker), damage);
+            DamageSource source = new DamageSource(voidType, attacker, attacker);
+            DamageSource previous = BEAST_VOID_MELEE.get();
+            BEAST_VOID_MELEE.set(source);
+            try {
+                event.getEntity().hurt(source, damage);
+            } finally {
+                if (previous == null) BEAST_VOID_MELEE.remove();
+                else BEAST_VOID_MELEE.set(previous);
+            }
         });
     }
 
@@ -327,27 +340,17 @@ public final class WerewolfGameplayEvents {
         if (LONG_CLAW_SPLASH.get() || BLOODY_BITE_DAMAGE.get()
                 || !(event.getSource().getEntity() instanceof ServerPlayer attacker)
                 || event.getEntity() == attacker || !attacker.getMainHandItem().isEmpty()) return;
-        boolean melee = event.getSource().is(DamageTypes.PLAYER_ATTACK)
-                || event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD);
-        if (!melee) return;
+        if (!isPrimaryMeleeSource(event.getSource())) return;
         WerewolfApi.get(attacker).ifPresent(data -> {
             if (!data.isTransformed() || !data.usesAbility(WerewolfAbility.LONG_CLAWS)) return;
-            float rawAmount = event.getAmount();
-            if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD) && data.isBeastMode()
-                    && HWConfig.BEAST_VOID_DAMAGE.get()) {
-                // The recursively-created void hit already includes Moonrend. Long Claws keeps
-                // using only the primary claw's ordinary raw damage, matching non-void forms.
-                rawAmount = Math.max(0.0F,
-                        rawAmount - moonRendDamage(attacker, event.getEntity(), data));
-            }
-            if (event.getSource().is(DamageTypes.PLAYER_ATTACK) && data.isBeastMode()
-                    && !HWConfig.BEAST_VOID_DAMAGE.get()) {
-                rawAmount *= BEAST_ATTACK_MULTIPLIER;
-            } else if (event.getSource().is(DamageTypes.PLAYER_ATTACK) && data.isQuadrupedMode()) {
-                rawAmount *= QUADRUPED_ATTACK_MULTIPLIER;
-            }
-            RAW_CLAW_HIT.set(new RawClawHit(attacker.getId(), event.getEntity().getId(), rawAmount));
+            // Both primary paths have already applied the form multiplier and added Moon Rend.
+            float rawAmount = Math.max(0.0F, event.getAmount() - moonRendDamage(attacker, event.getEntity(), data));
+            RAW_CLAW_HIT.set(new RawClawHit(event.getSource(), event.getEntity().getId(), rawAmount));
         });
+    }
+
+    private static boolean isPrimaryMeleeSource(DamageSource source) {
+        return source.is(DamageTypes.PLAYER_ATTACK) || source == BEAST_VOID_MELEE.get();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -463,11 +466,9 @@ public final class WerewolfGameplayEvents {
         if (LONG_CLAW_SPLASH.get() || BLOODY_BITE_DAMAGE.get() || event.getNewDamage() <= 0.0F
                 || !(event.getSource().getEntity() instanceof ServerPlayer attacker)
                 || event.getEntity() == attacker) return;
-        boolean melee = event.getSource().is(DamageTypes.PLAYER_ATTACK)
-                || event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD);
-        if (!melee || !attacker.getMainHandItem().isEmpty()) return;
+        if (!isPrimaryMeleeSource(event.getSource()) || !attacker.getMainHandItem().isEmpty()) return;
         RawClawHit rawHit = RAW_CLAW_HIT.get();
-        if (rawHit == null || rawHit.attackerId() != attacker.getId()
+        if (rawHit == null || rawHit.source() != event.getSource()
                 || rawHit.targetId() != event.getEntity().getId()) return;
         RAW_CLAW_HIT.remove();
         WerewolfApi.get(attacker).ifPresent(data -> {
@@ -557,8 +558,51 @@ public final class WerewolfGameplayEvents {
     @SubscribeEvent
     public static void prepareClawAttack(AttackEntityEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            CLAW_SWING.remove();
+            RAW_CLAW_HIT.remove();
             WerewolfApi.get(player).ifPresent(data -> refreshClawDamage(player, data));
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void recordClawSwing(CriticalHitEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer attacker) || !attacker.getMainHandItem().isEmpty()
+                || !(event.getTarget() instanceof LivingEntity target)
+                || !WerewolfApi.get(attacker).map(WerewolfData::isTransformed).orElse(false)) return;
+        CLAW_SWING.set(new ClawSwing(attacker.getId(), target.getId(), attacker.level().getGameTime(),
+                event.isCriticalHit()));
+    }
+
+    @SubscribeEvent
+    public static void showClawStrike(LivingDamageEvent.Post event) {
+        if (LONG_CLAW_SPLASH.get() || BLOODY_BITE_DAMAGE.get() || event.getNewDamage() <= 0.0F
+                || !isPrimaryMeleeSource(event.getSource())
+                || !(event.getSource().getEntity() instanceof ServerPlayer attacker)
+                || !attacker.getMainHandItem().isEmpty()) return;
+        LivingEntity target = event.getEntity();
+        ClawSwing swing = CLAW_SWING.get();
+        long now = attacker.level().getGameTime();
+        if (swing == null || swing.attackerId() != attacker.getId() || swing.targetId() != target.getId()
+                || swing.tick() != now) return;
+        CLAW_SWING.remove();
+        WerewolfApi.get(attacker).ifPresent(data -> {
+            if (!data.isTransformed()) return;
+            boolean reversed = NEXT_CLAW_REVERSED.getOrDefault(attacker, false);
+            NEXT_CLAW_REVERSED.put(attacker, !reversed);
+            int flags = (data.usesAbility(WerewolfAbility.LONG_CLAWS) ? SkillVisualPacket.ClawStrike.LONG_CLAWS : 0)
+                    | (data.usesAbility(WerewolfAbility.FIRE_CLAWS) ? SkillVisualPacket.ClawStrike.FIRE_CLAWS : 0)
+                    | (now < data.getMoonbloodCrashTime() ? SkillVisualPacket.ClawStrike.MOONBLOOD : 0)
+                    | (swing.critical() ? SkillVisualPacket.ClawStrike.CRITICAL : 0)
+                    | (reversed ? SkillVisualPacket.ClawStrike.REVERSE : 0);
+            Vec3 direction = target.position().subtract(attacker.position()).multiply(1, 0, 1);
+            if (direction.horizontalDistanceSqr() < 1.0E-6) {
+                direction = Vec3.directionFromRotation(0, attacker.getYRot());
+            }
+            float heading = (float) Math.atan2(direction.z, direction.x);
+            Vec3 center = target.position().add(0, target.getBbHeight() * 0.54, 0);
+            ModNetwork.showSkill(attacker, target,
+                    new SkillVisualPacket.ClawStrike(target.getId(), center, heading, data.getForm(), flags));
+        });
     }
 
     @SubscribeEvent
@@ -1057,7 +1101,8 @@ public final class WerewolfGameplayEvents {
             removeModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), CLAW_DAMAGE_ID);
             return;
         }
-        double damage = (4 + data.getLevel() / 5) * data.clawDamageMultiplier();
+        double damage = Math.max(0.0D, (4 + data.getLevel() / 5) * data.clawDamageMultiplier()
+                * HWConfig.WEREWOLF_CLAW_DAMAGE_MULTIPLIER.get());
         setTransientModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), CLAW_DAMAGE_ID,
                 "howlingwerewolf claw damage", damage - 1.0D);
     }
@@ -1414,7 +1459,8 @@ public final class WerewolfGameplayEvents {
         return entity instanceof TamableAnimal tameable && player.getUUID().equals(tameable.getOwnerUUID());
     }
 
-    private record RawClawHit(int attackerId, int targetId, float amount) {}
+    private record RawClawHit(DamageSource source, int targetId, float amount) {}
+    private record ClawSwing(int attackerId, int targetId, long tick, boolean critical) {}
 
     private static long calculateNextNight(long dayTime) {
         long timeOfDay = Math.floorMod(dayTime, 24000L);

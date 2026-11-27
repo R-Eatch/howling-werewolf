@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
-import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.network.SkillVisualPacket.Transform;
@@ -28,6 +27,8 @@ public final class ClientFormPresentation {
         }
     }
 
+    static void reset() { CHANGES.clear(); }
+
     static void start(Player player, Transform transform, long now) {
         CHANGES.put(player, new Change(transform, now));
     }
@@ -37,7 +38,7 @@ public final class ClientFormPresentation {
     }
 
     public static boolean scaleBody(Entity entity, float partialTick, PoseStack pose) {
-        if (!HWClientConfig.skillVisualEffects() || !(entity instanceof AbstractClientPlayer player)
+        if (!ClientEffectStyle.current().usesWorldGeometry() || !(entity instanceof AbstractClientPlayer player)
                 || WerewolfSkinRenderContext.isPreview(player)) return false;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != player.level() || mc.getCameraEntity() == player && mc.options.getCameraType().isFirstPerson()) {
@@ -73,7 +74,7 @@ public final class ClientFormPresentation {
     static void cameraDistance(CalculateDetachedCameraDistanceEvent event) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (!HWClientConfig.skillScreenEffects() || player == null || event.getCamera().getEntity() != player) return;
+        if (!ClientEffectStyle.current().usesScreenEffects() || player == null || event.getCamera().getEntity() != player) return;
         Change change = CHANGES.get(player);
         double extra = form(player) == WerewolfForm.BEAST ? 1.28 : 0;
         if (change != null) {

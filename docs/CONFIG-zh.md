@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.5.6（Minecraft 1.21.1 / NeoForge）。
+本页适用于月厄狼人 1.5.7（Minecraft 1.21.1 / NeoForge）。
 
 ## 文件位置
 
@@ -26,6 +26,7 @@
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | 未驯服的原版狼伤害人类玩家时的感染几率。 |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | 野生失控狼人、部落狼人或部落酋长伤害人类玩家时的感染几率。Alpha 召唤的狼人不会感染。 |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | 狼人经验的最终倍率，不影响管理员经验命令。 |
+| `werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | 服务端空手爪击和有伤害的野性飞跃落地倍率。长爪和血腥撕咬从爪伤继承一次倍率。服务端重载后，下次攻击或属性刷新即生效。剑斧等武器和裂月百分比独立结算。 |
 | `maxWerewolfLevel` | `20` | 1–25 | 狼人等级上限。调低后，存档里超出上限的等级会在加载时降到上限。 |
 | `beastModeVoidDamage` | `false` | true / false | 为 `true` 时，野兽形态的近战改用虚空伤害类型；为 `false` 时与普通狼人攻击相同。 |
 | `alphaTrialDamageFrequencyLimitTicks` | `10` | 0 起 | Alpha 试炼 Boss 两次受伤之间的最短间隔（游戏刻）。0 表示不额外限制。无来源且无视无敌时间的伤害、玩家野兽形态造成的虚空伤害不受此限。 |
@@ -61,9 +62,11 @@
 
 ## 技能特效（effects）
 
-在 `config/howlingwerewolf-client.toml` 的 `[effects]` 节中，将任一配置设为 `false`，即可在自己的客户端关闭对应效果。
+在本地 `config/howlingwerewolf-client.toml` 的 `[effects]` 节里设置风格。两个风格都保留四种阵营色隔墙轮廓、飞跃落点瞄准盘、施法音效以及 12 刻眼高缓动。
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
-| `skillVisualEffects` | `true` | 开启技能与仪式的增强立体特效、变身体格动画和狂化血瞳。关闭后保留轻量原版粒子，其中包括试炼边界。气味追踪的阵营色生物轮廓仍属于技能提示。 |
-| `skillScreenEffects` | `true` | 开启屏幕边缘提示、视野脉冲、震动、倾斜、第三人称运镜和月血心跳节拍。关闭后仍保留眼高缓动和施法音效。 |
+| `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式和结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
+| `skillScreenEffects` | `true` | 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
+
+从 1.5.6 升级时，`visualStyle` 取代旧的 `skillVisualEffects`。新版读取 `visualStyle` 并默认使用增强风格。如果旧配置曾关闭增强世界特效，请手动指定 `visualStyle = "classic"`。 [进阶与伤害](PROGRESSION-zh.md)

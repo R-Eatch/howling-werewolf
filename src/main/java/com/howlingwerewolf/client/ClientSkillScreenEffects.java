@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
-import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.trial.AlphaTrialManager;
@@ -68,7 +67,7 @@ final class ClientSkillScreenEffects {
             trial = switch (cue.moment()) {
                 case HUNTERS_ARRIVE -> new Flash(now, 0xE8F8FF, 0.38, 0.66, 13);
                 case ALPHA_ARRIVES -> new Flash(now, 0xDC8DFF, 0.54, 2.00, 16);
-                case ALPHA_REVIVES -> new Flash(now, 0xFF5270, 0.52, 1.83, 15);
+                case ALPHA_REVIVES -> new Flash(now, 0xF2F7FF, 0.52, 1.83, 15);
                 case VICTORY -> new Flash(now, 0xFFE9BD, 0.32, 0.29, 17);
                 case BROTHER_COMPLETE -> new Flash(now, 0xC3FFE7, 0.27, 0.22, 12);
                 default -> trial;
@@ -278,7 +277,7 @@ final class ClientSkillScreenEffects {
     }
 
     private static boolean active(Minecraft mc) {
-        return HWClientConfig.skillScreenEffects() && mc.screen == null && mc.level != null && mc.player != null
+        return ClientEffectStyle.current().usesScreenEffects() && mc.screen == null && mc.level != null && mc.player != null
                 && mc.player.isAlive() && mc.getCameraEntity() == mc.player;
     }
 

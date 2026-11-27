@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.companion.CompanionRitual;
+import com.howlingwerewolf.network.SkillVisualPacket.AlphaPackSummon;
 import com.howlingwerewolf.network.SkillVisualPacket.TrialCue;
 import com.howlingwerewolf.network.SkillVisualPacket.TrialMoment;
 import com.howlingwerewolf.trial.AlphaTrialManager;
@@ -30,9 +31,11 @@ public final class ClientRitualVisuals {
     private static final int HUNTERS = AlphaTrialManager.HUNTER_COUNT;
     private static final double HUNTER_RADIUS = AlphaTrialManager.HUNTER_SPAWN_RADIUS;
     static final int CONVERGENCE_START = 100;
+    static final int PACK_SUMMON_DURATION = 29;
     private static final Palette SILVER_BLUE = new Palette(0x74D2FF, 0xE8F8FF);
     private static final Palette VIOLET = new Palette(0xA44BFF, 0xE4C4FF);
     private static final Palette BLOOD_MOON = new Palette(0xE01E37, 0xFF6B7E);
+    private static final Palette PALE_MOONFIRE = new Palette(0xD8E2EE, 0xFFFFFF);
     private static final Palette BROTHER = new Palette(0xAE80F1, 0xA9FFE4);
     private static final Palette GOLD = new Palette(0xE6AD46, 0xFFF1CE);
     private static final Set<RitualAltarBlockEntity> ALTARS = new HashSet<>();
@@ -54,29 +57,41 @@ public final class ClientRitualVisuals {
         currentLevel = level;
     }
 
-    static void tick(ClientLevel level, Player player, boolean enhanced) {
+    static void tick(ClientLevel level, Player player, ClientEffectStyle style) {
         setLevel(level);
         ALTARS.removeIf(altar -> altar.isRemoved() || !active(altar));
         long now = level.getGameTime();
         for (RitualAltarBlockEntity altar : ALTARS) {
             Vec3 base = Vec3.atBottomCenterOf(altar.getBlockPos());
             if (base.distanceToSqr(player.position()) > 64 * 64) continue;
-            if (altar.isTrialActive() && now % (enhanced ? 5 : 3) == 0) {
-                Palette color = palette(altar.getTrialPhase(), altar.isAlphaRevived());
-                barrierParticles(level, base, player.position(), now, color, enhanced);
+            if (altar.isTrialActive()) {
+                if (style.usesWorldGeometry()) {
+                    if (now % 5 == 0) barrierParticles(level, base, player.position(), now,
+                            palette(altar.getTrialPhase(), altar.isAlphaRevived()));
+                } else {
+                    ClassicSkillParticles.barrier(level, base, now);
+                }
             }
             if (now % 5 == 0 && (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION
                     || altar.isCompanionRitualActive())) {
                 boolean brother = altar.isCompanionRitualActive();
-                double age = altar.clientRitualAge(now, brother);
-                for (int i = 0; i < MoonOathRitual.OUTER_OFFSETS.size(); i++) {
-                    Vec3 end = base.add(0, brother ? 2.9 : 4.5, 0);
-                    Vec3 outer = outer(base, i).add(0, 0.8, 0);
-                    double progress = brother ? age / CompanionRitual.DURATION : (age - CONVERGENCE_START) / (AlphaTrialManager.ACTIVATION_TICKS - CONVERGENCE_START);
-                    Vec3 point = arcPoint(outer, end, ease(progress), brother ? 0.9 : 1.4);
-                    level.addParticle(ParticleTypes.END_ROD, point.x, point.y, point.z, 0, 0.058, 0);
-                }
+                long age = (long) altar.clientRitualAge(now, brother);
+                if (style.usesWorldGeometry()) altarParticles(level, base, age, brother);
+                else ClassicSkillParticles.altar(level, base, age, brother);
             }
+        }
+    }
+
+    private static void altarParticles(ClientLevel level, Vec3 base, double age, boolean brother) {
+        Palette color = brother ? BROTHER : VIOLET;
+        EnhancedSkillParticles.fogRing(level, base.add(0, 0.34, 0), 6, 1.2, color.light, 0.82F, 0.024, 0.042);
+        double progress = brother ? age / CompanionRitual.DURATION
+                : (age - CONVERGENCE_START) / (AlphaTrialManager.ACTIVATION_TICKS - CONVERGENCE_START);
+        for (int i = 0; i < MoonOathRitual.OUTER_OFFSETS.size(); i++) {
+            Vec3 start = outer(base, i).add(0, 0.82, 0);
+            Vec3 end = base.add(0, brother ? 2.9 : 4.5, 0);
+            Vec3 point = arcPoint(start, end, ease(progress), brother ? 0.9 : 1.4);
+            SkillParticles.emit(level, ParticleTypes.END_ROD, point, new Vec3(0, 0.058, 0));
         }
     }
 
@@ -105,7 +120,7 @@ public final class ClientRitualVisuals {
     }
 
     private static Palette palette(int phase, boolean revived) {
-        return phase == RitualAltarBlockEntity.PHASE_ALPHA ? (revived ? BLOOD_MOON : VIOLET) : SILVER_BLUE;
+        return phase == RitualAltarBlockEntity.PHASE_ALPHA ? (revived ? PALE_MOONFIRE : VIOLET) : SILVER_BLUE;
     }
 
     private static void activation(Layers layers, Vec3 center, double age, double clock) {
@@ -159,19 +174,22 @@ public final class ClientRitualVisuals {
     }
 
     private static void barrierParticles(ClientLevel level, Vec3 center, Vec3 viewer, double time,
-                                         Palette palette, boolean enhanced) {
+                                         Palette palette) {
         double angle = Math.atan2(viewer.z - center.z, viewer.x - center.x);
-        for (int i = 0; i < (enhanced ? 12 : 24); i++) {
-            double heading = time * 0.013 + i * TAU / (enhanced ? 12 : 24);
-            Vec3 point = radial(center, RADIUS, heading, 0.26 + (i % 3) * (enhanced ? 1.1 : 0.48));
+        for (int i = 0; i < 12; i++) {
+            double heading = time * 0.013 + i * TAU / 12;
+            Vec3 point = radial(center, RADIUS, heading, 0.26 + (i % 3) * 1.1);
             level.addParticle(palette.dust, point.x, point.y, point.z, 0, 0.08, 0);
+            Vec3 fog = radial(center, RADIUS - 0.10, heading + 0.06, 0.27);
+            SkillParticles.mist(level, fog, new Vec3(-Math.sin(heading) * 0.065, 0.032, Math.cos(heading) * 0.065),
+                    i % 3 == 0 ? palette.light : palette.color, 0.90F, 0.47F, 25);
+            if (i % 3 == 0) SkillParticles.emit(level, ParticleTypes.END_ROD, fog, new Vec3(0, 0.071, 0));
         }
         if (Math.abs(Math.hypot(viewer.x - center.x, viewer.z - center.z) - RADIUS) > PROXIMITY) return;
         for (int i = -3; i <= 3; i++) {
             double heading = angle + i * 0.065 + Math.sin(time * 0.10) * 0.027;
             Vec3 point = radial(center, RADIUS, heading, 0.42 + Math.floorMod((int) time + i * 4, 13) * 0.17);
-            level.addParticle(enhanced ? ParticleTypes.END_ROD : palette.dust,
-                    point.x, point.y, point.z, 0, 0.061, 0);
+            level.addParticle(ParticleTypes.END_ROD, point.x, point.y, point.z, 0, 0.061, 0);
         }
     }
 
@@ -270,20 +288,30 @@ public final class ClientRitualVisuals {
                     }
                 }
             }
-            case ALPHA_ARRIVES, ALPHA_REVIVES -> {
-                boolean revived = cue.moment() == TrialMoment.ALPHA_REVIVES;
-                Palette palette = revived ? BLOOD_MOON : VIOLET;
-                Vec3 source = revived ? focus : center;
+            case ALPHA_ARRIVES -> {
                 double extent = ease((age + 1) / 19);
                 double fade = fade(age, 39);
-                column(layers, source, revived ? 24 : 28, 1.25, age, palette.color, BLOOD_MOON.light, fade, false);
-                orb(layers, source.add(0, 6.5, 0), 1.95 * (0.4 + 0.6 * extent), age * 1.6,
+                column(layers, center, 28, 1.25, age, VIOLET.color, BLOOD_MOON.light, fade, false);
+                orb(layers, center.add(0, 6.5, 0), 1.95 * (0.4 + 0.6 * extent), age * 1.6,
                         BLOOD_MOON.color, BLOOD_MOON.light, fade, 3);
-                dome(layers, source, 12 * extent, 4.6 * extent, palette.color, palette.light, fade(age, 25));
-                if (age > 4) dome(layers, source, 10.5 * ease((age - 4) / 17), 3.0 * extent,
+                dome(layers, center, 12 * extent, 4.6 * extent, VIOLET.color, VIOLET.light, fade(age, 25));
+                if (age > 4) dome(layers, center, 10.5 * ease((age - 4) / 17), 3.0 * extent,
                         BLOOD_MOON.color, BLOOD_MOON.light, fade(age, 27) * 0.55);
-                waves(layers, source, age, 12, palette.color, palette.light, 3, 3);
-                if (revived) shards(layers.glow(), focus.add(0, 2.1, 0), age, 1, 6, BLOOD_MOON.light, 32, 24);
+                waves(layers, center, age, 12, VIOLET.color, VIOLET.light, 3, 3);
+            }
+            case ALPHA_REVIVES -> {
+                double extent = ease((age + 1) / 19);
+                double fade = fade(age, 39);
+                column(layers, focus, 24, 1.35, age, PALE_MOONFIRE.color, PALE_MOONFIRE.light, fade, false);
+                moonPhase(layers, focus, 4.8 * (0.4 + 0.6 * extent), age * 0.08,
+                        PALE_MOONFIRE.color, PALE_MOONFIRE.light, fade * 0.92);
+                orb(layers, focus.add(0, 6.5, 0), 2.05 * (0.4 + 0.6 * extent), age * 1.6,
+                        PALE_MOONFIRE.color, PALE_MOONFIRE.light, fade, 3);
+                dome(layers, focus, 12 * extent, 4.6 * extent, PALE_MOONFIRE.color, PALE_MOONFIRE.light, fade(age, 25));
+                if (age > 4) dome(layers, focus, 10.5 * ease((age - 4) / 17), 3.0 * extent,
+                        0xC8DCF5, PALE_MOONFIRE.light, fade(age, 27) * 0.62);
+                waves(layers, focus, age, 12, PALE_MOONFIRE.color, PALE_MOONFIRE.light, 3, 3);
+                shards(layers.glow(), focus.add(0, 2.1, 0), age, 1, 6.5, PALE_MOONFIRE.light, 36, 26);
             }
             case VICTORY -> {
                 column(layers, center, 22, 0.88, age, GOLD.color, GOLD.light, fade(age, 52), false);
@@ -319,11 +347,11 @@ public final class ClientRitualVisuals {
         }
     }
 
-    static void cueParticles(ClientLevel level, TrialCue cue, boolean enhanced) {
+    static void cueParticles(ClientLevel level, TrialCue cue) {
         if (cue.moment() == TrialMoment.HUNTERS_ARRIVE) {
             for (int i = 0; i < HUNTERS; i++) {
                 Vec3 feet = radial(cue.center(), HUNTER_RADIUS, i * TAU / HUNTERS, 1.1);
-                burstParticles(level, feet, SILVER_BLUE, enhanced ? 10 : 5, 0.9);
+                burstParticles(level, feet, SILVER_BLUE, 10, 0.9);
             }
             return;
         }
@@ -331,17 +359,61 @@ public final class ClientRitualVisuals {
             case VICTORY -> GOLD;
             case BROTHER_COMPLETE -> BROTHER;
             case ACTIVATION, ALPHA_ARRIVES -> VIOLET;
-            case ALPHA_REVIVES -> BLOOD_MOON;
+            case ALPHA_REVIVES -> PALE_MOONFIRE;
             default -> palette(cue.phase(), cue.alphaRevived());
         };
         boolean ripple = cue.moment() == TrialMoment.BARRIER_IMPACT;
         burstParticles(level, cue.focus().add(0, ripple ? 0 : 0.7, 0), color,
-                ripple ? 5 : enhanced ? 32 : 12, ripple ? 0.15 : 1.0);
+                ripple ? 5 : 32, ripple ? 0.15 : 1.0);
+        if (cue.moment() == TrialMoment.ALPHA_REVIVES) {
+            EnhancedSkillParticles.fogRing(level, cue.focus().add(0, 0.35, 0), 30, 1.6,
+                    PALE_MOONFIRE.color, 1.15F, 0.22, 0.14);
+            EnhancedSkillParticles.fogRing(level, cue.focus().add(0, 1.1, 0), 18, 0.9,
+                    PALE_MOONFIRE.light, 0.95F, 0.12, 0.22);
+            SkillParticles.scatter(level, ParticleTypes.END_ROD, cue.focus().add(0, 1.3, 0), 24, 0.9, 1.0, 0.16);
+        }
         if (cue.moment() == TrialMoment.VICTORY) {
             for (int i = 0; i < 32; i++) {
                 Vec3 point = radial(cue.center(), RADIUS, TAU * i / 32, 0.17 + (i % 4) * 0.5);
                 level.addParticle(color.dust, point.x, point.y, point.z, 0, 0.14, 0);
             }
+        }
+    }
+
+    static void drawPackSummon(Layers layers, AlphaPackSummon summon, double age) {
+        Palette palette = summon.revived() ? PALE_MOONFIRE : VIOLET;
+        Vec3 origin = summon.origin().add(0, 0.08, 0);
+        double originFade = fade(age, 25);
+        moonPhase(layers, origin, 2.8 * (0.4 + 0.6 * ease(age / 7)), age * 0.09,
+                palette.color, palette.light, originFade);
+        waves(layers, origin, age, 5.5, palette.color, palette.light, 2, 2.5);
+        for (int i = 0; i < summon.arrivals().size(); i++) {
+            Vec3 landing = summon.arrivals().get(i).add(0, 0.075, 0);
+            if (age < 18) {
+                helix(layers, origin.add(0, 1.0, 0), landing.add(0, 0.6, 0), 0.22, 0.65, age + i * 3,
+                        palette.color, palette.light, fade(age, 18) * 0.85, 22);
+            }
+            column(layers, landing, 8.5, 0.42, age + i * 1.5, palette.color, palette.light, fade(age, 24), false);
+            moonPhase(layers, landing, 1.55 * (0.5 + 0.5 * ease(age / 6)), -age * 0.08 + i * 1.1,
+                    palette.color, palette.light, fade(age, 27));
+            ring(layers.aura(), landing, 1.55, 0.24, palette.color, fade(age, 26) * 0.52);
+            for (int j = 0; j < 4; j++) {
+                Vec3 tip = radial(landing, 2.1 * ease((age + 3) / 14), TAU * j / 4 + Math.PI / 4, 0);
+                lineOnPlane(layers.glow(), landing, tip, 0.22, palette.light, fade(age, 20));
+            }
+        }
+    }
+
+    static void packSummonParticles(ClientLevel level, AlphaPackSummon summon) {
+        Palette palette = summon.revived() ? PALE_MOONFIRE : VIOLET;
+        EnhancedSkillParticles.fogRing(level, summon.origin().add(0, 0.2, 0), 16, 1.1,
+                palette.color, 0.95F, 0.14, 0.08);
+        for (Vec3 arrival : summon.arrivals()) {
+            EnhancedSkillParticles.fogRing(level, arrival.add(0, 0.15, 0), 14, 0.62,
+                    palette.color, 0.88F, 0.12, 0.12);
+            burstParticles(level, arrival.add(0, 0.75, 0), palette, 12, 0.75);
+            SkillParticles.scatter(level, summon.revived() ? ParticleTypes.END_ROD : ParticleTypes.WITCH,
+                    arrival.add(0, 0.9, 0), 8, 0.45, 0.55, 0.08);
         }
     }
 

@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.5.6. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.5.7. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
 
@@ -28,7 +28,7 @@ The Brother runs in from safe ground at least 16 blocks away. If the way is bloc
 
 The rite works at any hour and moon phase. A successful ritual spends the four Wolfsbane and leaves the Moonbane Pearl on the central altar for reuse. The merchant stays 12000 game ticks (ten minutes at 20 TPS). The timer keeps running while you trade, and he also leaves if his chunk unloads.
 
-Emerald and violet streams converge on the pearl for 80 ticks. A silver-blue column marks completion. The Alpha Trial’s 18-block ward turns from silver-blue to violet when the Alpha arrives and turns crimson if it rises again. Runes brighten near the boundary.
+In Enhanced, emerald and violet streams converge on the pearl for 80 ticks, then a silver-blue column marks completion. Moonlit mist and stardust drift around the altar and the Alpha Trial’s 18-block ward. The ward turns from silver-blue to violet when the Alpha arrives and turns pale moonfire white if it rises again; summoned pack werewolves also arrive in vertical lunar columns. Runes brighten near the boundary. Classic uses smoke, converging end rod particles and a redstone-dust boundary. [Client effect settings](CONFIG.md#skill-effects-effects)
 
 ## Trading and recruiting
 

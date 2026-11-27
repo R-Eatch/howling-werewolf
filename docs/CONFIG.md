@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.5.6 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.5.7 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
@@ -26,6 +26,7 @@ The game creates both files with defaults. The common file has `[gameplay]` and 
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | Chance that damage from an untamed vanilla wolf infects a human player. |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Werewolves summoned by the Alpha never infect. |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | Final multiplier on werewolf experience. Administrator XP commands are not affected. |
+| `werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | Server multiplier for empty-hand claws and damaging Feral Leap landings. Long Claws and Bloody Bite inherit it once. The next attack or attribute refresh uses the reloaded value. Held weapons and Moonrend’s percentage are calculated separately. |
 | `maxWerewolfLevel` | `20` | 1–25 | Maximum werewolf level. If you lower it, saved levels above the new limit are brought down to it on load. |
 | `beastModeVoidDamage` | `false` | true / false | When `true`, Beast Form melee uses the out-of-world damage type; when `false`, it uses the same type as normal werewolf attacks. |
 | `alphaTrialDamageFrequencyLimitTicks` | `10` | 0 and up | Minimum gap, in ticks, between two hits that damage the Alpha Trial boss. 0 removes the extra limit. Attackerless damage that bypasses invulnerability, and the player's Beast Form void damage, are not limited. |
@@ -61,9 +62,11 @@ The game creates both files with defaults. The common file has `[gameplay]` and 
 
 ## Skill effects (effects)
 
-Edit the `[effects]` section of `config/howlingwerewolf-client.toml`. Set either key to `false` to disable its effects on your client.
+Choose a style in the `[effects]` section of your local `config/howlingwerewolf-client.toml`. Both styles retain the four colored Scent Tracking outlines through walls, the leap targeting marker, casting sounds and the 12-tick eye-height easing.
 
 | Key | Default | What it does |
 |---|---|---|
-| `skillVisualEffects` | `true` | Enables enhanced 3D skill and ritual effects, transformation scaling, and crimson eyes during Moonblood Surge. Off uses light vanilla particles, including for the trial boundary. Scent Tracking’s colored creature outlines still appear. |
-| `skillScreenEffects` | `true` | Enables screen-edge cues, FOV pulses, camera shake, tilt and pullback, and the Moonblood heartbeat rhythm. Eye-height easing and casting sounds remain active with this setting off. |
+| `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
+| `skillScreenEffects` | `true` | In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
+
+When upgrading from 1.5.6, `visualStyle` replaces `skillVisualEffects`. The new release reads `visualStyle` and defaults to Enhanced. If you previously disabled enhanced world effects, set `visualStyle = "classic"` explicitly. [Combat and progression](PROGRESSION.md)

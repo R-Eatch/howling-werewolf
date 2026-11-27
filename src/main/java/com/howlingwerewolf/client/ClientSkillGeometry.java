@@ -120,6 +120,25 @@ final class ClientSkillGeometry {
         ring(mesh, center, EAST, SOUTH, radius, width, color, opacity, 48);
     }
 
+    /** A curved band with pointed tips, usable on the ground or in a tilted plane. */
+    static void crescent(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
+                         double angle, double span, int color, double opacity, int segments) {
+        Vec3 lastNormal = x.scale(Math.cos(angle)).add(y.scale(Math.sin(angle)));
+        double lastWidth = 0;
+        for (int i = 1; i <= segments; i++) {
+            double t = i / (double) segments;
+            double heading = angle + span * t;
+            Vec3 normal = x.scale(Math.cos(heading)).add(y.scale(Math.sin(heading)));
+            double taper = Math.sin(Math.PI * t);
+            double nextWidth = width * taper;
+            Vec3 a = center.add(lastNormal.scale(radius)), b = center.add(normal.scale(radius));
+            feather(mesh, a, b, lastNormal.scale(lastWidth), normal.scale(nextWidth), 1,
+                    color, color, opacity * Math.sin(Math.PI * (i - 1) / segments), opacity * taper);
+            lastNormal = normal;
+            lastWidth = nextWidth;
+        }
+    }
+
     /** A crossed strip keeps the center of a beam visible from opposing view angles. */
     static void beam(Mesh mesh, Vec3 from, Vec3 to, double width, int color, double start, double end) {
         Vec3 axis = to.subtract(from).normalize();
@@ -261,7 +280,7 @@ final class ClientSkillGeometry {
                 int highlight = tint(light, opacity * (0.06 + glimmer * 0.16));
                 layers.aura.quad(p, q, r, t, base, base, base, base);
                 layers.glow.triangle(p, r, t, highlight, highlight, tint(color, 0));
-                if (index % 2 == 0) beam(layers.glow, p, t, 0.027 * radius, light,
+                if (orbits > 0 && index % 2 == 0) beam(layers.glow, p, t, 0.027 * radius, light,
                         opacity * 0.24, opacity * 0.43);
             }
         }
@@ -367,8 +386,11 @@ final class ClientSkillGeometry {
                     lastAlpha * 0.64, alpha * 0.64);
             if (moon && i % 8 == 0) {
                 double twinkle = 0.5 + 0.5 * Math.sin(i * 2.7 + age * 0.55);
-                star(mesh, point.add(0, 0.18 + twinkle * 0.24, 0), newRadial, 0.035 + twinkle * 0.085,
-                        falloff * (0.17 + 0.37 * twinkle));
+                Vec3 shimmer = point.add(newRadial.scale(0.33)).add(0, 0.10 + twinkle * 0.21, 0);
+                crescent(mesh, shimmer, UP.cross(newRadial), UP, 0.075 + twinkle * 0.10, 0.037,
+                        angle - age * 0.08, 3.6, SILVER, falloff * (0.41 + 0.35 * twinkle), 9);
+                star(mesh, shimmer.add(0, 0.14, 0), newRadial, 0.033 + twinkle * 0.055,
+                        falloff * (0.17 + 0.35 * twinkle));
             }
             last = point;
             lastAlpha = alpha;

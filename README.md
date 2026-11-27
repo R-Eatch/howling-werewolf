@@ -6,12 +6,18 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.5.6** |
+| Mod version | **1.5.7** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.6-neoforge.jar`. Install the same version on the server and on every client (network protocol 28). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.7-neoforge.jar`. Install the same version on the server and on every client (network protocol 29). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## v1.5.7
+
+- Enhanced effects now use blood moons, crescents, claw gouges and thicker ground mist. Empty-hand melee adds brief alternating slashes shaped by your form, Long Claws, Fire Claws, Moonblood Surge and critical hits. Feral Leap kicks up block fragments and rolling dust. Scent Tracking adds fading pawprints and full-moon glints. Alpha revival and its revived ward now burn with pale moonfire, Alpha pack summons gain arrival beams, and the **Howling Werewolf** advancement uses the Alpha Werewolf Badge icon.
+- Set `effects.visualStyle` to `"classic"` for the original particles, two-layer scent wave and redstone trial boundary. In the default `"enhanced"` style, `skillScreenEffects` controls screen cues and camera feedback independently. [Configuration guide](docs/CONFIG.md#skill-effects-effects)
+- The server can tune empty-hand claw damage and damaging Feral Leap landings with `werewolfClawDamageMultiplier`. Long Claws and Bloody Bite inherit that multiplier once. Moonrend damage is calculated separately. [Combat and progression](docs/PROGRESSION.md)
 
 ## v1.5.6
 
