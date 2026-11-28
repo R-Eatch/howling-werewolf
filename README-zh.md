@@ -354,7 +354,7 @@ Copyright © 2026 R_Eatch.
 
 欢迎创建分支、移植版本以及继续开发，无需事先获得授权。如果你发布了移植版、分支或重要衍生项目，也欢迎通过 GitHub 或邮件告诉我。
 
-官方 Logo、Howling Werewolf / 月厄狼人项目品牌标识不自动包含在 CC BY-SA 4.0 授权范围内。第三方代码与素材继续适用其各自的原始许可证。详细规则见 [LICENSE.md](LICENSE.md)、[LICENSE-ASSETS.md](LICENSE-ASSETS.md) 与 [ASSET_PROVENANCE.md](docs/ASSET_PROVENANCE.md)。
+官方 Logo、Howling Werewolf / 月厄狼人项目品牌标识不自动包含在 CC BY-SA 4.0 授权范围内。第三方代码与素材继续适用其各自的原始许可证。详细规则见 [LICENSE.md](LICENSE.md) 与 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)。
 
 ## 项目独立性声明
 
