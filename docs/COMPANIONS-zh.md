@@ -2,7 +2,7 @@
 
 适用于 Minecraft 26.3 / Fabric Loader 0.20.1 / Fabric API 0.166.2+26.3 / Java 25，Howling Werewolf 1.6.0。客户端和服务端需要安装相同版本。[English](COMPANIONS.md)
 
-配套资料：[狩猎与交易表](COMPANION-TABLES-zh.md) · [架构来源核查](COMPANION-PROVENANCE.md)
+配套资料：[狩猎与交易表](COMPANION-TABLES-zh.md)
 
 游戏内按 **C** 打开随从窗口，“教程”页有同样内容的简明版。
 
@@ -185,5 +185,3 @@
 每名随从有独立 UUID 并绑定主人 UUID，档案保存在存档的 `data/howlingwerewolf/companions.dat`，玩家死亡或实体替换后依然完整。世界里的实体是档案的投影，背包只保存在档案里；召回时先确认新实体成功加入世界，再切换过去。
 
 客户端只发送动作、随从 UUID 和长度受限的参数，归属、费用、时间和奖励都由服务端校验和计算。管理信息和对白只发给主人，外观和名字通过实体追踪同步给附近玩家。
-
-架构思路参考了 Vampirism 的资料与实体分离方式，代码独立实现，详见[来源核查](COMPANION-PROVENANCE.md)。
