@@ -35,7 +35,8 @@ final class ClientSkillGeometry {
                     .setWriteMaskState(RenderType.COLOR_WRITE)
                     .createCompositeState(false));
 
-    private static final MultiBufferSource.BufferSource EFFECT_BUFFERS;
+    // World effects must flush in their own stage, even when the entity batcher is active.
+    static final MultiBufferSource.BufferSource EFFECT_BUFFERS;
     static {
         var fixed = new LinkedHashMap<RenderType, BufferBuilder>();
         fixed.put(LAYER, new BufferBuilder(32_768));

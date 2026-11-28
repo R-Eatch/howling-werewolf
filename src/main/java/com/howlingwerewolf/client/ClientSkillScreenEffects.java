@@ -8,6 +8,7 @@ import com.howlingwerewolf.network.SkillVisualPacket.*;
 import com.howlingwerewolf.ability.ScentTracking;
 import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import com.howlingwerewolf.client.ClientSkillGeometry.Mesh;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
@@ -201,7 +202,13 @@ final class ClientSkillScreenEffects {
         drawFlash(mesh, width, height, spirit, now);
         drawFlash(mesh, width, height, landing, now);
         drawFlash(mesh, width, height, trial, now);
-        buffers.endBatch(layer);
+        // The 1.20.1 NO_DEPTH_TEST shard leaves depth testing as it was after gui.flush().
+        RenderSystem.disableDepthTest();
+        try {
+            buffers.endBatch(layer);
+        } finally {
+            RenderSystem.enableDepthTest();
+        }
     }
 
     private static boolean visible(Flash flash, double time) {

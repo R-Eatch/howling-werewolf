@@ -114,7 +114,8 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void renderSkillGeometry(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+        // Forge folds the event pose into RenderSystem's model-view stack after this stage.
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
             ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick());
         }

@@ -1,6 +1,8 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.entity.HunterEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -62,6 +64,36 @@ public final class HunterModel<T extends LivingEntity> extends HumanoidModel<T> 
 
     @Override
     protected Iterable<ModelPart> bodyParts() { return bodyParts; }
+
+    @Override
+    public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay,
+                               float red, float green, float blue, float alpha) {
+        // Match HumanoidModel's baby poses while submitting the imported polygon UVs directly.
+        pose.pushPose();
+        try {
+            if (young) {
+                pose.scale(0.75F, 0.75F, 0.75F);
+                pose.translate(0.0F, 1.0F, 0.0F);
+            }
+            for (ModelPart part : headParts()) {
+                BlockbenchModel.render(part, pose, buffer, light, overlay, red, green, blue, alpha);
+            }
+        } finally {
+            pose.popPose();
+        }
+        pose.pushPose();
+        try {
+            if (young) {
+                pose.scale(0.5F, 0.5F, 0.5F);
+                pose.translate(0.0F, 1.5F, 0.0F);
+            }
+            for (ModelPart part : bodyParts()) {
+                BlockbenchModel.render(part, pose, buffer, light, overlay, red, green, blue, alpha);
+            }
+        } finally {
+            pose.popPose();
+        }
+    }
 
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
