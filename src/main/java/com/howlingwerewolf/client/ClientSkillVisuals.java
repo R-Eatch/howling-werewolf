@@ -6,7 +6,7 @@ import com.howlingwerewolf.ability.ScentTracking;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import com.howlingwerewolf.network.SkillVisualPacket;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
@@ -289,7 +289,7 @@ public final class ClientSkillVisuals {
         if (entity instanceof WerewolfCompanionEntity companion) {
             long end = companion.moonbloodEnd();
             return end > 0L && entity.level().getGameTime() >= end
-                    ? end + WerewolfGameplayEvents.MOONBLOOD_CRASH_TICKS : 0L;
+                    ? end + MoonbloodSurgeAbility.MOONBLOOD_CRASH_TICKS : 0L;
         }
         return entity instanceof Player player
                 ? WerewolfApi.get(player).map(WerewolfData::getMoonbloodCrashVisualEnd).orElse(0L) : 0L;

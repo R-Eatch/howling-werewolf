@@ -1,6 +1,6 @@
 # 制作自己的狼人皮肤
 
-适用于 **月厄狼人 1.5.7 · Minecraft 1.21.1 NeoForge**。无需安装额外 Mod。
+适用于 **月厄狼人 1.6.0 · Minecraft 1.21.1 NeoForge**。无需安装额外 Mod。
 
 ## 从游戏内开始
 
@@ -30,7 +30,7 @@
 
 ## 分享与常见问题
 
-- 将 `pack.mcmeta`、`assets` 等文件压缩到 ZIP 根目录，发给朋友放入自己的 `resourcepacks` 并启用。双方还需要安装 1.5.7 Mod。服务器也可以通过原版服务器资源包分发功能提供同一个包。
+- 将 `pack.mcmeta`、`assets` 等文件压缩到 ZIP 根目录，发给朋友放入自己的 `resourcepacks` 并启用。双方还需要安装 1.6.0 Mod。服务器也可以通过原版服务器资源包分发功能提供同一个包。
 - 联机同步模型系列和皮肤 ID，不会自动上传图片。没有安装对应资源包的人会看到对应系列的默认皮肤（Classic 为 Adrian，Modern 为 Ashen）；已选皮肤 ID 仍保留，重新启用包后恢复。分享后不要随意改命名空间文件夹或 `custom.json` 文件名，它们共同决定皮肤 ID。
 - 普通玩家的 64 × 64 人形皮肤不能直接套用。三张 PNG 都必须存在，支持表中尺寸的 **1、2、3、4 倍等比放大**，每张不超过 **1 MiB**。
 - 皮肤 JSON 不超过 16 KiB；名称和作者各最多 48 字符，介绍最多 160 字符。自定义命名空间不能使用保留的 `howlingwerewolf`。无效条目会跳过，原因见 `logs/latest.log`。
@@ -39,3 +39,17 @@
 公开模板也在源码的 `examples/custom-skin-pack` 文件夹中；手动复制整个文件夹到 `resourcepacks` 即可使用。
 
 Classic 模板美术由 R_Eatch 创作，采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。分享基于模板绘制的作品时请署名、注明修改并保留相同许可，详见 [美术许可](../LICENSE-ASSETS.md)。
+
+## 猎人模型
+
+资源包可以用 Blockbench 5.0 的 `modded_entity` 工程替换猎人模型。使用盒式 UV 并翻转 Y 轴。工程的 UV 分辨率应与 PNG 图集匹配，内置贴图为 64 × 64。将文件放在 `assets/howlingwerewolf/` 下，按 **F3+T** 重新加载。
+
+| 变体 | 模型 | 独立 PNG |
+| --- | --- | --- |
+| 猎人 | `models/entity/hunter.bbmodel` | `textures/entity/hunter.png` |
+| 银誓守夜人 | `models/entity/hunter_watcher.bbmodel`（可选） | `textures/entity/hunter_watcher.png` |
+| 银誓守月人 | `models/entity/hunter_captain.bbmodel`（可选） | `textures/entity/hunter_captain.png` |
+
+PNG 贴图单独存放。加载器会跳过无效模型，并在 `logs/latest.log` 记录原因。变体缺少有效模型时，使用当前加载的 `hunter.bbmodel`。
+
+保留 `head`、`body`、`right_arm`、`left_arm`、`right_leg` 和 `left_leg` 六个顶层骨骼，以沿用人形动画、手持物和护甲定位。可以添加箭袋或披风等子骨骼。`hat` 是可选骨骼，`body` 下可选的 `front_tail` 和 `back_tail` 会随腿部摆动。

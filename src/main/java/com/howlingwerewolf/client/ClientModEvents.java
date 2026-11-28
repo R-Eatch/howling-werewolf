@@ -67,6 +67,7 @@ public final class ClientModEvents {
     public static void registerSkinReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ModernModelResources());
         event.registerReloadListener(new WerewolfSkinCatalog());
+        event.registerReloadListener(new HunterModelResources());
     }
 
     @SubscribeEvent
@@ -86,7 +87,7 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(HUNTER_LAYER, HunterModel::createBodyLayer);
+        event.registerLayerDefinition(HUNTER_LAYER, HunterModel::fallbackLayer);
         event.registerLayerDefinition(QUADRUPED_WEREWOLF_LAYER,
                 QuadrupedWerewolfModel::createBodyLayer);
     }

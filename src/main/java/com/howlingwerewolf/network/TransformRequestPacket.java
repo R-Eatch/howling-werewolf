@@ -1,7 +1,7 @@
 package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -21,6 +21,6 @@ public record TransformRequestPacket() implements CustomPacketPayload {
     }
 
     public static void handle(TransformRequestPacket packet, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer sender) WerewolfGameplayEvents.requestTransform(sender);
+        if (context.player() instanceof ServerPlayer sender) WerewolfFormService.requestTransform(sender);
     }
 }

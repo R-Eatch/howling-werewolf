@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.5.7 on NeoForge 1.21.1. The K progression screen shows your level, ranks and skill bonuses. The server sets the claw multiplier in [the common configuration](CONFIG.md#gameplay-gameplay).
+These values apply to Howling Werewolf 1.6.0 on NeoForge 1.21.1. The K progression screen shows your level, ranks and skill bonuses. The server sets the claw multiplier in [the common configuration](CONFIG.md#gameplay-gameplay).
 
 ## Claw damage
 

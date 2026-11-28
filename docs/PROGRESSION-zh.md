@@ -2,7 +2,7 @@
 
 [English](PROGRESSION.md) · [返回 README](../README-zh.md)
 
-本文适用于 NeoForge 1.21.1 版月厄狼人 1.5.7。K 键进阶界面可查看等级、技能等级和技能加成。爪击倍率由服务端的[通用配置](CONFIG-zh.md)决定。
+本文适用于 NeoForge 1.21.1 版月厄狼人 1.6.0。K 键进阶界面可查看等级、技能等级和技能加成。爪击倍率由服务端的[通用配置](CONFIG-zh.md)决定。
 
 ## 利爪伤害
 

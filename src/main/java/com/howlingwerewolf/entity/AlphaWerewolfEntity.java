@@ -92,7 +92,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     @Override public com.howlingwerewolf.WerewolfForm getNpcForm() { return com.howlingwerewolf.WerewolfForm.BEAST; }
 
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.WOLF_GROWL; }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.WOLF_HURT; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GENERIC_HURT; }
     @Override protected SoundEvent getDeathSound() { return canRevive() ? null : SoundEvents.WOLF_DEATH; }
 
     public static AttributeSupplier.Builder createAttributes() {

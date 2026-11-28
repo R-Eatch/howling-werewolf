@@ -6,12 +6,18 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.5.7** |
+| Mod 版本 | **1.6.0** |
 | Minecraft Java 版 | 1.21.1 |
 | NeoForge | 21.1.248 或更新的 21.1.x |
 | Java | 21 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.5.7-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 29）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.0-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 29）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+
+## v1.6.0
+
+- 统一玩家形态切换流程，并拆分技能、战斗与生存规则。保留法术伤害兼容顺序及网络协议 29。
+- 猎人、银誓守夜人和银誓守月人的模型支持资源包覆盖，按 **F3+T** 重新加载。 [猎人模型指南](docs/CUSTOM_SKINS-zh.md#猎人模型)
+- Alpha 狼人受击时播放原版通用受击音效。
 
 ## v1.5.7
 

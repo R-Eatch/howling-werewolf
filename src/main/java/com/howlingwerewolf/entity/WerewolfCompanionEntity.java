@@ -18,7 +18,7 @@ import com.howlingwerewolf.companion.CompanionSavedData;
 import com.howlingwerewolf.companion.CompanionSorting;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -155,9 +155,9 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         if (record == null || !(level() instanceof ServerLevel level)) return false;
         CompanionSavedData data = CompanionSavedData.get(level.getServer());
         if (!data.isCurrent(record, this)) return false;
-        WerewolfGameplayEvents.applyMoonbloodSurge(this, 0);
+        MoonbloodSurgeAbility.applySurge(this, 0);
         record.moonblood = new CompanionRecord.Moonblood(
-                gameTime + WerewolfGameplayEvents.MOONBLOOD_SURGE_TICKS, getAbsorptionAmount());
+                gameTime + MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS, getAbsorptionAmount());
         entityData.set(MOONBLOOD_END, record.moonblood.surgeEnd());
         moonbloodCrashPending = true;
         data.setDirty();
@@ -170,9 +170,9 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         long ticksSinceSurge = level().getGameTime() - record.moonblood.surgeEnd();
         moonbloodCrashPending = ticksSinceSurge < 0L;
         if (moonbloodCrashPending) {
-            int surgeTicks = WerewolfGameplayEvents.MOONBLOOD_SURGE_TICKS;
+            int surgeTicks = MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS;
             int elapsed = surgeTicks + (int) Math.max(-surgeTicks, ticksSinceSurge);
-            WerewolfGameplayEvents.applyMoonbloodSurge(this, elapsed);
+            MoonbloodSurgeAbility.applySurge(this, elapsed);
             setAbsorptionAmount(Math.min(getAbsorptionAmount(), record.moonblood.absorption()));
         } else {
             applyMoonbloodCrash(owner(), ticksSinceSurge);
@@ -180,11 +180,11 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     }
 
     private void applyMoonbloodCrash(@Nullable ServerPlayer player, long elapsed) {
-        if (elapsed >= WerewolfGameplayEvents.MOONBLOOD_CRASH_TICKS) return;
+        if (elapsed >= MoonbloodSurgeAbility.MOONBLOOD_CRASH_TICKS) return;
         int resistanceRank = player == null ? 0 : WerewolfApi.get(player)
                 .map(data -> data.getTreeSkillRank(WerewolfTreeSkill.RESISTANCE)).orElse(0);
-        WerewolfGameplayEvents.applyMoonbloodCrash(this, resistanceRank,
-                WerewolfGameplayEvents.MOONBLOOD_CRASH_TICKS - (int) elapsed);
+        MoonbloodSurgeAbility.applyCrash(this, resistanceRank,
+                MoonbloodSurgeAbility.MOONBLOOD_CRASH_TICKS - (int) elapsed);
     }
     public int generation() { return generation; }
     public boolean isRecruited() { return entityData.get(RECRUITED); }

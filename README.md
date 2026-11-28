@@ -6,12 +6,18 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.5.7** |
+| Mod version | **1.6.0** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.7-neoforge.jar`. Install the same version on the server and on every client (network protocol 29). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.0-neoforge.jar`. Install the same version on the server and on every client (network protocol 29). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## v1.6.0
+
+- Player form changes share one server-side flow. Abilities, combat and survival rules now have separate modules. Spell damage ordering and network protocol 29 are preserved.
+- Resource packs can replace Hunter, Silver-Oath Watcher and Hunter Captain models and reload them with **F3+T**. [Hunter model guide](docs/CUSTOM_SKINS.md#hunter-models)
+- The Alpha Werewolf now plays the standard entity hurt sound when hit.
 
 ## v1.5.7
 

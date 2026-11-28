@@ -6,7 +6,7 @@ import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.trial.AlphaTrialManager;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import com.howlingwerewolf.ability.ScentTracking;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import com.howlingwerewolf.client.ClientSkillGeometry.Mesh;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -79,9 +79,9 @@ final class ClientSkillScreenEffects {
         if (!active(mc) || mc.isPaused()) return;
         long now = mc.level.getGameTime();
         long end = ClientSkillVisuals.moonbloodEnd(mc.player);
-        long age = now - end + WerewolfGameplayEvents.MOONBLOOD_SURGE_TICKS;
+        long age = now - end + MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS;
         if (now >= end || age < HEARTBEAT_INTERVAL || age % HEARTBEAT_INTERVAL != 0) return;
-        float volume = age < WerewolfGameplayEvents.MOONBLOOD_RESISTANCE_III_TICKS ? 0.20F : 0.10F;
+        float volume = age < MoonbloodSurgeAbility.MOONBLOOD_RESISTANCE_III_TICKS ? 0.20F : 0.10F;
         mc.level.playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(),
                 SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, volume, 0.72F, false);
     }
@@ -175,12 +175,12 @@ final class ClientSkillScreenEffects {
             if (marked && quarry != null) drawDirection(mesh, mc, quarry, width, height, partialTick, breath);
         }
         if (surge) {
-            double age = now - surgeEnd + WerewolfGameplayEvents.MOONBLOOD_SURGE_TICKS;
+            double age = now - surgeEnd + MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS;
             double phase = Math.max(0.0, age) % HEARTBEAT_INTERVAL;
             double wrap = Math.min(Math.abs(phase - 2), HEARTBEAT_INTERVAL - Math.abs(phase - 2));
             double beat = Math.exp(-Math.pow(wrap / 2.8, 2))
                     + 0.67 * Math.exp(-Math.pow((phase - 8.0) / 3.05, 2));
-            boolean peak = age < WerewolfGameplayEvents.MOONBLOOD_RESISTANCE_III_TICKS;
+            boolean peak = age < MoonbloodSurgeAbility.MOONBLOOD_RESISTANCE_III_TICKS;
             double opacity = peak ? 0.36 + 0.22 * beat : 0.22 + 0.16 * beat;
             edge(mesh, width, height, 0.21 + 0.032 * beat, CRIMSON, opacity);
             edge(mesh, width, height, 0.095 + 0.018 * beat, SCARLET, opacity * 0.62);
