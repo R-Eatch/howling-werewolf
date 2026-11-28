@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.core.Direction;
@@ -199,6 +200,25 @@ final class BlockbenchModel {
             System.arraycopy(points, 0, cube.polygons[index].vertices, 0, points.length);
         }
         return cube;
+    }
+
+    /**
+     * Imported and clipped UVs are finalized after Cube construction. Render their current
+     * polygons directly: entity batchers (e.g. Sodium / Iris) may intercept ModelPart.compile
+     * and read constructor-cached box UVs instead of calling Cube.compile.
+     */
+    static void render(ModelPart part, PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
+        if (!part.visible || part.cubes.isEmpty() && part.children.isEmpty()) return;
+        pose.pushPose();
+        try {
+            part.translateAndRotate(pose);
+            if (!part.skipDraw) for (ModelPart.Cube cube : part.cubes) {
+                cube.compile(pose.last(), buffer, light, overlay, color);
+            }
+            for (ModelPart child : part.children.values()) render(child, pose, buffer, light, overlay, color);
+        } finally {
+            pose.popPose();
+        }
     }
 
     static float[] bounds(ModelPart root) {

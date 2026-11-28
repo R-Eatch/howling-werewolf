@@ -11,7 +11,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -151,8 +150,8 @@ public final class ClientPounceTarget {
         float time = (caster.level().getGameTime() % 24000L) * 0.14F;
         float pulse = 0.5F + 0.5F * Mth.sin(time);
 
-        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        var layer = RenderType.debugQuads();
+        var buffers = ClientSkillGeometry.EFFECT_BUFFERS;
+        var layer = ClientSkillGeometry.LAYER;
         VertexConsumer vertices = buffers.getBuffer(layer);
 
         // 1. Terrain-hugging landing reticle + translucent rising halo wall + central pulsing beacon pin
