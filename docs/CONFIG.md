@@ -2,19 +2,16 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This page covers all five maintained editions of 1.5.3: Forge 1.20.1, NeoForge 1.21.1, Fabric 1.21.1, NeoForge 26.1.2 and Fabric 26.3. They share the same keys and defaults.
+This guide covers Howling Werewolf 1.6.0 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
-| File | Forge / NeoForge | Fabric | Controlled by |
-|---|---|---|---|
-| Common config | `config/howlingwerewolf-common.toml` | `config/howlingwerewolf-common.json` | The server (the integrated server in single player) |
-| Client config | `config/howlingwerewolf-client.toml` | `config/howlingwerewolf-client.json` | Each player's own client |
+| File | Who controls it |
+|---|---|
+| `config/howlingwerewolf-common.toml` | Server for gameplay and world generation. Local client copy for NPC eyes and equipment rendering. |
+| `config/howlingwerewolf-client.toml` | Each player's own client. |
 
-- The files are created on first launch, and missing entries are filled in with their defaults.
-- The TOML files are split into `[gameplay]` and `[worldGeneration]` sections, with an English comment above each entry.
-- Fabric's JSON has no sections; each key carries its prefix, for example `"gameplay.enableCompanions": true`.
-- Fabric boolean settings use the JSON literals `true` and `false`. Invalid entries are logged by key, keep their last valid value, and leave the file untouched. The default applies on first load.
+The game creates both files with defaults. The common file has `[gameplay]` and `[worldGeneration]` sections. The client file has `[interface]` and `[effects]` sections.
 
 ## Gameplay (gameplay)
 
@@ -25,10 +22,11 @@ This page covers all five maintained editions of 1.5.3: Forge 1.20.1, NeoForge 1
 | `companionSortingReach` | `32` | 3–64 | How far, in blocks, a companion can still sort a container it cannot walk up to. It always walks over when there is a way; 3 means it skips anything it cannot reach on foot. |
 | `npcModelSet` | `"modern"` | `modern` / `classic` | Model set for wild werewolves, spawn-egg werewolves, the Alpha and its summoned pack. `modern`: the Alpha and pack use the Ashen coat, and wild werewolves keep a random coat; `classic`: all of them use Adrian. Existing entities update after the config reloads; players' own skins are not affected. |
 | `npcGlowingEyes` | `true` | true / false | Controls glowing eyes on werewolf NPCs on this client. |
-| `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | List of strings | Extra item IDs or tags that count as meat. Supports `*` wildcards. A leading `#` matches tags only. On Fabric, use `/reload` to refresh the list. |
+| `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | List of strings | Extra item IDs or tags that count as meat. Supports `*` wildcards. A leading `#` matches tags only. |
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | Chance that damage from an untamed vanilla wolf infects a human player. |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Werewolves summoned by the Alpha never infect. |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | Final multiplier on werewolf experience. Administrator XP commands are not affected. |
+| `werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | Server multiplier for empty-hand claws and damaging Feral Leap landings. Long Claws and Bloody Bite inherit it once. The next attack or attribute refresh uses the reloaded value. Held weapons and Moonrend’s percentage are calculated separately. |
 | `maxWerewolfLevel` | `20` | 1–25 | Maximum werewolf level. If you lower it, saved levels above the new limit are brought down to it on load. |
 | `beastModeVoidDamage` | `false` | true / false | When `true`, Beast Form melee uses the out-of-world damage type; when `false`, it uses the same type as normal werewolf attacks. |
 | `alphaTrialDamageFrequencyLimitTicks` | `10` | 0 and up | Minimum gap, in ticks, between two hits that damage the Alpha Trial boss. 0 removes the extra limit. Attackerless damage that bypasses invulnerability, and the player's Beast Form void damage, are not limited. |
@@ -54,10 +52,21 @@ This page covers all five maintained editions of 1.5.3: Forge 1.20.1, NeoForge 1
 
 | Key | Default | What it does |
 |---|---|---|
-| `progressionNightfall` | `false` | Shows the K progression screen on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. On Fabric the key is `interface.progressionNightfall`. |
+| `progressionNightfall` | `false` | Shows the K progression screen on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. |
 
 ## Tips
 
 - Restart the world or server after changing the three settlement and patrol switches. Structure generation applies to new chunks. Initial NPC spawns and replenishment also use these settings in existing chunks.
-- On a multiplayer server the server's common config applies; the client config only changes your own interface.
-- For administrator commands, see the [administrator command guide](ADMIN_COMMANDS.md).
+- On a multiplayer server, the server controls gameplay and world generation. Each client controls its own visuals.
+- The command guide covers settings and checks for administrators. [Administrator command guide](ADMIN_COMMANDS.md)
+
+## Skill effects (effects)
+
+Choose a style in the `[effects]` section of your local `config/howlingwerewolf-client.toml`. Both styles retain the four colored Scent Tracking outlines through walls, the leap targeting marker, casting sounds and the 12-tick eye-height easing.
+
+| Key | Default | What it does |
+|---|---|---|
+| `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
+| `skillScreenEffects` | `true` | In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
+
+When upgrading from 1.5.6, `visualStyle` replaces `skillVisualEffects`. The new release reads `visualStyle` and defaults to Enhanced. If you previously disabled enhanced world effects, set `visualStyle = "classic"` explicitly. [Combat and progression](PROGRESSION.md)

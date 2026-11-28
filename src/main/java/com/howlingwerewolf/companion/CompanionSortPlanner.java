@@ -3,9 +3,9 @@ package com.howlingwerewolf.companion;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import com.howlingwerewolf.companion.SortTransfer.Handler;
+import com.howlingwerewolf.companion.SortTransfer.ItemResource;
+import com.howlingwerewolf.companion.SortTransfer.Transaction;
 import java.util.*;
 
 /**
@@ -15,8 +15,8 @@ import java.util.*;
  */
 public final class CompanionSortPlanner {
     /** An empty {@code filter} takes anything. */
-    public record Storage(BlockPos id, ResourceHandler<ItemResource> handler, Set<Item> filter) {
-        public Storage(BlockPos id, ResourceHandler<ItemResource> handler) { this(id, handler, Set.of()); }
+    public record Storage(BlockPos id, Handler handler, Set<Item> filter) {
+        public Storage(BlockPos id, Handler handler) { this(id, handler, Set.of()); }
         boolean framed() { return !filter.isEmpty(); }
     }
     private record Cell(Storage storage, int slot, ItemResource resource, int amount) {}
@@ -155,7 +155,7 @@ public final class CompanionSortPlanner {
      * them nearest-first. A changed slot or a failed insertion aborts both halves of this move.
      */
     public static boolean execute(Move move) {
-        ResourceHandler<ItemResource> source = move.source.handler, target = move.target.handler;
+        Handler source = move.source.handler, target = move.target.handler;
         if (source.getAmountAsInt(move.sourceSlot) < move.amount
                 || !source.getResource(move.sourceSlot).equals(move.resource)
                 || target.getAmountAsInt(move.targetSlot) > 0 && !target.getResource(move.targetSlot).equals(move.resource)) return false;

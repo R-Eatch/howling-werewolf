@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.3-blue?style=flat-square" alt="最新源码： 1.5.3"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.0-blue?style=flat-square" alt="最新源码： 1.6.0"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="已发布的 GitHub Release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge 下载量"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth 下载量"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
-> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.5.3**。各 Minecraft 版本分支的对应发布包请前往发布页获取。
+> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.0**（`main` 分支源码基线已切换为 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
 
 > 一款面向 Minecraft Java 版的狼人变身与成长 Mod，围绕感染、月相变身、两套成长体系、三种狼人形态、猎人与银、狼毒花以及 Alpha 试炼展开。
 
@@ -40,31 +40,26 @@
 3. **学会控制变身。** 当前规则允许时，按 `J` 可以变身或恢复人形；月圆高悬，狼人的血脉让你无法控制自己的形态。
 4. **向旧日 Alpha 发起挑战。** 按进阶界面中的说明构筑月誓仪式，击败守夜人与月冠 Alpha，最终唤醒野兽形态。
 
-## v1.5.3 更新摘要（自 v1.3.8 以来）
+## v1.6.0 更新摘要（自 v1.5.0 以来）
 
-- 猎人守望塔避开僵尸村庄。服主可分别关闭守望塔、狼人部落和村庄猎人巡逻队。
-- Alpha 试炼因对手生成失败而中止时退还全部供品；狼灵所在区块卸载后，重新加载时也会清除到期狼灵。
-
-- 升级**气味追踪**（`X` / `Shift+X`，2 技能点）：以玩家为中心缓慢展开贴地嗅觉风波，风波扫到目标瞬间高亮轮廓并爆出气息粒子（「风中众息」32 格 /「锁味追猎」64 格；四足狼形态范围 +25%、满月夜 +20%、雨中 -25%；持续 12 秒，冷却 40 秒），配沉浸双语提示与狼嗅混合音效。
-- 优化**野性飞跃**（`Z`）：多弧线自适应路径求解、林下与贴边落点微调、蓄力期防偏移锁定，以及更醒目的贴地立体光幕选择盘、中心光针、抛物线轨迹预览与阻挡点标记。
-- 增强**月血沸腾**狼嚎音效响度与穿透力；并新增可自定义发光瞳色、狼人饮食规则与随从夜间寻床（服务器核对选靶和遮挡，床会在失去占用者后恢复）。
-- 野生狼人、部落狼人和狼人兄弟使用原版狼音效。狼人商人成交时播放收纳袋音效，银誓守卫成交时播放木按钮音效，报价时保持安静。
-
-- **荒野据点、建筑翻新与阵营**：
-  - **狼人部落**：在森林、白桦林、针叶林、平原与热带草原五种群系自然生成，使用当地材料构筑中央广场、酋长长屋（含二层月厄珍珠祭坛阁楼与更丰富的室内陈设）、工坊、仓库、民居与现成的月誓祭坛区。由**狼人部落酋长**统领，支持白天补货交易、居民作息与小队治疗支援；部落周围 48 格内不会生成猎人。
-  - **猎人守望塔与银誓守月人**：部分村庄周边新增翻新后的守望塔、军械库与训练场，由身穿银鞣皮甲的**银誓守月人**驻守，提供交易并以治疗药水支援巡逻队。
-  - **阵营交易倾向与互斥药水**：两位据点首领按 2:1 的适度权重分化交易池且药水互斥——**银誓守月人**（5 条）倾向收购与出售银锭及银锭结算狼皮，药水仅抽**狼毒花药水**；**狼人部落酋长**（6 条）倾向收购与出售狼毒花、狼毒花结算狼皮及月厄珍珠，药水仅抽**狼人药水**；召唤狼人商人（8 条）保持原 13 项等权抽取不变。
-  - 新增部落与守望塔的 `/locate structure` 定位支持，以及部落酋长、部落狼人与银誓守月人三枚刷怪蛋。
-- **新技能：野性飞跃（Feral Leap，默认 `Z` 键）**：消耗 3 技能点学习，按 `Z` 瞄准地面落点、左键飞跃、右键取消，三形态共享 15 秒冷却，落地获得 5 秒速度 I。双足、四足、野兽选点距离上限为 25 / 30 / 27 格；双足（半径 3 格，基础伤害 7）与野兽（半径 4 格，基础伤害 10，附带击退）落地造成范围伤害（均受利爪伤害倍率加成），四足落地施加缓慢。
-- **新武器与护甲**：
-  - **银鞣狼皮与银鞣皮甲四件套**：由狼人毛皮、银锭与狼毒花合成。护甲与耐久等同铁甲，更轻便、附魔潜能更高并附带移速加成；每件减免 10% 冰冻与狼人伤害，穿齐四件额外再获 10% 减伤。
-  - **银誓猎弩**：可合成并支持原版弩附魔，也装备于部分村庄巡猎队；箭矢对狼人额外造成 25% 伤害并施加 2 秒虚弱 I（同一目标每 5 秒最多触发一次）。
-- **Modern 模型与外观升级**：
-  - Modern 双足新增**完整模型 / 玩家模型（Player Overlay）**切换，玩家模型在原版皮肤与外层显示基础上附带狼耳、利爪与摆动尾巴；进阶与皮肤界面实时预览实际玩家皮肤。
-  - 修复 Sodium 下的 Modern 模型及裁切护甲贴图显示问题。
-- **对话、教程与平衡优化**：
-  - 教程新增第 10 章「荒野据点与阵营」，全面润色中英文教程、指南、技能描述与角色台词；随从新增下界、末地、村庄与狼人部落入场对白及环境闲谈；守月人与酋长新增多条情境闲谈、满月与战斗台词。
-  - **召唤狼灵**冷却调整为 **120 秒**；召唤狼人兄弟仪式现在会保留中央祭坛的月厄珍珠供回收或复用；部落狼人与酋长攻击共享感染概率配置；满级野兽免疫 `generic_kill`。
+- **新技能：气味追踪（`X` / `Shift+X`，2 技能点）**：以玩家为中心缓慢展开贴地嗅觉风波，风波扫到生物瞬间点亮隔墙轮廓并爆出气息粒子与渐隐四趾兽迹；支持「风中众息」（32 格按敌对/中立/友善分色）与「锁味追猎」（64 格锁定指定物种），四足狼范围 +25%、满月夜 +20%、雨中 -25%（持续 12 秒，冷却 40 秒）。
+- **狼人/月相风双档特效、空手爪芒与变身演出**：
+  - 客户端 `[effects]` 新增 `visualStyle`（`"enhanced"` 默认 / `"classic"` 可一键切回经典粒子风格）与独立的 `skillScreenEffects`（控制第一人称心跳血脉/虚脱暗角、FOV 脉冲、镜头微震与第三人称动态拉远）。
+  - 增强特效涵盖血月、弯月、兽爪地裂与厚重雾气，新增空手近战交替爪芒、野性飞跃多弧线寻路与 3D 选择盘/轨迹预览/落地尘浪、12 刻平滑眼高缓动、月誓仪式四方汇聚、Alpha 试炼 18 格三阶段结界（复起后为**苍白月火白**）及 Alpha 召狼垂直光柱。
+- **战斗数值、法术兼容与配置扩展**：
+  - 新增服务端 `gameplay.werewolfClawDamageMultiplier`（默认 `1.0`，范围 `0.1–10.0`），统一乘算空手爪击、长爪溅射、血腥撕咬与有伤害的野性飞跃落地各一次；手持武器与裂月百分比保持独立。
+  - 重构伤害监听阶段与优先级，修复自然减伤、火焰/银器易伤、银誓猎弩与银鞣皮甲在第三方投射物/法术改写 Mod（如 Iron's Spells + `aces_spell_utils`）下被覆写的问题；100% 免伤与二级落地缓冲在入伤阶段直接拦截。
+  - 月冠 Alpha 狼人受击改为原版标准实体受击音效；月血沸腾优化为单声道高响度 64 格眼高狼嚎。
+- **外观、饮食、随从与据点生态**：
+  - 狼人新增**发光眼睛**（皮肤页可开关，`npcGlowingEyes` 控制 NPC，支持 `*_eye.png` 资源包自定义）；三类猎人改用 `models/entity/hunter.bbmodel` 并支持变体覆盖与 `F3 + T` 热重载。
+  - 新增可配置狼人肉食列表 `additionalWerewolfMeatEntries`（默认支持 `*meat*` 与鱼类标签）；休息模式随从在夜晚与雷雨天自动就近寻床入睡，玩家首次点击即让床。
+  - 守望塔避开僵尸村庄，支持按群系单独定位并可配置开关守望塔、部落与村庄巡猎队生成；自然与刷怪蛋猎人正常刷出银誓猎弩；狼人 NPC 恢复原版狼音效并优化商人成交声。
+- **阵营探险地图、新进度与饰品/JEI 联动**：
+  - 部落酋长、银誓守月人与召唤狼人兄弟出售对立阵营据点探险地图（14 绿宝石 + 1 指南针）。
+  - 新增初展野性、月下族落、银誓哨塔、银皮披身、月下易物与 **Howling Werewolf**（Alpha 徽章图标）6 项进度、银誓猎弩配方书解锁，并将首次招募进度更名为 **Werewolves**。
+  - Alpha 徽章支持 **Curios**（Forge / NeoForge）与 **Trinkets**（Fabric 1.21.1）饰品槽；NeoForge 1.21.1 版支持 **JEI** 查看双月誓仪式、酿造与徽章配方。
+- **架构重构与稳定性修复**：
+  - 拆解玩法事件至 `ability/`、`combat/`、`form/` 与精简 `event/`，统一全部变身与形态切换服务端管线，保留旧存档、NBT 与属性修饰器兼容；修复 Alpha 试炼对手生成失败退款、狼灵跨区块到期清理与预留空爪格拾取护栏。
 
 ## 狼人血脉带来了什么
 
@@ -154,7 +149,8 @@
 - 工具爪；
 - 火焰爪；
 - 血腥撕咬；
-- 野性飞跃。
+- 野性飞跃；
+- 气味追踪。
 
 长爪、工具爪和火焰爪学会后，可以在技能页随时关闭或重新开启，不消耗也不退还技能点。
 
@@ -336,7 +332,7 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 
 ## 源码与构建
 
-项目目前维护 **Minecraft 1.20.1 Forge**、**Minecraft 1.21.1 NeoForge**、**Minecraft 1.21.1 Fabric**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**，最新 Mod 版本为 **1.5.3**（五端同步更新，以 NeoForge 1.21.1 为基线）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
+项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.0**）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
 
 [GitHub 项目与最新动态](https://github.com/R-Eatch/howling-werewolf) · [版本说明与已发布文件](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [反馈问题](https://github.com/R-Eatch/howling-werewolf/issues)
 

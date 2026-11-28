@@ -31,7 +31,7 @@ final class SettlementRoutineGoal extends Goal {
     @Override public boolean canUse() {
         var route = routine.get();
         if (route == null || mob.isSleeping() || busy() || (mob.tickCount + mob.getId()) % 20 != 0) return false;
-        goingToBed = !SettlementPositions.isDay(mob.level());
+        goingToBed = mob.level().isNight();
         if (goingToBed) {
             destination = route.home();
             bedside = route.bedside();
@@ -79,8 +79,8 @@ final class SettlementRoutineGoal extends Goal {
 
     @Override public boolean canContinueToUse() {
         return !busy() && !mob.isSleeping() && (goingToBed
-                ? !SettlementPositions.isDay(mob.level()) && usableBed() && (!mob.getNavigation().isDone() || nearBed())
-                : SettlementPositions.isDay(mob.level()) && !mob.getNavigation().isDone());
+                ? mob.level().isNight() && usableBed() && (!mob.getNavigation().isDone() || nearBed())
+                : mob.level().isDay() && !mob.getNavigation().isDone());
     }
 
     private boolean nearBed() { return mob.distanceToSqr(Vec3.atBottomCenterOf(bedside)) <= 1.0; }
@@ -99,7 +99,7 @@ final class SettlementRoutineGoal extends Goal {
 
     static boolean wakeForActivity(PathfinderMob mob) {
         if (!mob.isSleeping()) return false;
-        if (SettlementPositions.isDay(mob.level()) || mob.getTarget() != null || mob.getSleepingPos().filter(mob.level()::hasChunkAt)
+        if (mob.level().isDay() || mob.getTarget() != null || mob.getSleepingPos().filter(mob.level()::hasChunkAt)
                 .map(pos -> !(mob.level().getBlockState(pos).getBlock() instanceof BedBlock)).orElse(true)) {
             mob.stopSleeping();
         } else {

@@ -37,6 +37,6 @@ public final class SettlementMarkerBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.SETTLEMENT_MARKER.get(), SettlementMarkerBlockEntity::tick);
+        return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.SETTLEMENT_MARKER.get(), SettlementMarkerBlockEntity::tick);
     }
 }

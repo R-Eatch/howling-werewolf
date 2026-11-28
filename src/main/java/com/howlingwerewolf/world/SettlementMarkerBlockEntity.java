@@ -6,18 +6,16 @@ import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 public final class SettlementMarkerBlockEntity extends BlockEntity {
     private Long villageKey;
@@ -29,7 +27,7 @@ public final class SettlementMarkerBlockEntity extends BlockEntity {
     static void tick(Level level, BlockPos pos, BlockState state, SettlementMarkerBlockEntity marker) {
         if (!(level instanceof ServerLevel server) || !level.dimension().equals(Level.OVERWORLD)
                 || (level.getGameTime() + pos.asLong()) % 40L != 0
-                || server.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 72, player -> player.isAlive() && !player.isSpectator()) == null) return;
+                || !server.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 72)) return;
 
         boolean tribe = state.getValue(SettlementMarkerBlock.TRIBE);
         if (tribe ? !HWConfig.GENERATE_WEREWOLF_TRIBES.get() : !HWConfig.GENERATE_HUNTER_WATCHTOWERS.get()) return;
@@ -42,7 +40,7 @@ public final class SettlementMarkerBlockEntity extends BlockEntity {
         }
 
         SettlementData data = SettlementData.get(server);
-        SettlementData.Site site = data.getOrCreate(pos, tribe, server.getRandom());
+        SettlementData.Site site = data.getOrCreate(pos, tribe, server.random);
         if (site.schedule == null) site.schedule = SettlementPositions.schedule(server, pos, tribe);
         int slots = tribe ? site.members.length : 1;
         for (int slot = 0; slot < slots; slot++) {
@@ -50,7 +48,7 @@ public final class SettlementMarkerBlockEntity extends BlockEntity {
             boolean replacement = site.replacementAt[slot] != 0;
             EntityType<? extends Mob> type = slot == 0
                     ? (tribe ? ModEntities.TRIBE_CHIEF.get() : ModEntities.HUNTER_CAPTAIN.get()) : ModEntities.TRIBE_WEREWOLF.get();
-            Mob mob = type.create(server, EntitySpawnReason.STRUCTURE);
+            Mob mob = type.create(server);
             if (mob == null || !findSpawnPosition(server, pos, mob)) continue;
             if (mob instanceof SettlementLeaderEntity leader) {
                 leader.settlementSpawn(pos, marker.villageKey, site.coat, SettlementPositions.Routine.from(site.schedule, pos, tribe, slot));
@@ -73,21 +71,21 @@ public final class SettlementMarkerBlockEntity extends BlockEntity {
             if (!level.hasChunkAt(spot) || !level.getBlockState(spot.below()).isFaceSturdy(level, spot.below(), net.minecraft.core.Direction.UP)
                     || !level.getFluidState(spot).isEmpty() || !level.getBlockState(spot).getCollisionShape(level, spot).isEmpty()) continue;
             Vec3 feet = Vec3.atBottomCenterOf(spot);
-            mob.snapTo(feet.x, feet.y, feet.z, level.getRandom().nextFloat() * 360, 0);
+            mob.moveTo(feet.x, feet.y, feet.z, level.random.nextFloat() * 360, 0);
             if (level.noCollision(mob)) return true;
         }
         return false;
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
-        if (villageKey != null) output.putLong("VillageKey", villageKey);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (villageKey != null) tag.putLong("VillageKey", villageKey);
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        villageKey = input.getLong("VillageKey").orElse(null);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        villageKey = tag.contains("VillageKey") ? tag.getLong("VillageKey") : null;
     }
 }

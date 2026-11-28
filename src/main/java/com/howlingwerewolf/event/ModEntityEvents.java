@@ -13,7 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
@@ -57,19 +57,19 @@ public final class ModEntityEvents {
         if (event.getMobCategory() != MobCategory.MONSTER) return;
         if (!(event.getLevel() instanceof ServerLevel server)) return;
         boolean feralAllowed = isFeralWerewolfSpawnWindow(server);
-        boolean huntersAllowed = event.getSpawnerDataList().stream().noneMatch(entry -> entry.value().type() == ModEntities.HUNTER.get())
+        boolean huntersAllowed = event.getSpawnerDataList().stream().noneMatch(entry -> entry.type == ModEntities.HUNTER.get())
                 || !SettlementPositions.blocksHunterSpawn(server, event.getPos());
         for (int i = event.getSpawnerDataList().size() - 1; i >= 0; i--) {
             var spawn = event.getSpawnerDataList().get(i);
-            if (!feralAllowed && spawn.value().type() == ModEntities.WEREWOLF.get()
-                    || !huntersAllowed && spawn.value().type() == ModEntities.HUNTER.get()) event.removeSpawnerData(spawn);
+            if (!feralAllowed && spawn.type == ModEntities.WEREWOLF.get()
+                    || !huntersAllowed && spawn.type == ModEntities.HUNTER.get()) event.removeSpawnerData(spawn);
         }
     }
 
     /** Wild werewolves enter forests only beneath a full Overworld moon. / 野生狼人只在主世界满月的森林中出现。 */
     private static boolean werewolfSpawnRules(EntityType<WerewolfEntity> type, ServerLevelAccessor level,
-                                              EntitySpawnReason reason, BlockPos pos, RandomSource random) {
-        if (reason != EntitySpawnReason.NATURAL && reason != EntitySpawnReason.CHUNK_GENERATION) return true;
+                                              MobSpawnType reason, BlockPos pos, RandomSource random) {
+        if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) return true;
         if (!(level instanceof ServerLevel serverLevel) || !isFeralWerewolfSpawnWindow(serverLevel)) return false;
         // Keep darkness limits, without vanilla's additional random light rejection.
         int light = serverLevel.isThundering()
@@ -77,20 +77,20 @@ public final class ModEntityEvents {
         return net.minecraft.world.entity.monster.Monster.checkAnyLightMonsterSpawnRules(
                 type, level, reason, pos, random)
                 && level.getBrightness(LightLayer.BLOCK, pos) <= level.dimensionType().monsterSpawnBlockLightLimit()
-                && light <= level.dimensionType().monsterSpawnLightTest().maxInclusive();
+                && light <= level.dimensionType().monsterSpawnLightTest().getMaxValue();
     }
 
     private static boolean isFeralWerewolfSpawnWindow(ServerLevel level) {
-        long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
+        long time = Math.floorMod(level.getDayTime(), 24000L);
         return level.dimension() == net.minecraft.world.level.Level.OVERWORLD
-                && time >= 13000L && time < 23000L && level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE) == net.minecraft.world.level.MoonPhase.FULL_MOON;
+                && time >= 13000L && time < 23000L && level.getMoonPhase() == 0;
     }
 
     private static boolean hunterSpawnRules(EntityType<HunterEntity> type, ServerLevelAccessor level,
-                                            EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+                                            MobSpawnType reason, BlockPos pos, RandomSource random) {
         if (level.getDifficulty() == Difficulty.PEACEFUL
                 || !MonsterSpawnChecks.hasGroundAndSpace(type, level, pos)) return false;
-        return reason != EntitySpawnReason.NATURAL || !(level instanceof ServerLevel server)
+        return reason != MobSpawnType.NATURAL || !(level instanceof ServerLevel server)
                 || !SettlementPositions.blocksHunterSpawn(server, pos);
     }
 

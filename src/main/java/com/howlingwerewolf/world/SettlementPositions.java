@@ -2,10 +2,11 @@ package com.howlingwerewolf.world;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Comparator;
@@ -29,13 +31,20 @@ public final class SettlementPositions {
     private static final int HUNTER_EXCLUSION = 48;
     private static final int MAX_TRIBE_RADIUS = 72 + 20;
     private static final ResourceKey<StructureSet> TRIBES = ResourceKey.create(Registries.STRUCTURE_SET,
-            Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
+            ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
     private static final String SCHEDULE_PREFIX = HowlingWerewolf.MOD_ID + ":schedule/";
+
+    @Nullable
+    public static BlockPos mainPieceCenter(ServerLevel level, BlockPos located, Holder<Structure> structure) {
+        var chunk = level.getChunk(located.getX() >> 4, located.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+        var start = chunk.getStartForStructure(structure.value());
+        return start == null || !start.isValid() ? null : start.getPieces().getFirst().getBoundingBox().getCenter();
+    }
 
     /** Check native start bounds. Compact per-start caching avoids a locate search on every spawn attempt. */
     public static boolean blocksHunterSpawn(ServerLevel level, BlockPos pos) {
-        var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
-        var set = registry.get(TRIBES).map(holder -> holder.value()).orElse(null);
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+        var set = registry.get(TRIBES);
         if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement spread)) return false;
         int reach = HUNTER_EXCLUSION + MAX_TRIBE_RADIUS;
         int minX = Math.floorDiv((pos.getX() - reach) >> 4, spread.spacing());
@@ -48,7 +57,7 @@ public final class SettlementPositions {
                 ChunkPos start = spread.getPotentialStructureChunk(level.getSeed(), x * spread.spacing(), z * spread.spacing());
                 if (Math.abs(start.getMinBlockX() - pos.getX()) > reach
                         || Math.abs(start.getMinBlockZ() - pos.getZ()) > reach) continue;
-                List<BoundingBox> bounds = data.tribeBounds.computeIfAbsent(start.pack(),
+                List<BoundingBox> bounds = data.tribeBounds.computeIfAbsent(start.toLong(),
                         ignored -> tribeBounds(level, start, set.structures()));
                 for (BoundingBox box : bounds) {
                     int dx = Math.max(0, Math.max(box.minX() - pos.getX(), pos.getX() - box.maxX()));
@@ -61,30 +70,31 @@ public final class SettlementPositions {
     }
 
     private static List<BoundingBox> tribeBounds(ServerLevel level, ChunkPos start, List<StructureSet.StructureSelectionEntry> entries) {
-        var chunk = level.getChunk(start.x(), start.z(), ChunkStatus.STRUCTURE_STARTS);
+        var chunk = level.getChunk(start.x, start.z, ChunkStatus.STRUCTURE_STARTS);
         return entries.stream().map(entry -> chunk.getStartForStructure(entry.structure().value()))
                 .filter(result -> result != null && result.isValid()).flatMap(result -> result.getPieces().stream())
                 .map(piece -> piece.getBoundingBox()).toList();
     }
 
     static Map<String, List<BlockPos>> schedule(ServerLevel level, BlockPos marker, boolean tribe) {
-        var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        HolderSet<Structure> allowed = tribe ? registry.get(WerewolfTribe.TAG).orElse(null)
-                : registry.get(VillageWatchtower.TAG).orElse(null);
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        HolderSet<Structure> allowed = tribe ? registry.getTag(WerewolfTribe.TAG).orElse(null)
+                : registry.getTag(VillageWatchtower.TAG).orElse(null);
         if (allowed == null) return Map.of();
         StructureManager manager = level.structureManager();
         Predicate<Structure> matches = structure -> allowed.contains(registry.wrapAsHolder(structure));
-        var starts = manager.startsForStructure(ChunkPos.containing(marker), matches);
+        var starts = manager.startsForStructure(new ChunkPos(marker), matches);
         Map<String, List<BlockPos>> result = new HashMap<>();
         for (StructureStart start : starts) {
             for (var piece : start.getPieces()) {
                 if (!(piece instanceof PoolElementStructurePiece pool)) continue;
                 for (var entry : pool.getElement().getShuffledJigsawBlocks(level.getStructureManager(), pool.getPosition(),
                         pool.getRotation(), RandomSource.create(0))) {
-                    String name = entry.name().toString();
+                    if (entry.nbt() == null) continue;
+                    String name = entry.nbt().getString("name");
                     if (!name.startsWith(SCHEDULE_PREFIX)) continue;
                     result.computeIfAbsent(name.substring(SCHEDULE_PREFIX.length()), key -> new java.util.ArrayList<>())
-                            .add(entry.info().pos().above());
+                            .add(entry.pos().above());
                 }
             }
         }
@@ -140,7 +150,7 @@ public final class SettlementPositions {
         }
 
         private static BlockPos readPos(net.minecraft.nbt.CompoundTag tag, String key, BlockPos fallback) {
-            return tag.getLong(key).map(BlockPos::of).orElse(fallback);
+            return tag.contains(key) ? BlockPos.of(tag.getLong(key)) : fallback;
         }
     }
 
@@ -152,11 +162,6 @@ public final class SettlementPositions {
         return new LinkedHashMap<>(64, 0.75F, true) {
             @Override protected boolean removeEldestEntry(Map.Entry<Long, List<BoundingBox>> eldest) { return size() > 512; }
         };
-    }
-
-    public static boolean isDay(net.minecraft.world.level.Level level) {
-        long time = Math.floorMod(level.getOverworldClockTime(), SettlementData.DAY);
-        return time < 13000 || time >= 23000;
     }
 
     private SettlementPositions() {}

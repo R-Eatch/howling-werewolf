@@ -13,13 +13,13 @@ public final class ModBlockEntities {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, HowlingWerewolf.MOD_ID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SettlementMarkerBlockEntity>> SETTLEMENT_MARKER =
-            BLOCK_ENTITIES.register("settlement_marker", () -> new BlockEntityType<>(
-                    SettlementMarkerBlockEntity::new, java.util.Set.of(ModBlocks.SETTLEMENT_MARKER.get())));
+            BLOCK_ENTITIES.register("settlement_marker", () -> BlockEntityType.Builder.of(
+                    SettlementMarkerBlockEntity::new, ModBlocks.SETTLEMENT_MARKER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualAltarBlockEntity>> RITUAL_ALTAR =
-            BLOCK_ENTITIES.register("ritual_altar", () -> new BlockEntityType<>(
+            BLOCK_ENTITIES.register("ritual_altar", () -> BlockEntityType.Builder.of(
                     RitualAltarBlockEntity::new,
-                    java.util.Set.of(ModBlocks.RITUAL_ALTAR.get(), ModBlocks.CENTRAL_RITUAL_ALTAR.get())));
+                    ModBlocks.RITUAL_ALTAR.get(), ModBlocks.CENTRAL_RITUAL_ALTAR.get()).build(null));
 
     private ModBlockEntities() {}
 }

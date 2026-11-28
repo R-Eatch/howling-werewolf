@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.5.3-blue?style=flat-square" alt="Latest source: 1.5.3"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.0-blue?style=flat-square" alt="Latest source: 1.6.0"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="Published GitHub release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge downloads"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth downloads"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README-zh.md">简体中文</a></p>
 
-> This page serves as the project's public documentation and wiki, updated for **v1.5.3**. Download builds for each Minecraft edition from the releases page.
+> This page serves as the project's public documentation and wiki, updated for **v1.6.0** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
 
 > A werewolf transformation and progression Mod for Minecraft Java Edition, centered on infection, lunar transformations, two progression systems, three werewolf forms, Hunters and Silver, Wolfsbane, and the Alpha Trial.
 
@@ -40,31 +40,26 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 3. **Learn to control the transformation.** When the current rules allow it, press `J` to transform or return to human form. Under a full moon, your werewolf blood will leave you unable to control your form.
 4. **Challenge the Alpha of old.** Build the Moon-Oath ritual shown in the progression screen, defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, and finally awaken Beast Form.
 
-## What's new in v1.5.3 (since v1.3.8)
+## What's new in v1.6.0 (since v1.5.0)
 
-- Hunter watchtowers skip abandoned villages. Server settings can disable watchtowers, tribes or village hunter patrols.
-- Rejected Alpha Trial opponents trigger a full offering refund. Wolf spirits expire even if their chunks were unloaded.
-
-- Upgraded **Scent Tracking** (`X` / `Shift+X`, 2 Skill Points): sweeps an unhurried, terrain-hugging scent wave outward from the player that reveals creatures with sudden particle bursts and glowing outlines (**Wild Winds** 32 blocks / **Marked Quarry** 64 blocks; +25% range in Quadruped Wolf form, +20% on full-moon nights, -25% in rain; 12s duration, 40s cooldown), with immersive bilingual prompts and layered wolf-sniff audio.
-- Upgraded **Feral Leap** (`Z`): adaptive multi-arc trajectory solving with canopy/wall-edge forgiveness and windup input stabilization, plus a high-visibility terrain-hugging 3D landing reticle with rising translucent rim, central beacon pin, parabolic arc preview, and blocked-obstacle marker.
-- Boosted **Moonblood Surge** howl presence with eye-height layered audio and wider range, alongside customizable glowing eyes, configurable werewolf diet rules, and bed-seeking companions (with server visibility verification and automatic bed recovery).
-- Feral and tribe werewolves and werewolf brothers use vanilla wolf sounds. A completed trade plays a bundle sound for werewolf merchants or a wooden button click for the Silver Oath Warden. Quotes are silent.
-
-- **Settlements, Architecture & Factions**:
-  - **Werewolf Tribes**: Generate across forests, birch forests, taigas, plains, and savannas using local timber and stone, featuring a central courtyard, the Chieftain's longhouse (with an upper-floor Moonbane Pearl altar loft and detailed furnishings), workshops, storehouse, homes, and a ready-to-use Moon-Oath ritual site. Led by the **Werewolf Chieftain**, who trades and restocks by day and supports the pack with healing potions in combat; Hunters cannot spawn within 48 blocks of tribe buildings.
-  - **Hunter Watchtowers & Silver-Oath Moonwarden**: Villages can now generate with a renovated outpost watchtower, armory, and training yard guarded by the **Silver-Oath Moonwarden**, wearing Silverhide armor, offering trades, and supporting patrols with Instant Health II potions.
-  - **Faction-Weighted Trading**: Settlement leaders now have distinct trade focuses (2:1 weight preference) and mutually exclusive potions—the **Silver-Oath Moonwarden** (5 offers) favors silver-ingot and silver-settled pelt trades and rolls only **Wolfsbane Potions**, while the **Werewolf Chieftain** (6 offers) favors Wolfsbane, Wolfsbane-settled pelt, and Moonbane Pearl trades and rolls only **Werewolf Potions**. The summoned Werewolf Brother (8 offers) continues to draw uniformly from all 13 trades.
-  - Added `/locate structure` support for tribes and watchtowers, plus spawn eggs for the Werewolf Chieftain, Tribe Werewolf, and Silver-Oath Moonwarden.
-- **New Skill: Feral Leap (default `Z`)**: Costs 3 Skill Points. Press `Z` to aim a landing marker, left-click to leap, or right-click to cancel. Shares a 15-second cooldown across all forms and grants Speed I for 5 seconds on landing. Max horizontal ranges are 25 / 30 / 27 blocks (biped / quadruped / Beast). Biped (3-block radius, base damage 7) and Beast (4-block radius, base damage 10, plus knockback) deal area landing damage scaled by Claw Damage, while Quadruped applies Slowness.
-- **New Gear & Weapons**:
-  - **Silver-Tanned Hide & Silverhide Armor**: Crafted from Werewolf Pelts, Silver Ingots, and Wolfsbane. Matches iron armor in protection and durability while being lighter, easier to enchant, and granting a movement speed boost; each piece reduces freezing and werewolf damage by 10%, with an extra 10% reduction for wearing all four pieces.
-  - **Silver-Oath Crossbow**: Craftable, supports vanilla crossbow enchantments, and also carried by village patrol Hunters. Its arrows deal 25% bonus damage to werewolves and inflict Weakness I for 2 seconds (once every 5 seconds per target).
-- **Modern Model & Appearance Upgrades**:
-  - Modern bipedal werewolves can now switch between **Full Model** and **Player Overlay** (rendering wolf ears, claws, and an animated swaying tail over your vanilla player skin and outer layers); progression and skin screens preview your actual player skin.
-  - Fixed Modern model and clipped armor UV rendering under Sodium.
-- **Dialogue, Guide & Gameplay Balance**:
-  - Added Guide Chapter 10 (*Settlements & Factions*) and polished bilingual guides, skill descriptions, and NPC dialogue throughout. Companions now have arrival lines for the Nether, End, villages, and werewolf tribes plus ambient chatter; Moonwardens and Chieftains have expanded idle, full-moon, and combat dialogue.
-  - **Summon Wolf Spirits** cooldown adjusted to **120 seconds**; summoning a werewolf brother now keeps the central Moonbane Pearl on the altar for reuse or retrieval; Tribe Werewolf and Chieftain attacks share the feral werewolf infection chance config; max-level Beast Form is immune to `generic_kill`.
+- **New Skill: Scent Tracking (`X` / `Shift+X`, 2 Skill Points)**: Sweeps an unhurried terrain-hugging scent wave outward that reveals creatures with sudden particle bursts, glowing outlines, and fading pawprints. Supports **Wild Winds** (32-block faction-colored detection) and **Marked Quarry** (64-block tracked species), with +25% range in Quadruped Wolf form, +20% on full-moon nights, and -25% in rain (12s duration, 40s cooldown).
+- **Wolf & Lunar Dual Visual Styles, Bare-Hand Claw Slashes & Transformation Polish**:
+  - Added client `[effects]` settings: `visualStyle` (`"enhanced"` default, or `"classic"` to restore classic particle effects) and `skillScreenEffects` (independently toggling first-person crimson heartbeat / frosty exhaustion vignettes, FOV pulses, camera tremor, and third-person pullback).
+  - Enhanced visuals bring wolf- and lunar-themed 3D skills, alternating bare-hand claw slash arcs, adaptive multi-arc Feral Leap targeting with 3D landing reticle / trajectory preview / rolling landing dust, 12-tick eased eye height on transformation, Moon-Oath ritual convergence, an 18-block three-phase Alpha Trial ward (turning **pale moonfire white** on revival), and vertical summoning columns for Alpha pack reinforcements.
+- **Combat Scaling, Spell Mod Compatibility & Config Additions**:
+  - Added server config `gameplay.werewolfClawDamageMultiplier` (default `1.0`, range `0.1–10.0`) scaling empty-hand claws, Long Claws splash, Bloody Bite, and damaging Feral Leap landings once, while keeping held weapons and Moonrend's max-health percentage independent.
+  - Reworked damage pipeline priorities so natural reduction, fire/silver vulnerability, Silver-Oath Crossbow bonuses, and Silverhide mitigation resolve cleanly after third-party projectile/spell rewrites (such as Iron's Spells 'n Spellbooks + `aces_spell_utils`), with 100% immunity and rank-2 Landing Control canceling damage at entry.
+  - The Moon-Crowned Alpha Werewolf now uses the standard entity hurt sound instead of a wolf whimper; Moonblood Surge plays one loud 64-block eye-height howl.
+- **Appearance, Diet, Companions & Worldgen Upgrades**:
+  - Added **glowing werewolf eyes** (toggleable in Skins, `npcGlowingEyes` for NPCs, with custom `*_eye.png` resource-pack support); Hunters, Silver-Oath Watchers, and Silver-Oath Moonwardens now load from `models/entity/hunter.bbmodel` with per-variant overrides and `F3 + T` hot reload.
+  - Added configurable meat-diet matching (`additionalWerewolfMeatEntries`, defaulting to `*meat*` and fish tags); resting companions now seek nearby beds at night or during thunderstorms and yield immediately on first player click.
+  - Hunter Watchtowers skip abandoned villages, support per-biome `/locate`, and have worldgen toggles alongside tribes and village hunter patrols; naturally spawned and spawn-egg Hunters now properly roll Silver-Oath Crossbows; werewolf NPCs use vanilla wolf sounds with cleaner trade confirmation audio.
+- **Explorer Maps, New Advancements & Mod Compatibility**:
+  - Tribe Chieftains, Silver-Oath Moonwardens, and summoned Werewolf Brothers sell explorer maps pointing to the opposing faction's settlements (14 Emeralds + 1 Compass).
+  - Added 6 new guide advancements (including **Howling Werewolf** with the Alpha Badge icon), recipe book unlock for the Silver-Oath Crossbow, and renamed the first-companion advancement to **Werewolves**.
+  - Added **Curios** (Forge / NeoForge) and **Trinkets** (Fabric 1.21.1) accessory-slot support for the Alpha Werewolf Badge, plus **JEI** ritual/brewing/badge integration on NeoForge 1.21.1.
+- **Architecture Refactor & Stability Fixes**:
+  - Split gameplay internals into focused `ability/`, `combat/`, `form/`, and slim `event/` packages with one unified server-side form-transition pipeline while keeping full compatibility with existing worlds, NBT, and attribute modifiers; fixed Alpha Trial offering refunds on failed spawns, cross-chunk wolf spirit expiration, and reserved empty-claw-slot pickup guards.
 
 ## What the bloodline brings
 
@@ -154,7 +149,8 @@ Skills unlock new actions and rules, including:
 - Tool Claws;
 - Fire Claws;
 - Bloody Bite;
-- Feral Leap.
+- Feral Leap;
+- Scent Tracking.
 
 Once learned, Long Claws, Tool Claws and Fire Claws can be switched off and on again at any time on the Abilities page; it costs and refunds nothing.
 
@@ -336,7 +332,7 @@ When reporting an issue, provide:
 
 ## Source and building
 
-The project currently maintains **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 1.21.1**, **Fabric for Minecraft 1.21.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3**. The latest Mod version is **1.5.3** (synced across all five maintained editions, led by NeoForge 1.21.1). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
+The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.0**). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
 
 [GitHub project and latest news](https://github.com/R-Eatch/howling-werewolf) · [Release notes and available files](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [Report an issue](https://github.com/R-Eatch/howling-werewolf/issues)
 

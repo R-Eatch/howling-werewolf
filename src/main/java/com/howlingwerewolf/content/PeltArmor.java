@@ -2,41 +2,44 @@ package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.entity.SettlementCombat;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.equipment.ArmorMaterial;
-import net.minecraft.world.item.equipment.ArmorMaterials;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.ArmorType;
-import net.minecraft.world.item.equipment.EquipmentAssets;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.crafting.Ingredient;
 
+import java.util.List;
 
 public final class PeltArmor {
-    private static final Identifier SET = Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "silverhide");
+    private static final ResourceLocation SET = ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "silverhide");
     private static final float SPECIAL_REDUCTION_PER_PIECE = 0.10F;
 
-    private static final ArmorMaterial MATERIAL = new ArmorMaterial(
-            ArmorMaterials.IRON.durability(), ArmorMaterials.IRON.defense(), ArmorMaterials.GOLD.enchantmentValue(),
-            SoundEvents.ARMOR_EQUIP_LEATHER, 0, 0, TagKey.create(Registries.ITEM, SET.withSuffix("_repair")),
-            ResourceKey.create(EquipmentAssets.ROOT_ID, SET));
+    public static ArmorMaterial material() {
+        return new ArmorMaterial(ArmorMaterials.IRON.value().defense(), ArmorMaterials.GOLD.value().enchantmentValue(),
+                SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(ModItems.SILVERHIDE.get()),
+                List.of(new ArmorMaterial.Layer(SET)), 0, 0);
+    }
 
-    public static Item piece(Item.Properties properties, ArmorType type) {
-        return new Item(properties.humanoidArmor(MATERIAL, type).attributes(MATERIAL.createAttributes(type)
-                .withModifierAdded(Attributes.MOVEMENT_SPEED,
+    public static ArmorItem piece(Holder<ArmorMaterial> material, ArmorItem.Type type) {
+        return new ArmorItem(material, type, new Item.Properties().durability(type.getDurability(15))) {
+            @Override
+            public ItemAttributeModifiers getDefaultAttributeModifiers() {
+                return super.getDefaultAttributeModifiers().withModifierAdded(Attributes.MOVEMENT_SPEED,
                         new AttributeModifier(SET.withSuffix("_speed_" + type.getName()), 0.0125, AttributeModifier.Operation.ADD_VALUE),
-                        EquipmentSlotGroup.bySlot(type.getSlot())))) {
+                        EquipmentSlotGroup.bySlot(type.getSlot()));
+            }
         };
     }
 

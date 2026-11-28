@@ -1,6 +1,6 @@
 # Make your own werewolf skin
 
-For **Howling Werewolf 1.5.2 · Minecraft 26.1.2 NeoForge**. No extra mod is required. [简体中文](CUSTOM_SKINS-zh.md)
+For **Howling Werewolf 1.6.0 · Minecraft 1.21.1 NeoForge**. No extra mod is required. [简体中文](CUSTOM_SKINS-zh.md)
 
 ## Start in the game
 
@@ -28,17 +28,12 @@ Full models support emissive glowing eyes (toggled in **Skins → Glowing Eyes**
 
 ## Sharing and troubleshooting
 
-- Zip the pack with `pack.mcmeta` and `assets` directly at the ZIP root. Friends put it in `resourcepacks` and enable it with version 1.5.2 of this mod. A server can also distribute it through Minecraft's standard server resource-pack feature.
+- Zip the pack with `pack.mcmeta` and `assets` directly at the ZIP root. Friends put it in `resourcepacks` and enable it with version 1.6.0 of this mod. A server can also distribute it through Minecraft's standard server resource-pack feature.
 - Multiplayer synchronizes the model set and skin ID; it does not upload artwork. A viewer missing the pack sees Adrian for Classic or Ashen for Modern. Your selected ID remains saved and works again when the pack is enabled. Keep the namespace folder and JSON filename stable after sharing: together they define the skin ID.
 - Regular 64 × 64 human player skins cannot be used directly. Supply all three PNGs at the base sizes above or an exact **2×, 3× or 4×** scale, with each file at most **1 MiB**.
 - Skin JSON is limited to 16 KiB: name and author at most 48 characters each, description at most 160. The `howlingwerewolf` namespace is reserved. Invalid entries are skipped; see `logs/latest.log` for the reason.
-- Custom packs' `blockbench/*.bbmodel` files remain painting and UV references. PNGs and skin JSON add coats; geometry/animation edits in that directory are not loaded. Modern's own projects are read by a separate loader from `assets/howlingwerewolf/models/entity/modern/` inside the mod. The supplied projects have no keyframes; existing actions are retargeted in code.
+- Custom packs' `blockbench/*.bbmodel` files remain painting and UV references. PNGs and skin JSON add coats; geometry/animation edits in that directory are not loaded. Modern's own projects are read by a separate loader from `assets/howlingwerewolf/models/entity/modern/` inside the mod. The full models use the mod’s animations. Player Overlay follows the poses supplied by the player renderer.
 
 The source repository also includes `examples/custom-skin-pack`; copy that whole folder to `resourcepacks` to start manually.
 
 Classic template artwork is by R_Eatch under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). When sharing adaptations, credit the original artist, identify changes and retain the same license. See [the asset license](LICENSE-ASSETS.md).
-
-Modern Werewolf, Quadruped Wolf, and Beast models and their nine skins per model
-were designed, created, and shared by **thewolfulti**. These assets and their
-painting templates follow the same **CC BY-SA 4.0** license. Credit thewolfulti when
-sharing adaptations, identify your changes, and retain the same license.

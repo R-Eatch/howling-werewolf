@@ -2,6 +2,7 @@
 package com.howlingwerewolf.capability;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.ability.BloodyBiteWound;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -16,6 +17,10 @@ public final class ModAttachments {
             ATTACHMENT_TYPES.register("werewolf_data", () -> AttachmentType.serializable(WerewolfData::new)
                     .copyOnDeath()
                     .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<BloodyBiteWound>> BLOODY_BITE_WOUND =
+            ATTACHMENT_TYPES.register("bloody_bite_wound", () -> AttachmentType
+                    .builder(() -> new BloodyBiteWound(0, 0)).serialize(BloodyBiteWound.CODEC).build());
 
     private ModAttachments() {}
 }

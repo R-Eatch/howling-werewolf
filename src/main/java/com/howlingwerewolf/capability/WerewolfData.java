@@ -10,10 +10,9 @@ import com.howlingwerewolf.WerewolfTreeSkill;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import com.mojang.serialization.MapCodec;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.common.util.ValueIOSerializable;
+import net.minecraft.nbt.Tag;
+import net.minecraft.core.HolderLookup;
+import net.neoforged.neoforge.common.util.INBTSerializable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -22,8 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public final class WerewolfData implements ValueIOSerializable {
-    private static final MapCodec<CompoundTag> PERSISTENCE_CODEC = MapCodec.assumeMapUnsafe(CompoundTag.CODEC);
+public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public static final int CURRENT_DATA_VERSION = 2;
     public static final int DEFAULT_MAX_LEVEL = 20;
     public static final int MAX_LEVEL_LIMIT = 25;
@@ -59,6 +57,7 @@ public final class WerewolfData implements ValueIOSerializable {
     private String scentTrackedEntityId = "";
     private long moonbloodSurgeCooldownEnd;
     private long moonbloodCrashTime;
+    private long moonbloodCrashVisualEnd;
     private int totemExperienceTicks;
     /** Server maximum carried only by S2C snapshots; zero means use this side's loaded config. */
     private int syncedMaxLevel;
@@ -106,6 +105,7 @@ public final class WerewolfData implements ValueIOSerializable {
     public String getScentTrackedEntityId() { return scentTrackedEntityId; }
     public long getMoonbloodSurgeCooldownEnd() { return moonbloodSurgeCooldownEnd; }
     public long getMoonbloodCrashTime() { return moonbloodCrashTime; }
+    public long getMoonbloodCrashVisualEnd() { return moonbloodCrashVisualEnd; }
     public int getTotemExperienceTicks() { return totemExperienceTicks; }
     public boolean isSpiritRegistryInitialized() { return spiritRegistryInitialized; }
     public void markSpiritRegistryInitialized() { spiritRegistryInitialized = true; }
@@ -173,6 +173,7 @@ public final class WerewolfData implements ValueIOSerializable {
     }
     public void setMoonbloodSurgeCooldownEnd(long value) { moonbloodSurgeCooldownEnd = Math.max(0L, value); }
     public void setMoonbloodCrashTime(long value) { moonbloodCrashTime = Math.max(0L, value); }
+    public void setMoonbloodCrashVisualEnd(long value) { moonbloodCrashVisualEnd = Math.max(0L, value); }
     public void setTotemExperienceTicks(int value) { totemExperienceTicks = Math.max(0, Math.min(1200, value)); }
     public void setClawHotbarSlot(int value) { clawHotbarSlot = Math.max(0, Math.min(8, value)); }
 
@@ -325,9 +326,16 @@ public final class WerewolfData implements ValueIOSerializable {
         scentTrackedEntityId = "";
         moonbloodSurgeCooldownEnd = 0L;
         moonbloodCrashTime = 0L;
+        moonbloodCrashVisualEnd = 0L;
         return true;
     }
-    public void prepareAfterDeath() { form = WerewolfForm.HUMAN; moonForced = false; moonbloodCrashTime = 0L; scentTrackingExpireTime = 0L; }
+    public void prepareAfterDeath() {
+        form = WerewolfForm.HUMAN;
+        moonForced = false;
+        moonbloodCrashTime = 0L;
+        moonbloodCrashVisualEnd = 0L;
+        scentTrackingExpireTime = 0L;
+    }
 
     /** Returns true only for a fully default state, including cosmetic preferences. */
     public boolean isDefaultState() {
@@ -341,7 +349,7 @@ public final class WerewolfData implements ValueIOSerializable {
                 && wolfSpiritExpireTime == 0L && bloodyBiteCooldownEnd == 0L
                 && pounceCooldownEnd == 0L && scentTrackingCooldownEnd == 0L && scentTrackingExpireTime == 0L
                 && scentMode == com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES && scentTrackedEntityId.isEmpty()
-                && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L
+                && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L && moonbloodCrashVisualEnd == 0L
                 && totemExperienceTicks == 0 && getSpentTreePoints() == 0 && abilities.isEmpty()
                 && disabledAbilities.isEmpty()
                 && spiritWolfIds.isEmpty();
@@ -373,6 +381,7 @@ public final class WerewolfData implements ValueIOSerializable {
         scentTrackedEntityId = "";
         moonbloodSurgeCooldownEnd = 0L;
         moonbloodCrashTime = 0L;
+        moonbloodCrashVisualEnd = 0L;
         totemExperienceTicks = 0;
         treeSkills.clear();
         abilities.clear();
@@ -411,6 +420,7 @@ public final class WerewolfData implements ValueIOSerializable {
         scentTrackedEntityId = other.scentTrackedEntityId;
         moonbloodSurgeCooldownEnd = other.moonbloodSurgeCooldownEnd;
         moonbloodCrashTime = other.moonbloodCrashTime;
+        moonbloodCrashVisualEnd = other.moonbloodCrashVisualEnd;
         totemExperienceTicks = other.totemExperienceTicks;
         syncedMaxLevel = other.syncedMaxLevel;
         treeSkills.clear(); treeSkills.putAll(other.treeSkills);
@@ -452,6 +462,7 @@ public final class WerewolfData implements ValueIOSerializable {
         if (!scentTrackedEntityId.isEmpty()) tag.putString("ScentTrackedEntity", scentTrackedEntityId);
         tag.putLong("MoonbloodSurgeCooldownEnd", moonbloodSurgeCooldownEnd);
         tag.putLong("MoonbloodCrashTime", moonbloodCrashTime);
+        if (moonbloodCrashVisualEnd != 0L) tag.putLong("MoonbloodCrashVisualEnd", moonbloodCrashVisualEnd);
         tag.putInt("TotemExperienceTicks", totemExperienceTicks);
         CompoundTag treeTag = new CompoundTag();
         for (Map.Entry<WerewolfTreeSkill, Integer> entry : treeSkills.entrySet()) {
@@ -471,70 +482,73 @@ public final class WerewolfData implements ValueIOSerializable {
     }
 
     @Override
-    public void serialize(ValueOutput output) {
-        output.store(PERSISTENCE_CODEC, serializeNBT());
+    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
+        return serializeNBT();
     }
 
     public void deserializeNBT(CompoundTag tag) {
         boolean fresh = tag.isEmpty();
         tag = migrateData(tag);
-        syncedMaxLevel = tag.contains("NetworkMaxLevel")
-                ? Math.max(1, Math.min(MAX_LEVEL_LIMIT, tag.getIntOr("NetworkMaxLevel", 0))) : 0;
-        werewolf = tag.getBooleanOr("Werewolf", false);
-        infected = tag.getBooleanOr("Infected", false);
-        moonForced = tag.getBooleanOr("MoonForced", false);
-        form = WerewolfForm.byName(tag.getStringOr("Form", ""));
-        setAppearance(WerewolfModelSet.byId(tag.getStringOr("ModelSet", fresh ? "modern" : "classic")), tag.getStringOr("Skin", ""));
-        glowingEyes = tag.getBooleanOr("GlowingEyes", true);
+        syncedMaxLevel = tag.contains("NetworkMaxLevel", Tag.TAG_INT)
+                ? Math.max(1, Math.min(MAX_LEVEL_LIMIT, tag.getInt("NetworkMaxLevel"))) : 0;
+        werewolf = tag.getBoolean("Werewolf");
+        infected = tag.getBoolean("Infected");
+        moonForced = tag.getBoolean("MoonForced");
+        form = WerewolfForm.byName(tag.getString("Form"));
+        setAppearance(WerewolfModelSet.byId(tag.contains("ModelSet") ? tag.getString("ModelSet") : fresh ? "modern" : "classic"), tag.getString("Skin"));
+        modernPlayerModel = tag.getBoolean("ModernPlayerModel");
+        // Optional since 1.5.1: emissive werewolf eyes default to on.
+        glowingEyes = !tag.contains("GlowingEyes") || tag.getBoolean("GlowingEyes");
         // Optional since 1.3.3: older saves show their equipment.
-        modernPlayerModel = tag.getBooleanOr("ModernPlayerModel", false);
-        equipmentShown = !tag.contains("ShowEquipment") || tag.getBooleanOr("ShowEquipment", true);
-        alphaDefeated = tag.getBooleanOr("AlphaDefeated", false);
-        nightVisionEnabled = !tag.contains("NightVisionEnabled") || tag.getBooleanOr("NightVisionEnabled", false);
-        level = Math.max(1, Math.min(getEffectiveMaxLevel(), tag.getIntOr("Level", 0)));
-        experience = Math.max(0, tag.getIntOr("Experience", 0));
+        equipmentShown = !tag.contains("ShowEquipment") || tag.getBoolean("ShowEquipment");
+        alphaDefeated = tag.getBoolean("AlphaDefeated");
+        nightVisionEnabled = !tag.contains("NightVisionEnabled") || tag.getBoolean("NightVisionEnabled");
+        level = Math.max(1, Math.min(getEffectiveMaxLevel(), tag.getInt("Level")));
+        experience = Math.max(0, tag.getInt("Experience"));
         double storedRemainder = tag.contains("ExperienceGainRemainder")
-                ? tag.getDoubleOr("ExperienceGainRemainder", 0.0D) : 0.0D;
+                ? tag.getDouble("ExperienceGainRemainder") : 0.0D;
         experienceGainRemainder = Double.isFinite(storedRemainder)
                 && storedRemainder >= 0.0D && storedRemainder < 1.0D ? storedRemainder : 0.0D;
-        bonusSkillPoints = tag.getIntOr("BonusSkillPoints", 0);
-        bonusTreePoints = tag.getIntOr("BonusTreePoints", 0);
+        bonusSkillPoints = tag.getInt("BonusSkillPoints");
+        bonusTreePoints = tag.getInt("BonusTreePoints");
         clawHotbarSlot = tag.contains("ClawHotbarSlot")
-                ? Math.max(0, Math.min(8, tag.getIntOr("ClawHotbarSlot", 0))) : 1;
-        awakeningDayTime = tag.contains("AwakeningDayTime") ? tag.getLongOr("AwakeningDayTime", 0L) : -1L;
-        wolfSpiritCooldownEnd = Math.max(0L, tag.getLongOr("WolfSpiritCooldownEnd", 0L));
-        spiritRegistryInitialized = tag.getBooleanOr("SpiritRegistryInitialized", false);
-        wolfSpiritExpireTime = Math.max(0L, tag.getLongOr("WolfSpiritExpireTime", 0L));
-        bloodyBiteCooldownEnd = Math.max(0L, tag.getLongOr("BloodyBiteCooldownEnd", 0L));
-        pounceCooldownEnd = Math.max(0L, tag.getLongOr("PounceCooldownEnd", 0L));
+                ? Math.max(0, Math.min(8, tag.getInt("ClawHotbarSlot"))) : 1;
+        awakeningDayTime = tag.contains("AwakeningDayTime") ? tag.getLong("AwakeningDayTime") : -1L;
+        wolfSpiritCooldownEnd = Math.max(0L, tag.getLong("WolfSpiritCooldownEnd"));
+        spiritRegistryInitialized = tag.getBoolean("SpiritRegistryInitialized");
+        wolfSpiritExpireTime = Math.max(0L, tag.getLong("WolfSpiritExpireTime"));
+        bloodyBiteCooldownEnd = Math.max(0L, tag.getLong("BloodyBiteCooldownEnd"));
+        pounceCooldownEnd = Math.max(0L, tag.getLong("PounceCooldownEnd"));
         pounceFlight = null;
-        scentTrackingCooldownEnd = Math.max(0L, tag.getLongOr("ScentTrackingCooldownEnd", 0L));
-        scentTrackingExpireTime = Math.max(0L, tag.getLongOr("ScentTrackingExpireTime", 0L));
-        scentMode = com.howlingwerewolf.ability.ScentTracking.Mode.byId(tag.getStringOr("ScentMode", ""));
-        scentTrackedEntityId = tag.getStringOr("ScentTrackedEntity", "").trim();
-        moonbloodSurgeCooldownEnd = Math.max(0L, tag.getLongOr("MoonbloodSurgeCooldownEnd", 0L));
-        moonbloodCrashTime = Math.max(0L, tag.getLongOr("MoonbloodCrashTime", 0L));
-        totemExperienceTicks = Math.max(0, Math.min(1200, tag.getIntOr("TotemExperienceTicks", 0)));
+        scentTrackingCooldownEnd = Math.max(0L, tag.getLong("ScentTrackingCooldownEnd"));
+        scentTrackingExpireTime = Math.max(0L, tag.getLong("ScentTrackingExpireTime"));
+        scentMode = com.howlingwerewolf.ability.ScentTracking.Mode.byId(tag.getString("ScentMode"));
+        scentTrackedEntityId = tag.contains("ScentTrackedEntity", Tag.TAG_STRING)
+                ? tag.getString("ScentTrackedEntity").trim() : "";
+        moonbloodSurgeCooldownEnd = Math.max(0L, tag.getLong("MoonbloodSurgeCooldownEnd"));
+        moonbloodCrashTime = Math.max(0L, tag.getLong("MoonbloodCrashTime"));
+        moonbloodCrashVisualEnd = Math.max(0L, tag.getLong("MoonbloodCrashVisualEnd"));
+        totemExperienceTicks = Math.max(0, Math.min(1200, tag.getInt("TotemExperienceTicks")));
         treeSkills.clear();
-        CompoundTag treeTag = tag.getCompoundOrEmpty("TreeSkills");
-        for (WerewolfTreeSkill skill : WerewolfTreeSkill.values()) setTreeSkillRank(skill, treeTag.getIntOr(skill.id(), 0));
+        CompoundTag treeTag = tag.getCompound("TreeSkills");
+        for (WerewolfTreeSkill skill : WerewolfTreeSkill.values()) setTreeSkillRank(skill, treeTag.getInt(skill.id()));
         abilities.clear();
-        ListTag abilityTag = tag.getListOrEmpty("Abilities");
+        ListTag abilityTag = tag.getList("Abilities", Tag.TAG_STRING);
         for (int i = 0; i < abilityTag.size(); i++) {
-            WerewolfAbility ability = WerewolfAbility.byName(abilityTag.getStringOr(i, ""));
+            WerewolfAbility ability = WerewolfAbility.byName(abilityTag.getString(i));
             if (ability != null) abilities.add(ability);
         }
         // Optional since 1.3.1: older saves have no switched-off abilities.
         disabledAbilities.clear();
-        ListTag disabledTag = tag.getListOrEmpty("DisabledAbilities");
+        ListTag disabledTag = tag.getList("DisabledAbilities", net.minecraft.nbt.Tag.TAG_STRING);
         for (int i = 0; i < disabledTag.size(); i++) {
-            WerewolfAbility ability = WerewolfAbility.byName(disabledTag.getStringOr(i, ""));
+            WerewolfAbility ability = WerewolfAbility.byName(disabledTag.getString(i));
             if (ability != null && ability.switchable() && abilities.contains(ability)) disabledAbilities.add(ability);
         }
         spiritWolfIds.clear();
-        ListTag spiritTag = tag.getListOrEmpty("SpiritWolves");
+        ListTag spiritTag = tag.getList("SpiritWolves", Tag.TAG_STRING);
         for (int i = 0; i < spiritTag.size(); i++) {
-            try { spiritWolfIds.add(UUID.fromString(spiritTag.getStringOr(i, ""))); }
+            try { spiritWolfIds.add(UUID.fromString(spiritTag.getString(i))); }
             catch (IllegalArgumentException ignored) {}
         }
         if (!werewolf) {
@@ -549,13 +563,13 @@ public final class WerewolfData implements ValueIOSerializable {
     }
 
     @Override
-    public void deserialize(ValueInput input) {
-        deserializeNBT(input.read(PERSISTENCE_CODEC).orElseGet(CompoundTag::new));
+    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
+        deserializeNBT(tag);
     }
 
     private static CompoundTag migrateData(CompoundTag source) {
-        int version = source.contains("DataVersion")
-                ? Math.max(0, source.getIntOr("DataVersion", 0)) : 0;
+        int version = source.contains("DataVersion", Tag.TAG_INT)
+                ? Math.max(0, source.getInt("DataVersion")) : 0;
         if (version >= CURRENT_DATA_VERSION) return source;
 
         CompoundTag migrated = source.copy();
@@ -565,11 +579,11 @@ public final class WerewolfData implements ValueIOSerializable {
             version = 1;
         }
         if (version < 2) {
-            WerewolfForm legacyForm = migrated.getBooleanOr("BeastMode", false)
+            WerewolfForm legacyForm = migrated.getBoolean("BeastMode")
                     ? WerewolfForm.BEAST
-                    : migrated.getBooleanOr("Transformed", false) ? WerewolfForm.WEREWOLF : WerewolfForm.HUMAN;
+                    : migrated.getBoolean("Transformed") ? WerewolfForm.WEREWOLF : WerewolfForm.HUMAN;
             migrated.putString("Form", legacyForm.id());
-            migrated.putBoolean("AlphaDefeated", migrated.getBooleanOr("BeastMode", false));
+            migrated.putBoolean("AlphaDefeated", migrated.getBoolean("BeastMode"));
             migrated.remove("Transformed");
             migrated.remove("BeastMode");
             version = 2;

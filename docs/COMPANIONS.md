@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 26.1.2, NeoForge 26.1.2.122 and Java 25, Howling Werewolf 1.5.3. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.6.0. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
 
@@ -26,11 +26,13 @@ Right-click the center altar with an empty hand to begin. Before it starts, snea
 
 The Brother runs in from safe ground at least 16 blocks away. If the way is blocked he comes straight to the altar, and he also returns there after 15 seconds of being stuck. If the altars are broken, you leave the dimension or there is no room, the rite stops and returns its offerings.
 
-The rite works at any hour and moon phase. The merchant stays 12000 game ticks (ten minutes at 20 TPS). The timer keeps running while you trade, and he also leaves if his chunk unloads.
+The rite works at any hour and moon phase. A successful ritual spends the four Wolfsbane and leaves the Moonbane Pearl on the central altar for reuse. The merchant stays 12000 game ticks (ten minutes at 20 TPS). The timer keeps running while you trade, and he also leaves if his chunk unloads.
+
+In Enhanced, emerald and violet streams converge on the pearl for 80 ticks, then a silver-blue column marks completion. Moonlit mist and stardust drift around the altar and the Alpha Trial’s 18-block ward. The ward turns from silver-blue to violet when the Alpha arrives and turns pale moonfire white if it rises again; summoned pack werewolves also arrive in vertical lunar columns. Runes brighten near the boundary. Classic uses smoke, converging end rod particles and a redstone-dust boundary. [Client effect settings](CONFIG.md#skill-effects-effects)
 
 ## Trading and recruiting
 
-Each merchant draws eight of thirteen trades with limited stock and no restocks. See the [trade table](COMPANION-TABLES.md#merchant-trades).
+Each merchant draws eight of thirteen regular trades. In the Overworld, a summoned Werewolf Brother can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
 
 Hold an Alpha Werewolf Badge and right-click the merchant, then confirm to spend one badge and recruit him. The prompt lasts ten seconds. On confirming, the server checks distance, health, skill, party size and the badge again, and takes the badge once everything passes. He then stays with you for good, named after his coat by default.
 
@@ -72,13 +74,11 @@ Companions out hunting or fallen still count toward the party limit. Respeccing 
 
 When there is no safe ground nearby, recall, revival and returning hunters wait for space. Badges and rewards are settled when it succeeds.
 
-During sleeping hours, a resting companion looks for a nearby reachable bed. When a player uses its bed, the companion yields immediately and avoids that bed for the rest of the sleeping period.
-
 ## Sorting
 
 Bring your companion to the middle of your storage, open the Sorting tab and choose **Start sorting**.
 
-The work area is a sphere with a radius of 16 blocks around where the companion stood when it started, and it stays put as the companion moves. That reaches 16 blocks straight up or down and less toward the corners. **Chests, copper chests and barrels** inside it join the job, up to the nearest 64, with a double chest counting once.
+The work area is a sphere with a radius of 16 blocks around where the companion stood when it started, and it stays put as the companion moves. That reaches 16 blocks straight up or down and less toward the corners. **Chests and barrels** inside it join the job, up to the nearest 64, with a double chest counting once.
 
 Your companion works the way you would: it walks over, opens the lid with the real animation and sound, takes the items, closes up, then walks to the destination, opens it and sets them down. After a full round it lets you know and stays on site, tidying anything added later. Any other order ends the job.
 
@@ -108,7 +108,7 @@ Your companion passes over **trapped chests and shulker boxes**, so keep anythin
 
 ### Your items are safe
 
-The stack in the companion's hand is only for show. Items change hands the moment they are set down, in a single NeoForge transaction, so if you stop the job, the companion falls or the server restarts, everything is still in its original container.
+The stack in the companion's hand is only for show. Items change hands the moment they are set down, checked and committed in one step, so if you stop the job, the companion falls or the server restarts, everything is still in its original container.
 
 ### What gets skipped
 
@@ -169,13 +169,15 @@ npcModelSet = "modern"
 - `enableCompanions = false` stops rites, trading, recruiting, inventories and all companion actions. Entities are put away, records and items are kept, and hunt and rest timers pause. The window still opens and explains why. Pack Oath takes new points again once this is back on, and learned ranks are kept. Other werewolf features carry on.
 - `enableCompanionSorting = false` turns off sorting alone.
 - `companionSortingReach` is how far a companion can still reach into a container it cannot walk up to: 3–64 blocks, 32 by default. At 3, anything it cannot reach on foot is skipped.
-- Data packs can override `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`, `data/howlingwerewolf/trade_set/werewolf_brother.json` and `data/howlingwerewolf/villager_trade/werewolf_brother/*.json`.
+- Data packs can override the hunt table at `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`. The merchant's nine trades are defined in [code](../src/main/java/com/howlingwerewolf/entity/WerewolfCompanionEntity.java).
 
 ## Combat detail
 
 The splash damage of a player's Long Claws passes over every recruited companion. A companion hit directly takes that hit under the usual rules, unless its Ignore My Hits switch is on.
 
-When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent.
+When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent. Crimson orbits and eyes mark affected companions.
+
+A red strand and a small ground ring mark each companion reached by the howl. Their eyes glow red during the surge if NPC glowing eyes and enhanced skill visuals are enabled. [Configuration guide](CONFIG.md)
 
 ## Data and multiplayer
 

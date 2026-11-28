@@ -1,13 +1,12 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.content.ModBlockEntities;
-import com.howlingwerewolf.content.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Containers;
@@ -20,6 +19,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public final class RitualAltarBlockEntity extends BlockEntity {
@@ -34,6 +35,10 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     private int ritualTicks;
     private final List<UUID> hunterIds = new ArrayList<>();
     private UUID alphaId;
+    private boolean alphaRevived;
+    private final Map<Integer, Long> barrierRipples = new HashMap<>();
+    private long lastRippleCleanup;
+    private long clientSnapshotTick;
     private UUID companionSummoner;
     private int companionRitualTicks;
 
@@ -61,8 +66,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     public boolean hasExpectedOffering() {
-        return isCentral() ? offering.is(ModItems.ALPHA_WEREWOLF_BADGE.get())
-                : offering.is(ModItems.MOONBANE_PEARL.get());
+        return MoonOathRitual.ALPHA_TRIAL.matchesOffering(offering, isCentral());
     }
 
     public void consumeOffering() {
@@ -79,7 +83,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     public void dropOffering() {
-        if (offering.isEmpty() || level == null || level.isClientSide()) return;
+        if (offering.isEmpty() || level == null || level.isClientSide) return;
         Containers.dropItemStack(level, worldPosition.getX() + 0.5D,
                 worldPosition.getY() + 0.8D, worldPosition.getZ() + 0.5D, offering);
         offering = ItemStack.EMPTY;
@@ -91,6 +95,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         ritualTicks = 0;
         hunterIds.clear();
         alphaId = null;
+        alphaRevived = false;
+        barrierRipples.clear();
         changedAndSync();
     }
 
@@ -100,6 +106,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         ritualTicks = 0;
         hunterIds.clear();
         alphaId = null;
+        alphaRevived = false;
+        barrierRipples.clear();
         changedAndSync();
     }
 
@@ -109,6 +117,27 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     public int getRitualTicks() { return ritualTicks; }
     public List<UUID> getHunterIds() { return hunterIds; }
     public UUID getAlphaId() { return alphaId; }
+    public boolean isAlphaRevived() { return alphaRevived; }
+
+    public void markAlphaRevived() {
+        alphaRevived = true;
+        changedAndSync();
+    }
+
+    public boolean allowBarrierRipple(int entityId, long now) {
+        if (now - lastRippleCleanup >= 20) {
+            barrierRipples.values().removeIf(expiry -> expiry <= now);
+            lastRippleCleanup = now;
+        }
+        if (barrierRipples.getOrDefault(entityId, Long.MIN_VALUE) > now) return false;
+        barrierRipples.put(entityId, now + 8);
+        return true;
+    }
+
+    public double clientRitualAge(double gameTime, boolean companion) {
+        int snapshot = companion ? companionRitualTicks : ritualTicks;
+        return snapshot + Math.clamp(gameTime - clientSnapshotTick, 0, 5);
+    }
 
     public void advanceRitualTick() {
         ritualTicks++;
@@ -155,43 +184,41 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (level != null && !level.isClientSide()) {
-            if (isTrialActive()) {
-                AlphaTrialManager.fail(this, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
-            }
-            dropOffering();
-            com.howlingwerewolf.companion.CompanionRitual.cancel(this);
-        }
-        super.preRemoveSideEffects(pos, state);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
+        if (!offering.isEmpty()) tag.put("Offering", offering.save(provider));
+        if (trialOwner != null) tag.putUUID("TrialOwner", trialOwner);
+        tag.putInt("TrialPhase", trialPhase);
+        tag.putInt("RitualTicks", ritualTicks);
+        ListTag hunters = new ListTag();
+        for (UUID id : hunterIds) hunters.add(StringTag.valueOf(id.toString()));
+        tag.put("HunterIds", hunters);
+        if (alphaId != null) tag.putUUID("AlphaId", alphaId);
+        if (alphaRevived) tag.putBoolean("AlphaRevived", true);
+        if (companionSummoner != null) tag.putUUID("CompanionSummoner", companionSummoner);
+        tag.putInt("CompanionRitualTicks", companionRitualTicks);
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
-        if (!offering.isEmpty()) output.store("Offering", ItemStack.CODEC, offering);
-        output.storeNullable("TrialOwner", UUIDUtil.CODEC, trialOwner);
-        output.putInt("TrialPhase", trialPhase);
-        output.putInt("RitualTicks", ritualTicks);
-        var hunters = output.list("HunterIds", UUIDUtil.STRING_CODEC);
-        hunterIds.forEach(hunters::add);
-        output.storeNullable("AlphaId", UUIDUtil.CODEC, alphaId);
-        output.storeNullable("CompanionSummoner", UUIDUtil.CODEC, companionSummoner);
-        output.putInt("CompanionRitualTicks", companionRitualTicks);
-    }
-
-    @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        offering = input.read("Offering", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-        trialOwner = input.read("TrialOwner", UUIDUtil.CODEC).orElse(null);
-        trialPhase = input.getIntOr("TrialPhase", PHASE_IDLE);
-        ritualTicks = Math.max(0, input.getIntOr("RitualTicks", 0));
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.loadAdditional(tag, provider);
+        offering = tag.contains("Offering", Tag.TAG_COMPOUND)
+                ? ItemStack.parse(provider, tag.getCompound("Offering")).orElse(ItemStack.EMPTY)
+                : ItemStack.EMPTY;
+        trialOwner = tag.hasUUID("TrialOwner") ? tag.getUUID("TrialOwner") : null;
+        trialPhase = tag.getInt("TrialPhase");
+        ritualTicks = Math.max(0, tag.getInt("RitualTicks"));
         hunterIds.clear();
-        input.listOrEmpty("HunterIds", UUIDUtil.STRING_CODEC).forEach(hunterIds::add);
-        alphaId = input.read("AlphaId", UUIDUtil.CODEC).orElse(null);
-        companionSummoner = input.read("CompanionSummoner", UUIDUtil.CODEC).orElse(null);
-        companionRitualTicks = Math.clamp(input.getIntOr("CompanionRitualTicks", 0), 0, com.howlingwerewolf.companion.CompanionRitual.DURATION);
+        ListTag hunters = tag.getList("HunterIds", Tag.TAG_STRING);
+        for (int i = 0; i < hunters.size(); i++) {
+            try { hunterIds.add(UUID.fromString(hunters.getString(i))); }
+            catch (IllegalArgumentException ignored) {}
+        }
+        alphaId = tag.hasUUID("AlphaId") ? tag.getUUID("AlphaId") : null;
+        alphaRevived = tag.getBoolean("AlphaRevived");
+        if (level != null && level.isClientSide) clientSnapshotTick = level.getGameTime();
+        companionSummoner = tag.hasUUID("CompanionSummoner") ? tag.getUUID("CompanionSummoner") : null;
+        companionRitualTicks = Math.clamp(tag.getInt("CompanionRitualTicks"), 0, com.howlingwerewolf.companion.CompanionRitual.DURATION);
     }
 
     @Override
@@ -206,7 +233,9 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void onDataPacket(Connection net, ValueInput input) {
-        loadWithComponents(input);
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet,
+                             HolderLookup.Provider provider) {
+        CompoundTag tag = packet.getTag();
+        if (tag != null) loadWithComponents(tag, provider);
     }
 }

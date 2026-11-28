@@ -1,17 +1,25 @@
 package com.howlingwerewolf.network;
 
-import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 public final class ModNetwork {
-    private static final String PROTOCOL = "26";
+    private static final String PROTOCOL = "29";
 
     /** Registers all gameplay payloads; handlers run on the main game thread by default. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -23,6 +31,7 @@ public final class ModNetwork {
         registrar.playToClient(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC,
                 BadgeActivationPacket::handle);
         registrar.playToClient(PounceMotionPacket.TYPE, PounceMotionPacket.STREAM_CODEC, PounceMotionPacket::handle);
+        registrar.playToClient(SkillVisualPacket.TYPE, SkillVisualPacket.STREAM_CODEC, SkillVisualPacket::handle);
         registrar.playToServer(TransformRequestPacket.TYPE, TransformRequestPacket.STREAM_CODEC,
                 TransformRequestPacket::handle);
         registrar.playToServer(UpgradeTreeSkillPacket.TYPE, UpgradeTreeSkillPacket.STREAM_CODEC,
@@ -60,7 +69,7 @@ public final class ModNetwork {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, createSyncPacket(player.getId(), data));
     }
 
-    /** Every recipient, including new observers, needs the authoritative progression limit. */
+    /** Initial observers need the same authoritative progression limit as regular updates. */
     public static SyncWerewolfDataPacket createSyncPacket(int entityId, WerewolfData data) {
         CompoundTag syncData = data.serializeNBT();
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
@@ -73,6 +82,44 @@ public final class ModNetwork {
 
     public static void showPounce(ServerPlayer player, PounceAbility.Motion motion) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new PounceMotionPacket(player.getId(), motion, player.getDeltaMovement()));
+    }
+
+    public static void showSkill(LivingEntity anchor, SkillVisualPacket.Effect effect) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(anchor,
+                new SkillVisualPacket(anchor.getId(), anchor.level().getGameTime(), effect));
+    }
+
+    /** Linked cues are visible to players tracking either endpoint. */
+    public static void showSkill(ServerPlayer caster, LivingEntity subject, SkillVisualPacket.Effect effect) {
+        showSkill(caster, List.of(subject), effect);
+    }
+
+    public static void showSkill(ServerPlayer caster, Collection<? extends LivingEntity> subjects,
+                                 SkillVisualPacket.Effect effect) {
+        var chunks = caster.serverLevel().getChunkSource().chunkMap;
+        Set<ServerPlayer> viewers = new HashSet<>(chunks.getPlayersWatching(caster));
+        viewers.add(caster);
+        for (LivingEntity subject : subjects) {
+            viewers.addAll(chunks.getPlayersWatching(subject));
+            if (subject instanceof ServerPlayer player) viewers.add(player);
+        }
+        SkillVisualPacket packet = new SkillVisualPacket(caster.getId(), caster.level().getGameTime(), effect);
+        for (ServerPlayer viewer : viewers) PacketDistributor.sendToPlayer(viewer, packet);
+    }
+
+    /** World cues reach the players watching either the altar or the effect's origin. */
+    public static void showTrial(ServerLevel level, SkillVisualPacket.TrialCue cue) {
+        var chunks = level.getChunkSource().chunkMap;
+        var center = BlockPos.containing(cue.center());
+        var focus = BlockPos.containing(cue.focus());
+        Set<ServerPlayer> viewers = new HashSet<>(chunks.getPlayers(new ChunkPos(center), false));
+        viewers.addAll(chunks.getPlayers(new ChunkPos(focus), false));
+        SkillVisualPacket packet = new SkillVisualPacket(-1, level.getGameTime(), cue);
+        for (ServerPlayer viewer : viewers) PacketDistributor.sendToPlayer(viewer, packet);
+    }
+
+    public static void showSkillTo(ServerPlayer viewer, LivingEntity anchor, SkillVisualPacket.Effect effect) {
+        PacketDistributor.sendToPlayer(viewer, new SkillVisualPacket(anchor.getId(), anchor.level().getGameTime(), effect));
     }
 
     private ModNetwork() {}

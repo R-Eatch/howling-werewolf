@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.144'
     id 'idea'
 }
 
@@ -22,28 +22,32 @@ sourceSets.main.resources {
     srcDir('src/generated/resources')
 
     // Exclude common development only resources from finalized outputs
-    // The three Modern bbmodel projects are runtime model/texture resources.
+    // The three Modern bbmodel projects are runtime geometry and texture resources.
 
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    maven {
+        url = uri('https://maven.blamejared.com/')
+        content { includeModule('mezz.jei', 'jei-1.21.1-common-api') }
+    }
 }
 
 base {
     archivesName = mod_id
 }
 
-// Minecraft 26.1.2 requires Java 25.
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+// Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
     // Specify the version of NeoForge to use.
-    enable {
-        version = project.neo_version
-        // Build against NeoForge's patched binaries without recompiling Minecraft itself.
-        disableRecompilation = true
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
     }
 
     // This line is optional. Access Transformers are automatically detected
@@ -62,7 +66,7 @@ neoForge {
         }
 
         data {
-            clientData()
+            data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
             // gameDirectory = project.file('run-data')
 
@@ -105,12 +109,7 @@ configurations {
 }
 
 dependencies {
-    // Example optional mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    compileOnly('mezz.jei:jei-1.21.1-common-api:19.22.0.315') { transitive = false }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
@@ -163,7 +162,7 @@ neoForge.ideSyncTask generateModMetadata
 def packagedModId = providers.gradleProperty('mod_id').get()
 def packagedModVersion = providers.gradleProperty('mod_version').get()
 def packagedVersionParts = packagedModVersion.split('-', 2)
-def neoForgeArchiveStem = "${packagedModId}-${packagedVersionParts[0]}-neoforge-${minecraft_version}"
+def neoForgeArchiveStem = "${packagedModId}-${packagedVersionParts[0]}-neoforge"
 def neoForgeArchiveName = packagedVersionParts.length == 2
         ? "${neoForgeArchiveStem}-${packagedVersionParts[1]}.jar"
         : "${neoForgeArchiveStem}.jar"

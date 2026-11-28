@@ -2,18 +2,22 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.howlingwerewolf.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
     "CompanionBedUseMixin",
+    "EnchantmentHelperMixin",
     "LocateWatchtowerMixin",
     "WolfSpiritMixin"
   ],
   "client": [
-    "client.ScentEntityMixin",
-    "client.ScentMinecraftMixin",
+    "client.FormCameraMixin",
+    "client.FormRenderMixin",
+    "client.ModernPlayerArmMixin",
+    "client.ParticleAlphaMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",
-    "client.ModernPlayerArmMixin"
+    "client.ScentEntityMixin",
+    "client.ScentMinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 1

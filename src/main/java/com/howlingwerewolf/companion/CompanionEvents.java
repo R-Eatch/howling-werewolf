@@ -26,7 +26,7 @@ public final class CompanionEvents {
         }
     }
     @SubscribeEvent public static void hurt(LivingDamageEvent.Post event) {
-        if (event.getHealthDamage() <= 0) return;
+        if (event.getNewDamage() <= 0) return;
         if (event.getSource().getEntity() instanceof com.howlingwerewolf.entity.WerewolfCompanionEntity companion
                 && event.getEntity().isDeadOrDying() && companion.owner() != null) companion.sayOccasionally(companion.owner(), "victory");
         if (event.getEntity() instanceof ServerPlayer owner && event.getSource().getEntity() instanceof LivingEntity attacker) CompanionManager.defend(owner, attacker);

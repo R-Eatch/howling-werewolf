@@ -81,14 +81,14 @@ final class SettlementDialogue {
     void idle() {
         long now = leader.level().getGameTime();
         if (leader.isTrading() || now < nextAmbient) return;
-        if (!leader.isWarden() && (!leader.hasSettlement() || !leader.isWithinHome())) return;
+        if (!leader.isWarden() && (!leader.hasSettlement() || !leader.isWithinRestriction())) return;
         if (nextAmbient == 0) {
             nextAmbient = now + 1200 + leader.getRandom().nextInt(1201);
             return;
         }
-        long day = Math.floorDiv(leader.level().getOverworldClockTime(), 24000);
-        boolean fullMoon = Math.floorMod(day, 8) == 0;
-        if (fullMoon && (com.howlingwerewolf.world.SettlementPositions.isDay(leader.level()) || fullMoonDay == day)) return;
+        long day = Math.floorDiv(leader.level().getDayTime(), 24000);
+        boolean fullMoon = leader.level().getMoonPhase() == 0;
+        if (fullMoon && (!leader.level().isNight() || fullMoonDay == day)) return;
         ServerPlayer player = nearestPlayer(10);
         if (player == null) return;
         nextAmbient = now + 2400 + leader.getRandom().nextInt(1201);

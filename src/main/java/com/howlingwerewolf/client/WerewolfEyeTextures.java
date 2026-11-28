@@ -8,7 +8,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jetbrains.annotations.Nullable;
@@ -37,14 +37,14 @@ public final class WerewolfEyeTextures {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final long EYE_TEXTURE_BUDGET = 64L * 1024 * 1024;
     private static final Map<CacheKey, CachedEye> CACHE = new LinkedHashMap<>(16, 0.75F, true);
-    private static final ArrayDeque<Identifier> FREE_TEXTURE_IDS = new ArrayDeque<>();
+    private static final ArrayDeque<ResourceLocation> FREE_TEXTURE_IDS = new ArrayDeque<>();
     private static long cachedBytes;
     private static int nextTextureId;
 
-    private record CacheKey(Identifier baseTexture, @Nullable Identifier explicitEye,
+    private record CacheKey(ResourceLocation baseTexture, @Nullable ResourceLocation explicitEye,
                             WerewolfModelSet modelSet, WerewolfForm form) {}
 
-    private record CachedEye(@Nullable Identifier texture, long bytes) {}
+    private record CachedEye(@Nullable ResourceLocation texture, long bytes) {}
 
     private record EyeSpec(int refW, int refH, int[][] rects) {}
 
@@ -84,24 +84,24 @@ public final class WerewolfEyeTextures {
         };
     }
 
-    /** Returns the companion `<stem>_eye.png` Identifier for a skin PNG, or null if not a `.png`. */
-    public static @Nullable Identifier companionEyeLocation(@Nullable Identifier baseTexture) {
+    /** Returns the companion `<stem>_eye.png` ResourceLocation for a skin PNG, or null if not a `.png`. */
+    public static @Nullable ResourceLocation companionEyeLocation(@Nullable ResourceLocation baseTexture) {
         if (baseTexture == null) return null;
         String path = baseTexture.getPath();
         if (!path.endsWith(".png")) return null;
         String eyePath = path.substring(0, path.length() - 4) + "_eye.png";
-        return Identifier.tryBuild(baseTexture.getNamespace(), eyePath);
+        return ResourceLocation.tryBuild(baseTexture.getNamespace(), eyePath);
     }
 
-    public static @Nullable Identifier resolve(String skinId, WerewolfModelSet modelSet, WerewolfForm form) {
+    public static @Nullable ResourceLocation resolve(String skinId, WerewolfModelSet modelSet, WerewolfForm form) {
         WerewolfForm effectiveForm = form == WerewolfForm.HUMAN ? WerewolfForm.WEREWOLF : form;
-        Identifier baseTexture = WerewolfSkinCatalog.texture(skinId, modelSet, effectiveForm);
-        Identifier explicitEye = WerewolfSkinCatalog.eyeTexture(skinId, modelSet, effectiveForm);
+        ResourceLocation baseTexture = WerewolfSkinCatalog.texture(skinId, modelSet, effectiveForm);
+        ResourceLocation explicitEye = WerewolfSkinCatalog.eyeTexture(skinId, modelSet, effectiveForm);
         return resolve(baseTexture, explicitEye, modelSet, effectiveForm);
     }
 
-    public static @Nullable Identifier resolve(@Nullable Identifier baseTexture,
-                                                     @Nullable Identifier explicitEye,
+    public static @Nullable ResourceLocation resolve(@Nullable ResourceLocation baseTexture,
+                                                     @Nullable ResourceLocation explicitEye,
                                                      WerewolfModelSet modelSet, WerewolfForm form) {
         if (baseTexture == null) return null;
         WerewolfForm effectiveForm = form == WerewolfForm.HUMAN ? WerewolfForm.WEREWOLF : form;
@@ -112,7 +112,7 @@ public final class WerewolfEyeTextures {
         Minecraft minecraft = Minecraft.getInstance();
         ResourceManager manager = minecraft.getResourceManager();
 
-        Identifier overlay = explicitEye;
+        ResourceLocation overlay = explicitEye;
         if (!validOverlay(manager, key, overlay)) {
             overlay = companionEyeLocation(baseTexture);
             if (java.util.Objects.equals(overlay, explicitEye) || !validOverlay(manager, key, overlay)) overlay = null;
@@ -124,7 +124,7 @@ public final class WerewolfEyeTextures {
         return cached.texture();
     }
 
-    private static boolean validOverlay(ResourceManager manager, CacheKey key, @Nullable Identifier texture) {
+    private static boolean validOverlay(ResourceManager manager, CacheKey key, @Nullable ResourceLocation texture) {
         if (texture == null) return false;
         Optional<Resource> resource = manager.getResource(texture);
         if (resource.isEmpty()) return false;
@@ -196,21 +196,21 @@ public final class WerewolfEyeTextures {
                 int y1 = (rect[3] * sourceHeight + mask.refH() - 1) / mask.refH();
                 for (int y = y0; y < y1; y++) {
                     for (int x = x0; x < x1; x++) {
-                        int color = source.getPixel(x, y);
+                        int color = source.getPixelRGBA(x, y);
                         int targetX = x * width / sourceWidth;
                         int targetY = y * height / sourceHeight;
                         // Keep the strongest source pixel when several map to the same UV texel.
-                        if ((color >>> 24) > (eyeImage.getPixel(targetX, targetY) >>> 24)) {
-                            eyeImage.setPixel(targetX, targetY, color);
+                        if ((color >>> 24) > (eyeImage.getPixelRGBA(targetX, targetY) >>> 24)) {
+                            eyeImage.setPixelRGBA(targetX, targetY, color);
                         }
                     }
                 }
             }
-            Identifier dynamicId = FREE_TEXTURE_IDS.pollFirst();
+            ResourceLocation dynamicId = FREE_TEXTURE_IDS.pollFirst();
             if (dynamicId == null) {
-                dynamicId = Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "dynamic/eyes/" + nextTextureId++);
+                dynamicId = ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "dynamic/eyes/" + nextTextureId++);
             }
-            minecraft.getTextureManager().register(dynamicId, new DynamicTexture(() -> "Howling Werewolf eyes", eyeImage));
+            minecraft.getTextureManager().register(dynamicId, new DynamicTexture(eyeImage));
             eyeImage = null; // The registered DynamicTexture owns the image.
             return new CachedEye(dynamicId, bytes);
         } catch (Exception error) {

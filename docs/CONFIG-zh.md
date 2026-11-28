@@ -2,19 +2,16 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于 1.5.3 维护的全部五个版本：1.20.1 Forge、1.21.1 NeoForge、1.21.1 Fabric、26.1.2 NeoForge 和 26.3 Fabric，各版本的配置项和默认值相同。
+本页适用于月厄狼人 1.6.0（Minecraft 1.21.1 / NeoForge）。
 
 ## 文件位置
 
-| 文件 | Forge / NeoForge | Fabric | 由谁决定 |
-|---|---|---|---|
-| 通用配置 | `config/howlingwerewolf-common.toml` | `config/howlingwerewolf-common.json` | 服务端（单人游戏为内置服务端） |
-| 客户端配置 | `config/howlingwerewolf-client.toml` | `config/howlingwerewolf-client.json` | 每位玩家自己的客户端 |
+| 文件 | 由谁决定 |
+|---|---|
+| `config/howlingwerewolf-common.toml` | 玩法和世界生成由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
+| `config/howlingwerewolf-client.toml` | 每位玩家自己的客户端。 |
 
-- 首次启动游戏后自动生成文件，缺少的项会按默认值补上。
-- TOML 按 `[gameplay]`、`[worldGeneration]` 分节，每项上方带英文说明。
-- Fabric 的 JSON 没有分节，键名直接带前缀，例如 `"gameplay.enableCompanions": true`。
-- Fabric 的布尔值使用 JSON 的 `true` 或 `false`。单项无效时会记录键名、沿用上次有效值，并保留原文件。首次读取时使用默认值。
+游戏会自动生成这两份文件并填入默认值。通用文件分为 `[gameplay]` 和 `[worldGeneration]`，客户端文件分为 `[interface]` 和 `[effects]`。
 
 ## 玩法（gameplay）
 
@@ -25,10 +22,11 @@
 | `companionSortingReach` | `32` | 3–64 | 随从走不到跟前时，仍可隔空整理的最远距离（格）。能走到时随从总会走过去；设为 3 表示走不到就跳过。 |
 | `npcModelSet` | `"modern"` | `modern` / `classic` | 野生狼人、刷怪蛋狼人、Alpha 及其召唤狼群使用的模型。`modern`：Alpha 与狼群用 Ashen 毛色，野生狼人随机一种毛色并保存；`classic`：全部用 Adrian。配置重载后已有实体随之更新；玩家自己选的皮肤不受影响。 |
 | `npcGlowingEyes` | `true` | true / false | 控制本客户端上的狼人 NPC 眼睛是否发光。 |
-| `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | 字符串列表 | 狼人可额外食用的物品 ID 或标签。支持 `*` 通配符，`#` 开头只匹配标签。Fabric 可用 `/reload` 重新读取该列表。 |
+| `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | 字符串列表 | 狼人可额外食用的物品 ID 或标签。支持 `*` 通配符，`#` 开头只匹配标签。 |
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | 未驯服的原版狼伤害人类玩家时的感染几率。 |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | 野生失控狼人、部落狼人或部落酋长伤害人类玩家时的感染几率。Alpha 召唤的狼人不会感染。 |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | 狼人经验的最终倍率，不影响管理员经验命令。 |
+| `werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | 服务端空手爪击和有伤害的野性飞跃落地倍率。长爪和血腥撕咬从爪伤继承一次倍率。服务端重载后，下次攻击或属性刷新即生效。剑斧等武器和裂月百分比独立结算。 |
 | `maxWerewolfLevel` | `20` | 1–25 | 狼人等级上限。调低后，存档里超出上限的等级会在加载时降到上限。 |
 | `beastModeVoidDamage` | `false` | true / false | 为 `true` 时，野兽形态的近战改用虚空伤害类型；为 `false` 时与普通狼人攻击相同。 |
 | `alphaTrialDamageFrequencyLimitTicks` | `10` | 0 起 | Alpha 试炼 Boss 两次受伤之间的最短间隔（游戏刻）。0 表示不额外限制。无来源且无视无敌时间的伤害、玩家野兽形态造成的虚空伤害不受此限。 |
@@ -54,10 +52,21 @@
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
-| `progressionNightfall` | `false` | K 进阶界面使用深色“夜幕”画布；`false` 为白色“月白”。在界面右上角的月牙上切换时会自动保存。Fabric 中键名为 `interface.progressionNightfall`。 |
+| `progressionNightfall` | `false` | 设为 `true` 时，K 进阶界面使用深色「夜幕」画布。默认使用白色「月白」。点击界面右上角的月牙切换会自动保存。 |
 
 ## 修改建议
 
 - 修改这三个建筑和巡逻队开关后请重启世界或服务器。建筑生成影响新区块，居民与巡逻队的首次刷新和补员也受旧区块内的开关控制。
-- 多人服务器以服务端的通用配置为准，客户端配置只影响自己的界面。
-- 管理员命令见[管理员命令指南](ADMIN_COMMANDS-zh.md)。
+- 多人游戏的玩法和世界生成由服务端控制。每位玩家可自行调节画面效果。
+- 命令指南收录了管理员可用的设置和检查命令。 [管理员命令指南](ADMIN_COMMANDS-zh.md)
+
+## 技能特效（effects）
+
+在本地 `config/howlingwerewolf-client.toml` 的 `[effects]` 节里设置风格。两个风格都保留四种阵营色隔墙轮廓、飞跃落点瞄准盘、施法音效以及 12 刻眼高缓动。
+
+| 键 | 默认值 | 说明 |
+|---|---|---|
+| `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式和结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
+| `skillScreenEffects` | `true` | 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
+
+从 1.5.6 升级时，`visualStyle` 取代旧的 `skillVisualEffects`。新版读取 `visualStyle` 并默认使用增强风格。如果旧配置曾关闭增强世界特效，请手动指定 `visualStyle = "classic"`。 [进阶与伤害](PROGRESSION-zh.md)

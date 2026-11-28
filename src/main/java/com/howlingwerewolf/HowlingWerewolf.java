@@ -70,6 +70,7 @@ public final class HowlingWerewolf {
                     }).build());
 
     public HowlingWerewolf(IEventBus modBus, ModContainer modContainer) {
+        ModItems.ARMOR_MATERIALS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModBlocks.BLOCKS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
@@ -86,7 +87,7 @@ public final class HowlingWerewolf {
         modBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(ModEntityEvents::filterPotentialSpawns);
         NeoForge.EVENT_BUS.addListener(HowlingWerewolf::registerBrewingRecipes);
-        modContainer.registerConfig(ModConfig.Type.COMMON, HWConfig.SPEC, MOD_ID + "-common.toml");
+        modContainer.registerConfig(ModConfig.Type.COMMON, HWConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, HWClientConfig.SPEC, MOD_ID + "-client.toml");
     }
 

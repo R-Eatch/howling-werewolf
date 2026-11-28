@@ -1,17 +1,17 @@
 package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record ToggleBeastModePacket() implements CustomPacketPayload {
     public static final Type<ToggleBeastModePacket> TYPE = new Type<>(
-            Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "toggle_beast_mode"));
+            ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "toggle_beast_mode"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ToggleBeastModePacket> STREAM_CODEC =
             StreamCodec.unit(new ToggleBeastModePacket());
 
@@ -21,6 +21,6 @@ public record ToggleBeastModePacket() implements CustomPacketPayload {
     }
 
     public static void handle(ToggleBeastModePacket packet, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer sender) WerewolfGameplayEvents.toggleBeastMode(sender);
+        if (context.player() instanceof ServerPlayer sender) WerewolfFormService.toggleBeastMode(sender);
     }
 }

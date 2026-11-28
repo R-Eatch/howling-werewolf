@@ -19,23 +19,20 @@ import com.howlingwerewolf.network.UpgradeTreeSkillPacket;
 import com.howlingwerewolf.network.UseAbilityPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import com.howlingwerewolf.client.MoonInput.KeyEvent;
+import com.howlingwerewolf.client.MoonInput.MouseButtonEvent;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -48,7 +45,7 @@ import java.util.List;
  * the navigation above and whatever is in focus below; between the bands stands tonight's moon,
  * ringed by experience, with the player's own form in front of it.
  */
-public final class WerewolfProgressionScreen extends Screen {
+public final class WerewolfProgressionScreen extends MoonInput.Page {
     private static final String KEY = "screen.howlingwerewolf.";
     private static final int MIN_WIDTH = 560, MIN_HEIGHT = 320, COMFORT_WIDTH = 640, COMFORT_HEIGHT = 360;
     private static final int TOP_BAND = 28, THIN_BAND = 16, MARGIN = 12, NODE_RADIUS = 12, HEADER = 30;
@@ -163,7 +160,7 @@ public final class WerewolfProgressionScreen extends Screen {
                 new Entry(Component.translatable(KEY + "tab.abilities"), () -> switchPage(Page.ABILITIES), Page.ABILITIES),
                 new Entry(Component.translatable(KEY + "tab.guide"), () -> switchPage(Page.GUIDE), Page.GUIDE),
                 new Entry(Component.translatable(KEY + "tab.skins"), () -> minecraft.setScreen(new WerewolfSkinScreen(this)), null),
-                new Entry(Component.translatable(KEY + "companion.shortcut"), () -> ClientPacketDistributor.sendToServer(
+                new Entry(Component.translatable(KEY + "companion.shortcut"), () -> PacketDistributor.sendToServer(
                         new CompanionActionPacket(CompanionActionPacket.Action.OPEN, CompanionActionPacket.NO_TARGET)), null));
         int total = 0;
         for (Entry entry : entries) total += font.width(entry.label()) + 14;
@@ -185,7 +182,7 @@ public final class WerewolfProgressionScreen extends Screen {
         for (int i = 0; i < skills.length; i++) nodes.add(addRenderableWidget(new Node(skills[i], null, i, skills.length, treeIcon(skills[i]))));
         int top = stageBottom + 8, right = wide - MARGIN;
         upgrade = addRenderableWidget(new MoonUi.Pill(right - 40, top, 40, 20, Component.literal("+"), true, () -> {
-            ClientPacketDistributor.sendToServer(new UpgradeTreeSkillPacket(selectedSkill));
+            PacketDistributor.sendToServer(new UpgradeTreeSkillPacket(selectedSkill));
             upgrade.active = false;
         }));
         reset = addRenderableWidget(new MoonUi.Pill(right - 72, top + 25, 72, 16, Component.translatable(KEY + "reset"), false,
@@ -198,23 +195,23 @@ public final class WerewolfProgressionScreen extends Screen {
         for (int i = 0; i < abilities.length; i++) nodes.add(addRenderableWidget(new Node(null, abilities[i], i, abilities.length, abilityIcon(abilities[i]))));
         int top = stageBottom + 8, right = wide - MARGIN, row = top + 25;
         unlock = addRenderableWidget(new MoonUi.Pill(right - 80, top, 80, 20, Component.translatable(KEY + "unlock"), true, () -> {
-            ClientPacketDistributor.sendToServer(new UnlockAbilityPacket(selectedAbility));
+            PacketDistributor.sendToServer(new UnlockAbilityPacket(selectedAbility));
             unlock.active = false;
         }));
         summon = addRenderableWidget(new MoonUi.Pill(right - 80, row, 80, 16, Component.translatable(KEY + "use"), false,
-                () -> ClientPacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.SUMMON_WOLF_SPIRIT))));
+                () -> PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.SUMMON_WOLF_SPIRIT))));
         toggleForm = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("G"), false,
-                () -> ClientPacketDistributor.sendToServer(new ToggleQuadrupedModePacket())));
+                () -> PacketDistributor.sendToServer(new ToggleQuadrupedModePacket())));
         toggleVision = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("V"), false,
-                () -> ClientPacketDistributor.sendToServer(new ToggleNightVisionPacket())));
+                () -> PacketDistributor.sendToServer(new ToggleNightVisionPacket())));
         clawLeft = addRenderableWidget(new MoonUi.Pill(right - 62, row, 30, 16, Component.literal("<"), false, () -> changeClawSlot(-1)));
         clawRight = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal(">"), false, () -> changeClawSlot(1)));
         bite = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("B"), false, ClientForgeEvents::useBloodyBite));
         surge = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("R"), false,
-                () -> ClientPacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE))));
+                () -> PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE))));
         // Long, Tool and Fire Claws can be switched off once learned, and on again at no cost.
         clawSwitch = addRenderableWidget(new MoonUi.Pill(right - 80, row, 80, 16, Component.translatable(KEY + "ability_disable"), false,
-                () -> ClientPacketDistributor.sendToServer(new ToggleAbilityPacket(selectedAbility))));
+                () -> PacketDistributor.sendToServer(new ToggleAbilityPacket(selectedAbility))));
         scentMode = addRenderableWidget(new MoonUi.Pill(right - 104, row, 72, 16, Component.translatable(KEY + "scent_mode"), false,
                 ClientScentTracking::cycleModeFromUi));
         scentUse = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("X"), false,
@@ -241,8 +238,8 @@ public final class WerewolfProgressionScreen extends Screen {
         }
         recipes = List.of();
         switch (shown.id()) {
-            case "beast" -> beast = addRenderableWidget(headerPill(KEY + "guide.beast.toggle", () -> ClientPacketDistributor.sendToServer(new ToggleBeastModePacket())));
-            case "companions" -> addRenderableWidget(headerPill(KEY + "guide.companions.open", () -> ClientPacketDistributor.sendToServer(
+            case "beast" -> beast = addRenderableWidget(headerPill(KEY + "guide.beast.toggle", () -> PacketDistributor.sendToServer(new ToggleBeastModePacket())));
+            case "companions" -> addRenderableWidget(headerPill(KEY + "guide.companions.open", () -> PacketDistributor.sendToServer(
                     new CompanionActionPacket(CompanionActionPacket.Action.OPEN, CompanionActionPacket.NO_TARGET))));
             case "items" -> {
                 int perRow = itemsPerRow();
@@ -343,7 +340,7 @@ public final class WerewolfProgressionScreen extends Screen {
         if (data == null || !data.hasAbility(WerewolfAbility.EMPTY_CLAW_SLOT)) return;
         int slot = Math.floorMod(data.getClawHotbarSlot() + delta, 9);
         data.setClawHotbarSlot(slot);
-        ClientPacketDistributor.sendToServer(new SetClawSlotPacket(slot));
+        PacketDistributor.sendToServer(new SetClawSlotPacket(slot));
     }
 
     private void switchPage(Page target) {
@@ -405,7 +402,7 @@ public final class WerewolfProgressionScreen extends Screen {
     // ------------------------------------------------------------------ frame
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
         float logicalX = mouseX / uiScale, logicalY = mouseY / uiScale;
         long now = Util.getMillis();
         frameBlend = 1 - (float) Math.exp(-Math.min(now - lastFrame, 100) / 90F);
@@ -438,11 +435,11 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // The canvas below is the background; the world only shows while it washes in.
     }
 
-    private void drawMoonAndFigure(GuiGraphicsExtractor graphics, MoonUi.Theme theme, @Nullable WerewolfData data, boolean stage, float mouseX, float mouseY) {
+    private void drawMoonAndFigure(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data, boolean stage, float mouseX, float mouseY) {
         float shiftX = (mouseX - moonX) * -0.006F, shiftY = (mouseY - moonY) * -0.006F;
         MoonUi.moon(graphics, moonX + shiftX, moonY + shiftY, moonRadius, MoonUi.moonPhase(), theme);
         float ringRadius = moonRadius + 8;
@@ -464,7 +461,7 @@ public final class WerewolfProgressionScreen extends Screen {
         drawFigure(graphics, data, moonX, feet, moonRadius, mouseX, mouseY, stage);
     }
 
-    private void drawFigure(GuiGraphicsExtractor graphics, @Nullable WerewolfData data, float x, float feet, float radius, float mouseX, float mouseY, boolean stage) {
+    private void drawFigure(MoonGraphics graphics, @Nullable WerewolfData data, float x, float feet, float radius, float mouseX, float mouseY, boolean stage) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) { figure = null; return; }
         if (figure == null || figure.level() != mc.level) figure = WerewolfSkinScreen.createPreviewPlayer(mc.level, mc.player);
@@ -489,10 +486,7 @@ public final class WerewolfProgressionScreen extends Screen {
         try {
             WerewolfSkinRenderContext.withPreview(player, form, modelSet, skin, data != null && data.prefersModernPlayerModel(),
                     data == null || data.glowsEyes(), () -> {
-                var state = mc.getEntityRenderDispatcher().getRenderer(player).createRenderState(player, 1);
-                state.shadowPieces.clear(); state.outlineColor = 0; state.nameTag = null; state.scoreText = null;
-                graphics.entity(state, size * uiScale, new Vector3f(0, (feet - (y0 + y1) / 2F) / size, 0), pose, camera,
-                        Math.round(x0 * uiScale), Math.round(y0 * uiScale), Math.round(x1 * uiScale), Math.round(y1 * uiScale));
+                graphics.entity(player, size, (x0 + x1) / 2F, feet, pose, camera);
             });
         } finally {
             graphics.disableScissor();
@@ -500,7 +494,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** Dashed arcs through the rows of nodes, and a hairline from each node to the moon. */
-    private void drawStage(GuiGraphicsExtractor graphics, MoonUi.Theme theme, @Nullable WerewolfData data) {
+    private void drawStage(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data) {
         if (data == null || !data.isWerewolf()) return;
         int center = wide / 2;
         MoonUi.centered(graphics, font, Component.translatable(KEY + "level", data.getLevel(), data.getEffectiveMaxLevel()), center, TOP_BAND + 6, theme.ink());
@@ -534,7 +528,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** The card around the open chapter, its heading, and the figure that belongs to it. */
-    private void drawGuide(GuiGraphicsExtractor graphics, MoonUi.Theme theme, @Nullable WerewolfData data, float mouseX, float mouseY) {
+    private void drawGuide(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data, float mouseX, float mouseY) {
         hoveredStack = ItemStack.EMPTY;
         Component status = Component.translatable(KEY + "info.status", Component.translatable(KEY + "info.status." + statusKey(data)));
         int chipWidth = Math.min(railWidth, font.width(status) + 20);
@@ -559,7 +553,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** The selected recipe and its required crafting station. */
-    private void drawRecipe(GuiGraphicsExtractor graphics, MoonUi.Theme theme, int x, int y, float mouseX, float mouseY) {
+    private void drawRecipe(MoonGraphics graphics, MoonUi.Theme theme, int x, int y, float mouseX, float mouseY) {
         WerewolfGuideBook.Shown recipe = recipes.isEmpty() ? null : recipes.get(recipeIndex);
         String method = recipe == null ? "none" : recipe.method().name().toLowerCase(java.util.Locale.ROOT);
         ItemLike station = recipe == null ? Items.COMPASS : switch (recipe.method()) {
@@ -593,7 +587,7 @@ public final class WerewolfProgressionScreen extends Screen {
         }
     }
 
-    private void slot(GuiGraphicsExtractor graphics, MoonUi.Theme theme, int x, int y, List<ItemStack> choices, float mouseX, float mouseY) {
+    private void slot(MoonGraphics graphics, MoonUi.Theme theme, int x, int y, List<ItemStack> choices, float mouseX, float mouseY) {
         MoonUi.round(graphics, x, y, 18, 18, 4, MoonUi.alpha(theme.line(), 0.38F));
         ItemStack stack = WerewolfGuideBook.cycle(choices);
         if (stack.isEmpty()) return;
@@ -601,7 +595,7 @@ public final class WerewolfProgressionScreen extends Screen {
         if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) hoveredStack = stack;
     }
 
-    private void drawArticle(GuiGraphicsExtractor graphics, MoonUi.Theme theme) {
+    private void drawArticle(MoonGraphics graphics, MoonUi.Theme theme) {
         float reveal = MoonUi.smooth((Util.getMillis() - pageOpened) / 220F);
         graphics.enableScissor(articleX, articleY, articleX + articleWidth + 8, articleY + articleHeight);
         int y = articleY - Math.round(scroll);
@@ -631,7 +625,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** The rite seen from above, laid out on the moon it is sworn under. */
-    private void drawAltar(GuiGraphicsExtractor graphics, MoonUi.Theme theme, @Nullable WerewolfData data) {
+    private void drawAltar(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data) {
         MoonUi.moon(graphics, moonX, moonY, moonRadius, MoonUi.moonPhase(), theme);
         float ring = moonRadius + 6;
         for (int i = 0; i < XP_TICKS; i += 2) {
@@ -652,15 +646,15 @@ public final class WerewolfProgressionScreen extends Screen {
         altarNode(graphics, moonX, moonY, Math.max(9, moonRadius * 0.17F), "1", MoonUi.BLOOD, 0xFFFFFFFF);
     }
 
-    private void altarNode(GuiGraphicsExtractor graphics, float x, float y, float radius, String number, int fill, int text) {
+    private void altarNode(MoonGraphics graphics, float x, float y, float radius, String number, int fill, int text) {
         MoonUi.disc(graphics, x, y, radius, fill);
         MoonUi.centered(graphics, font, Component.literal(number), Math.round(x), Math.round(y) - 4, text);
     }
 
-    private void drawBands(GuiGraphicsExtractor graphics, @Nullable WerewolfData data, float mouseX, float mouseY) {
+    private void drawBands(MoonGraphics graphics, @Nullable WerewolfData data, float mouseX, float mouseY) {
         graphics.fill(0, 0, wide, TOP_BAND, MoonUi.BAND);
         graphics.fill(0, stageBottom, wide, tall, MoonUi.BAND);
-        int titleRoom = tabs.isEmpty() ? wide : tabs.getFirst().getX() - MARGIN - 8;
+        int titleRoom = tabs.isEmpty() ? wide : tabs.get(0).getX() - MARGIN - 8;
         if (font.width(title) * 2 <= titleRoom) MoonUi.large(graphics, font, title, MARGIN, 6, 2, MoonUi.BAND_TEXT);
         else graphics.text(font, CompanionUi.fit(font, title.getString(), titleRoom), MARGIN, 10, MoonUi.BAND_TEXT, false);
         TabButton current = null;
@@ -694,7 +688,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** The lower band reads out whatever the pointer rests on, falling back to the selected node. */
-    private void drawFocus(GuiGraphicsExtractor graphics, WerewolfData data, float mouseX, float mouseY) {
+    private void drawFocus(MoonGraphics graphics, WerewolfData data, float mouseX, float mouseY) {
         int top = stageBottom + 8, room = wide - MARGIN * 2 - (page == Page.TREE ? TREE_ACTIONS : ABILITY_ACTIONS);
         Node hovered = null;
         for (Node node : nodes) if (node.isMouseOver(mouseX, mouseY)) hovered = node;
@@ -865,7 +859,7 @@ public final class WerewolfProgressionScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (ClientModEvents.OPEN_PROGRESSION.matches(event)) { onClose(); return true; }
+        if (event.matches(ClientModEvents.OPEN_PROGRESSION)) { onClose(); return true; }
         return super.keyPressed(event);
     }
 
@@ -881,7 +875,7 @@ public final class WerewolfProgressionScreen extends Screen {
     private enum Page { TREE, ABILITIES, GUIDE }
 
     /** One word in the upper band; the screen draws the sliding underline. */
-    private static final class TabButton extends AbstractButton {
+    private static final class TabButton extends MoonInput.Button {
         final @Nullable Page page;
         private final Runnable action;
         private float glow;
@@ -892,8 +886,8 @@ public final class WerewolfProgressionScreen extends Screen {
             this.page = page;
             this.action = action;
         }
-        @Override public void onPress(InputWithModifiers input) { action.run(); }
-        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        @Override void press() { action.run(); }
+        @Override protected void extractContents(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
             long now = Util.getMillis();
             glow = Mth.clamp(glow + (isHovered() ? 1 : -1) * Math.min(now - lastFrame, 80) / 90F, 0, 1);
             lastFrame = now;
@@ -906,7 +900,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** A chapter in the rail: number, icon and name. */
-    private final class ChapterButton extends AbstractButton {
+    private final class ChapterButton extends MoonInput.Button {
         private final int index;
         private final ItemStack icon;
         private float glow;
@@ -917,8 +911,8 @@ public final class WerewolfProgressionScreen extends Screen {
             this.index = index;
             this.icon = new ItemStack(WerewolfGuideBook.CHAPTERS.get(index).icon().get());
         }
-        @Override public void onPress(InputWithModifiers input) { openChapter(index); }
-        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        @Override void press() { openChapter(index); }
+        @Override protected void extractContents(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
             long now = Util.getMillis();
             glow = Mth.clamp(glow + (isHovered() ? 1 : -1) * Math.min(now - lastFrame, 80) / 90F, 0, 1);
             lastFrame = now;
@@ -937,7 +931,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** One item of the item chapter; the selected one is ringed in the accent. */
-    private final class ItemChip extends AbstractButton {
+    private final class ItemChip extends MoonInput.Button {
         private final int index;
         private final ItemStack stack;
         private float glow;
@@ -948,8 +942,8 @@ public final class WerewolfProgressionScreen extends Screen {
             this.index = index;
             this.stack = new ItemStack(WerewolfGuideBook.ITEMS.get(index).item().get());
         }
-        @Override public void onPress(InputWithModifiers input) { openItem(index); }
-        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        @Override void press() { openItem(index); }
+        @Override protected void extractContents(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
             long now = Util.getMillis();
             glow = Mth.clamp(glow + (isHovered() ? 1 : -1) * Math.min(now - lastFrame, 80) / 90F, 0, 1);
             lastFrame = now;
@@ -966,7 +960,7 @@ public final class WerewolfProgressionScreen extends Screen {
     }
 
     /** A skill or ability floating at its place on the orbit, with its name running outward. */
-    private final class Node extends AbstractButton {
+    private final class Node extends MoonInput.Button {
         final @Nullable WerewolfTreeSkill skill;
         final @Nullable WerewolfAbility ability;
         final Component name;
@@ -1008,9 +1002,9 @@ public final class WerewolfProgressionScreen extends Screen {
         float x(float amount) { return Mth.lerp(MoonUi.settle(amount), wide / 2F, targetX); }
         float y(float amount) { return Mth.lerp(MoonUi.settle(amount), (float) moonY, targetY); }
 
-        @Override public void onPress(InputWithModifiers input) { select(this); }
+        @Override void press() { select(this); }
 
-        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        @Override protected void extractContents(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
             float amount = reveal();
             if (amount <= 0) return;
             long now = Util.getMillis();

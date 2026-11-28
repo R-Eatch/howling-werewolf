@@ -5,7 +5,6 @@ import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.network.PounceMotionPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -15,7 +14,6 @@ import java.util.WeakHashMap;
 
 public final class ClientPouncePose {
     private record Phase(PounceAbility.Motion motion, long startedAt) {}
-    record Sample(PounceAbility.Motion motion, float ticks) {}
     private static final Map<LivingEntity, Phase> MOTION = new WeakHashMap<>();
 
     public static void receive(PounceMotionPacket packet) {
@@ -33,31 +31,32 @@ public final class ClientPouncePose {
         else MOTION.put(player, new Phase(packet.motion(), level.getGameTime()));
     }
 
+    static boolean active(LivingEntity entity) { return MOTION.containsKey(entity); }
+
+    static boolean inFlight(Player player) {
+        Phase phase = MOTION.get(player);
+        return phase != null && phase.motion() == PounceAbility.Motion.FLIGHT
+                && player.level().getGameTime() - phase.startedAt() <= PounceAbility.MAX_FLIGHT_TICKS;
+    }
+
     public static boolean flyingLocally() {
         var player = Minecraft.getInstance().player;
-        var phase = player == null ? null : sample(player, 0);
+        if (player == null) return false;
+        var phase = MOTION.get(player);
         return phase != null
-                && (phase.motion() == PounceAbility.Motion.FLIGHT || phase.motion() == PounceAbility.Motion.WINDUP);
+                && (phase.motion() == PounceAbility.Motion.FLIGHT || phase.motion() == PounceAbility.Motion.WINDUP)
+                && player.level().getGameTime() - phase.startedAt() <= PounceAbility.MAX_FLIGHT_TICKS;
     }
 
-    static Sample sample(LivingEntity entity, float partialTick) {
+    static void apply(LivingEntity entity, float age, WerewolfForm form, ModelPart center, ModelPart head,
+                      ModelPart right, ModelPart left, ModelPart rightLeg, ModelPart leftLeg) {
         Phase phase = MOTION.get(entity);
-        if (phase == null) return null;
-        float ticks = entity.level().getGameTime() - phase.startedAt() + partialTick;
+        if (phase == null) return;
+        float ticks = entity.level().getGameTime() - phase.startedAt() + (age - entity.tickCount);
         if (ticks < 0 || ticks > (phase.motion() == PounceAbility.Motion.LAND ? 8 : PounceAbility.MAX_FLIGHT_TICKS)) {
             MOTION.remove(entity);
-            return null;
+            return;
         }
-        return new Sample(phase.motion(), ticks);
-    }
-
-    static boolean active(HumanoidRenderState state) { return WerewolfRenderData.get(state).pounce() != null; }
-
-    static void apply(HumanoidRenderState state, WerewolfForm form, ModelPart center, ModelPart head,
-                      ModelPart right, ModelPart left, ModelPart rightLeg, ModelPart leftLeg) {
-        Sample phase = WerewolfRenderData.get(state).pounce();
-        if (phase == null) return;
-        float ticks = phase.ticks();
         float anticipation = phase.motion() == PounceAbility.Motion.WINDUP ? Mth.clamp((ticks + 1) / 3, 0, 1) : 0;
         float recovery = phase.motion() == PounceAbility.Motion.LAND ? 1 - smooth(ticks / 8) : 0;
         float launch = phase.motion() == PounceAbility.Motion.FLIGHT ? smooth(ticks / 2 + 0.25F) : 0;

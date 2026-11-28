@@ -2,14 +2,14 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to all five maintained editions of 1.5.3. The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
+These values apply to Howling Werewolf 1.6.0 on NeoForge 1.21.1 (the `main` source baseline) and to the 1.5.3 editions where noted. The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
 
 ## Experience sources
 
 | Source | Experience |
 |---|---|
 | Killing a mob while transformed | Target's maximum health × 50%, rounded up, at least 1; 60% with Hunting Mastery rank 1 and 75% with rank 2. Players and armor stands give none. |
-| Alpha Werewolf Badge in the hotbar | 10 per minute, also in human form. |
+| Alpha Werewolf Badge in the hotbar (or Curios Charm slot, 1.5.4+) | 10 per minute, also in human form. |
 
 All of it is multiplied by the `werewolfExperienceGainMultiplier` setting (1.0 by default). Administrator XP commands ignore the multiplier. No experience builds up once you reach the level cap.
 
@@ -97,3 +97,17 @@ Skills are unlocked with Skill Points, once each; unlocking all of them takes 30
 - Clears every skill-tree rank and skill, and points are handed out again for the new level.
 - Extra points from Hard Alpha Trial victories are cleared too.
 - Companions and their belongings are kept.
+
+## Claw damage multiplier & visual feedback (1.5.7+)
+
+You need an empty main hand to use claws in Werewolf, Quadruped Wolf or Beast form. The server can tune claw damage via `werewolfClawDamageMultiplier` in [the common configuration](CONFIG.md#gameplay-gameplay) (default `1.0`, range `0.1–10.0`).
+
+| Component | Calculation |
+|---|---|
+| Empty-hand attack attribute | `(4 + floor(level / 5)) × (1 + 0.30 × Claw Damage rank) × werewolfClawDamageMultiplier` before other attribute modifiers. Vanilla attack recharge, critical hits and the form's melee modifier still apply. |
+| Long Claws | Each nearby eligible target receives half of the primary claw's pre-mitigation damage with Moonrend removed. The secondary target applies its own armor and other damage reductions. |
+| Bloody Bite | `Current empty-hand attack attribute × form melee modifier × 1.8`. |
+| Feral Leap | `7 × Claw Damage skill multiplier × werewolfClawDamageMultiplier` as a normal Werewolf and the same formula with base `10` as a Beast. Quadruped Wolf landings apply Slowness. |
+| Moonrend Claws | An additional `0.6% × rank` of the primary target's maximum health, calculated independently of the server claw multiplier. |
+
+Holding a weapon removes the claw attribute modifier so weapons are unaffected. In Enhanced visual style, empty-hand claw hits leave alternating curved claw arcs scaled by form, Long Claws, Fire Claws, Moonblood Surge, and critical hits. [Client effect settings](CONFIG.md#skill-effects-effects)

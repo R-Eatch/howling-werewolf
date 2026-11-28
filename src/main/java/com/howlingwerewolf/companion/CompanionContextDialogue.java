@@ -71,7 +71,7 @@ final class CompanionContextDialogue {
 
     private static Map<String, String> entriesAt(ServerLevel level, BlockPos pos) {
         Map<String, String> scenes = new LinkedHashMap<>();
-        String dimension = level.dimension().identifier().toString();
+        String dimension = level.dimension().location().toString();
         if (level.dimension().equals(Level.NETHER)) scenes.put("biome.nether", dimension);
         if (level.dimension().equals(Level.END)) scenes.put("biome.end", dimension);
         var biome = level.getBiome(pos);
@@ -87,26 +87,26 @@ final class CompanionContextDialogue {
 
     private static void addStructure(Map<String, String> scenes, String scene, ServerLevel level,
                                      BlockPos pos, TagKey<Structure> tag, String dimension) {
-        var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        var structures = registry.get(tag).orElse(null);
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var structures = registry.getTag(tag).orElse(null);
         if (structures == null) return;
         var manager = level.structureManager();
         for (Structure structure : manager.getAllStructuresAt(pos).keySet()) {
             if (!structures.contains(registry.wrapAsHolder(structure))) continue;
             var start = manager.getStructureAt(pos, structure);
             if (!start.isValid()) continue;
-            scenes.put(scene, dimension + "/" + start.getChunkPos().pack());
+            scenes.put(scene, dimension + "/" + start.getChunkPos().toLong());
             break;
         }
     }
 
     private int sampleAmbient(ServerPlayer player, ServerLevel level) {
-        long hour = Math.floorMod(level.getOverworldClockTime(), 24000);
+        long hour = Math.floorMod(level.getDayTime(), 24000);
         boolean overworld = level.dimension().equals(Level.OVERWORLD);
         int current = 0;
         if (player.getHealth() <= player.getMaxHealth() * 0.25F) current |= 1;
         if (WerewolfApi.get(player).map(data -> data.isBeastMode()).orElse(false)) current |= 1 << 1;
-        if (overworld && hour >= 13000 && hour < 23000 && Math.floorDiv(level.getOverworldClockTime(), 24000) % 8 == 0) current |= 1 << 2;
+        if (overworld && hour >= 13000 && hour < 23000 && level.getMoonPhase() == 0) current |= 1 << 2;
         if (overworld && hour < 900) current |= 1 << 3;
         if (overworld && level.isRainingAt(player.blockPosition())) current |= 1 << 4;
         if (player.isInWater()) current |= 1 << 5;

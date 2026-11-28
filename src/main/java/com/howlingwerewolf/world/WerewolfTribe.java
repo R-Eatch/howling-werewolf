@@ -11,7 +11,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -39,7 +39,7 @@ import java.util.Optional;
 
 public final class WerewolfTribe extends Structure {
     public static final TagKey<Structure> TAG = TagKey.create(Registries.STRUCTURE,
-            Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
+            ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
     public static final MapCodec<WerewolfTribe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             settingsCodec(instance), StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(tribe -> tribe.startPool)
     ).apply(instance, WerewolfTribe::new));
@@ -60,7 +60,7 @@ public final class WerewolfTribe extends Structure {
         // Native pool pieces have a ground delta of 1. Recess the bottom two foundation layers.
         BlockPos origin = context.chunkPos().getWorldPosition().below(2);
         return JigsawPlacement.addPieces(context, startPool, Optional.empty(), 1, origin, false,
-                Optional.of(Heightmap.Types.WORLD_SURFACE_WG), new net.minecraft.world.level.levelgen.structure.structures.JigsawStructure.MaxDistance(72, 72), PoolAliasLookup.EMPTY,
+                Optional.of(Heightmap.Types.WORLD_SURFACE_WG), 72, PoolAliasLookup.EMPTY,
                 DimensionPadding.ZERO, LiquidSettings.IGNORE_WATERLOGGING);
     }
 
@@ -113,7 +113,7 @@ public final class WerewolfTribe extends Structure {
             if (footprints.stream().anyMatch(box -> distanceToFootprint(box, at.getX(), at.getZ()) == 0)) break;
             if (!chunk.isInside(at) || level.getBlockState(at).isCollisionShapeFullBlock(level, at)) continue;
             level.setBlock(at, Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, outward.getOpposite()), 2);
-            for (int support = 1; support <= 4 && at.getY() - support >= level.getMinY(); support++) {
+            for (int support = 1; support <= 4 && at.getY() - support >= level.getMinBuildHeight(); support++) {
                 BlockPos below = at.below(support);
                 if (level.getBlockState(below).isCollisionShapeFullBlock(level, below)) break;
                 level.setBlock(below, Blocks.STONE_BRICKS.defaultBlockState(), 2);
@@ -129,7 +129,7 @@ public final class WerewolfTribe extends Structure {
                 if (level.getBlockState(pos.relative(side)).is(Blocks.STRIPPED_SPRUCE_WOOD)) return false;
             }
         }
-        return state.is(BlockTags.LOGS) && !state.getBlock().builtInRegistryHolder().key().identifier().getPath().startsWith("stripped_")
+        return state.is(BlockTags.LOGS) && !state.getBlock().builtInRegistryHolder().key().location().getPath().startsWith("stripped_")
                 || state.is(BlockTags.REPLACEABLE_BY_TREES) && state.getFluidState().isEmpty();
     }
 

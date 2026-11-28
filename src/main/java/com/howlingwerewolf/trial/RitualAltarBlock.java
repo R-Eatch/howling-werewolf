@@ -1,7 +1,5 @@
 package com.howlingwerewolf.trial;
 
-import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.companion.CompanionRitual;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -11,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,32 +60,31 @@ public final class RitualAltarBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level,
+    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level,
                                               BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof RitualAltarBlockEntity altar)) {
-            return held.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND
-                    : InteractionResult.PASS;
+            return held.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                    : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
 
-        boolean validOffering = central
-                ? held.is(ModItems.ALPHA_WEREWOLF_BADGE.get()) || held.is(ModItems.MOONBANE_PEARL.get())
-                : held.is(ModItems.MOONBANE_PEARL.get()) || held.is(ModBlocks.WOLFSBANE.asItem());
+        boolean validOffering = MoonOathRitual.ALPHA_TRIAL.matchesOffering(held, central)
+                || MoonOathRitual.SUMMON_BROTHER.matchesOffering(held, central);
         if (altar.getOffering().isEmpty() && validOffering) {
-            if (!level.isClientSide()) {
+            if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME,
                         SoundSource.BLOCKS, 0.8F, central ? 0.72F : 1.15F);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // In 1.21 PASS_TO_DEFAULT_BLOCK_INTERACTION invokes useWithoutItem even when this main-hand
         // stack is non-empty. Preserve the 1.20.1 contract: retrieval and trial start are empty-hand
         // actions, while unrelated held items may still run their own useOn behavior.
-        return held.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND
-                : InteractionResult.PASS;
+        return held.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override
@@ -96,20 +94,34 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         if (player.isShiftKeyDown() && !altar.getOffering().isEmpty()) {
-            if (!level.isClientSide() && !altar.isCompanionRitualActive()) altar.returnOffering(player);
-            return InteractionResult.SUCCESS;
+            if (!level.isClientSide && !altar.isCompanionRitualActive()) altar.returnOffering(player);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (central && altar.hasExpectedOffering()
-                && player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
+                && player instanceof ServerPlayer serverPlayer && !level.isClientSide) {
             AlphaTrialManager.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;
         }
-        if (central && altar.getOffering().is(ModItems.MOONBANE_PEARL.get())
+        if (central && MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)
                 && player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
             CompanionRitual.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
+    }
+
+    @Override
+    public void onRemove(BlockState oldState, Level level, BlockPos pos, BlockState newState,
+                         boolean moving) {
+        if (!oldState.is(newState.getBlock())
+                && level.getBlockEntity(pos) instanceof RitualAltarBlockEntity altar) {
+            if (!level.isClientSide && altar.isTrialActive()) {
+                AlphaTrialManager.fail(altar, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
+            }
+            altar.dropOffering();
+            com.howlingwerewolf.companion.CompanionRitual.cancel(altar);
+        }
+        super.onRemove(oldState, level, pos, newState, moving);
     }
 
     @Nullable
@@ -122,8 +134,11 @@ public final class RitualAltarBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T>
     getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide() ? null : createTickerHelper(type,
-                com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
+        if (level.isClientSide) {
+            return central ? createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
+                    com.howlingwerewolf.client.ClientRitualVisuals::trackAltar) : null;
+        }
+        return createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
                 RitualAltarBlockEntity::serverTick);
     }
 }

@@ -11,14 +11,13 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -48,15 +47,15 @@ public final class ClientPounceTarget {
         if (data == null || !data.hasAbility(WerewolfAbility.POUNCE) || !data.isTransformed()) return;
         long remaining = data.getPounceCooldownEnd() - player.level().getGameTime();
         if (remaining > 0) {
-            minecraft.gui.setOverlayMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", (remaining + 19) / 20), false);
+            player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", (remaining + 19) / 20), true);
             return;
         }
         caster = player;
         form = data.getForm();
         update();
-        minecraft.gui.setOverlayMessage(Component.translatable("message.howlingwerewolf.pounce_aiming",
+        player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_aiming",
                 minecraft.options.keyAttack.getTranslatedKeyMessage(),
-                minecraft.options.keyUse.getTranslatedKeyMessage()), false);
+                minecraft.options.keyUse.getTranslatedKeyMessage()), true);
     }
 
     static void tick() {
@@ -123,10 +122,10 @@ public final class ClientPounceTarget {
         consumeHeldAttack = true;
         update();
         if (!reachable) {
-            Minecraft.getInstance().gui.setOverlayMessage(Component.translatable("message.howlingwerewolf.pounce_invalid"), false);
+            caster.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_invalid"), true);
             return true;
         }
-        ClientPacketDistributor.sendToServer(new PounceTargetPacket(point));
+        PacketDistributor.sendToServer(new PounceTargetPacket(point));
         cancel();
         return true;
     }
@@ -143,42 +142,43 @@ public final class ClientPounceTarget {
 
     public static boolean consumesAttack() { return caster != null || consumeHeldAttack; }
 
-    public static void draw(PoseStack poses, Camera camera, SubmitNodeCollector collector) {
+    public static void draw(PoseStack poses, Camera camera) {
         if (point == null || caster == null || poses == null) return;
-        Vec3 camPos = camera.position();
+        Vec3 camPos = camera.getPosition();
         float radius = (float) PounceTargeting.impactRadius(form);
-        boolean isReachable = reachable;
-        int tint = isReachable ? TINT_REACHABLE : TINT_BLOCKED;
-        int accent = isReachable ? TINT_REACHABLE_ACCENT : TINT_BLOCKED_ACCENT;
+        int tint = reachable ? TINT_REACHABLE : TINT_BLOCKED;
+        int accent = reachable ? TINT_REACHABLE_ACCENT : TINT_BLOCKED_ACCENT;
         float time = (caster.level().getGameTime() % 24000L) * 0.14F;
         float pulse = 0.5F + 0.5F * Mth.sin(time);
-        float[] ringOffsets = RING_OFFSETS.clone();
-        List<Vec3> arcSnapshot = List.copyOf(previewArc);
-        Vec3 blockedSnapshot = blockedAt;
 
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        var layer = RenderType.debugQuads();
+        VertexConsumer vertices = buffers.getBuffer(layer);
+
+        // 1. Terrain-hugging landing reticle + translucent rising halo wall + central pulsing beacon pin
         Vec3 center = point.subtract(camPos).add(0, 0.032, 0);
         poses.pushPose();
         poses.translate(center.x, center.y, center.z);
-        collector.submitCustomGeometry(poses, RenderTypes.debugQuads(),
-                (pose, vertices) -> drawReticle(vertices, pose.pose(), radius, ringOffsets, tint, accent, pulse));
+        Matrix4f ringMatrix = poses.last().pose();
+        drawReticle(vertices, ringMatrix, radius, tint, accent, pulse);
         poses.popPose();
 
-        if (arcSnapshot.size() >= 2) {
+        // 2. Smooth 3D trajectory ribbon arc from caster toward landing point (or obstacle block)
+        if (previewArc.size() >= 2) {
             poses.pushPose();
             poses.translate(-camPos.x, -camPos.y, -camPos.z);
-            collector.submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, vertices) -> {
-                Matrix4f matrix = pose.pose();
-                drawTrajectoryArc(vertices, matrix, camPos, arcSnapshot, tint, accent, pulse);
-                if (!isReachable && blockedSnapshot != null) {
-                    drawBlockedMarker(vertices, matrix, blockedSnapshot, tint, accent, pulse);
-                }
-            });
+            Matrix4f worldMatrix = poses.last().pose();
+            drawTrajectoryArc(vertices, worldMatrix, camPos, previewArc, tint, accent, pulse);
+            if (!reachable && blockedAt != null) {
+                drawBlockedMarker(vertices, worldMatrix, blockedAt, tint, accent, pulse);
+            }
             poses.popPose();
         }
+
+        buffers.endBatch(layer);
     }
 
-    private static void drawReticle(VertexConsumer out, Matrix4f matrix, float radius, float[] ringOffsets,
-                                    int tint, int accent, float pulse) {
+    private static void drawReticle(VertexConsumer out, Matrix4f matrix, float radius, int tint, int accent, float pulse) {
         float wallHeight = 0.46F + 0.10F * pulse;
         int wallBottomAlpha = 128 + (int) (36 * pulse);
         int innerFillOuterAlpha = 58 + (int) (18 * pulse);
@@ -186,15 +186,19 @@ public final class ClientPounceTarget {
         for (int segment = 0; segment < SEGMENTS; segment++) {
             double from = Math.TAU * segment / SEGMENTS;
             double to = Math.TAU * (segment + 1) / SEGMENTS;
-            float y0 = ringOffsets[segment];
-            float y1 = ringOffsets[segment + 1];
+            float y0 = RING_OFFSETS[segment];
+            float y1 = RING_OFFSETS[segment + 1];
             float midY0 = y0 * 0.85F;
             float midY1 = y1 * 0.85F;
 
+            // Luminous translucent ground disc
             arcSloped(out, matrix, from, to, 0.0F, radius * 0.86F, 0.0F, 0.0F, midY0, midY1, tint, 16, innerFillOuterAlpha);
+            // Crisp inner structural ring
             arcSloped(out, matrix, from, to, radius * 0.86F, radius * 0.90F, midY0, midY1, y0 * 0.92F, y1 * 0.92F, accent, 175, 195);
+            // Bold outer landing rim
             arcSloped(out, matrix, from, to, radius * 0.93F, radius, y0 * 0.95F, y1 * 0.95F, y0, y1, tint, 232, 250);
 
+            // Translucent rising cylindrical aura wall along outer edge (keeps reticle readable over grass and slopes)
             float x0 = (float) Math.cos(from) * radius;
             float z0 = (float) Math.sin(from) * radius;
             float x1 = (float) Math.cos(to) * radius;
@@ -202,6 +206,7 @@ public final class ClientPounceTarget {
             quad(out, matrix, x0, y0, z0, x1, y1, z1, x1, y1 + wallHeight, z1, x0, y0 + wallHeight, z0,
                     tint, wallBottomAlpha, 0);
 
+            // Eight crisp compass ticks pointing inward
             if (segment % 8 == 0) {
                 double tickFrom = from - 0.032;
                 double tickTo = from + 0.032;
@@ -210,6 +215,7 @@ public final class ClientPounceTarget {
             }
         }
 
+        // Center pulsing double-diamond target
         float outerDiamond = 0.24F + 0.04F * pulse;
         float innerDiamond = 0.12F + 0.02F * pulse;
         for (int side = 0; side < 4; side++) {
@@ -219,6 +225,7 @@ public final class ClientPounceTarget {
             arcSloped(out, matrix, from, to, 0.0F, innerDiamond, 0.02F, 0.02F, 0.02F, 0.02F, tint, 155, 200);
         }
 
+        // Vertical lunar beacon pin at exact touchdown point
         float pinHeight = 0.82F + 0.16F * pulse;
         float pinHalf = 0.045F;
         quad(out, matrix, -pinHalf, 0.02F, 0, pinHalf, 0.02F, 0, pinHalf * 0.35F, pinHeight, 0, -pinHalf * 0.35F, pinHeight, 0,
@@ -233,9 +240,11 @@ public final class ClientPounceTarget {
         for (int i = 0; i < last; i++) {
             Vec3 a = arc.get(i).add(0, 0.22, 0);
             Vec3 b = arc.get(i + 1).add(0, 0.22, 0);
+            // Skip tiny slice right under the player's own eyes so first-person view stays clean
             if (i == 0 && a.distanceToSqr(camPos) < 2.2) {
                 a = a.lerp(b, 0.45);
             }
+            // Subtle dashed cadence: draw 72% of each segment for sleek moving-air feel
             Vec3 segEnd = a.lerp(b, 0.78);
             Vec3 segDir = segEnd.subtract(a);
             if (segDir.lengthSqr() < 1.0E-5) continue;
@@ -263,6 +272,7 @@ public final class ClientPounceTarget {
         float cx = (float) pos.x;
         float cy = (float) pos.y + 0.55F;
         float cz = (float) pos.z;
+        // Crisp 3D crossed X where the jump path collides with an obstacle
         quad(out, matrix, cx - d, cy - d - t, cz, cx + d, cy + d - t, cz, cx + d, cy + d + t, cz, cx - d, cy - d + t, cz, accent, 240, 240);
         quad(out, matrix, cx - d, cy + d - t, cz, cx + d, cy - d - t, cz, cx + d, cy - d + t, cz, cx - d, cy + d + t, cz, tint, 240, 240);
         quad(out, matrix, cx, cy - d - t, cz - d, cx, cy + d - t, cz + d, cx, cy + d + t, cz + d, cx, cy - d + t, cz - d, accent, 240, 240);

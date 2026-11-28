@@ -5,13 +5,13 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.world.SettlementData;
 import com.howlingwerewolf.world.SettlementPositions;
-import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -59,7 +59,7 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
     public void settlementSpawn(BlockPos site, ModernSkin coat, SettlementPositions.Routine routine) {
         this.site = site.immutable();
         this.routine = routine;
-        setHomeTo(site, 48);
+        restrictTo(site, 48);
         NpcAppearanceData.setCoat(entityData, APPEARANCE, coat);
     }
 
@@ -76,10 +76,10 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
     @Override public WerewolfForm getNpcForm() { return WerewolfForm.WEREWOLF; }
 
     @Override protected @Nullable SoundEvent getAmbientSound() {
-        return isSleeping() ? null : ModSounds.classicWolfSounds().ambientSound().value();
+        return isSleeping() ? null : SoundEvents.WOLF_AMBIENT;
     }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.classicWolfSounds().hurtSound().value(); }
-    @Override protected SoundEvent getDeathSound() { return ModSounds.classicWolfSounds().deathSound().value(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.WOLF_HURT; }
+    @Override protected SoundEvent getDeathSound() { return SoundEvents.WOLF_DEATH; }
 
     @Override
     protected void registerGoals() {
@@ -89,12 +89,12 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
         goalSelector.addGoal(3, new SettlementRoutineGoal(this, () -> routine));
         goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.9));
         goalSelector.addGoal(6, new RandomStrollGoal(this, 0.8) {
-            @Override public boolean canUse() { return !isSleeping() && SettlementPositions.isDay(level()) && super.canUse(); }
+            @Override public boolean canUse() { return !isSleeping() && level().isDay() && super.canUse(); }
         });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 9));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity, level) -> SettlementCombat.isHunter(entity)));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, SettlementCombat::isHunter));
     }
 
     public void protectChief(LivingEntity attacker) {
@@ -108,16 +108,16 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
     }
 
     @Override
-    protected boolean considersEntityAsAlly(Entity entity) {
+    public boolean isAlliedTo(Entity entity) {
         if (site != null && entity instanceof TribeWerewolfEntity resident && resident.belongsTo(site)) return true;
         if (entity instanceof SettlementLeaderEntity leader && leader.supports(this)) return true;
-        return super.considersEntityAsAlly(entity);
+        return super.isAlliedTo(entity);
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-        boolean hurt = super.hurtServer(level, source, damage);
-        if (hurt && site != null && source.getEntity() instanceof LivingEntity attacker && canAttack(attacker) && !isAlliedTo(attacker)) {
+    public boolean hurt(DamageSource source, float damage) {
+        boolean hurt = super.hurt(source, damage);
+        if (hurt && site != null && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && canAttack(attacker) && !isAlliedTo(attacker)) {
             for (TribeWerewolfEntity resident : level().getEntitiesOfClass(TribeWerewolfEntity.class, getBoundingBox().inflate(16),
                     ally -> ally != this && ally.isAlive() && ally.belongsTo(site) && ally.canAttack(attacker))) {
                 resident.protectChief(attacker);
@@ -126,8 +126,8 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
         return hurt;
     }
 
-    @Override protected void customServerAiStep(ServerLevel level) {
-        super.customServerAiStep(level);
+    @Override protected void customServerAiStep() {
+        super.customServerAiStep();
         SettlementRoutineGoal.wakeForActivity(this);
         if (tickCount % 20 == 0) {
             NpcAppearanceData.refresh(this, APPEARANCE);
@@ -145,26 +145,25 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
         }
     }
 
-    @Override protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
-        super.addAdditionalSaveData(output);
-        if (site != null) output.putLong("Settlement", site.asLong());
-        if (routine != null) output.store("Routine", CompoundTag.CODEC, routine.save());
-        NpcAppearanceData.save(this, APPEARANCE, output);
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (site != null) tag.putLong("Settlement", site.asLong());
+        if (routine != null) tag.put("Routine", routine.save());
+        NpcAppearanceData.save(this, APPEARANCE, tag);
     }
 
-    @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
-        super.readAdditionalSaveData(input);
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
         var health = getAttribute(Attributes.MAX_HEALTH);
         if (health.getBaseValue() == 30.0) {
             boolean wasFull = getHealth() >= getMaxHealth();
             health.setBaseValue(WerewolfEntity.FERAL_MAX_HEALTH);
             if (wasFull) setHealth(getMaxHealth());
         }
-        input.getLong("Settlement").ifPresent(value -> {
-            BlockPos pos = BlockPos.of(value);
-            settlementSpawn(pos, ModernSkin.ASHEN,
-                    SettlementPositions.Routine.load(input.read("Routine", CompoundTag.CODEC).orElseGet(CompoundTag::new), pos));
-        });
-        NpcAppearanceData.load(this, APPEARANCE, input, false);
+        if (tag.contains("Settlement")) {
+            BlockPos position = BlockPos.of(tag.getLong("Settlement"));
+            settlementSpawn(position, ModernSkin.ASHEN, SettlementPositions.Routine.load(tag.getCompound("Routine"), position));
+        }
+        NpcAppearanceData.load(this, APPEARANCE, tag, false);
     }
 }

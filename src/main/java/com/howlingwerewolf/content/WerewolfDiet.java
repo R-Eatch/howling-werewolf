@@ -31,7 +31,7 @@ public final class WerewolfDiet {
         for (Rule rule : rules) {
             if (!rule.tagOnly() && rule.matches(itemId)) return true;
             if (tagIds == null) {
-                tagIds = stack.typeHolder().tags()
+                tagIds = stack.getTags()
                         .map(tag -> tag.location().toString().toLowerCase(Locale.ROOT))
                         .toList();
             }

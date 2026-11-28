@@ -9,7 +9,7 @@ import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.ModernSkin;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -38,8 +38,8 @@ public final class WerewolfSkinCatalog extends SimplePreparableReloadListener<We
     private static volatile Snapshot snapshot = snapshot(builtins(), 0, 0);
 
     public record Entry(String id, WerewolfModelSet modelSet, String name, String description, String author,
-                        Map<WerewolfForm, Identifier> textures,
-                        Map<WerewolfForm, Identifier> eyeTextures, boolean builtin) {
+                        Map<WerewolfForm, ResourceLocation> textures,
+                        Map<WerewolfForm, ResourceLocation> eyeTextures, boolean builtin) {
         public Entry {
             textures = Map.copyOf(textures);
             eyeTextures = Map.copyOf(eyeTextures);
@@ -57,18 +57,18 @@ public final class WerewolfSkinCatalog extends SimplePreparableReloadListener<We
     public static int errorCount() { return snapshot.errors(); }
     public static Entry find(String id) { return snapshot.byId().get(WerewolfSkinIds.normalize(id)); }
 
-    public static Identifier texture(String id, WerewolfForm form) {
+    public static ResourceLocation texture(String id, WerewolfForm form) {
         return texture(id, WerewolfModelSet.CLASSIC, form);
     }
 
-    public static Identifier texture(String id, WerewolfModelSet modelSet, WerewolfForm form) {
+    public static ResourceLocation texture(String id, WerewolfModelSet modelSet, WerewolfForm form) {
         Snapshot current = snapshot;
         Entry skin = current.byId().get(WerewolfSkinIds.normalize(id, modelSet));
         if (skin == null || skin.modelSet() != modelSet) skin = current.byId().get(modelSet.defaultSkinId());
         return skin.textures().get(form == WerewolfForm.HUMAN ? WerewolfForm.WEREWOLF : form);
     }
 
-    public static @org.jetbrains.annotations.Nullable Identifier eyeTexture(String id, WerewolfModelSet modelSet, WerewolfForm form) {
+    public static @org.jetbrains.annotations.Nullable ResourceLocation eyeTexture(String id, WerewolfModelSet modelSet, WerewolfForm form) {
         Snapshot current = snapshot;
         Entry skin = current.byId().get(WerewolfSkinIds.normalize(id, modelSet));
         if (skin == null || skin.modelSet() != modelSet) skin = current.byId().get(modelSet.defaultSkinId());
@@ -79,15 +79,15 @@ public final class WerewolfSkinCatalog extends SimplePreparableReloadListener<We
         List<Entry> result = new ArrayList<>();
         for (WerewolfSkin skin : WerewolfSkin.values()) {
             String base = "textures/entity/" + (skin == WerewolfSkin.ADRIAN ? "" : "skins/" + skin.getId() + "/");
-            Map<WerewolfForm, Identifier> textures = new EnumMap<>(WerewolfForm.class);
-            textures.put(WerewolfForm.WEREWOLF, Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "werewolf.png"));
-            textures.put(WerewolfForm.QUADRUPED, Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "quadruped_werewolf.png"));
-            textures.put(WerewolfForm.BEAST, Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "beast.png"));
+            Map<WerewolfForm, ResourceLocation> textures = new EnumMap<>(WerewolfForm.class);
+            textures.put(WerewolfForm.WEREWOLF, ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "werewolf.png"));
+            textures.put(WerewolfForm.QUADRUPED, ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "quadruped_werewolf.png"));
+            textures.put(WerewolfForm.BEAST, ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "beast.png"));
             String name = skin.getId().substring(0, 1).toUpperCase(java.util.Locale.ROOT) + skin.getId().substring(1);
             result.add(new Entry(HowlingWerewolf.MOD_ID + ":" + skin.getId(), WerewolfModelSet.CLASSIC, name, "", "R_Eatch", textures, Map.of(), true));
         }
         for (ModernSkin skin : ModernSkin.values()) {
-            Map<WerewolfForm, Identifier> textures = new EnumMap<>(WerewolfForm.class);
+            Map<WerewolfForm, ResourceLocation> textures = new EnumMap<>(WerewolfForm.class);
             for (WerewolfForm form : ModernModelResources.FORMS) textures.put(form, ModernModelResources.textureId(skin, form));
             result.add(new Entry(skin.skinId(), WerewolfModelSet.MODERN, skin.displayName(), "", "thewolfulti", textures, Map.of(), true));
         }
@@ -114,7 +114,7 @@ public final class WerewolfSkinCatalog extends SimplePreparableReloadListener<We
             }
             var file = files.get(index);
             try {
-                Identifier location = file.getKey();
+                ResourceLocation location = file.getKey();
                 String path = location.getPath();
                 String id = location.getNamespace() + ":" + path.substring(DIRECTORY.length(), path.length() - 5);
                 if (location.getNamespace().equals(HowlingWerewolf.MOD_ID)
@@ -133,11 +133,11 @@ public final class WerewolfSkinCatalog extends SimplePreparableReloadListener<We
                 JsonObject definitions = GsonHelper.getAsJsonObject(json, "textures");
                 JsonObject eyeDefinitions = json.has("eyes") && json.get("eyes").isJsonObject()
                         ? json.getAsJsonObject("eyes") : null;
-                Map<WerewolfForm, Identifier> textures = new EnumMap<>(WerewolfForm.class);
-                Map<WerewolfForm, Identifier> eyeTextures = new EnumMap<>(WerewolfForm.class);
+                Map<WerewolfForm, ResourceLocation> textures = new EnumMap<>(WerewolfForm.class);
+                Map<WerewolfForm, ResourceLocation> eyeTextures = new EnumMap<>(WerewolfForm.class);
                 for (WerewolfForm form : List.of(WerewolfForm.WEREWOLF, WerewolfForm.QUADRUPED, WerewolfForm.BEAST)) {
                     String reference = GsonHelper.getAsString(definitions, form.id());
-                    Identifier texture = Identifier.tryParse(reference);
+                    ResourceLocation texture = ResourceLocation.tryParse(reference);
                     if (reference.length() > 256 || texture == null || !texture.toString().equals(reference)
                             || !texture.getPath().startsWith("textures/") || !texture.getPath().endsWith(".png")
                             || !WerewolfSkinIds.validPath(texture.getPath())) {
@@ -150,7 +150,7 @@ public final class WerewolfSkinCatalog extends SimplePreparableReloadListener<We
                     if (eyeDefinitions == null || !eyeDefinitions.has(form.id())) continue;
                     var eye = eyeDefinitions.get(form.id());
                     String referenceEye = eye.isJsonPrimitive() && eye.getAsJsonPrimitive().isString() ? eye.getAsString() : "";
-                    Identifier eyeLocation = Identifier.tryParse(referenceEye);
+                    ResourceLocation eyeLocation = ResourceLocation.tryParse(referenceEye);
                     if (referenceEye.length() <= 256 && eyeLocation != null && eyeLocation.toString().equals(referenceEye)
                             && eyeLocation.getPath().startsWith("textures/") && eyeLocation.getPath().endsWith(".png")
                             && WerewolfSkinIds.validPath(eyeLocation.getPath())) {

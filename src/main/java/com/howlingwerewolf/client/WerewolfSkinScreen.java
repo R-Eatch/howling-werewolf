@@ -5,7 +5,7 @@ import com.howlingwerewolf.WerewolfSkin;
 import com.howlingwerewolf.WerewolfSkinIds;
 import com.howlingwerewolf.WerewolfModelSet;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -15,8 +15,7 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.network.SetWerewolfSkinPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.howlingwerewolf.client.MoonInput.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.RemotePlayer;
@@ -24,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -34,7 +33,7 @@ import java.util.List;
 import java.io.IOException;
 
 /** A cosmetic fitting room. Only Apply sends a request; preview entities never enter the level. */
-public final class WerewolfSkinScreen extends Screen {
+public final class WerewolfSkinScreen extends MoonInput.Page {
     private static final int MIN_WIDTH = 560, MIN_HEIGHT = 320, COMFORT_WIDTH = 640, COMFORT_HEIGHT = 360;
     private static final int TOP_BAND = 28, BOTTOM_BAND = 50, MARGIN = 12, LIST_WIDTH = 150, CARD_HEIGHT = 50, CARD_GAP = 4;
     private static final int MODEL_SET_WIDTH = 84, BIPED_MODEL_WIDTH = 106;
@@ -182,7 +181,7 @@ public final class WerewolfSkinScreen extends Screen {
         pendingGlowingEyes = glowingEyes;
         pendingTicks = 0;
         confirmationTimedOut = false;
-        ClientPacketDistributor.sendToServer(new SetWerewolfSkinPacket(modelSet.id(), selectedSkin, showEquipment, modernPlayerModel, glowingEyes));
+        PacketDistributor.sendToServer(new SetWerewolfSkinPacket(modelSet.id(), selectedSkin, showEquipment, modernPlayerModel, glowingEyes));
         updateButtons();
     }
 
@@ -276,7 +275,7 @@ public final class WerewolfSkinScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int logicalMouseX = toLogical(mouseX);
         int logicalMouseY = toLogical(mouseY);
         MoonUi.Theme theme = MoonUi.theme();
@@ -357,11 +356,11 @@ public final class WerewolfSkinScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // The canvas is drawn with the screen itself.
     }
 
-    private void renderPreview(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    private void renderPreview(MoonGraphics graphics, int mouseX, int mouseY) {
         if (previewPlayer == null) return;
         float blocks = switch (previewForm) {
             case BEAST -> 3.05F;
@@ -386,16 +385,7 @@ public final class WerewolfSkinScreen extends Screen {
         graphics.enableScissor(x0, y0, x1, y1);
         try {
             WerewolfSkinRenderContext.withPreview(previewPlayer, previewForm, modelSet, selectedSkin, modernPlayerModel, glowingEyes, () -> {
-                var dispatcher = minecraft.getEntityRenderDispatcher();
-                var state = dispatcher.getRenderer(previewPlayer).createRenderState(previewPlayer, 1.0F);
-                state.shadowPieces.clear();
-                state.outlineColor = 0;
-                state.nameTag = null;
-                state.scoreText = null;
-                graphics.entity(state, scale * uiScale,
-                        new Vector3f(0.0F, (baseline - (y0 + y1) / 2.0F) / scale, 0.0F), pose, camera,
-                        Math.round(x0 * uiScale), Math.round(y0 * uiScale),
-                        Math.round(x1 * uiScale), Math.round(y1 * uiScale));
+                graphics.entity(previewPlayer, scale, (x0 + x1) / 2.0F, baseline, pose, camera);
             });
         } finally {
             graphics.disableScissor();
@@ -551,7 +541,7 @@ public final class WerewolfSkinScreen extends Screen {
     private void createTemplate() {
         try {
             var directory = WerewolfSkinTemplate.export(minecraft.getResourcePackDirectory(), modelSet, selectedSkin);
-            net.minecraft.util.Util.getPlatform().openPath(directory);
+            net.minecraft.Util.getPlatform().openFile(directory.toFile());
             notice = Component.translatable("screen.howlingwerewolf.skins.template_created");
         } catch (IOException | RuntimeException error) {
             LogUtils.getLogger().warn("Unable to create werewolf skin template", error);
@@ -582,7 +572,8 @@ public final class WerewolfSkinScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void renderWidget(net.minecraft.client.gui.GuiGraphics raw, int mouseX, int mouseY, float partialTick) {
+            MoonGraphics graphics = new MoonGraphics(raw);
             boolean selected = selectedSkin.equals(skin.id());
             MoonUi.Theme theme = MoonUi.theme();
             int edge = selected ? theme.accent() : isHoveredOrFocused() ? theme.ink() : theme.line();

@@ -9,7 +9,6 @@ import com.howlingwerewolf.companion.CompanionSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -57,13 +56,12 @@ final class CompanionRestBedGoal extends Goal {
     }
 
     /** Matches vanilla player sleep hours: bed-capable dimension, night or thunderstorm, plus full-moon config. */
-    private boolean isBedtime(ServerLevel level) {
-        if (!level.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, mob.blockPosition()).canSleep(level)) return false;
+    static boolean isBedtime(ServerLevel level) {
+        if (!level.dimensionType().bedWorks() || !level.dimensionType().natural() || level.isDay()) return false;
         if (HWConfig.PREVENT_FULL_MOON_SLEEP.get()
                 && level.dimension() == Level.OVERWORLD
-                && level.environmentAttributes().getDimensionValue(EnvironmentAttributes.MOON_PHASE)
-                == net.minecraft.world.level.MoonPhase.FULL_MOON
-                && Math.floorMod(level.getOverworldClockTime(), 24000L) >= 12000L) {
+                && level.getMoonPhase() == 0
+                && Math.floorMod(level.getDayTime(), 24000L) >= 12000L) {
             return false;
         }
         return true;
@@ -240,14 +238,14 @@ final class CompanionRestBedGoal extends Goal {
         }
         Map<Long, Boolean> loadedChunks = new HashMap<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int minY = Math.max(level.getMinY(), origin.getY() - VERTICAL_RADIUS);
-        int maxY = Math.min(level.getMaxY(), origin.getY() + VERTICAL_RADIUS);
+        int minY = Math.max(level.getMinBuildHeight(), origin.getY() - VERTICAL_RADIUS);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, origin.getY() + VERTICAL_RADIUS);
         for (int dx = -HORIZONTAL_RADIUS; dx <= HORIZONTAL_RADIUS; dx++) {
             for (int dz = -HORIZONTAL_RADIUS; dz <= HORIZONTAL_RADIUS; dz++) {
                 if (dx * dx + dz * dz > HORIZONTAL_RADIUS * HORIZONTAL_RADIUS) continue;
                 int x = origin.getX() + dx;
                 int z = origin.getZ() + dz;
-                long chunk = ChunkPos.pack(x >> 4, z >> 4);
+                long chunk = ChunkPos.asLong(x >> 4, z >> 4);
                 if (!loadedChunks.computeIfAbsent(chunk, ignored -> level.hasChunkAt(cursor.set(x, origin.getY(), z)))) continue;
                 for (int y = minY; y <= maxY; y++) {
                     cursor.set(x, y, z);

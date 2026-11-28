@@ -10,6 +10,7 @@ public final class HWConfig {
     public static final ModConfigSpec.DoubleValue WOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue FERAL_WEREWOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue WEREWOLF_CLAW_DAMAGE_MULTIPLIER;
     public static final ModConfigSpec.IntValue MAX_WEREWOLF_LEVEL;
     public static final ModConfigSpec.BooleanValue GENERATE_HUNTER_WATCHTOWERS;
     public static final ModConfigSpec.BooleanValue GENERATE_WEREWOLF_TRIBES;
@@ -73,6 +74,9 @@ public final class HWConfig {
         WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER = builder.comment(
                         "Final multiplier applied to normal werewolf experience gains. Does not affect administrator XP commands. Default is 1.0.")
                 .defineInRange("werewolfExperienceGainMultiplier", 1.0D, 0.0D, 100.0D);
+        WEREWOLF_CLAW_DAMAGE_MULTIPLIER = builder.comment(
+                        "Multiplies empty-hand werewolf claw damage and damaging Feral Leap landings. Long Claws and Bloody Bite inherit the adjusted claw damage. Held weapons and Moon Rend's percentage are independent.")
+                .defineInRange("werewolfClawDamageMultiplier", 1.0D, 0.1D, 10.0D);
         MAX_WEREWOLF_LEVEL = builder.comment(
                         "Maximum werewolf progression level. Existing data above a lowered limit is clamped when loaded. Default is 20; maximum is 25.")
                 .defineInRange("maxWerewolfLevel", 20, 1, 25);
@@ -89,7 +93,7 @@ public final class HWConfig {
                         "Render worn armor and elytra on the normal transformed werewolf model. Held items are always rendered. Default is true.")
                 .define("showWerewolfEquipment", true);
         ENABLE_WEREWOLF_AUTO_STEP = builder.comment(
-                        "Automatically step up 1.0 block in Quadruped Wolf form, 1.5 in Werewolf form and 2.0 in Beast form. Default is true; false restores normal stepping.")
+                        "Automatically step up obstacles in transformed forms: Werewolf 1.5 blocks, Quadruped Wolf 1 block, Beast 2 blocks. Default is true; false disables the added step height.")
                 .define("enableWerewolfAutoStep", true);
         PREVENT_FULL_MOON_SLEEP = builder.comment(
                         "Werewolves cannot sleep through a full moon in the Overworld, from dusk until dawn, so the night cannot be skipped. Default is false: the choice stays with the player.")

@@ -3,7 +3,6 @@ package com.howlingwerewolf.ability;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
-import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.entity.AlphaMinionEntity;
 import com.howlingwerewolf.entity.AlphaWerewolfEntity;
 import com.howlingwerewolf.entity.HunterEntity;
@@ -11,23 +10,20 @@ import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
+import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
@@ -35,15 +31,16 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.piglin.Piglin;
+import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.monster.piglin.PiglinArmPose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.MoonPhase;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.Locale;
 
@@ -101,9 +98,8 @@ public final class ScentTracking {
     public static boolean isEnhancedByFullMoon(Player player) {
         Level level = player.level();
         if (level.dimension() != Level.OVERWORLD) return false;
-        long timeOfDay = Math.floorMod(level.getOverworldClockTime(), 24000L);
-        return timeOfDay >= 13000L && timeOfDay < 23000L
-                && level.environmentAttributes().getDimensionValue(EnvironmentAttributes.MOON_PHASE) == MoonPhase.FULL_MOON;
+        long timeOfDay = Math.floorMod(level.getDayTime(), 24000L);
+        return timeOfDay >= 13000L && timeOfDay < 23000L && level.getMoonPhase() == 0;
     }
 
     public static double effectiveRange(Player player, WerewolfData data) {
@@ -169,7 +165,7 @@ public final class ScentTracking {
         if (data.getScentMode() == Mode.TARGET) {
             String tracked = data.getScentTrackedEntityId();
             if (tracked.isEmpty()) return -1;
-            Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(living.getType());
+            ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(living.getType());
             return key != null && key.toString().equals(tracked) ? COLOR_TARGET : -1;
         }
         return dispositionColor(observer, living);
@@ -190,7 +186,7 @@ public final class ScentTracking {
             return COLOR_HOSTILE;
         }
         if (living instanceof Piglin piglin) {
-            boolean neutral = piglin.isBaby() || wearsPiglinSafeArmor(observer)
+            boolean neutral = piglin.isBaby() || PiglinAi.isWearingGold(observer)
                     || piglin.getArmPose() == PiglinArmPose.ADMIRING_ITEM;
             return !piglin.isAggressive() && neutral ? COLOR_NEUTRAL : COLOR_HOSTILE;
         }
@@ -209,18 +205,11 @@ public final class ScentTracking {
         return COLOR_FRIENDLY;
     }
 
-    private static boolean wearsPiglinSafeArmor(Player player) {
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(ItemTags.PIGLIN_SAFE_ARMOR)
-                || player.getItemBySlot(EquipmentSlot.CHEST).is(ItemTags.PIGLIN_SAFE_ARMOR)
-                || player.getItemBySlot(EquipmentSlot.LEGS).is(ItemTags.PIGLIN_SAFE_ARMOR)
-                || player.getItemBySlot(EquipmentSlot.FEET).is(ItemTags.PIGLIN_SAFE_ARMOR);
-    }
-
     public static @Nullable Component trackedEntityName(@Nullable String rawId) {
         if (rawId == null || rawId.isBlank()) return null;
-        Identifier id = Identifier.tryParse(rawId.trim().toLowerCase(Locale.ROOT));
+        ResourceLocation id = ResourceLocation.tryParse(rawId.trim().toLowerCase(Locale.ROOT));
         if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) return null;
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(id);
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
         return type.getDescription();
     }
 
@@ -230,9 +219,9 @@ public final class ScentTracking {
             Mode next = data.getScentMode().next();
             data.setScentMode(next);
             data.setScentTrackingExpireTime(0L);
-            playForPlayer(player, ModSounds.classicWolfSounds().pantSound().value(), 0.55F, 1.12F);
-            player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.scent_mode_changed",
-                    Component.translatable(next.translationKey())).withStyle(ChatFormatting.AQUA));
+            player.playNotifySound(SoundEvents.WOLF_PANT, SoundSource.PLAYERS, 0.55F, 1.12F);
+            player.sendSystemMessage(Component.translatable("message.howlingwerewolf.scent_mode_changed",
+                    Component.translatable(next.translationKey())).withStyle(ChatFormatting.AQUA), true);
             ModNetwork.sync(player, data);
         });
     }
@@ -240,7 +229,7 @@ public final class ScentTracking {
     public static void triggerOrRecord(ServerPlayer player, int targetEntityId) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.SCENT_TRACKING)) return;
-            long gameTime = player.level().getGameTime();
+            long gameTime = player.serverLevel().getGameTime();
             Mode mode = data.getScentMode();
             Component trackedName = null;
 
@@ -248,46 +237,48 @@ public final class ScentTracking {
                 if (targetEntityId >= 0) {
                     LivingEntity living = aimedTarget(player);
                     if (living == null || living.getId() != targetEntityId) {
-                        player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.scent_target_missed")
-                                .withStyle(ChatFormatting.GRAY));
+                        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.scent_target_missed")
+                                .withStyle(ChatFormatting.GRAY), true);
                         return;
                     }
 
-                    Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(living.getType());
+                    ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(living.getType());
                     if (key != null && !key.toString().equals(data.getScentTrackedEntityId())) {
                         data.setScentTrackedEntityId(key.toString());
                         data.setScentTrackingExpireTime(0L);
-                        playForPlayer(player, SoundEvents.SNIFFER_SNIFFING, 0.75F, 1.15F);
-                        playForPlayer(player, ModSounds.classicWolfSounds().pantSound().value(), 0.45F, 1.05F);
+                        player.playNotifySound(SoundEvents.SNIFFER_SNIFFING, SoundSource.PLAYERS, 0.75F, 1.15F);
+                        player.playNotifySound(SoundEvents.WOLF_PANT, SoundSource.PLAYERS, 0.45F, 1.05F);
                         sendTargetRecordedRing(player, living);
-                        player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.scent_recorded",
-                                living.getType().getDescription()).withStyle(ChatFormatting.AQUA));
+                        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.scent_recorded",
+                                living.getType().getDescription()).withStyle(ChatFormatting.AQUA), true);
                         ModNetwork.sync(player, data);
                         return;
                     }
                 }
                 trackedName = trackedEntityName(data.getScentTrackedEntityId());
                 if (trackedName == null) {
-                    player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.scent_no_target")
-                            .withStyle(ChatFormatting.GRAY));
+                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.scent_no_target")
+                            .withStyle(ChatFormatting.GRAY), true);
                     return;
                 }
             }
 
             if (gameTime < data.getScentTrackingCooldownEnd()) {
                 long seconds = (data.getScentTrackingCooldownEnd() - gameTime + 19L) / 20L;
-                player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.scent_cooldown", seconds)
-                        .withStyle(ChatFormatting.GRAY));
+                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.scent_cooldown", seconds)
+                        .withStyle(ChatFormatting.GRAY), true);
                 return;
             }
 
             data.setScentTrackingExpireTime(gameTime + DURATION_TICKS);
             data.setScentTrackingCooldownEnd(gameTime + COOLDOWN_TICKS);
-            player.level().playSound(null, player.blockPosition(), SoundEvents.SNIFFER_SEARCHING,
+            WerewolfGuide.firstActiveSkill(player);
+            ServerLevel serverLevel = player.serverLevel();
+            serverLevel.playSound(null, player.blockPosition(), SoundEvents.SNIFFER_SEARCHING,
                     SoundSource.PLAYERS, 0.65F, 1.12F);
-            player.level().playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().pantSound().value(),
+            serverLevel.playSound(null, player.blockPosition(), SoundEvents.WOLF_PANT,
                     SoundSource.PLAYERS, 0.60F, 0.85F);
-            player.level().playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().ambientSound().value(),
+            serverLevel.playSound(null, player.blockPosition(), SoundEvents.WOLF_AMBIENT,
                     SoundSource.PLAYERS, 0.22F, 0.68F);
 
             boolean rain = isDampenedByRain(player);
@@ -296,22 +287,27 @@ public final class ScentTracking {
                 String msgKey = rain ? "message.howlingwerewolf.scent_active_target_rain"
                         : fullMoon ? "message.howlingwerewolf.scent_active_target_moon"
                         : "message.howlingwerewolf.scent_active_target";
-                player.sendOverlayMessage(Component.translatable(msgKey, trackedName)
-                        .withStyle(ChatFormatting.AQUA));
+                player.sendSystemMessage(Component.translatable(msgKey, trackedName)
+                        .withStyle(ChatFormatting.AQUA), true);
             } else {
                 String msgKey = rain ? "message.howlingwerewolf.scent_active_all_rain"
                         : fullMoon ? "message.howlingwerewolf.scent_active_all_moon"
                         : "message.howlingwerewolf.scent_active_all";
                 ChatFormatting style = rain ? ChatFormatting.GRAY : ChatFormatting.GOLD;
-                player.sendOverlayMessage(Component.translatable(msgKey).withStyle(style));
+                player.sendSystemMessage(Component.translatable(msgKey).withStyle(style), true);
             }
             ModNetwork.sync(player, data);
+            ModNetwork.showSkill(player, new SkillVisualPacket.ScentWave(player.position(), mode,
+                    (float) effectiveRange(player, data), fullMoon, rain));
         });
     }
 
     private static void sendTargetRecordedRing(ServerPlayer observer, LivingEntity target) {
-        if (!(observer.level() instanceof ServerLevel level)) return;
-        DustColorTransitionOptions ring = new DustColorTransitionOptions(0xDCFCFF, COLOR_TARGET, 1.35F);
+        ServerLevel level = observer.serverLevel();
+        DustColorTransitionOptions ring = new DustColorTransitionOptions(
+                new Vector3f(0.86F, 0.99F, 1.0F),
+                new Vector3f(0.30F, 0.88F, 0.96F),
+                1.35F);
         double radius = Math.max(0.55D, target.getBbWidth() * 0.85D);
         double centerY = target.getY() + Math.max(0.45D, target.getBbHeight() * 0.55D);
         int points = 12;
@@ -319,13 +315,8 @@ public final class ScentTracking {
             double angle = (Math.PI * 2.0D * i) / points;
             double x = target.getX() + Math.cos(angle) * radius;
             double z = target.getZ() + Math.sin(angle) * radius;
-            level.sendParticles(observer, ring, false, false, x, centerY, z, 1, 0.0D, 0.05D, 0.0D, 0.0D);
+            level.sendParticles(observer, ring, false, x, centerY, z, 1, 0.0D, 0.05D, 0.0D, 0.0D);
         }
-    }
-
-    private static void playForPlayer(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
-        player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
-                SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), volume, pitch, player.getRandom().nextLong()));
     }
 
     private ScentTracking() {}

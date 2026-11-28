@@ -2,9 +2,15 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "howlingwerewolf:silver_ingot",
-    "howlingwerewolf:wolfsbane",
-    "howlingwerewolf:werewolf_pelt"
+    {
+      "item": "howlingwerewolf:silver_ingot"
+    },
+    {
+      "item": "howlingwerewolf:wolfsbane"
+    },
+    {
+      "item": "howlingwerewolf:werewolf_pelt"
+    }
   ],
   "result": {
     "id": "howlingwerewolf:silverhide",

@@ -6,8 +6,7 @@ import com.howlingwerewolf.WerewolfTreeSkill;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
-import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.form.WerewolfFormService;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -26,7 +25,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class WerewolfCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("werewolf").requires(source -> source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+        event.getDispatcher().register(Commands.literal("werewolf").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("infect").then(target(ctx -> infect(ctx, player(ctx)))))
                 .then(Commands.literal("awaken").then(target(ctx -> awaken(ctx, player(ctx)))))
                 .then(Commands.literal("cure").then(target(ctx -> cure(ctx, player(ctx)))))
@@ -61,8 +60,10 @@ public final class WerewolfCommands {
                         .executes(ctx -> unlockAlpha(ctx, player(ctx), true))
                         .then(Commands.argument("state", BoolArgumentType.bool())
                                 .executes(ctx -> unlockAlpha(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
-                .then(Commands.literal("resettree").then(target(ctx -> mutate(ctx, player(ctx), WerewolfData::resetTreeSkills, "tree reset"))))
-                .then(Commands.literal("resetabilities").then(target(ctx -> mutate(ctx, player(ctx), WerewolfData::resetAbilities, "abilities reset"))))
+                .then(Commands.literal("resettree").then(target(ctx ->
+                        editProgression(ctx, player(ctx), false, WerewolfData::resetTreeSkills, "tree reset"))))
+                .then(Commands.literal("resetabilities").then(target(ctx ->
+                        editProgression(ctx, player(ctx), false, WerewolfData::resetAbilities, "abilities reset"))))
                 .then(Commands.literal("reset").then(target(ctx -> reset(ctx, player(ctx)))))
                 .then(Commands.literal("forcemoon").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("state", BoolArgumentType.bool())
@@ -87,31 +88,20 @@ public final class WerewolfCommands {
     }
 
     private static int infect(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
-        return mutate(ctx, player, data -> {
-            WerewolfGameplayEvents.removeSpiritWolves(player, data);
-            WerewolfGameplayEvents.infect(player, data);
-        }, "infected");
+        return mutate(ctx, player, data -> WerewolfFormService.infect(player, data), "infected");
     }
 
     private static int awaken(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
-        return mutate(ctx, player, data -> WerewolfGameplayEvents.awaken(player, data), "awakened");
+        return mutate(ctx, player, data -> WerewolfFormService.awaken(player, data), "awakened");
     }
 
     private static int cure(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
-        return mutate(ctx, player, data -> {
-            WerewolfGameplayEvents.removeSpiritWolves(player, data);
-            WerewolfGameplayEvents.removeWerewolfModifiers(player);
-            data.reset();
-        }, "cured");
+        return mutate(ctx, player, data -> WerewolfFormService.resetAll(player, data), "cured");
     }
 
     private static int transform(CommandContext<CommandSourceStack> ctx, ServerPlayer player, Boolean desired) {
-        return mutate(ctx, player, data -> {
-            boolean transforming = desired == null ? !data.isTransformed() : desired;
-            if (transforming) prepareWerewolf(data);
-            data.setTransformed(transforming);
-            data.setMoonForced(false);
-        }, "transformation changed");
+        return mutate(ctx, player, data -> WerewolfFormService.setTransformed(player, data,
+                desired == null ? !data.isTransformed() : desired), "transformation changed");
     }
 
     private static int setLevel(CommandContext<CommandSourceStack> ctx, ServerPlayer player, int level) {
@@ -120,15 +110,15 @@ public final class WerewolfCommands {
                     + WerewolfData.getMaxLevel() + "."));
             return 0;
         }
-        return mutate(ctx, player, data -> { prepareWerewolf(data); data.setLevel(level); }, "level=" + level);
+        return editProgression(ctx, player, true, data -> data.setLevel(level), "level=" + level);
     }
 
     private static int addExperience(CommandContext<CommandSourceStack> ctx, ServerPlayer player, int amount) {
-        return mutate(ctx, player, data -> { prepareWerewolf(data); data.addExperience(amount); }, "xp+=" + amount);
+        return editProgression(ctx, player, true, data -> data.addExperience(amount), "xp+=" + amount);
     }
 
     private static int setPoints(CommandContext<CommandSourceStack> ctx, ServerPlayer player, int amount, boolean tree) {
-        return mutate(ctx, player, data -> { if (tree) data.setAvailableTreePoints(amount); else data.setAvailableSkillPoints(amount); },
+        return editProgression(ctx, player, false, data -> { if (tree) data.setAvailableTreePoints(amount); else data.setAvailableSkillPoints(amount); },
                 (tree ? "tree points=" : "skill points=") + amount);
     }
 
@@ -140,52 +130,33 @@ public final class WerewolfCommands {
                     + skill.maxRank() + "."));
             return 0;
         }
-        return mutate(ctx, player, data -> data.setTreeSkillRank(skill, rank), skill.id() + "=" + rank);
+        return editProgression(ctx, player, false, data -> data.setTreeSkillRank(skill, rank), skill.id() + "=" + rank);
     }
 
     private static int setAbility(CommandContext<CommandSourceStack> ctx, ServerPlayer player, String name, boolean unlocked) {
         WerewolfAbility ability = WerewolfAbility.byName(name);
         if (ability == null) { ctx.getSource().sendFailure(Component.literal("Unknown ability.")); return 0; }
-        return mutate(ctx, player, data -> data.setAbility(ability, unlocked), ability.id() + "=" + unlocked);
+        return editProgression(ctx, player, false, data -> data.setAbility(ability, unlocked), ability.id() + "=" + unlocked);
     }
 
     /** Grants the same permanent unlock as a first Alpha victory, without its badge or chat rewards. */
     private static int unlockAlpha(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean unlocked) {
-        return mutate(ctx, player, data -> {
-            if (unlocked) prepareWerewolf(data);
-            data.setAlphaDefeated(unlocked);
-        }, "alphaDefeated=" + unlocked);
+        return editProgression(ctx, player, unlocked, data -> data.setAlphaDefeated(unlocked), "alphaDefeated=" + unlocked);
     }
 
     private static int reset(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
-        return mutate(ctx, player, data -> {
-            WerewolfGameplayEvents.removeSpiritWolves(player, data);
-            WerewolfGameplayEvents.removeWerewolfModifiers(player);
-            data.reset();
-        }, "all data reset");
+        return mutate(ctx, player, data -> WerewolfFormService.resetAll(player, data), "all data reset");
     }
 
     private static int forceMoon(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean state) {
-        return mutate(ctx, player, data -> {
-            if (state) {
-                prepareWerewolf(data);
-                data.setTransformed(true);
-            }
-            data.setMoonForced(state);
-        }, "moonForced=" + state);
-    }
-
-    private static void prepareWerewolf(WerewolfData data) {
-        data.setInfected(false);
-        data.setAwakeningDayTime(-1L);
-        data.setWerewolf(true);
+        return mutate(ctx, player, data -> WerewolfFormService.setMoonForced(player, data, state), "moonForced=" + state);
     }
 
     private static int status(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
         java.util.Optional<WerewolfData> optional = WerewolfApi.get(player);
         if (!optional.isPresent()) {
             ctx.getSource().sendFailure(Component.literal("Werewolf capability is unavailable for "
-                    + player.getScoreboardName() + ". Reconnect and check the server log."));
+                    + player.getGameProfile().getName() + ". Reconnect and check the server log."));
             return 0;
         }
         optional.ifPresent(data -> {
@@ -195,15 +166,20 @@ public final class WerewolfCommands {
             liveForCompare.remove("TotemExperienceTicks");
             boolean mirrorMatches = mirror != null && mirror.equals(liveForCompare);
             ctx.getSource().sendSuccess(() -> Component.literal(
-                    "Werewolf " + player.getScoreboardName() + ": werewolf=" + data.isWerewolf()
+                    "Werewolf " + player.getGameProfile().getName() + ": werewolf=" + data.isWerewolf()
                             + ", infected=" + data.isInfected() + ", form=" + data.getForm().id()
                             + ", alphaDefeated=" + data.hasDefeatedAlpha() + ", level=" + data.getLevel()
                             + ", xp=" + data.getExperience() + "/" + WerewolfData.experienceForNextLevel(data.getLevel())
                             + ", skillPoints=" + data.getAvailableSkillPoints() + ", treePoints=" + data.getAvailableTreePoints()
-                            + ", dimension=" + player.level().dimension().identifier()
+                            + ", dimension=" + player.level().dimension().location()
                             + ", persistedMirror=" + (mirror == null ? "missing" : mirrorMatches ? "match" : "DIFF")), false);
         });
         return 1;
+    }
+
+    private static int editProgression(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean grantBloodline,
+                                       java.util.function.Consumer<WerewolfData> edit, String result) {
+        return mutate(ctx, player, data -> WerewolfFormService.editProgression(player, data, grantBloodline, edit), result);
     }
 
     private static int mutate(CommandContext<CommandSourceStack> ctx, ServerPlayer player,
@@ -211,16 +187,11 @@ public final class WerewolfCommands {
         java.util.Optional<WerewolfData> optional = WerewolfApi.get(player);
         if (!optional.isPresent()) {
             ctx.getSource().sendFailure(Component.literal("Werewolf capability is unavailable for "
-                    + player.getScoreboardName() + ". Reconnect and check the server log."));
+                    + player.getGameProfile().getName() + ". Reconnect and check the server log."));
             return 0;
         }
-        optional.ifPresent(data -> {
-            action.accept(data);
-            player.refreshDimensions();
-            WerewolfGameplayEvents.refreshWerewolfModifiers(player, data);
-            ModNetwork.sync(player, data);
-        });
-        ctx.getSource().sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + result), true);
+        action.accept(optional.get());
+        ctx.getSource().sendSuccess(() -> Component.literal(player.getGameProfile().getName() + ": " + result), true);
         return 1;
     }
 

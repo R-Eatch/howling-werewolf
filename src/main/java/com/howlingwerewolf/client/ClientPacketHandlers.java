@@ -5,7 +5,6 @@ import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.network.SyncWerewolfDataPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -67,29 +66,29 @@ public final class ClientPacketHandlers {
     }
 
     public static void showBadgeActivation() {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player != null) minecraft.gameRenderer.displayItemActivation(new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()));
+        Minecraft.getInstance().gameRenderer.displayItemActivation(new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()));
     }
 
-    private ClientPacketHandlers() {}
     public static void companionView(com.howlingwerewolf.network.CompanionViewPacket packet) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) return;
         CompoundTag data = packet.data();
-        if (data.getStringOr("View", "").equals("recruit") && packet.open()) {
+        if (data.getString("View").equals("recruit") && packet.open()) {
             java.util.UUID npc;
-            try { npc = java.util.UUID.fromString(data.getStringOr("Npc", "")); }
+            try { npc = java.util.UUID.fromString(data.getString("Npc")); }
             catch (IllegalArgumentException invalid) { return; }
             minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(confirmed -> {
                 minecraft.setScreen(null);
-                if (confirmed) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+                if (confirmed) net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                         new com.howlingwerewolf.network.CompanionActionPacket(
                                 com.howlingwerewolf.network.CompanionActionPacket.Action.RECRUIT, npc));
-            }, Component.translatable("screen.howlingwerewolf.companion.recruit_title"),
-                    Component.translatable("screen.howlingwerewolf.companion.recruit_body", data.getStringOr("Name", ""))));
-        } else if (data.getStringOr("View", "").equals("manage")) {
+            }, net.minecraft.network.chat.Component.translatable("screen.howlingwerewolf.companion.recruit_title"),
+                    net.minecraft.network.chat.Component.translatable("screen.howlingwerewolf.companion.recruit_body", data.getString("Name"))));
+        } else if (data.getString("View").equals("manage")) {
             if (minecraft.screen instanceof CompanionFrameScreen screen) screen.receive(data, packet.open());
             else if (packet.open()) minecraft.setScreen(new CompanionScreen(minecraft.screen, data));
         }
     }
+
+    private ClientPacketHandlers() {}
 }

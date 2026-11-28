@@ -4,7 +4,6 @@ import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
-import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.network.RequestWerewolfSyncPacket;
 import com.howlingwerewolf.network.TransformRequestPacket;
@@ -22,22 +21,29 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, value = Dist.CLIENT)
 public final class ClientForgeEvents {
-    private static net.minecraft.client.renderer.item.ItemModelResolver itemModelResolver;
     private static WerewolfPlayerRenderer renderer;
     private static BeastPlayerRenderer beastRenderer;
     private static QuadrupedWerewolfRenderer quadrupedRenderer;
     private static WerewolfEquipmentRenderer equipmentRenderer;
-    private static final java.util.Map<WerewolfForm, ModernPlayerRenderer> modernRenderers = new java.util.EnumMap<>(WerewolfForm.class);
+    private static EntityRendererProvider.Context rendererContext;
+    private static final java.util.Map<WerewolfForm, ModernPlayerRenderer> MODERN = new java.util.EnumMap<>(WerewolfForm.class);
+    private static int modernRevision = -1;
     private static ResourceKey<Level> lastClientDimension;
     private static int dimensionResyncTicks = -1;
     private static int secondDimensionResyncTicks = -1;
@@ -46,7 +52,9 @@ public final class ClientForgeEvents {
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPounceTarget.tick();
+        ClientSkillVisuals.tick();
         ClientScentTracking.tick();
+        ClientSkillScreenEffects.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
@@ -66,34 +74,29 @@ public final class ClientForgeEvents {
             secondDimensionResyncTicks = 20;
         }
         if (dimensionResyncTicks >= 0 && --dimensionResyncTicks == 0) {
-            ClientPacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
+            PacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
         }
         if (secondDimensionResyncTicks >= 0 && --secondDimensionResyncTicks == 0) {
-            ClientPacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
+            PacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
         }
         ClientPacketHandlers.applyPendingSyncs();
         while (ClientModEvents.OPEN_PROGRESSION.consumeClick()) {
             minecraft.setScreen(new WerewolfProgressionScreen());
         }
-        while (ClientModEvents.OPEN_COMPANIONS.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new com.howlingwerewolf.network.CompanionActionPacket(
-                    com.howlingwerewolf.network.CompanionActionPacket.Action.OPEN,
-                    com.howlingwerewolf.network.CompanionActionPacket.NO_TARGET));
-        }
         while (ClientModEvents.TRANSFORM.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new TransformRequestPacket());
+            PacketDistributor.sendToServer(new TransformRequestPacket());
         }
         while (ClientModEvents.BEAST_MODE.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new ToggleBeastModePacket());
+            PacketDistributor.sendToServer(new ToggleBeastModePacket());
         }
         while (ClientModEvents.QUADRUPED_MODE.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new ToggleQuadrupedModePacket());
+            PacketDistributor.sendToServer(new ToggleQuadrupedModePacket());
         }
         while (ClientModEvents.NIGHT_VISION.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new ToggleNightVisionPacket());
+            PacketDistributor.sendToServer(new ToggleNightVisionPacket());
         }
         while (ClientModEvents.SUMMON_WOLF_SPIRIT.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.SUMMON_WOLF_SPIRIT));
+            PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.SUMMON_WOLF_SPIRIT));
         }
         while (ClientModEvents.BLOODY_BITE.consumeClick()) useBloodyBite();
         while (ClientModEvents.POUNCE.consumeClick()) {
@@ -103,79 +106,125 @@ public final class ClientForgeEvents {
             ClientScentTracking.onKeyPressed();
         }
         while (ClientModEvents.MOONBLOOD_SURGE.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE));
+            PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE));
+        }
+        while (ClientModEvents.OPEN_COMPANIONS.consumeClick()) {
+            PacketDistributor.sendToServer(new com.howlingwerewolf.network.CompanionActionPacket(
+                    com.howlingwerewolf.network.CompanionActionPacket.Action.OPEN,
+                    com.howlingwerewolf.network.CompanionActionPacket.NO_TARGET));
         }
     }
 
     @SubscribeEvent
-    public static void renderPounceTarget(SubmitCustomGeometryEvent event) {
-        ClientPounceTarget.draw(event.getPoseStack(), Minecraft.getInstance().gameRenderer.getMainCamera(),
-                event.getSubmitNodeCollector());
+    public static void renderSkillGeometry(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
+            ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        }
+    }
+
+    @SubscribeEvent
+    public static void renderSkillHud(RenderGuiEvent.Post event) {
+        ClientSkillScreenEffects.draw(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void skillFov(ViewportEvent.ComputeFov event) {
+        ClientSkillScreenEffects.fov(event);
+    }
+
+    @SubscribeEvent
+    public static void skillCamera(ViewportEvent.ComputeCameraAngles event) {
+        ClientSkillScreenEffects.camera(event);
+    }
+
+    @SubscribeEvent
+    public static void skillCameraDistance(CalculateDetachedCameraDistanceEvent event) {
+        ClientFormPresentation.cameraDistance(event);
     }
 
     static void useBloodyBite() {
         Minecraft minecraft = Minecraft.getInstance();
         int targetId = minecraft.hitResult instanceof EntityHitResult hit
                 && hit.getEntity() instanceof LivingEntity ? hit.getEntity().getId() : -1;
-        ClientPacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.BLOODY_BITE, targetId));
-    }
-
-    static void initializeRenderers(EntityRendererProvider.Context context) {
-        renderer = new WerewolfPlayerRenderer(context);
-        beastRenderer = new BeastPlayerRenderer(context);
-        quadrupedRenderer = new QuadrupedWerewolfRenderer(context);
-        equipmentRenderer = new WerewolfEquipmentRenderer(context);
-        for (WerewolfForm form : ModernModelResources.FORMS) modernRenderers.put(form, new ModernPlayerRenderer(context, form));
-        itemModelResolver = context.getItemModelResolver();
-    }
-
-    static void extractMouthItem(AbstractClientPlayer player,
-                                 net.minecraft.client.renderer.item.ItemStackRenderState item) {
-        if (itemModelResolver != null) itemModelResolver.updateForLiving(item, player.getMainHandItem(),
-                net.minecraft.world.item.ItemDisplayContext.GROUND, player);
+        PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.BLOODY_BITE, targetId));
     }
 
     @SubscribeEvent
-    public static void renderWerewolfPlayer(RenderPlayerEvent.Pre<?> event) {
-        var state = event.getRenderState();
-        var data = WerewolfRenderData.get(state);
-        WerewolfForm form = data.form();
-        if (form == WerewolfForm.HUMAN || data.modernPlayerModel() || renderer == null) return;
+    public static void renderWerewolfPlayer(RenderPlayerEvent.Pre event) {
+        if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
+        WerewolfForm form = WerewolfSkinRenderContext.getForm(player);
+        if (form == WerewolfForm.HUMAN || WerewolfSkinRenderContext.usesModernPlayerModel(player)) return;
+
         event.setCanceled(true);
         // Another mod is drawing our body in first person: a werewolf body would fill the camera.
-        if (FirstPersonBodyCompat.active(state)) return;
-        var camera = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
-        if (camera == null) camera = new net.minecraft.client.renderer.state.level.CameraRenderState();
-        PoseStack pose = event.getPoseStack();
-        pose.pushPose();
+        if (FirstPersonBodyCompat.active(null)) return;
+        if (renderer == null || beastRenderer == null || quadrupedRenderer == null
+                || equipmentRenderer == null) {
+            Minecraft minecraft = Minecraft.getInstance();
+            EntityRendererProvider.Context context = new EntityRendererProvider.Context(
+                    minecraft.getEntityRenderDispatcher(), minecraft.getItemRenderer(), minecraft.getBlockRenderer(),
+                    minecraft.getEntityRenderDispatcher().getItemInHandRenderer(), minecraft.getResourceManager(),
+                    minecraft.getEntityModels(), minecraft.font);
+            rendererContext = context;
+            renderer = new WerewolfPlayerRenderer(context);
+            beastRenderer = new BeastPlayerRenderer(context);
+            quadrupedRenderer = new QuadrupedWerewolfRenderer(context);
+            equipmentRenderer = new WerewolfEquipmentRenderer(context);
+        }
+
+        PoseStack poseStack = event.getPoseStack();
+        poseStack.pushPose();
         try {
-            if (data.modelSet() == WerewolfModelSet.MODERN) {
-                modernRenderers.get(form).submit(state, pose, event.getSubmitNodeCollector(), camera);
+            if (WerewolfSkinRenderContext.getModelSet(player) == com.howlingwerewolf.WerewolfModelSet.MODERN) {
+                if (modernRevision != ModernModelResources.revision()) {
+                    MODERN.clear();
+                    modernRevision = ModernModelResources.revision();
+                }
+                MODERN.computeIfAbsent(form, selected -> new ModernPlayerRenderer(rendererContext, selected))
+                        .render(player, player.getYRot(), event.getPartialTick(), poseStack,
+                                event.getMultiBufferSource(), event.getPackedLight());
                 return;
             }
-            switch (form) {
-                case BEAST -> beastRenderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                case QUADRUPED -> quadrupedRenderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                default -> {
-                    renderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                    if (data.armoredInstinct() && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
-                        equipmentRenderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                    }
+            if (form == WerewolfForm.BEAST) {
+                beastRenderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
+                        event.getMultiBufferSource(), event.getPackedLight());
+            } else if (form == WerewolfForm.QUADRUPED) {
+                quadrupedRenderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
+                        event.getMultiBufferSource(), event.getPackedLight());
+            } else {
+                renderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
+                        event.getMultiBufferSource(), event.getPackedLight());
+                boolean armoredInstinct = WerewolfSkinRenderContext.isPreview(player) || WerewolfApi.get(player)
+                        .map(data -> data.hasAbility(WerewolfAbility.ARMORED_INSTINCT) && data.showsEquipment()).orElse(false);
+                if (armoredInstinct && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
+                    equipmentRenderer.prepare(player, event.getRenderer(), event.getPartialTick());
+                    equipmentRenderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
+                            event.getMultiBufferSource(), event.getPackedLight());
                 }
             }
         } finally {
-            pose.popPose();
+            poseStack.popPose();
         }
     }
 
+    @SubscribeEvent
+    public static void hideModernPlayerPreviewName(RenderNameTagEvent event) {
+        if (event.getEntity() instanceof AbstractClientPlayer player && WerewolfSkinRenderContext.isPreview(player)
+                && WerewolfSkinRenderContext.usesModernPlayerModel(player)) {
+            event.setCanRender(TriState.FALSE);
+        }
+    }
 
     @SubscribeEvent
     public static void renderWerewolfArm(RenderArmEvent event) {
-        var data = WerewolfRenderData.forEntity(event.getPlayer());
-        if (data.form() == WerewolfForm.HUMAN || data.modernPlayerModel()) return;
-        if (data.form() == WerewolfForm.QUADRUPED) event.setCanceled(true);
-        else if (data.modelSet() == WerewolfModelSet.MODERN) ModernFirstPersonClawRenderer.render(event, data);
-        else WerewolfFirstPersonClawRenderer.render(event, data);
+        if (WerewolfSkinRenderContext.usesModernPlayerModel(event.getPlayer())) return;
+        WerewolfApi.get(event.getPlayer()).ifPresent(data -> {
+            if (!data.isTransformed()) return;
+            if (data.isQuadrupedMode()) event.setCanceled(true);
+            else if (data.getModelSet() == com.howlingwerewolf.WerewolfModelSet.MODERN) ModernFirstPersonClawRenderer.render(event, data);
+            else WerewolfFirstPersonClawRenderer.render(event, data.isBeastMode());
+        });
     }
 
     /**
@@ -186,7 +235,6 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void renderWerewolfHand(RenderHandEvent event) {
         AbstractClientPlayer player = Minecraft.getInstance().player;
-        if (player != null && WerewolfSkinRenderContext.usesModernPlayerModel(player)) return;
         if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty()
                 || player == null || player.isInvisible() || player.isScoping()) return;
         if (WerewolfSkinRenderContext.usesModernPlayerModel(player)) return;
@@ -209,7 +257,7 @@ public final class ClientForgeEvents {
         pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(200.0F));
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * -135.0F));
         pose.translate(side * 5.6F, 0.0F, 0.0F);
-        renderWerewolfArm(new RenderArmEvent(pose, event.getSubmitNodeCollector(), event.getPackedLight(), player, arm));
+        renderWerewolfArm(new RenderArmEvent(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm));
         pose.popPose();
     }
 

@@ -7,8 +7,12 @@
     " S "
   ],
   "key": {
-    "S": "howlingwerewolf:silver_ingot",
-    "C": "minecraft:crossbow"
+    "S": {
+      "item": "howlingwerewolf:silver_ingot"
+    },
+    "C": {
+      "item": "minecraft:crossbow"
+    }
   },
   "result": {
     "id": "howlingwerewolf:hunter_crossbow",

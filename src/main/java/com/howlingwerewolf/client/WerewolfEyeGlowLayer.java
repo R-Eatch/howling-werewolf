@@ -1,33 +1,42 @@
 package com.howlingwerewolf.client;
 
-import com.howlingwerewolf.WerewolfForm;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
-/** Submits the emissive eyes using the appearance captured with the entity's render state. */
-final class WerewolfEyeGlowLayer<S extends HumanoidRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
-    private final WerewolfForm form;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
-    WerewolfEyeGlowLayer(RenderLayerParent<S, M> parent, WerewolfForm form) {
+/** Emissive eye overlay rendered with vanilla's RenderType.eyes (same pipeline as Enderman/Spider eyes). */
+final class WerewolfEyeGlowLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
+    private final Predicate<T> enabled;
+    private final Function<T, @Nullable ResourceLocation> eyeTexture;
+
+    WerewolfEyeGlowLayer(RenderLayerParent<T, M> parent, Predicate<T> enabled,
+                         Function<T, @Nullable ResourceLocation> eyeTexture) {
         super(parent);
-        this.form = form;
+        this.enabled = enabled;
+        this.eyeTexture = eyeTexture;
     }
 
     @Override
-    public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
-        WerewolfRenderData appearance = WerewolfRenderData.get(state);
-        if (state.isInvisible || !appearance.glowingEyes()) return;
-        var texture = WerewolfEyeTextures.resolve(appearance.skinId(), appearance.modelSet(), form);
-        if (texture != null) {
-            collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.eyes(texture),
-                    LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0, null);
-        }
+    public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity,
+                       float limbSwing, float limbSwingAmount, float partialTick,
+                       float ageInTicks, float netHeadYaw, float headPitch) {
+        if (entity.isInvisible() || !enabled.test(entity)) return;
+        ResourceLocation texture = eyeTexture.apply(entity);
+        if (texture == null) return;
+        VertexConsumer consumer = buffers.getBuffer(RenderType.eyes(texture));
+        int color = ClientSkillVisuals.hasMoonbloodEyes(entity) ? 0xFFFF2B43 : -1;
+        getParentModel().renderToBuffer(pose, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color);
     }
 }

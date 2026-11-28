@@ -1,5 +1,6 @@
 package com.howlingwerewolf.entity;
 
+import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
@@ -8,7 +9,6 @@ import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.world.SettlementData;
 import com.howlingwerewolf.world.SettlementPositions;
-import com.howlingwerewolf.content.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -45,7 +45,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -69,6 +69,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     @Nullable private Long villageKey;
     @Nullable private SettlementPositions.Routine routine;
     private final SettlementDialogue dialogue = new SettlementDialogue(this);
+    private final FactionExplorerMaps explorerMaps = new FactionExplorerMaps();
     private long healReadyAt;
     private long workDay = -1;
     private long nextRestockAt;
@@ -93,7 +94,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
 
     private ItemStack wardenSword() {
         ItemStack sword = new ItemStack(ModItems.SILVER_SWORD.get());
-        registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.SHARPNESS)
+        registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(Enchantments.SHARPNESS)
                 .ifPresent(sharpness -> sword.enchant(sharpness, 2));
         return sword;
     }
@@ -136,7 +137,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         this.villageKey = villageKey;
         this.routine = routine;
         NpcAppearanceData.setCoat(entityData, APPEARANCE, coat);
-        setHomeTo(villageKey == null ? site : BlockPos.of(villageKey).atY(site.getY()), isWarden() ? 64 : 48);
+        restrictTo(villageKey == null ? site : BlockPos.of(villageKey).atY(site.getY()), isWarden() ? 64 : 48);
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -157,17 +158,17 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.08, true));
         goalSelector.addGoal(4, isWarden() ? new WardenPatrolGoal() : new SettlementRoutineGoal(this, () -> routine));
         goalSelector.addGoal(6, new RandomStrollGoal(this, 0.7) {
-            @Override public boolean canUse() { return !isSleeping() && (isWarden() || SettlementPositions.isDay(level())) && super.canUse(); }
+            @Override public boolean canUse() { return !isSleeping() && (isWarden() || level().isDay()) && super.canUse(); }
         });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         if (isWarden()) {
-            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity, level) -> HunterEntity.isWerewolfTarget(entity)));
-            targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity, level) -> HunterEntity.isVillageThreat(entity)));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, HunterEntity::isWerewolfTarget));
+            targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, HunterEntity::isVillageThreat));
         } else {
             targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10,
-                    true, false, (entity, level) -> SettlementCombat.isHunter(entity)));
+                    true, false, SettlementCombat::isHunter));
         }
     }
 
@@ -176,7 +177,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         return site != null && entity instanceof TribeWerewolfEntity resident && resident.belongsTo(site);
     }
 
-    @Override protected boolean considersEntityAsAlly(Entity entity) { return supports(entity) || super.considersEntityAsAlly(entity); }
+    @Override public boolean isAlliedTo(Entity entity) { return supports(entity) || super.isAlliedTo(entity); }
 
     void defend(LivingEntity attacker, ServerPlayer player) {
         if (isSleeping()) stopSleeping();
@@ -186,9 +187,9 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     }
 
     @Override
-    public boolean hurtServer(ServerLevel server, DamageSource source, float damage) {
-        boolean hurt = super.hurtServer(server, source, damage);
-        if (hurt && source.getEntity() instanceof LivingEntity attacker && canAttack(attacker) && !supports(attacker)) {
+    public boolean hurt(DamageSource source, float damage) {
+        boolean hurt = super.hurt(source, damage);
+        if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && canAttack(attacker) && !supports(attacker)) {
             if (getTradingPlayer() instanceof net.minecraft.server.level.ServerPlayer player) player.closeContainer();
             setTradingPlayer(null);
             for (Mob ally : squad(28)) {
@@ -207,26 +208,26 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel level) {
-        super.customServerAiStep(level);
+    protected void customServerAiStep() {
+        super.customServerAiStep();
         if (SettlementRoutineGoal.wakeForActivity(this)) return;
         if (tickCount % 20 != 0) return;
         NpcAppearanceData.refresh(this, APPEARANCE);
         if (!isWarden()) getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(WerewolfEntity.feralAttackDamage(level().getDifficulty()) * 1.25);
         LivingEntity target = getTarget();
         if (target != null && target.isAlive()) {
-            addEffect(new MobEffectInstance(MobEffects.STRENGTH, 50, 0));
-            addEffect(new MobEffectInstance(MobEffects.SPEED, 50, 0));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 50, 0));
+            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 50, 0));
             // Regeneration I needs at least a full 50-tick effect interval to heal.
             if (!hasEffect(MobEffects.REGENERATION)) addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
-            addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 50, 0));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 50, 0));
             addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0));
             dialogue.fighting(target);
             return;
         }
         dialogue.idle();
         if (isTrading() || !atWorkTime()) return;
-        long day = level().getOverworldClockTime() / SettlementData.DAY;
+        long day = level().getDayTime() / SettlementData.DAY;
         if (workDay != day) {
             workDay = day;
             restocksToday = 0;
@@ -249,7 +250,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     public boolean canRestock() { return site != null; }
 
     private boolean atWorkTime() {
-        long hour = Math.floorMod(level().getOverworldClockTime(), SettlementData.DAY);
+        long hour = Math.floorMod(level().getDayTime(), SettlementData.DAY);
         return site != null && hour >= 2000 && hour < 9000
                 && level().getBlockState(site).is(ModBlocks.SETTLEMENT_MARKER.get());
     }
@@ -262,25 +263,32 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!isAlive() || getTarget() != null && getTarget().isAlive() || isTrading() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer visitor && !getOffers().isEmpty()) {
+        if (player instanceof ServerPlayer visitor) {
+            MerchantOffers offers = getOffers();
+            explorerMaps.prepare(visitor.serverLevel(), blockPosition(), offers, merchantRole());
+            if (offers.isEmpty()) return InteractionResult.CONSUME;
             dialogue.greet(visitor);
             setTradingPlayer(player);
             openTradingScreen(player, getDisplayName(), 1);
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
-    @Override protected void updateTrades(ServerLevel level) { WerewolfTrades.draw(this, level, getOffers(), isWarden() ? WerewolfTrades.MerchantRole.WARDEN : WerewolfTrades.MerchantRole.CHIEF); }
+    private WerewolfTrades.MerchantRole merchantRole() {
+        return isWarden() ? WerewolfTrades.MerchantRole.WARDEN : WerewolfTrades.MerchantRole.CHIEF;
+    }
+
+    @Override protected void updateTrades() { WerewolfTrades.draw(getOffers(), merchantRole(), random); }
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
     @Override protected @Nullable SoundEvent getAmbientSound() {
         if (isWarden()) return super.getAmbientSound();
-        return isSleeping() || isTrading() ? null : ModSounds.classicWolfSounds().ambientSound().value();
+        return isSleeping() || isTrading() ? null : SoundEvents.WOLF_AMBIENT;
     }
     @Override protected SoundEvent getHurtSound(DamageSource source) {
-        return isWarden() ? super.getHurtSound(source) : ModSounds.classicWolfSounds().hurtSound().value();
+        return isWarden() ? super.getHurtSound(source) : SoundEvents.WOLF_HURT;
     }
     @Override protected SoundEvent getDeathSound() {
-        return isWarden() ? super.getDeathSound() : ModSounds.classicWolfSounds().deathSound().value();
+        return isWarden() ? super.getDeathSound() : SoundEvents.WOLF_DEATH;
     }
     @Override public SoundEvent getNotifyTradeSound() {
         return SoundEvents.EMPTY;
@@ -314,47 +322,52 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         tag.putLong("WorkDay", workDay);
         tag.putLong("NextRestock", nextRestockAt);
         tag.putInt("Restocks", restocksToday);
+        explorerMaps.save(tag);
         return tag;
     }
 
     public void restoreTradeStock(CompoundTag tag) {
-        workDay = tag.contains("WorkDay") ? tag.getLongOr("WorkDay", -1) : -1;
-        nextRestockAt = tag.getLongOr("NextRestock", 0);
-        restocksToday = tag.getIntOr("Restocks", 0);
+        workDay = tag.contains("WorkDay") ? tag.getLong("WorkDay") : -1;
+        nextRestockAt = tag.getLong("NextRestock");
+        restocksToday = tag.getInt("Restocks");
+        explorerMaps.load(tag);
         if (tag.contains("Offers")) {
             MerchantOffers.CODEC.parse(registryAccess().createSerializationContext(NbtOps.INSTANCE), tag.get("Offers"))
                     .result().ifPresent(stock -> { getOffers().clear(); getOffers().addAll(stock); });
         }
     }
 
-    @Override protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
-        super.addAdditionalSaveData(output);
-        if (!isWarden()) output.putBoolean(CHIEF_ARMOR_MIGRATED, true);
-        if (site != null) output.putLong("Settlement", site.asLong());
-        if (villageKey != null) output.putLong("VillageKey", villageKey);
-        if (routine != null) output.store("Routine", CompoundTag.CODEC, routine.save());
-        output.putLong("HealReadyAt", healReadyAt);
-        output.putLong("HealShoutReadyAt", dialogue.nextHealShout);
-        output.store("TradeStock", CompoundTag.CODEC, saveTradeStock());
-        NpcAppearanceData.save(this, APPEARANCE, output);
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (!isWarden()) tag.putBoolean(CHIEF_ARMOR_MIGRATED, true);
+        if (site != null) tag.putLong("Settlement", site.asLong());
+        if (villageKey != null) tag.putLong("VillageKey", villageKey);
+        if (routine != null) tag.put("Routine", routine.save());
+        tag.putLong("HealReadyAt", healReadyAt);
+        tag.putLong("HealShoutReadyAt", dialogue.nextHealShout);
+        tag.put("TradeStock", saveTradeStock());
+        NpcAppearanceData.save(this, APPEARANCE, tag);
     }
 
-    @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
-        super.readAdditionalSaveData(input);
-        if (!isWarden() && !input.getBooleanOr(CHIEF_ARMOR_MIGRATED, false)) {
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (isWarden()) equipSilverhideArmor();
+        else if (!tag.getBoolean(CHIEF_ARMOR_MIGRATED)) {
+            // Update the old default while preserving manually assigned base armor.
             var armor = getAttribute(Attributes.ARMOR);
             if (armor.getBaseValue() == 4.0D) armor.setBaseValue(CHIEF_BASE_ARMOR);
         }
-        if (isWarden()) equipSilverhideArmor();
-        input.getLong("Settlement").ifPresent(value -> {
-            BlockPos pos = BlockPos.of(value);
-            settlementSpawn(pos, input.getLong("VillageKey").orElse(null), ModernSkin.ASHEN,
-                    SettlementPositions.Routine.load(input.read("Routine", CompoundTag.CODEC).orElseGet(CompoundTag::new), pos));
-        });
-        healReadyAt = input.getLongOr("HealReadyAt", 0);
-        dialogue.nextHealShout = input.getLongOr("HealShoutReadyAt", 0);
-        input.read("TradeStock", CompoundTag.CODEC).ifPresent(this::restoreTradeStock);
-        NpcAppearanceData.load(this, APPEARANCE, input, false);
+        if (tag.contains("Settlement")) {
+            BlockPos position = BlockPos.of(tag.getLong("Settlement"));
+            settlementSpawn(position, tag.contains("VillageKey") ? tag.getLong("VillageKey") : null,
+                    ModernSkin.ASHEN, SettlementPositions.Routine.load(tag.getCompound("Routine"), position));
+        }
+        healReadyAt = tag.getLong("HealReadyAt");
+        dialogue.nextHealShout = tag.getLong("HealShoutReadyAt");
+        restoreTradeStock(tag.getCompound("TradeStock"));
+        NpcAppearanceData.load(this, APPEARANCE, tag, false);
     }
 
     private final class HealSquadGoal extends Goal {
@@ -401,7 +414,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
                         .add(0, patient.getBbHeight() * 0.55, 0).subtract(bottle.position());
                 bottle.shoot(aim.x, aim.y + aim.horizontalDistance() * 0.23, aim.z, 0.76F, 0.7F);
             }
-            if (level() instanceof ServerLevel level && level.addFreshEntity(bottle)) {
+            if (level().addFreshEntity(bottle)) {
                 playSound(net.minecraft.sounds.SoundEvents.SPLASH_POTION_THROW, 0.9F, 0.9F + random.nextFloat() * 0.2F);
                 healReadyAt = level().getGameTime() + 100;
                 dialogue.healSquad();
@@ -419,7 +432,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
             if (atWorkTime() && getOffers().stream().anyMatch(offer -> offer.getUses() > 0)
                     && !routine.work().closerThan(blockPosition(), 2)) {
                 destination = Vec3.atBottomCenterOf(routine.work());
-            } else if (!SettlementPositions.isDay(level())) {
+            } else if (level().isNight()) {
                 Mob patrol = squad(64).stream().min(Comparator.comparingDouble(SettlementLeaderEntity.this::distanceToSqr)).orElse(null);
                 if (patrol != null && distanceToSqr(patrol) > 8 * 8) destination = patrol.position();
                 else destination = LandRandomPos.getPos(SettlementLeaderEntity.this, 12, 4);

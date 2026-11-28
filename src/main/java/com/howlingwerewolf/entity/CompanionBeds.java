@@ -10,7 +10,7 @@ import net.minecraft.world.phys.AABB;
 public final class CompanionBeds {
     /** A bed can outlive its non-saving companion. Wait for the chunk's saved occupants first. */
     public static boolean hasStaleOccupancy(ServerLevel level, BlockPos headPos) {
-        return level.areEntitiesLoaded(ChunkPos.pack(headPos))
+        return level.areEntitiesLoaded(ChunkPos.asLong(headPos))
                 && level.getEntitiesOfClass(LivingEntity.class, new AABB(headPos),
                         entity -> entity.getSleepingPos().map(headPos::equals).orElse(false)).isEmpty();
     }

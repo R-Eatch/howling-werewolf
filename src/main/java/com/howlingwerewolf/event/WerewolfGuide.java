@@ -5,7 +5,7 @@ import com.howlingwerewolf.companion.CompanionRecord;
 import com.howlingwerewolf.companion.CompanionRules;
 import com.howlingwerewolf.companion.CompanionSavedData;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
@@ -23,6 +23,15 @@ public final class WerewolfGuide {
 
     public static void firstPoint(ServerPlayer player) {
         award(player, "guide/first_point");
+    }
+
+    public static void firstActiveSkill(ServerPlayer player) {
+        award(player, "guide/first_active_skill");
+    }
+
+    public static void howlingWerewolf(ServerPlayer player) {
+        firstActiveSkill(player);
+        award(player, "guide/howling_werewolf");
     }
 
     public static void firstBeastTransformation(ServerPlayer player) {
@@ -47,15 +56,15 @@ public final class WerewolfGuide {
 
     /** Back-fill the companion advancements for companions recruited or raised before they existed. */
     public static void companions(ServerPlayer player) {
-        List<CompanionRecord> owned = CompanionSavedData.get(player.level().getServer()).ownedBy(player.getUUID());
+        List<CompanionRecord> owned = CompanionSavedData.get(player.getServer()).ownedBy(player.getUUID());
         if (owned.isEmpty()) return;
         firstCompanion(player);
         if (owned.stream().anyMatch(record -> record.tier >= CompanionRules.MAX_TIER)) companionMaxTier(player);
     }
 
     private static void award(ServerPlayer player, String path) {
-        AdvancementHolder advancement = player.level().getServer().getAdvancements()
-                .get(Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, path));
+        AdvancementHolder advancement = player.getServer().getAdvancements()
+                .get(ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, path));
         if (advancement == null) {
             HowlingWerewolf.LOGGER.warn("Missing werewolf guide advancement {}", path);
             return;

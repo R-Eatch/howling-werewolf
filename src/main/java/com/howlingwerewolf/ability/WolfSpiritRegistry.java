@@ -1,11 +1,19 @@
 package com.howlingwerewolf.ability;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.server.level.ServerPlayer;
+import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.HashMap;
@@ -13,15 +21,27 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Tracks only summoned wolves by UUID, including those in unloaded chunks. */
+@EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WolfSpiritRegistry extends SavedData {
     private static final long REVOKED = 0L;
     private static final Codec<WolfSpiritRegistry> CODEC = Codec.unboundedMap(Codec.STRING, Codec.LONG)
             .fieldOf("Wolves").codec().xmap(WolfSpiritRegistry::new, registry -> registry.expiries);
-    private static final SavedDataType<WolfSpiritRegistry> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath("howlingwerewolf", "spirits"), WolfSpiritRegistry::new, CODEC, null);
+    private static final String NAME = "howlingwerewolf_spirits";
+    private static final SavedData.Factory<WolfSpiritRegistry> FACTORY =
+            new SavedData.Factory<>(WolfSpiritRegistry::new, WolfSpiritRegistry::load, null);
 
     public static WolfSpiritRegistry get(MinecraftServer server) {
-        return server.getDataStorage().computeIfAbsent(TYPE);
+        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    private static WolfSpiritRegistry load(CompoundTag tag, HolderLookup.Provider registries) {
+        return CODEC.parse(NbtOps.INSTANCE, tag).result().orElseGet(WolfSpiritRegistry::new);
+    }
+
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        CODEC.encodeStart(NbtOps.INSTANCE, this).result().filter(CompoundTag.class::isInstance)
+                .map(CompoundTag.class::cast).ifPresent(tag::merge);
+        return tag;
     }
 
     private final Map<String, Long> expiries;
@@ -41,6 +61,16 @@ public final class WolfSpiritRegistry extends SavedData {
 
     public void forget(UUID id) {
         if (expiries.remove(id.toString()) != null) setDirty();
+    }
+
+    @SubscribeEvent
+    public static void trackSpirit(PlayerEvent.StartTracking event) {
+        if (!(event.getTarget() instanceof Wolf wolf) || !(event.getEntity() instanceof ServerPlayer viewer)) return;
+        var server = viewer.getServer();
+        Long expiry = get(server).expiries.get(wolf.getStringUUID());
+        if (expiry != null && expiry > server.overworld().getGameTime()) {
+            ModNetwork.showSkillTo(viewer, wolf, new SkillVisualPacket.SpiritTrail());
+        }
     }
 
     public static boolean expire(Wolf wolf) {

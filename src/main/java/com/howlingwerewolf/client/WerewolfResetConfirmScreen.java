@@ -4,12 +4,11 @@ import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.network.ResetProgressionPacket;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
-public final class WerewolfResetConfirmScreen extends Screen {
+public final class WerewolfResetConfirmScreen extends MoonInput.Page {
     private static final int TOP_BAND = 28, BOTTOM_BAND = 40;
     private final Screen parent;
     private final MoonUi.Backdrop backdrop = new MoonUi.Backdrop();
@@ -31,12 +30,12 @@ public final class WerewolfResetConfirmScreen extends Screen {
     }
 
     private void confirmReset() {
-        ClientPacketDistributor.sendToServer(new ResetProgressionPacket());
+        PacketDistributor.sendToServer(new ResetProgressionPacket());
         minecraft.setScreen(parent);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
         MoonUi.Theme theme = MoonUi.theme();
         int center = width / 2, middle = (TOP_BAND + height - BOTTOM_BAND) / 2;
         backdrop.draw(graphics, theme, width, height, center, middle, mouseX, mouseY);
@@ -61,7 +60,7 @@ public final class WerewolfResetConfirmScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // The canvas is drawn with the dialog itself.
     }
 

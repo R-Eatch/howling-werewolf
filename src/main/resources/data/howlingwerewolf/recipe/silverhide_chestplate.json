@@ -7,7 +7,9 @@
     "HHH"
   ],
   "key": {
-    "H": "howlingwerewolf:silverhide"
+    "H": {
+      "item": "howlingwerewolf:silverhide"
+    }
   },
   "result": {
     "id": "howlingwerewolf:silverhide_chestplate",

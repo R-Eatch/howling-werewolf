@@ -39,7 +39,7 @@ abstract class CompanionBedUseMixin {
             occupants.forEach(companion -> companion.yieldBedTo(player, headPos));
         }
         serverPlayer.startSleepInBed(headPos).ifLeft(problem -> {
-            if (problem.message() != null) serverPlayer.sendOverlayMessage(problem.message());
+            if (problem.getMessage() != null) player.displayClientMessage(problem.getMessage(), true);
         });
         result.setReturnValue(InteractionResult.SUCCESS);
     }
