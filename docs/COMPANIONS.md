@@ -2,7 +2,7 @@
 
 For Minecraft 1.20.1, Forge 47.4.16 and Java 17, Howling Werewolf 1.6.0. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
-Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
+Related: [hunt and trade tables](COMPANION-TABLES.md)
 
 Press **C** in game to open the companion window; its Guide tab covers the same ground in short form.
 
@@ -184,5 +184,3 @@ A red strand and a small ground ring mark each companion reached by the howl. Th
 Each companion has its own UUID bound to its owner's. Records live in the save at `data/howlingwerewolf/companions.dat`, so they survive player death and entity replacement. An entity in the world is a projection of its record, and the inventory lives in the record; a recall confirms the new entity joined the world before switching over.
 
 Clients send an action, a companion UUID and length-limited arguments. The server checks ownership and works out costs, times and rewards. Management data and dialogue go to the owner alone, while looks and names reach nearby players through entity tracking.
-
-The architecture draws on Vampirism's separation of records and entities, with independently written code. See the [provenance review](COMPANION-PROVENANCE.md).
