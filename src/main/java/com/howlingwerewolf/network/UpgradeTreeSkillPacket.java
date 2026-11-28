@@ -2,7 +2,7 @@ package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.WerewolfTreeSkill;
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfAttributeModifiers;
 import com.howlingwerewolf.event.WerewolfGuide;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,7 +23,7 @@ public record UpgradeTreeSkillPacket(WerewolfTreeSkill skill) {
                 return;
             }
             if (data.upgradeTreeSkill(packet.skill)) {
-                WerewolfGameplayEvents.refreshWerewolfModifiers(sender, data);
+                WerewolfAttributeModifiers.refresh(sender, data);
                 WerewolfGuide.firstPoint(sender);
                 ModNetwork.sync(sender, data);
             }

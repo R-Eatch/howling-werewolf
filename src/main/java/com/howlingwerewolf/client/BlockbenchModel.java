@@ -23,6 +23,8 @@ import java.util.Set;
 
 /** Reads Blockbench 5 modded-entity projects without generating Java geometry. */
 final class BlockbenchModel {
+    private static final List<String> HUMANOID_BONES = List.of("head", "body", "right_arm", "left_arm",
+            "right_leg", "left_leg");
     private final JsonObject document;
     private final Map<String, JsonObject> groups = new HashMap<>();
     private final Map<String, JsonObject> elements = new HashMap<>();
@@ -68,11 +70,9 @@ final class BlockbenchModel {
     }
 
     Baked bake(float height) {
-        Map<String, ModelPart> bones = new LinkedHashMap<>();
-        Map<String, List<ModelPart>> paths = new HashMap<>();
-        Map<String, List<ModelPart>> flats = new HashMap<>();
+        BoneIndex index = new BoneIndex(new LinkedHashMap<>(), new HashMap<>(), new HashMap<>());
         ModelPart root = new ModelPart(List.of(), children(document.getAsJsonArray("outliner"),
-                new float[3], bones, paths, flats, "", new HashSet<>(), 0));
+                new float[3], index, "", new HashSet<>(), 0, null));
         float[] bounds = bounds(root);
         float scale = height * 16.0F / (bounds[4] - bounds[1]);
         if (!Float.isFinite(scale) || scale <= 0.0F) throw new IllegalArgumentException("Empty model bounds");
@@ -80,19 +80,36 @@ final class BlockbenchModel {
         root.setInitialPose(rootPose);
         root.loadPose(rootPose);
         root.xScale = root.yScale = root.zScale = scale;
-        for (String name : paths.keySet()) {
+        for (String name : index.paths().keySet()) {
             List<ModelPart> path = new ArrayList<>();
             path.add(root);
-            path.addAll(paths.get(name));
-            paths.put(name, List.copyOf(path));
+            path.addAll(index.paths().get(name));
+            index.paths().put(name, List.copyOf(path));
         }
-        return new Baked(root, Map.copyOf(bones), Map.copyOf(paths), Map.copyOf(flats), scale);
+        return new Baked(root, Map.copyOf(index.bones()), Map.copyOf(index.paths()), Map.copyOf(index.flats()), scale);
     }
 
-    private Map<String, ModelPart> children(JsonArray outliner, float[] parentOrigin,
-                                           Map<String, ModelPart> bones, Map<String, List<ModelPart>> paths,
-                                           Map<String, List<ModelPart>> flats, String owner,
-                                           Set<String> visited, int depth) {
+    ModelPart bakeHumanoid() {
+        // Blockbench measures from the floor. The vanilla humanoid root is 24 pixels above it.
+        List<ModelPart.Cube> rootCubes = new ArrayList<>();
+        Map<String, ModelPart> parts = children(document.getAsJsonArray("outliner"), new float[]{0, 24, 0},
+                null, "", new HashSet<>(), 0, rootCubes);
+        for (String name : HUMANOID_BONES) {
+            if (!parts.containsKey(name)) throw new IllegalArgumentException("Missing humanoid root bone: " + name);
+        }
+        if (!parts.containsKey("hat")) {
+            ModelPart hat = new ModelPart(List.of(), Map.of());
+            hat.visible = false;
+            parts.put("hat", hat);
+        }
+        return new ModelPart(rootCubes, parts);
+    }
+
+    private record BoneIndex(Map<String, ModelPart> bones, Map<String, List<ModelPart>> paths,
+                             Map<String, List<ModelPart>> flats) {}
+
+    private Map<String, ModelPart> children(JsonArray outliner, float[] parentOrigin, BoneIndex index, String owner,
+                                           Set<String> visited, int depth, List<ModelPart.Cube> partCubes) {
         if (depth > 64) throw new IllegalArgumentException("Model hierarchy is too deep");
         Map<String, ModelPart> result = new LinkedHashMap<>();
         for (JsonElement entry : outliner) {
@@ -102,35 +119,52 @@ final class BlockbenchModel {
                 JsonObject cube = elements.get(uuid);
                 if (cube == null) throw new IllegalArgumentException("Missing cube: " + uuid);
                 if (!GsonHelper.getAsBoolean(cube, "export", true)) continue;
+                float[] rotation = vector(cube, "rotation");
+                if (partCubes != null && rotation[0] == 0 && rotation[1] == 0 && rotation[2] == 0) {
+                    partCubes.add(cube(cube, parentOrigin));
+                    continue;
+                }
                 float[] origin = vector(cube, "origin");
                 ModelPart part = new ModelPart(List.of(cube(cube, origin)), Map.of());
-                setPose(part, origin, parentOrigin, vector(cube, "rotation"));
-                result.put("cube_" + uuid, part);
-                if (vector(cube, "to")[1] == vector(cube, "from")[1]) flats.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(part);
+                setPose(part, origin, parentOrigin, rotation);
+                addChild(result, "cube_" + uuid, part);
+                if (index != null && vector(cube, "to")[1] == vector(cube, "from")[1]) {
+                    index.flats().computeIfAbsent(owner, ignored -> new ArrayList<>()).add(part);
+                }
             } else {
                 JsonObject group = groups.get(uuid);
                 if (group == null) throw new IllegalArgumentException("Missing group: " + uuid);
                 if (!GsonHelper.getAsBoolean(group, "export", true)) continue;
                 float[] origin = vector(group, "origin");
-                Set<String> before = new HashSet<>(paths.keySet());
+                Set<String> before = index == null ? Set.of() : new HashSet<>(index.paths().keySet());
                 String name = GsonHelper.getAsString(group, "name");
-                ModelPart part = new ModelPart(List.of(), children(entry.getAsJsonObject().getAsJsonArray("children"),
-                        origin, bones, paths, flats, name, visited, depth + 1));
+                List<ModelPart.Cube> cubes = partCubes == null ? null : new ArrayList<>();
+                var children = children(entry.getAsJsonObject().getAsJsonArray("children"),
+                        origin, index, name, visited, depth + 1, cubes);
+                ModelPart part = new ModelPart(cubes == null ? List.of() : cubes, children);
                 setPose(part, origin, parentOrigin, vector(group, "rotation"));
-                if (bones.put(name, part) != null) throw new IllegalArgumentException("Duplicate bone name: " + name);
-                for (String child : paths.keySet()) {
-                    if (!before.contains(child)) {
-                        List<ModelPart> path = new ArrayList<>();
-                        path.add(part);
-                        path.addAll(paths.get(child));
-                        paths.put(child, path);
+                if (index != null) {
+                    if (index.bones().put(name, part) != null) {
+                        throw new IllegalArgumentException("Duplicate bone name: " + name);
                     }
+                    for (String child : index.paths().keySet()) {
+                        if (!before.contains(child)) {
+                            List<ModelPart> path = new ArrayList<>();
+                            path.add(part);
+                            path.addAll(index.paths().get(child));
+                            index.paths().put(child, path);
+                        }
+                    }
+                    index.paths().put(name, List.of(part));
                 }
-                paths.put(name, List.of(part));
-                result.put(name, part);
+                addChild(result, name, part);
             }
         }
         return result;
+    }
+
+    private static void addChild(Map<String, ModelPart> children, String name, ModelPart part) {
+        if (children.putIfAbsent(name, part) != null) throw new IllegalArgumentException("Duplicate child: " + name);
     }
 
     private ModelPart.Cube cube(JsonObject json, float[] origin) {
@@ -147,6 +181,7 @@ final class BlockbenchModel {
             u = json.getAsJsonArray("uv_offset").get(0).getAsFloat();
             v = json.getAsJsonArray("uv_offset").get(1).getAsFloat();
         }
+        if (!Float.isFinite(u) || !Float.isFinite(v)) throw new IllegalArgumentException("Invalid box UV offset");
         boolean mirror = GsonHelper.getAsBoolean(json, "mirror_uv", false);
         float inflate = number(json, "inflate", 0);
         var directions = EnumSet.allOf(Direction.class);

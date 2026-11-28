@@ -1,5 +1,6 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -7,9 +8,9 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
+import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -94,8 +95,11 @@ public final class PounceAbility {
         player.hasImpulse = true;
         data.setPounceFlight(new Flight(flight.level(), flight.form(), flight.target(), now, true, false, player.getY()));
         data.setPounceCooldownEnd(now + COOLDOWN);
+        WerewolfGuide.firstActiveSkill(player);
         ModNetwork.sync(player, data);
         ModNetwork.showPounce(player, Motion.FLIGHT);
+        ModNetwork.showSkill(player, new SkillVisualPacket.PounceLaunch(
+                player.position(), velocity.normalize(), flight.form()));
         flight.level().playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 0.6F,
                 flight.form() == WerewolfForm.BEAST ? 0.65F : 0.95F);
     }
@@ -105,7 +109,8 @@ public final class PounceAbility {
         boolean beast = flight.form() == WerewolfForm.BEAST;
         boolean wolf = flight.form() == WerewolfForm.QUADRUPED;
         double radius = PounceTargeting.impactRadius(flight.form());
-        float landingDamage = (beast ? 10.0F : 7.0F) * (float) data.clawDamageMultiplier();
+        float landingDamage = (beast ? 10.0F : 7.0F) * (float) data.clawDamageMultiplier()
+                * HWConfig.WEREWOLF_CLAW_DAMAGE_MULTIPLIER.get().floatValue();
         var damage = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(IMPACT), player);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 1.25, radius),
                 target -> eligible(player, target))) {
@@ -117,9 +122,7 @@ public final class PounceAbility {
                 target.knockback(1.1, -horizontal.x, -horizontal.z);
             }
         }
-        var surface = level.getBlockState(player.getOnPos());
-        if (!surface.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, surface),
-                player.getX(), player.getY() + 0.12, player.getZ(), beast ? 36 : 16, radius * 0.35, 0.12, radius * 0.35, 0.13);
+        ModNetwork.showSkill(player, new SkillVisualPacket.PounceImpact(player.position(), flight.form(), (float) radius));
         level.playSound(null, player.blockPosition(), beast ? SoundEvents.ANVIL_LAND : SoundEvents.PLAYER_SMALL_FALL,
                 SoundSource.PLAYERS, beast ? 0.48F : 0.68F, beast ? 0.62F : 0.93F);
     }

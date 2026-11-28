@@ -1,10 +1,10 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.trial.AlphaTrialManager;
 import com.howlingwerewolf.trial.RitualAltarBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Renders offerings and the twelve-second badge/pearl convergence sequence. */
 public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAltarBlockEntity> {
@@ -24,8 +26,8 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
     @Override
     public void render(RitualAltarBlockEntity altar, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        if (altar.isCentral() && altar.isCompanionRitualActive()) {
-            float ticks = altar.getCompanionRitualTicks() + partialTick;
+        if (ClientEffectStyle.current().usesWorldGeometry() && altar.isCentral() && altar.isCompanionRitualActive()) {
+            float ticks = (float) altar.clientRitualAge(altar.getLevel().getGameTime() + (double) partialTick, true);
             float progress = Math.min(1, ticks / com.howlingwerewolf.companion.CompanionRitual.DURATION);
             renderStack(new ItemStack(ModItems.MOONBANE_PEARL.get()), poseStack, buffer, packedLight, 0.5, 1 + progress * 2, 0.5, ticks * 4, 0.8F);
             ItemStack flower = new ItemStack(com.howlingwerewolf.content.ModBlocks.WOLFSBANE.get());
@@ -37,7 +39,7 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
             }
             return;
         }
-        if (altar.isCentral() && altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
+        if (ClientEffectStyle.current().usesWorldGeometry() && altar.isCentral() && altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
             renderActivation(altar, partialTick, poseStack, buffer, packedLight);
             return;
         }
@@ -52,23 +54,25 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
 
     private void renderActivation(RitualAltarBlockEntity altar, float partialTick, PoseStack poseStack,
                                   MultiBufferSource buffer, int packedLight) {
-        float ticks = altar.getRitualTicks() + partialTick;
-        float badgeRise = Math.min(1.0F, ticks / 100.0F);
+        float ticks = (float) altar.clientRitualAge(altar.getLevel().getGameTime() + (double) partialTick, false);
+        float badgeRise = Math.min(1.0F, ticks / ClientRitualVisuals.CONVERGENCE_START);
         double badgeY = 1.0D + badgeRise * 1.35D;
         renderStack(new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()), poseStack, buffer,
                 packedLight, 0.5D, badgeY, 0.5D, ticks * 2.4F, 0.9F);
 
-        if (ticks < 100.0F) return;
-        float progress = Math.min(1.0F, (ticks - 100.0F) / 140.0F);
-        double radius = 3.0D * (1.0D - progress) + 0.35D;
-        float angularSpeed = 0.05F + progress * 0.25F;
+        if (ticks < ClientRitualVisuals.CONVERGENCE_START) return;
+        float progress = Math.min(1.0F, (ticks - ClientRitualVisuals.CONVERGENCE_START)
+                / (AlphaTrialManager.ACTIVATION_TICKS - ClientRitualVisuals.CONVERGENCE_START));
+        double travel = progress * progress;
+        double twist = ticks * (0.07 + progress * 0.18);
         for (int i = 0; i < 4; i++) {
-            double angle = ticks * angularSpeed + i * Math.PI * 0.5D;
+            Vec3 from = ClientRitualVisuals.outer(new Vec3(0.5, 1.0, 0.5), i);
+            Vec3 to = new Vec3(0.5, 4.5, 0.5);
+            Vec3 point = ClientRitualVisuals.arcPoint(from, to, travel, 1.4)
+                    .add(Math.cos(twist + i) * 0.34 * Math.sin(Math.PI * travel), 0,
+                         Math.sin(twist + i) * 0.34 * Math.sin(Math.PI * travel));
             renderStack(new ItemStack(ModItems.MOONBANE_PEARL.get()), poseStack, buffer,
-                    packedLight, 0.5D + Math.cos(angle) * radius,
-                    1.4D + progress * 1.25D,
-                    0.5D + Math.sin(angle) * radius,
-                    (float)Math.toDegrees(-angle), 0.65F);
+                    packedLight, point.x, point.y, point.z, (float) Math.toDegrees(-twist), 0.65F);
         }
     }
 

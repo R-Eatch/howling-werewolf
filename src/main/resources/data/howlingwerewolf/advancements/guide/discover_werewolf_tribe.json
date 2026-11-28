@@ -1,0 +1,79 @@
+{
+  "parent": "howlingwerewolf:guide/infection",
+  "display": {
+    "icon": {
+      "item": "minecraft:campfire"
+    },
+    "title": {
+      "translate": "advancement.howlingwerewolf.discover_werewolf_tribe.title"
+    },
+    "description": {
+      "translate": "advancement.howlingwerewolf.discover_werewolf_tribe.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "discover": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": {
+            "structure": "howlingwerewolf:werewolf_tribe"
+          }
+        }
+      }
+    },
+    "discover_werewolf_tribe_birch": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": {
+            "structure": "howlingwerewolf:werewolf_tribe_birch"
+          }
+        }
+      }
+    },
+    "discover_werewolf_tribe_taiga": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": {
+            "structure": "howlingwerewolf:werewolf_tribe_taiga"
+          }
+        }
+      }
+    },
+    "discover_werewolf_tribe_plains": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": {
+            "structure": "howlingwerewolf:werewolf_tribe_plains"
+          }
+        }
+      }
+    },
+    "discover_werewolf_tribe_savanna": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": {
+            "structure": "howlingwerewolf:werewolf_tribe_savanna"
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "discover",
+      "discover_werewolf_tribe_birch",
+      "discover_werewolf_tribe_taiga",
+      "discover_werewolf_tribe_plains",
+      "discover_werewolf_tribe_savanna"
+    ]
+  ]
+}

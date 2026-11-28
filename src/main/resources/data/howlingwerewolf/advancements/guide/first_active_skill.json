@@ -1,0 +1,28 @@
+{
+  "parent": "howlingwerewolf:guide/first_point",
+  "display": {
+    "icon": {
+      "item": "minecraft:ghast_tear"
+    },
+    "title": {
+      "translate": "advancement.howlingwerewolf.first_active_skill.title"
+    },
+    "description": {
+      "translate": "advancement.howlingwerewolf.first_active_skill.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ]
+}

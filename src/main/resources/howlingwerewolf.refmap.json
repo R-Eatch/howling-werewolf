@@ -1,67 +1,117 @@
 {
   "mappings": {
-    "com/howlingwerewolf/mixin/client/ModernPlayerArmMixin": {
-      "renderHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117775_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/model/geom/ModelPart;)V"
+    "com/howlingwerewolf/mixin/client/ScentMinecraftMixin": {
+      "shouldEntityAppearGlowing": "Lnet/minecraft/client/Minecraft;m_91314_(Lnet/minecraft/world/entity/Entity;)Z"
     },
-    "com/howlingwerewolf/mixin/WolfSpiritMixin": {
-      "tick": "Lnet/minecraft/world/entity/animal/Wolf;m_8119_()V"
+    "com/howlingwerewolf/mixin/PlayerDamageMixin": {
+      "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/player/Player;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+      "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/Entity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+      "attack(Lnet/minecraft/world/entity/Entity;)V": "Lnet/minecraft/world/entity/player/Player;m_5706_(Lnet/minecraft/world/entity/Entity;)V"
     },
     "com/howlingwerewolf/mixin/LocateWatchtowerMixin": {
       "locateStructure": "Lnet/minecraft/server/commands/LocateCommand;m_214471_(Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result;)I"
     },
-    "com/howlingwerewolf/mixin/client/PounceClickMixin": {
-      "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V",
-      "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
-      "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
+    "com/howlingwerewolf/mixin/client/FormRenderMixin": {
+      "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/world/entity/Entity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V": "Lnet/minecraft/client/renderer/entity/EntityRenderer;m_7392_(Lnet/minecraft/world/entity/Entity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+      "render(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V": "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;m_114384_(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
     },
     "com/howlingwerewolf/mixin/client/PounceMovementMixin": {
       "tick": "Lnet/minecraft/client/player/KeyboardInput;m_214106_(ZF)V"
     },
-    "com/howlingwerewolf/mixin/CrossbowArrowMixin": {
-      "getArrow": "Lnet/minecraft/world/item/CrossbowItem;m_40914_(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;"
-    },
-    "com/howlingwerewolf/mixin/CompanionBedUseMixin": {
-      "Lnet/minecraft/world/level/block/BedBlock;kickVillagerOutOfBed(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z": "Lnet/minecraft/world/level/block/BedBlock;m_49490_(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z",
-      "use": "Lnet/minecraft/world/level/block/BedBlock;m_6227_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"
-    },
-    "com/howlingwerewolf/mixin/client/ScentMinecraftMixin": {
-      "shouldEntityAppearGlowing": "Lnet/minecraft/client/Minecraft;m_91314_(Lnet/minecraft/world/entity/Entity;)Z"
+    "com/howlingwerewolf/mixin/LivingEntityDamageMixin": {
+      "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/LivingEntity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+      "actuallyHurt": "m_6475_(Lnet/minecraft/world/damagesource/DamageSource;F)V",
+      "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V": "Lnet/minecraft/world/entity/LivingEntity;m_6475_(Lnet/minecraft/world/damagesource/DamageSource;F)V"
     },
     "com/howlingwerewolf/mixin/client/ScentEntityMixin": {
       "getTeamColor": "Lnet/minecraft/world/entity/Entity;m_19876_()I"
+    },
+    "com/howlingwerewolf/mixin/CompanionBedUseMixin": {
+      "use": "Lnet/minecraft/world/level/block/BedBlock;m_6227_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;",
+      "Lnet/minecraft/world/level/block/BedBlock;kickVillagerOutOfBed(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z": "Lnet/minecraft/world/level/block/BedBlock;m_49490_(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z"
+    },
+    "com/howlingwerewolf/mixin/WolfSpiritMixin": {
+      "tick": "Lnet/minecraft/world/entity/animal/Wolf;m_8119_()V"
+    },
+    "com/howlingwerewolf/mixin/client/FormCameraMixin": {
+      "setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V": "Lnet/minecraft/client/Camera;m_90575_(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",
+      "eyeHeightOld": "f_90563_:F",
+      "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/client/Camera;m_90566_(D)D",
+      "eyeHeight": "f_90562_:F",
+      "tick()V": "Lnet/minecraft/client/Camera;m_90565_()V",
+      "entity": "f_90551_:Lnet/minecraft/world/entity/Entity;"
+    },
+    "com/howlingwerewolf/mixin/CrossbowArrowMixin": {
+      "getArrow": "Lnet/minecraft/world/item/CrossbowItem;m_40914_(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;"
+    },
+    "com/howlingwerewolf/mixin/client/ModernPlayerArmMixin": {
+      "renderHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117775_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/model/geom/ModelPart;)V"
+    },
+    "com/howlingwerewolf/mixin/client/PounceClickMixin": {
+      "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
+      "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V",
+      "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
+    },
+    "com/howlingwerewolf/mixin/client/ParticleAlphaMixin": {
+      "setAlpha": "m_107271_(F)V"
     }
   },
   "data": {
     "searge": {
-      "com/howlingwerewolf/mixin/client/ModernPlayerArmMixin": {
-        "renderHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117775_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/model/geom/ModelPart;)V"
+      "com/howlingwerewolf/mixin/client/ScentMinecraftMixin": {
+        "shouldEntityAppearGlowing": "Lnet/minecraft/client/Minecraft;m_91314_(Lnet/minecraft/world/entity/Entity;)Z"
       },
-      "com/howlingwerewolf/mixin/WolfSpiritMixin": {
-        "tick": "Lnet/minecraft/world/entity/animal/Wolf;m_8119_()V"
+      "com/howlingwerewolf/mixin/PlayerDamageMixin": {
+        "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/player/Player;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+        "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/Entity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+        "attack(Lnet/minecraft/world/entity/Entity;)V": "Lnet/minecraft/world/entity/player/Player;m_5706_(Lnet/minecraft/world/entity/Entity;)V"
       },
       "com/howlingwerewolf/mixin/LocateWatchtowerMixin": {
         "locateStructure": "Lnet/minecraft/server/commands/LocateCommand;m_214471_(Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result;)I"
       },
-      "com/howlingwerewolf/mixin/client/PounceClickMixin": {
-        "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V",
-        "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
-        "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
+      "com/howlingwerewolf/mixin/client/FormRenderMixin": {
+        "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/world/entity/Entity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V": "Lnet/minecraft/client/renderer/entity/EntityRenderer;m_7392_(Lnet/minecraft/world/entity/Entity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+        "render(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V": "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;m_114384_(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
       },
       "com/howlingwerewolf/mixin/client/PounceMovementMixin": {
         "tick": "Lnet/minecraft/client/player/KeyboardInput;m_214106_(ZF)V"
       },
-      "com/howlingwerewolf/mixin/CrossbowArrowMixin": {
-        "getArrow": "Lnet/minecraft/world/item/CrossbowItem;m_40914_(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;"
-      },
-      "com/howlingwerewolf/mixin/CompanionBedUseMixin": {
-        "Lnet/minecraft/world/level/block/BedBlock;kickVillagerOutOfBed(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z": "Lnet/minecraft/world/level/block/BedBlock;m_49490_(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z",
-        "use": "Lnet/minecraft/world/level/block/BedBlock;m_6227_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"
-      },
-      "com/howlingwerewolf/mixin/client/ScentMinecraftMixin": {
-        "shouldEntityAppearGlowing": "Lnet/minecraft/client/Minecraft;m_91314_(Lnet/minecraft/world/entity/Entity;)Z"
+      "com/howlingwerewolf/mixin/LivingEntityDamageMixin": {
+        "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/LivingEntity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+        "actuallyHurt": "m_6475_(Lnet/minecraft/world/damagesource/DamageSource;F)V",
+        "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V": "Lnet/minecraft/world/entity/LivingEntity;m_6475_(Lnet/minecraft/world/damagesource/DamageSource;F)V"
       },
       "com/howlingwerewolf/mixin/client/ScentEntityMixin": {
         "getTeamColor": "Lnet/minecraft/world/entity/Entity;m_19876_()I"
+      },
+      "com/howlingwerewolf/mixin/CompanionBedUseMixin": {
+        "use": "Lnet/minecraft/world/level/block/BedBlock;m_6227_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;",
+        "Lnet/minecraft/world/level/block/BedBlock;kickVillagerOutOfBed(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z": "Lnet/minecraft/world/level/block/BedBlock;m_49490_(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z"
+      },
+      "com/howlingwerewolf/mixin/WolfSpiritMixin": {
+        "tick": "Lnet/minecraft/world/entity/animal/Wolf;m_8119_()V"
+      },
+      "com/howlingwerewolf/mixin/client/FormCameraMixin": {
+        "setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V": "Lnet/minecraft/client/Camera;m_90575_(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",
+        "eyeHeightOld": "f_90563_:F",
+        "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/client/Camera;m_90566_(D)D",
+        "eyeHeight": "f_90562_:F",
+        "tick()V": "Lnet/minecraft/client/Camera;m_90565_()V",
+        "entity": "f_90551_:Lnet/minecraft/world/entity/Entity;"
+      },
+      "com/howlingwerewolf/mixin/CrossbowArrowMixin": {
+        "getArrow": "Lnet/minecraft/world/item/CrossbowItem;m_40914_(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;"
+      },
+      "com/howlingwerewolf/mixin/client/ModernPlayerArmMixin": {
+        "renderHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117775_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/model/geom/ModelPart;)V"
+      },
+      "com/howlingwerewolf/mixin/client/PounceClickMixin": {
+        "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
+        "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V",
+        "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
+      },
+      "com/howlingwerewolf/mixin/client/ParticleAlphaMixin": {
+        "setAlpha": "m_107271_(F)V"
       }
     }
   }

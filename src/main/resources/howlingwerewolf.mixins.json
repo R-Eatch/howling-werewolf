@@ -8,14 +8,19 @@
     "CompanionBedUseMixin",
     "CrossbowArrowMixin",
     "LocateWatchtowerMixin",
-    "WolfSpiritMixin"
+    "WolfSpiritMixin",
+    "LivingEntityDamageMixin",
+    "PlayerDamageMixin"
   ],
   "client": [
     "client.ScentEntityMixin",
     "client.ScentMinecraftMixin",
     "client.ModernPlayerArmMixin",
     "client.PounceClickMixin",
-    "client.PounceMovementMixin"
+    "client.PounceMovementMixin",
+    "client.FormCameraMixin",
+    "client.FormRenderMixin",
+    "client.ParticleAlphaMixin"
   ],
   "injectors": {
     "defaultRequire": 1

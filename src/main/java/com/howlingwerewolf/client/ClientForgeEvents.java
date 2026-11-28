@@ -25,7 +25,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderArmEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -47,7 +49,9 @@ public final class ClientForgeEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
         ClientPounceTarget.tick();
+        ClientSkillVisuals.tick();
         ClientScentTracking.tick();
+        ClientSkillScreenEffects.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
@@ -109,10 +113,21 @@ public final class ClientForgeEvents {
     }
 
     @SubscribeEvent
-    public static void renderPounceTarget(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+    public static void renderSkillGeometry(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
+            ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick());
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void skillFov(ViewportEvent.ComputeFov event) {
+        ClientSkillScreenEffects.fov(event);
+    }
+
+    @SubscribeEvent
+    public static void skillCamera(ViewportEvent.ComputeCameraAngles event) {
+        ClientSkillScreenEffects.camera(event);
     }
 
     static void useBloodyBite() {

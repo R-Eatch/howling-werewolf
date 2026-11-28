@@ -68,6 +68,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     @Nullable private Long villageKey;
     @Nullable private SettlementPositions.Routine routine;
     private final SettlementDialogue dialogue = new SettlementDialogue(this);
+    private final FactionExplorerMaps explorerMaps = new FactionExplorerMaps();
     private long healReadyAt;
     private long workDay = -1;
     private long nextRestockAt;
@@ -260,7 +261,10 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!isAlive() || getTarget() != null && getTarget().isAlive() || isTrading() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer visitor && !getOffers().isEmpty()) {
+        if (player instanceof ServerPlayer visitor) {
+            MerchantOffers offers = getOffers();
+            explorerMaps.prepare(visitor.serverLevel(), blockPosition(), offers, merchantRole());
+            if (offers.isEmpty()) return InteractionResult.CONSUME;
             dialogue.greet(visitor);
             setTradingPlayer(player);
             openTradingScreen(player, getDisplayName(), 1);
@@ -268,7 +272,11 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
-    @Override protected void updateTrades() { WerewolfTrades.draw(getOffers(), isWarden() ? WerewolfTrades.MerchantRole.WARDEN : WerewolfTrades.MerchantRole.CHIEF, random); }
+    private WerewolfTrades.MerchantRole merchantRole() {
+        return isWarden() ? WerewolfTrades.MerchantRole.WARDEN : WerewolfTrades.MerchantRole.CHIEF;
+    }
+
+    @Override protected void updateTrades() { WerewolfTrades.draw(getOffers(), merchantRole(), random); }
     @Override protected void rewardTradeXp(MerchantOffer offer) {}
     @Override protected @Nullable SoundEvent getAmbientSound() {
         if (isWarden()) return super.getAmbientSound();
@@ -312,6 +320,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         tag.putLong("WorkDay", workDay);
         tag.putLong("NextRestock", nextRestockAt);
         tag.putInt("Restocks", restocksToday);
+        explorerMaps.save(tag);
         return tag;
     }
 
@@ -319,6 +328,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         workDay = tag.contains("WorkDay") ? tag.getLong("WorkDay") : -1;
         nextRestockAt = tag.getLong("NextRestock");
         restocksToday = tag.getInt("Restocks");
+        explorerMaps.load(tag);
         if (tag.contains("Offers")) {
             offers = new MerchantOffers(tag.getCompound("Offers"));
         }

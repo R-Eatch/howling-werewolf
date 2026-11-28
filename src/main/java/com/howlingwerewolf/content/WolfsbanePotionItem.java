@@ -1,8 +1,7 @@
 package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
-import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,11 +61,7 @@ public final class WolfsbanePotionItem extends Item {
             }
             optional.ifPresent(data -> {
                 if (data.isWerewolf()) {
-                    WerewolfGameplayEvents.removeSpiritWolves(player, data);
-                    WerewolfGameplayEvents.removeWerewolfModifiers(player);
-                    data.reset();
-                    player.refreshDimensions();
-                    ModNetwork.sync(player, data);
+                    WerewolfFormService.resetAll(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.cured")
                             .withStyle(ChatFormatting.GREEN));
                 } else {

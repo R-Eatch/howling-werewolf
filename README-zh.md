@@ -6,14 +6,21 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.5.3** |
+| Mod 版本 | **1.6.0** |
 | Minecraft Java 版 | 1.20.1 |
 | Forge | 47.4.16 或更新版本 |
 | Java | 17 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.5.3-forge.jar`。服务端和每个客户端需安装同一版本。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.0-forge.jar`。服务端和客户端需安装同一版本（网络协议 29）。
 
-v1.5.3 升级气味追踪（2 技能点，贴地扩散风波与瞬间爆发高亮，风中众息 32 格 / 锁味追猎 64 格，四足狼 +25%、满月 +20%、雨中 -25%，持续 12 秒 / 冷却 40 秒），优化野性飞跃（多弧线自适应寻路、立体高对比度选择盘与轨迹预览、蓄力期防偏移锁定），调大月血沸腾狼嚎音效，并包含发光瞳色、狼人饮食配置、随从夜间寻床、原版狼音效与静默商人报价。
+## v1.6.0
+
+- 阵营首领与召唤的狼人兄弟出售探险家地图。新增六项指引进度，覆盖主动技能、阵营据点、银皮套装和阵营交易。
+- 默认启用增强技能与仪式特效。客户端配置可将 `visualStyle` 设为 `classic` 使用经典粒子，也可用 `skillScreenEffects` 关闭屏幕特效。两种风格均保留野性飞跃选择盘。
+- 服务端可调节 `gameplay.werewolfClawDamageMultiplier`。安装 Curios 5.x 后，护符槽中的 Alpha 狼人徽章可提供被动经验和复起效果。系统优先使用快捷栏中的徽章。
+- 猎人改用外置贴图的 Blockbench 模型。资源包可覆盖 `hunter.bbmodel`、`hunter_watcher.bbmodel` 和 `hunter_captain.bbmodel`，按 F3+T 重新加载。
+
+参阅[配置指南](docs/CONFIG-zh.md)、[进阶指南](docs/PROGRESSION-zh.md)及[随从指南](docs/COMPANIONS-zh.md)。
 
 玩法介绍、其他版本与下载见 [main 分支](https://github.com/R-Eatch/howling-werewolf)。
 

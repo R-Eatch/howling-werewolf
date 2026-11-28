@@ -1,6 +1,6 @@
 package com.howlingwerewolf.network;
 
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -14,7 +14,7 @@ public final class TransformRequestPacket {
     public static void handle(TransformRequestPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
         if (sender != null) {
-            WerewolfGameplayEvents.requestTransform(sender);
+            WerewolfFormService.requestTransform(sender);
         }
         context.get().setPacketHandled(true);
     }

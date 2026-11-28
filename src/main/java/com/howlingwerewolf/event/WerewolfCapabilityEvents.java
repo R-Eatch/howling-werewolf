@@ -1,6 +1,10 @@
 package com.howlingwerewolf.event;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.ability.WolfSpiritAbility;
+import com.howlingwerewolf.combat.ClawCombatEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
+import com.howlingwerewolf.form.WerewolfSurvivalRules;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfProvider;
@@ -80,14 +84,11 @@ public final class WerewolfCapabilityEvents {
             }
 
             if (event.isWasDeath()) {
-                if (replacement instanceof ServerPlayer serverPlayer) {
-                    WerewolfGameplayEvents.removeSpiritWolves(serverPlayer, newData);
-                } else {
-                    newData.getSpiritWolfIds().clear();
-                    newData.setWolfSpiritExpireTime(0L);
+                if (original instanceof ServerPlayer originalPlayer) {
+                    ClawCombatEvents.clearTransientTracking(originalPlayer);
                 }
-                newData.prepareAfterDeath();
-                replacement.refreshDimensions();
+                if (replacement instanceof ServerPlayer player) WolfSpiritAbility.removeSpiritWolves(player, newData);
+                WerewolfFormService.prepareAfterDeath(replacement, newData);
             }
 
             WerewolfPersistence.save(replacement, newData);
@@ -126,10 +127,11 @@ public final class WerewolfCapabilityEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             com.howlingwerewolf.trial.AlphaTrialManager.onPlayerLogout(player);
             WerewolfApi.get(player).ifPresent(data -> {
-                WerewolfGameplayEvents.removeSpiritWolves(player, data);
+                WolfSpiritAbility.removeSpiritWolves(player, data);
                 WerewolfPersistence.save(player, data);
             });
-            WerewolfGameplayEvents.clearTransientTracking(player);
+            WerewolfSurvivalRules.clearTransientTracking(player);
+            ClawCombatEvents.clearTransientTracking(player);
         }
     }
 
@@ -156,10 +158,7 @@ public final class WerewolfCapabilityEvents {
             // The capability serializer / Clone event is the live authority. The PlayerPersisted
             // mirror is only a recovery path for a genuinely fresh/default provider; never roll a
             // non-default live capability back to an older mirror on login, respawn or travel.
-            WerewolfPersistence.recoverIfFresh(serverPlayer, data);
-            WerewolfGameplayEvents.refreshWerewolfModifiers(serverPlayer, data);
-            serverPlayer.refreshDimensions();
-            ModNetwork.sync(serverPlayer, data);
+            WerewolfFormService.restoreAndSync(serverPlayer, data);
         });
     }
 

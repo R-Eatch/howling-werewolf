@@ -1,7 +1,5 @@
 package com.howlingwerewolf.trial;
 
-import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.companion.CompanionRitual;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,9 +57,8 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        boolean validOffering = central
-                ? held.is(ModItems.ALPHA_WEREWOLF_BADGE.get()) || held.is(ModItems.MOONBANE_PEARL.get())
-                : held.is(ModItems.MOONBANE_PEARL.get()) || held.is(ModBlocks.WOLFSBANE.get().asItem());
+        boolean validOffering = MoonOathRitual.ALPHA_TRIAL.matchesOffering(held, central)
+                || MoonOathRitual.SUMMON_BROTHER.matchesOffering(held, central);
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
@@ -77,8 +74,8 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             AlphaTrialManager.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;
         }
-        if (central && altar.getOffering().is(ModItems.MOONBANE_PEARL.get())
-                && player instanceof ServerPlayer serverPlayer && !level.isClientSide) {
+        if (central && MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)
+                && player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
             CompanionRitual.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;
         }
@@ -109,8 +106,11 @@ public final class RitualAltarBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T>
     getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type,
-                com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
+        if (level.isClientSide) {
+            return central ? createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
+                    com.howlingwerewolf.client.ClientRitualVisuals::trackAltar) : null;
+        }
+        return createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
                 RitualAltarBlockEntity::serverTick);
     }
 }

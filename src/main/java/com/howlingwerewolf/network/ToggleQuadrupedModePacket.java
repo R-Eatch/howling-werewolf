@@ -1,6 +1,6 @@
 package com.howlingwerewolf.network;
 
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -16,7 +16,7 @@ public final class ToggleQuadrupedModePacket {
     public static void handle(ToggleQuadrupedModePacket packet,
                               Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfGameplayEvents.toggleQuadrupedMode(sender);
+        if (sender != null) WerewolfFormService.toggleQuadrupedMode(sender);
         context.get().setPacketHandled(true);
     }
 }

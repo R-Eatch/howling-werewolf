@@ -2,9 +2,10 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.entity.HunterEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public final class HunterRenderer extends HumanoidMobRenderer<HunterEntity, HunterModel<HunterEntity>> {
@@ -14,9 +15,34 @@ public final class HunterRenderer extends HumanoidMobRenderer<HunterEntity, Hunt
     private static final ResourceLocation WATCHER_TEXTURE = new ResourceLocation(
             HowlingWerewolf.MOD_ID, "textures/entity/hunter_watcher.png");
 
+    private HunterModel<HunterEntity> hunterModel;
+    private HunterModel<HunterEntity> watcherModel;
+    private int modelRevision;
+
     public HunterRenderer(EntityRendererProvider.Context context) {
-        super(context, new HunterModel<>(context.bakeLayer(ClientModEvents.HUNTER_LAYER)), 0.5F);
-        addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        super(context, new HunterModel<>(HunterModelResources.bakeHunter(false)), 0.5F);
+        hunterModel = model;
+        watcherModel = new HunterModel<>(HunterModelResources.bakeHunter(true));
+        modelRevision = HunterModelResources.revision();
+    }
+
+    @Override
+    public void render(HunterEntity entity, float yaw, float partialTick, PoseStack pose,
+                       MultiBufferSource buffers, int light) {
+        int revision = HunterModelResources.revision();
+        if (revision != modelRevision) {
+            hunterModel = new HunterModel<>(HunterModelResources.bakeHunter(false));
+            watcherModel = new HunterModel<>(HunterModelResources.bakeHunter(true));
+            model = hunterModel;
+            modelRevision = revision;
+        }
+        HunterModel<HunterEntity> previous = model;
+        model = entity.isTrialHunter() ? watcherModel : hunterModel;
+        try {
+            super.render(entity, yaw, partialTick, pose, buffers, light);
+        } finally {
+            model = previous;
+        }
     }
 
     @Override

@@ -6,14 +6,21 @@ This is the source of Howling Werewolf for **Minecraft 1.20.1**, branch `1.20.1-
 
 | | |
 |---|---|
-| Mod version | **1.5.3** |
+| Mod version | **1.6.0** |
 | Minecraft Java Edition | 1.20.1 |
 | Forge | 47.4.16 or later |
 | Java | 17 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.5.3-forge.jar`. Install the same version on the server and on every client.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.0-forge.jar`. Install the same version on the server and on every client (network protocol 29).
 
-v1.5.3 upgrades Scent Tracking (2 Skill Points, outward terrain-hugging scent wave with sudden reveal bursts, Wild Winds 32 / Marked Quarry 64 blocks, +25% in Quadruped Wolf form, full-moon boost and rain dampening, 12s duration / 40s cooldown), refines Feral Leap (multi-arc trajectory solving, high-visibility 3D reticle and parabolic arc preview, windup input lock), boosts Moonblood Surge howl volume, and keeps glowing eyes, configurable meat rules, bed-seeking companions, vanilla wolf sounds, and quiet werewolf merchant quotes.
+## v1.6.0
+
+- Faction leaders and the summoned Werewolf Brother sell explorer maps. Six new advancements guide players through active skills, settlements, Silverhide armor and faction trading.
+- Enhanced skill and ritual effects are enabled by default. Choose `classic` in the client configuration for the classic particles, or disable `skillScreenEffects` to turn off screen effects. The Feral Leap reticle remains available in both styles.
+- Servers can tune `gameplay.werewolfClawDamageMultiplier`. With Curios 5.x installed, an Alpha Werewolf Badge in a Charm slot grants its passive experience and revival effects. A badge in the hotbar takes priority.
+- Hunters use an external-texture Blockbench model. Resource packs can override `hunter.bbmodel`, `hunter_watcher.bbmodel` and `hunter_captain.bbmodel`. Reload the pack with F3+T.
+
+See the [configuration guide](docs/CONFIG.md), [progression guide](docs/PROGRESSION.md) and [companion guide](docs/COMPANIONS.md).
 
 The gameplay guide, the other editions and downloads are on the [main branch](https://github.com/R-Eatch/howling-werewolf).
 

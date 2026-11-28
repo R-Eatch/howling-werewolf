@@ -1,6 +1,6 @@
 package com.howlingwerewolf.network;
 
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -12,7 +12,7 @@ public final class ToggleNightVisionPacket {
     public static ToggleNightVisionPacket decode(FriendlyByteBuf buf) { return new ToggleNightVisionPacket(); }
     public static void handle(ToggleNightVisionPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfGameplayEvents.toggleNightVision(sender);
+        if (sender != null) WerewolfFormService.toggleNightVision(sender);
         context.get().setPacketHandled(true);
     }
 }

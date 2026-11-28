@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -67,6 +68,13 @@ public final class ClientModEvents {
     public static void registerSkinReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ModernModelResources());
         event.registerReloadListener(new WerewolfSkinCatalog());
+        event.registerReloadListener(new HunterModelResources());
+    }
+
+    @SubscribeEvent
+    public static void registerSkillOverlay(RegisterGuiOverlaysEvent event) {
+        event.registerAboveAll("skill_effects", (forgeGui, graphics, partialTick, width, height) ->
+                ClientSkillScreenEffects.draw(graphics, partialTick));
     }
 
     @SubscribeEvent
@@ -86,7 +94,7 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(HUNTER_LAYER, HunterModel::createBodyLayer);
+        event.registerLayerDefinition(HUNTER_LAYER, HunterModel::fallbackLayer);
         event.registerLayerDefinition(QUADRUPED_WEREWOLF_LAYER,
                 QuadrupedWerewolfModel::createBodyLayer);
     }

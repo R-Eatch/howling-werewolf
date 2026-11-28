@@ -1,6 +1,6 @@
 package com.howlingwerewolf.network;
 
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -12,7 +12,7 @@ public final class ToggleBeastModePacket {
     public static ToggleBeastModePacket decode(FriendlyByteBuf buf) { return new ToggleBeastModePacket(); }
     public static void handle(ToggleBeastModePacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfGameplayEvents.toggleBeastMode(sender);
+        if (sender != null) WerewolfFormService.toggleBeastMode(sender);
         context.get().setPacketHandled(true);
     }
 }
