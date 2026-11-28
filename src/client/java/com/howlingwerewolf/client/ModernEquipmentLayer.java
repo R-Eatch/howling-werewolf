@@ -212,7 +212,7 @@ final class ModernEquipmentLayer extends RenderLayer<AbstractClientPlayer, Moder
                         (piece.target()[1] - margin / 2 - piece.source()[1] * size[1]) / 16,
                         (piece.target()[2] - margin / 2 - piece.source()[2] * size[2]) / 16);
                 pose.scale(size[0], size[1], size[2]);
-                piece.part().render(pose, buffer, light, overlay, color);
+                BlockbenchModel.render(piece.part(), pose, buffer, light, overlay, color);
                 pose.popPose();
             }
         }

@@ -569,7 +569,7 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
     }
 
     @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
-        root.render(pose, buffer, light, overlay, color);
+        BlockbenchModel.render(root, pose, buffer, light, overlay, color);
     }
 
     private record Binding(ModelPart source, ModelPart target) {}

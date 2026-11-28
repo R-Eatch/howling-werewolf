@@ -263,7 +263,7 @@ public final class ClientSkillVisuals {
     private static void drawScent(PoseStack pose, Camera camera, float partialTick, double now) {
         LivingEntity quarry = ClientScentTracking.nearestQuarry();
         if (SONAR.isEmpty() && WAVES.isEmpty() && quarry == null && !ClientScentFootprints.hasFootprints()) return;
-        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        var buffers = EFFECT_BUFFERS;
         Mesh mesh = new Mesh(buffers.getBuffer(LAYER), pose.last().pose(), camera.getPosition());
         for (Wavefront wave : WAVES.values()) wave.draw(mesh, now, partialTick);
         for (Sonar sonar : SONAR) {
