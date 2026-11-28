@@ -1,7 +1,6 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.content.ModBlockEntities;
-import com.howlingwerewolf.content.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +18,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public final class RitualAltarBlockEntity extends BlockEntity {
@@ -33,6 +34,10 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     private int ritualTicks;
     private final List<UUID> hunterIds = new ArrayList<>();
     private UUID alphaId;
+    private boolean alphaRevived;
+    private final Map<Integer, Long> barrierRipples = new HashMap<>();
+    private long lastRippleCleanup;
+    private long clientSnapshotTick;
     private UUID companionSummoner;
     private int companionRitualTicks;
 
@@ -60,8 +65,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     public boolean hasExpectedOffering() {
-        return isCentral() ? offering.is(ModItems.ALPHA_WEREWOLF_BADGE.get())
-                : offering.is(ModItems.MOONBANE_PEARL.get());
+        return MoonOathRitual.ALPHA_TRIAL.matchesOffering(offering, isCentral());
     }
 
     public void consumeOffering() {
@@ -90,6 +94,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         ritualTicks = 0;
         hunterIds.clear();
         alphaId = null;
+        alphaRevived = false;
+        barrierRipples.clear();
         changedAndSync();
     }
 
@@ -99,6 +105,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         ritualTicks = 0;
         hunterIds.clear();
         alphaId = null;
+        alphaRevived = false;
+        barrierRipples.clear();
         changedAndSync();
     }
 
@@ -108,6 +116,27 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     public int getRitualTicks() { return ritualTicks; }
     public List<UUID> getHunterIds() { return hunterIds; }
     public UUID getAlphaId() { return alphaId; }
+    public boolean isAlphaRevived() { return alphaRevived; }
+
+    public void markAlphaRevived() {
+        alphaRevived = true;
+        changedAndSync();
+    }
+
+    public boolean allowBarrierRipple(int entityId, long now) {
+        if (now - lastRippleCleanup >= 20) {
+            barrierRipples.values().removeIf(expiry -> expiry <= now);
+            lastRippleCleanup = now;
+        }
+        if (barrierRipples.getOrDefault(entityId, Long.MIN_VALUE) > now) return false;
+        barrierRipples.put(entityId, now + 8);
+        return true;
+    }
+
+    public double clientRitualAge(double gameTime, boolean companion) {
+        int snapshot = companion ? companionRitualTicks : ritualTicks;
+        return snapshot + Math.clamp(gameTime - clientSnapshotTick, 0, 5);
+    }
 
     public void advanceRitualTick() {
         ritualTicks++;
@@ -164,6 +193,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         for (UUID id : hunterIds) hunters.add(StringTag.valueOf(id.toString()));
         tag.put("HunterIds", hunters);
         if (alphaId != null) tag.putUUID("AlphaId", alphaId);
+        if (alphaRevived) tag.putBoolean("AlphaRevived", true);
         if (companionSummoner != null) tag.putUUID("CompanionSummoner", companionSummoner);
         tag.putInt("CompanionRitualTicks", companionRitualTicks);
     }
@@ -184,6 +214,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
             catch (IllegalArgumentException ignored) {}
         }
         alphaId = tag.hasUUID("AlphaId") ? tag.getUUID("AlphaId") : null;
+        alphaRevived = tag.getBoolean("AlphaRevived");
+        if (level != null && level.isClientSide) clientSnapshotTick = level.getGameTime();
         companionSummoner = tag.hasUUID("CompanionSummoner") ? tag.getUUID("CompanionSummoner") : null;
         companionRitualTicks = Math.clamp(tag.getInt("CompanionRitualTicks"), 0, com.howlingwerewolf.companion.CompanionRitual.DURATION);
     }

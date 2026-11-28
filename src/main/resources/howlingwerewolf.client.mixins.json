@@ -9,6 +9,10 @@
     "ItemInHandRendererMixin",
     "PounceClickMixin",
     "PounceMovementMixin",
+    "FormCameraMixin",
+    "SkillFovMixin",
+    "FormRenderMixin",
+    "ParticleAlphaMixin",
     "ModernPlayerArmMixin"
   ],
   "injectors": {

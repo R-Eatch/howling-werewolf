@@ -1,6 +1,6 @@
 # 制作自己的狼人皮肤
 
-适用于 **月厄狼人 1.5.3 · Minecraft 1.21.1 Fabric**。无需安装额外 Mod。
+适用于 **月厄狼人 1.6.0 · Minecraft 1.21.1 Fabric**。无需安装额外 Mod。
 
 ## 从游戏内开始
 
@@ -26,9 +26,11 @@
 
 完整模型支持发光眼睛（可在**皮肤 → 发光眼睛**开关，默认开启）。点击**创建模板**时，会同步导出带透明底的 `werewolf_eye.png`、`quadruped_werewolf_eye.png` 与 `beast_eye.png`；直接重绘对应 `*_eye.png`（或在资源包中为任意内置/自定义贴图放置同名 `*_eye.png`，或在 `custom.json` 中声明可选的 `"eyes"` 字段）即可自由定制发光瞳色与形状。未提供 `*_eye.png` 时，模组会自动从底图提取默认眼部像素作为自发光层。
 
+开启增强技能特效后，月血沸腾会暂时将发光眼染成血红。眼部形状仍由贴图决定，发光眼开关决定是否显示这一层。 [配置指南](CONFIG-zh.md)
+
 ## 分享与常见问题
 
-- 将 `pack.mcmeta`、`assets` 等文件压缩到 ZIP 根目录，发给朋友放入自己的 `resourcepacks` 并启用。双方还需要安装 1.5.3 Mod。服务器也可以通过原版服务器资源包分发功能提供同一个包。
+- 将 `pack.mcmeta`、`assets` 等文件压缩到 ZIP 根目录，发给朋友放入自己的 `resourcepacks` 并启用。双方还需要安装 1.6.0 Mod。服务器也可以通过原版服务器资源包分发功能提供同一个包。
 - 联机同步模型系列和皮肤 ID，不会自动上传图片。没有安装对应资源包的人会看到对应系列的默认皮肤（Classic 为 Adrian，Modern 为 Ashen）；已选皮肤 ID 仍保留，重新启用包后恢复。分享后不要随意改命名空间文件夹或 `custom.json` 文件名，它们共同决定皮肤 ID。
 - 普通玩家的 64 × 64 人形皮肤不能直接套用。三张 PNG 都必须存在，支持表中尺寸的 **1、2、3、4 倍等比放大**，每张不超过 **1 MiB**。
 - 皮肤 JSON 不超过 16 KiB；名称和作者各最多 48 字符，介绍最多 160 字符。自定义命名空间不能使用保留的 `howlingwerewolf`。无效条目会跳过，原因见 `logs/latest.log`。
@@ -38,6 +40,16 @@
 
 Classic 模板美术由 R_Eatch 创作，采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。分享基于模板绘制的作品时请署名、注明修改并保留相同许可，详见 [美术许可](../LICENSE-ASSETS.md)。
 
-Modern 普通狼人、四足狼和野兽三个模型，以及每个模型的九套皮肤，由 **thewolfulti**
-设计、制作并分享。这批资源及其绘画模板同样遵循 **CC BY-SA 4.0** 协议。分享改编作品时，
-请保留 thewolfulti 的署名、注明修改并沿用相同协议。
+## 猎人模型
+
+资源包可以用 Blockbench 5.0 的 `modded_entity` 工程替换猎人模型。使用盒式 UV 并翻转 Y 轴。工程的 UV 分辨率应与 PNG 图集匹配，内置贴图为 64 × 64。将文件放在 `assets/howlingwerewolf/` 下，按 **F3+T** 重新加载。
+
+| 变体 | 模型 | 独立 PNG |
+| --- | --- | --- |
+| 猎人 | `models/entity/hunter.bbmodel` | `textures/entity/hunter.png` |
+| 银誓守夜人 | `models/entity/hunter_watcher.bbmodel`（可选） | `textures/entity/hunter_watcher.png` |
+| 银誓守月人 | `models/entity/hunter_captain.bbmodel`（可选） | `textures/entity/hunter_captain.png` |
+
+PNG 贴图单独存放。加载器会跳过无效模型，并在 `logs/latest.log` 记录原因。变体缺少有效模型时，使用当前加载的 `hunter.bbmodel`。
+
+保留 `head`、`body`、`right_arm`、`left_arm`、`right_leg` 和 `left_leg` 六个顶层骨骼，以沿用人形动画、手持物和护甲定位。可以添加箭袋或披风等子骨骼。`hat` 是可选骨骼，`body` 下可选的 `front_tail` 和 `back_tail` 会随腿部摆动。

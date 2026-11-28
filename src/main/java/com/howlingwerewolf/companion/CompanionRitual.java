@@ -3,19 +3,18 @@ package com.howlingwerewolf.companion;
 
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModEntities;
-import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
+import com.howlingwerewolf.trial.MoonOathRitual;
 import com.howlingwerewolf.trial.AlphaTrialManager;
+import com.howlingwerewolf.network.SkillVisualPacket.TrialMoment;
+import net.minecraft.world.phys.Vec3;
 import com.howlingwerewolf.trial.RitualAltarBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
-import org.joml.Vector3f;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -24,25 +23,22 @@ import java.util.List;
 /** Four wolfsbane offerings converge into a rising silver moon ring, then a visitor answers. */
 public final class CompanionRitual {
     public static final int DURATION = 80;
-    private static final DustParticleOptions MOON = new DustParticleOptions(new Vector3f(0xBC / 255F, 0xDF / 255F, 1F), 1.0F);
-    private static final DustParticleOptions FLOWER = new DustParticleOptions(new Vector3f(0x82 / 255F, 0x67 / 255F, 0xCE / 255F), 0.9F);
-
     public static void tryStart(ServerPlayer player, BlockPos center) {
         if (!com.howlingwerewolf.HWConfig.ENABLE_COMPANIONS.get()) { CompanionManager.message(player, "disabled"); return; }
         ServerLevel level = player.serverLevel();
         if (!(level.getBlockEntity(center) instanceof RitualAltarBlockEntity altar) || !altar.isCentral()) return;
         if (altar.isTrialActive() || altar.isCompanionRitualActive()) { CompanionManager.message(player, "ritual_busy"); return; }
         List<RitualAltarBlockEntity> outer = new ArrayList<>();
-        for (BlockPos offset : AlphaTrialManager.OUTER_OFFSETS) {
+        for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
             BlockPos pos = center.offset(offset);
             if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(ModBlocks.RITUAL_ALTAR.get())
                     || !(level.getBlockEntity(pos) instanceof RitualAltarBlockEntity other)
-                    || !other.getOffering().is(ModBlocks.WOLFSBANE.get().asItem())) {
+                    || !MoonOathRitual.SUMMON_BROTHER.matchesOffering(other.getOffering(), false)) {
                 CompanionManager.message(player, "ritual_invalid"); return;
             }
             outer.add(other);
         }
-        if (!altar.getOffering().is(ModItems.MOONBANE_PEARL.get())) return;
+        if (!MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) return;
         outer.forEach(RitualAltarBlockEntity::consumeOffering);
         altar.startCompanionRitual(player.getUUID());
         level.playSound(null, center, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2F, 0.7F);
@@ -52,29 +48,11 @@ public final class CompanionRitual {
         if (!com.howlingwerewolf.HWConfig.ENABLE_COMPANIONS.get()) { cancel(altar); return; }
         if (!(altar.getLevel() instanceof ServerLevel level)) return;
         BlockPos center = altar.getBlockPos();
-        for (BlockPos offset : AlphaTrialManager.OUTER_OFFSETS) {
+        for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
             if (!level.hasChunkAt(center.offset(offset))) return; // Pause across chunk boundaries without loading terrain.
             if (!level.getBlockState(center.offset(offset)).is(ModBlocks.RITUAL_ALTAR.get())) { cancel(altar); return; }
         }
         int tick = altar.advanceCompanionRitual();
-        double progress = Math.min(1, tick / (double) DURATION);
-        if (tick % 2 == 0) {
-            for (BlockPos offset : AlphaTrialManager.OUTER_OFFSETS) {
-                double spiral = tick * 0.16;
-                double x = center.getX() + 0.5 + offset.getX() * (1 - progress);
-                double z = center.getZ() + 0.5 + offset.getZ() * (1 - progress);
-                level.sendParticles(FLOWER, x, center.getY() + 1 + progress * 1.8, z, 2, 0.06, 0.08, 0.06, 0);
-                level.sendParticles(ParticleTypes.ENCHANT, x, center.getY() + 1.1, z, 1,
-                        Math.cos(spiral) * 0.2, 0.2, Math.sin(spiral) * 0.2, 0.02);
-            }
-            for (int ray = 0; ray < 12; ray++) {
-                double angle = ray * Math.PI / 6 + tick * 0.06;
-                double radius = 0.6 + Math.sin(progress * Math.PI) * 0.8;
-                level.sendParticles(MOON, center.getX() + 0.5 + Math.cos(angle) * radius,
-                        center.getY() + 0.9 + progress * 2, center.getZ() + 0.5 + Math.sin(angle) * radius,
-                        1, 0, 0, 0, 0);
-            }
-        }
         if (tick == 40) level.playSound(null, center, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 1.5F);
         if (tick < DURATION) return;
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(altar.getCompanionSummoner());
@@ -105,7 +83,7 @@ public final class CompanionRitual {
         altar.resetCompanionRitual();
         npc.sayTo(player, "greeting");
         npc.sayTo(player, "stay_notice");
-        level.sendParticles(ParticleTypes.END_ROD, center.getX() + 0.5, center.getY() + 2, center.getZ() + 0.5, 32, 0.7, 0.7, 0.7, 0.03);
+        AlphaTrialManager.showCue(level, altar, TrialMoment.BROTHER_COMPLETE, Vec3.atBottomCenterOf(center));
         level.playSound(null, center, SoundEvents.WOLF_AMBIENT, SoundSource.NEUTRAL, 0.8F, 0.9F);
     }
 

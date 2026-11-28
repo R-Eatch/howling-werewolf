@@ -18,7 +18,7 @@ import com.howlingwerewolf.companion.CompanionSavedData;
 import com.howlingwerewolf.companion.CompanionSorting;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -81,6 +81,8 @@ import java.util.function.Supplier;
 public final class WerewolfCompanionEntity extends AbstractVillager implements WerewolfNpcAppearance {
     private static final EntityDataAccessor<String> SKIN = SynchedEntityData.defineId(WerewolfCompanionEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> RECRUITED = SynchedEntityData.defineId(WerewolfCompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> MOONBLOOD_END = SynchedEntityData.defineId(
+            WerewolfCompanionEntity.class, EntityDataSerializers.LONG);
     private CompanionRecord record;
     private boolean moonbloodCrashPending;
     private int generation;
@@ -98,6 +100,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     private long nextMerchantTrade;
     private String merchantClassicSkin;
     private String merchantModernSkin;
+    private final FactionExplorerMaps explorerMaps = new FactionExplorerMaps();
     private final SimpleContainer merchantInventory = new SimpleContainer(CompanionRules.INVENTORY_SIZE);
     private final Set<BlockPos> openedContainers = new HashSet<>();
     private boolean sortBusy;
@@ -129,6 +132,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         super.defineSynchedData(builder);
         builder.define(SKIN, ModernSkin.ASHEN.skinId());
         builder.define(RECRUITED, false);
+        builder.define(MOONBLOOD_END, 0L);
     }
     private void setSkin(String skin) {
         entityData.set(SKIN, CompanionRecord.normalizeSkin(skin));
@@ -145,15 +149,19 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     }
     @Override public WerewolfForm getNpcForm() { return WerewolfForm.WEREWOLF; }
     @Nullable public CompanionRecord record() { return record; }
-    public void startMoonblood(long gameTime) {
-        if (record == null || !(level() instanceof ServerLevel level)) return;
+    public long moonbloodEnd() { return entityData.get(MOONBLOOD_END); }
+
+    public boolean startMoonblood(long gameTime) {
+        if (record == null || !(level() instanceof ServerLevel level)) return false;
         CompanionSavedData data = CompanionSavedData.get(level.getServer());
-        if (!data.isCurrent(record, this)) return;
-        WerewolfGameplayEvents.applyMoonbloodSurge(this, 0);
+        if (!data.isCurrent(record, this)) return false;
+        MoonbloodSurgeAbility.applySurge(this, 0);
         record.moonblood = new CompanionRecord.Moonblood(
-                gameTime + WerewolfGameplayEvents.MOONBLOOD_SURGE_TICKS, getAbsorptionAmount());
+                gameTime + MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS, getAbsorptionAmount());
+        entityData.set(MOONBLOOD_END, record.moonblood.surgeEnd());
         moonbloodCrashPending = true;
         data.setDirty();
+        return true;
     }
 
     /** Rebuild just the time remaining on the owner record after this entity has joined the world. */
@@ -162,9 +170,9 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         long ticksSinceSurge = level().getGameTime() - record.moonblood.surgeEnd();
         moonbloodCrashPending = ticksSinceSurge < 0L;
         if (moonbloodCrashPending) {
-            int surgeTicks = WerewolfGameplayEvents.MOONBLOOD_SURGE_TICKS;
+            int surgeTicks = MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS;
             int elapsed = surgeTicks + (int) Math.max(-surgeTicks, ticksSinceSurge);
-            WerewolfGameplayEvents.applyMoonbloodSurge(this, elapsed);
+            MoonbloodSurgeAbility.applySurge(this, elapsed);
             setAbsorptionAmount(Math.min(getAbsorptionAmount(), record.moonblood.absorption()));
         } else {
             applyMoonbloodCrash(owner(), ticksSinceSurge);
@@ -172,11 +180,11 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     }
 
     private void applyMoonbloodCrash(@Nullable ServerPlayer player, long elapsed) {
-        if (elapsed >= WerewolfGameplayEvents.MOONBLOOD_CRASH_TICKS) return;
+        if (elapsed >= MoonbloodSurgeAbility.MOONBLOOD_CRASH_TICKS) return;
         int resistanceRank = player == null ? 0 : WerewolfApi.get(player)
                 .map(data -> data.getTreeSkillRank(WerewolfTreeSkill.RESISTANCE)).orElse(0);
-        WerewolfGameplayEvents.applyMoonbloodCrash(this, resistanceRank,
-                WerewolfGameplayEvents.MOONBLOOD_CRASH_TICKS - (int) elapsed);
+        MoonbloodSurgeAbility.applyCrash(this, resistanceRank,
+                MoonbloodSurgeAbility.MOONBLOOD_CRASH_TICKS - (int) elapsed);
     }
     public int generation() { return generation; }
     public boolean isRecruited() { return entityData.get(RECRUITED); }
@@ -192,6 +200,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         this.record = record;
         this.generation = generation;
         entityData.set(RECRUITED, true);
+        entityData.set(MOONBLOOD_END, record.moonblood.surgeEnd());
         setSkin(record.skin());
         offeredTo = null;
         altar = null;
@@ -459,6 +468,8 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
             if (player.getItemInHand(hand).is(ModItems.ALPHA_WEREWOLF_BADGE.get())) {
                 CompanionManager.offerRecruitment(serverPlayer, this);
             } else {
+                explorerMaps.prepare(serverPlayer.serverLevel(), blockPosition(), getOffers(),
+                        WerewolfTrades.MerchantRole.BROTHER);
                 setTradingPlayer(player);
                 openTradingScreen(player, getDisplayName(), 1);
             }
@@ -589,11 +600,13 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         super.addAdditionalSaveData(tag);
         tag.putBoolean("SharedTradeTable", true);
         tag.putString("CompanionSkin", getNpcSkinId());
+        explorerMaps.save(tag);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Offers") && !tag.contains("SharedTradeTable")) offers = null;
         if (tag.contains("CompanionSkin")) setSkin(tag.getString("CompanionSkin"));
+        explorerMaps.load(tag);
     }
 
     public boolean beginArrival(ServerPlayer player, BlockPos center) {

@@ -6,6 +6,9 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -20,7 +23,7 @@ public final class WolfSpiritRegistry extends SavedData {
             .fieldOf("Wolves").codec().xmap(WolfSpiritRegistry::new, registry -> registry.expiries);
     private static final String NAME = "howlingwerewolf_spirits";
     private static final SavedData.Factory<WolfSpiritRegistry> FACTORY =
-            new SavedData.Factory<>(WolfSpiritRegistry::new, WolfSpiritRegistry::load, null);
+            new SavedData.Factory<>(WolfSpiritRegistry::new, WolfSpiritRegistry::load, net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
     public static WolfSpiritRegistry get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -53,6 +56,14 @@ public final class WolfSpiritRegistry extends SavedData {
 
     public void forget(UUID id) {
         if (expiries.remove(id.toString()) != null) setDirty();
+    }
+
+    public static void trackSpirit(ServerPlayer viewer, Wolf wolf) {
+        var server = viewer.getServer();
+        Long expiry = get(server).expiries.get(wolf.getStringUUID());
+        if (expiry != null && expiry > server.overworld().getGameTime()) {
+            ModNetwork.showSkillTo(viewer, wolf, new SkillVisualPacket.SpiritTrail());
+        }
     }
 
     public static boolean expire(Wolf wolf) {

@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 1.21.1, Fabric Loader 0.16.14, Fabric API 0.116.4+1.21.1 and Java 21, Howling Werewolf 1.5.3. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 1.21.1, Fabric Loader 0.16.14 / Fabric API 0.116.4+1.21.1 and Java 21, Howling Werewolf 1.6.0. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
 
@@ -28,9 +28,11 @@ The Brother runs in from safe ground at least 16 blocks away. If the way is bloc
 
 The rite works at any hour and moon phase. A successful ritual spends the four Wolfsbane and leaves the Moonbane Pearl on the central altar for reuse. The merchant stays 12000 game ticks (ten minutes at 20 TPS). The timer keeps running while you trade, and he also leaves if his chunk unloads.
 
+In Enhanced, emerald and violet streams converge on the pearl for 80 ticks, then a silver-blue column marks completion. Moonlit mist and stardust drift around the altar and the Alpha Trial’s 18-block ward. The ward turns from silver-blue to violet when the Alpha arrives and turns pale moonfire white if it rises again; summoned pack werewolves also arrive in vertical lunar columns. Runes brighten near the boundary. Classic uses smoke, converging end rod particles and a redstone-dust boundary. [Client effect settings](CONFIG.md#skill-effects-effects)
+
 ## Trading and recruiting
 
-Each merchant draws eight of thirteen trades, each with limited uses. Summoned Werewolf Brothers do not restock. See the [trade table](COMPANION-TABLES.md#merchant-trades).
+Each merchant draws eight of thirteen regular trades. In the Overworld, a summoned Werewolf Brother can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
 
 Hold an Alpha Werewolf Badge and right-click the merchant, then confirm to spend one badge and recruit him. The prompt lasts ten seconds. On confirming, the server checks distance, health, skill, party size and the badge again, and takes the badge once everything passes. He then stays with you for good, named after his coat by default.
 
@@ -106,7 +108,7 @@ Your companion passes over **trapped chests and shulker boxes**, so keep anythin
 
 ### Your items are safe
 
-The stack in the companion's hand is only for show. Items change hands the moment they are set down, checked and committed within one server tick, with any failed half rolled back, so if you stop the job, the companion falls or the server restarts, everything is still in its original container.
+The stack in the companion's hand is only for show. Items change hands the moment they are set down, checked and committed in one step, so if you stop the job, the companion falls or the server restarts, everything is still in its original container.
 
 ### What gets skipped
 
@@ -119,7 +121,7 @@ Gray dots on the radar are containers skipped for now, and hovering shows their 
 
 A container your companion cannot walk up to is still tidied from where it stands, as long as it lies within the sorting reach.
 
-Protection checks cover vanilla spawn and access rules plus Fabric API's block-use callback. Whether a claim plugin uses that event depends on the plugin, so try it on yours.
+Protection checks cover vanilla spawn and access rules plus Fabric's right-click interaction event. Whether a claim plugin uses that event depends on the plugin, so try it on yours.
 
 ### Pausing and multiplayer
 
@@ -154,30 +156,31 @@ Each companion then rests for two Minecraft days (48000 game ticks), early recal
 
 ## Server settings
 
-`config/howlingwerewolf-common.toml`:
+`config/howlingwerewolf-common.json`:
 
-```toml
-[gameplay]
-enableCompanions = true
-enableCompanionSorting = true
-companionSortingReach = 32
-npcModelSet = "modern"
+```json
+{
+  "gameplay.enableCompanions": true,
+  "gameplay.enableCompanionSorting": true,
+  "gameplay.companionSortingReach": 32,
+  "gameplay.npcModelSet": "modern"
+}
 ```
 
 - `enableCompanions = false` stops rites, trading, recruiting, inventories and all companion actions. Entities are put away, records and items are kept, and hunt and rest timers pause. The window still opens and explains why. Pack Oath takes new points again once this is back on, and learned ranks are kept. Other werewolf features carry on.
 - `enableCompanionSorting = false` turns off sorting alone.
 - `companionSortingReach` is how far a companion can still reach into a container it cannot walk up to: 3–64 blocks, 32 by default. At 3, anything it cannot reach on foot is skipped.
-- Data packs can override the hunt table at `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`. The merchant's nine trades are defined in [code](../src/main/java/com/howlingwerewolf/entity/WerewolfCompanionEntity.java).
+- Data packs can override the hunt table at `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`. The merchant's offers are defined in [code](../src/main/java/com/howlingwerewolf/entity/WerewolfCompanionEntity.java).
 
 ## Combat detail
 
 The splash damage of a player's Long Claws passes over every recruited companion. A companion hit directly takes that hit under the usual rules, unless its Ignore My Hits switch is on.
 
-When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent.
+When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent. A red strand and a small ground ring mark each companion reached by the howl. Their eyes glow red during the surge if NPC glowing eyes and enhanced skill visuals are enabled. [Configuration guide](CONFIG.md)
 
 ## Data and multiplayer
 
-Each companion has its own UUID bound to its owner's. Records live in the save at `data/howlingwerewolf/companions.dat`, so they survive player death and entity replacement. An entity in the world is a projection of its record, and the inventory lives in the record; a recall confirms the new entity joined the world before switching over.
+Each companion has its own UUID bound to its owner's. Records live in the save at `data/howlingwerewolf_companions.dat`, so they survive player death and entity replacement. An entity in the world is a projection of its record, and the inventory lives in the record; a recall confirms the new entity joined the world before switching over.
 
 Clients send an action, a companion UUID and length-limited arguments. The server checks ownership and works out costs, times and rewards. Management data and dialogue go to the owner alone, while looks and names reach nearby players through entity tracking.
 

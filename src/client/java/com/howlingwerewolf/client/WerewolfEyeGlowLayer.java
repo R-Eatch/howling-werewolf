@@ -36,6 +36,7 @@ final class WerewolfEyeGlowLayer<T extends LivingEntity, M extends EntityModel<T
         ResourceLocation texture = eyeTexture.apply(entity);
         if (texture == null) return;
         VertexConsumer consumer = buffers.getBuffer(RenderType.eyes(texture));
-        getParentModel().renderToBuffer(pose, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+        int color = ClientSkillVisuals.hasMoonbloodEyes(entity) ? 0xFFFF2B43 : -1;
+        getParentModel().renderToBuffer(pose, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color);
     }
 }

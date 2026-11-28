@@ -35,10 +35,11 @@ public final class ClientEvents {
     private static int dimensionResyncTicks = -1;
     private static int secondDimensionResyncTicks = -1;
 
-    public static void clientTick(Minecraft minecraftUnused) {
-        Minecraft minecraft = Minecraft.getInstance();
+    public static void clientTick(Minecraft minecraft) {
         ClientPounceTarget.tick();
+        ClientSkillVisuals.tick();
         ClientScentTracking.tick();
+        ClientSkillScreenEffects.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;

@@ -1,8 +1,7 @@
 package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
-import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,10 +60,7 @@ public final class WerewolfPotionItem extends Item {
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.already_werewolf")
                             .withStyle(ChatFormatting.GRAY));
                 } else {
-                    WerewolfGameplayEvents.removeWerewolfModifiers(player);
-                    data.reset();
-                    WerewolfGameplayEvents.awaken(player, data);
-                    ModNetwork.sync(player, data);
+                    WerewolfFormService.awakenFromPotion(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.potion_awakened")
                             .withStyle(ChatFormatting.DARK_PURPLE));
                 }

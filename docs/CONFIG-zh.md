@@ -1,0 +1,74 @@
+# 配置文件指南
+
+[English](CONFIG.md) · [返回 README](../README-zh.md)
+
+本页适用于月厄狼人 1.6.0（Minecraft 1.21.1 / Fabric）。
+
+## 文件位置
+
+| 文件 | 由谁决定 |
+|---|---|
+| `config/howlingwerewolf-common.json` | 玩法和世界生成由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
+| `config/howlingwerewolf-client.json` | 每位玩家自己的客户端。 |
+
+游戏会按默认值创建两个 JSON 文件。键名使用点分前缀，如 `gameplay.werewolfClawDamageMultiplier` 和 `effects.visualStyle`。
+
+## 玩法（gameplay）
+
+| 键 | 默认值 | 范围 | 说明 |
+|---|---|---|---|
+| `gameplay.enableCompanions` | `true` | true / false | 商人、招募和随从指令的总开关。关闭后已有随从会暂时收起，背包物品不会删除，狩猎和冷却暂停；重新开启后恢复。 |
+| `gameplay.enableCompanionSorting` | `true` | true / false | 单独开关整理功能。关闭只停止整理，不删除已登记的容器，也不移动物品。 |
+| `gameplay.companionSortingReach` | `32` | 3–64 | 随从走不到跟前时，仍可隔空整理的最远距离（格）。能走到时随从总会走过去；设为 3 表示走不到就跳过。 |
+| `gameplay.npcModelSet` | `"modern"` | `modern` / `classic` | 野生狼人、刷怪蛋狼人、Alpha 及其召唤狼群使用的模型。`modern`：Alpha 与狼群用 Ashen 毛色，野生狼人随机一种毛色并保存；`classic`：全部用 Adrian。配置重载后已有实体随之更新；玩家自己选的皮肤不受影响。 |
+| `gameplay.npcGlowingEyes` | `true` | true / false | 控制本客户端上的狼人 NPC 眼睛是否发光。 |
+| `gameplay.additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | 字符串列表 | 狼人可额外食用的物品 ID 或标签。支持 `*` 通配符，`#` 开头只匹配标签。 |
+| `gameplay.wolfInfectionChance` | `0.10` | 0.0–1.0 | 未驯服的原版狼伤害人类玩家时的感染几率。 |
+| `gameplay.feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | 野生失控狼人、部落狼人或部落酋长伤害人类玩家时的感染几率。Alpha 召唤的狼人不会感染。 |
+| `gameplay.werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | 狼人经验的最终倍率，不影响管理员经验命令。 |
+| `gameplay.werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | 服务端空手爪击和有伤害的野性飞跃落地倍率。长爪和血腥撕咬从爪伤继承一次倍率。服务端重载后，下次攻击或属性刷新即生效。剑斧等武器和裂月百分比独立结算。 |
+| `gameplay.maxWerewolfLevel` | `20` | 1–25 | 狼人等级上限。调低后，存档里超出上限的等级会在加载时降到上限。 |
+| `gameplay.beastModeVoidDamage` | `false` | true / false | 为 `true` 时，野兽形态的近战改用虚空伤害类型；为 `false` 时与普通狼人攻击相同。 |
+| `gameplay.alphaTrialDamageFrequencyLimitTicks` | `10` | 0 起 | Alpha 试炼 Boss 两次受伤之间的最短间隔（游戏刻）。0 表示不额外限制。无来源且无视无敌时间的伤害、玩家野兽形态造成的虚空伤害不受此限。 |
+| `gameplay.preserveAlphaBadgeOnRevival` | `false` | true / false | 为 `true` 时，Alpha 狼人徽章抵挡致命伤害后不被消耗，且不看伤害类型（包括 `/kill` 和虚空）；掉出世界被救下的玩家会回到最近的安全地面，其次是重生点（不消耗重生锚），再次是世界出生点。为 `false` 时消耗一枚，复活效果与不死图腾相同。 |
+| `gameplay.showWerewolfEquipment` | `true` | true / false | 是否在普通狼人形态的模型上画出护甲和鞘翅。手持物品总会显示。设为 `false` 会在本机隐藏所有狼人的装备，优先于皮肤页的“装备：显示”。 |
+| `gameplay.enableWerewolfAutoStep` | `true` | true / false | 自动跨越台阶：四足狼 1.0 格、狼人 1.5 格、野兽 2.0 格。`false` 恢复原版高度。 |
+| `gameplay.preventWerewolfFullMoonSleep` | `false` | true / false | 为 `true` 时，拥有狼人血脉的玩家在主世界满月之夜（黄昏 12000 刻起到天亮）无法入睡，不能靠睡觉跳过满月。 |
+
+## 世界生成（worldGeneration）
+
+| 键 | 默认值 | 范围 | 说明 |
+|---|---|---|---|
+| `worldGeneration.generateSilverOre` | `true` | true / false | 在新生成的区块中生成银矿，不改动已有区块。 |
+| `worldGeneration.generateWolfsbane` | `true` | true / false | 在新生成的区块中生成狼毒花，不改动已有区块。 |
+| `worldGeneration.generateHunterWatchtowers` | `true` | true / false | 生成新守望塔与银誓守卫。关闭后保留已有塔和守卫，旧塔也停止首次刷新与补员。 |
+| `worldGeneration.generateWerewolfTribes` | `true` | true / false | 生成新狼人部落与居民。关闭后保留已有部落和居民，旧部落也停止首次刷新与补员。 |
+| `worldGeneration.spawnVillageHunterPatrols` | `true` | true / false | 在村庄组建并补充猎人巡逻队。关闭后保留现有巡逻队员。 |
+| `worldGeneration.hunterSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | 猎人自然生成权重（默认 25）的倍率；0 关闭自然生成。这是相对权重，不是生成概率。修改后需重新进入世界。 |
+| `worldGeneration.feralWerewolfSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | 失控狼人自然生成权重（默认 200）的倍率；0 关闭自然生成。满月、夜晚和亮度规则仍然生效。修改后需重新进入世界。 |
+| `worldGeneration.wolfsbaneGenerationWeight` | `100` | 0–200 | 狼毒花生成频率。0 不生成；100 为默认频率（约每 8 个针叶林区块或 22 个森林区块尝试一次）；200 为两倍。 |
+
+## 客户端（interface）
+
+| 键 | 默认值 | 说明 |
+|---|---|---|
+| `interface.progressionNightfall` | `false` | 设为 `true` 时，K 进阶界面使用深色「夜幕」画布。默认使用白色「月白」。点击界面右上角的月牙切换会自动保存。 |
+
+## 修改建议
+
+- 修改这三个建筑和巡逻队开关后请重启世界或服务器。建筑生成影响新区块，居民与巡逻队的首次刷新和补员也受旧区块内的开关控制。
+- 多人游戏的玩法和世界生成由服务端控制。每位玩家可自行调节画面效果。
+- 命令指南收录了管理员可用的设置和检查命令。 [管理员命令指南](ADMIN_COMMANDS-zh.md)
+
+## 技能特效（effects）
+
+在本地 `config/howlingwerewolf-client.json` 中编辑 `effects.visualStyle`，重启客户端后生效。两个风格都保留四种阵营色隔墙轮廓、飞跃落点瞄准盘、施法音效以及 12 刻眼高缓动。
+
+| 键 | 默认值 | 说明 |
+|---|---|---|
+| `effects.visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式和结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
+| `effects.skillScreenEffects` | `true` | 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
+
+升级时保留已有的 `interface.progressionNightfall` 设置。缺省的特效键采用本页所列默认值。 [进阶与伤害](PROGRESSION-zh.md)
+
+服务端修改 `gameplay.werewolfClawDamageMultiplier` 后运行 `/reload`，下次攻击或属性刷新会使用新倍率。

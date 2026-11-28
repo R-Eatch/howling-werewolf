@@ -10,6 +10,7 @@ public final class HWConfig {
     public static final ConfigSpec.DoubleValue WOLF_INFECTION_CHANCE;
     public static final ConfigSpec.DoubleValue FERAL_WEREWOLF_INFECTION_CHANCE;
     public static final ConfigSpec.DoubleValue WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER;
+    public static final ConfigSpec.DoubleValue WEREWOLF_CLAW_DAMAGE_MULTIPLIER;
     public static final ConfigSpec.IntValue MAX_WEREWOLF_LEVEL;
     public static final ConfigSpec.BooleanValue GENERATE_HUNTER_WATCHTOWERS;
     public static final ConfigSpec.BooleanValue GENERATE_WEREWOLF_TRIBES;
@@ -72,6 +73,9 @@ public final class HWConfig {
         WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER = builder.comment(
                         "Final multiplier applied to normal werewolf experience gains. Does not affect administrator XP commands. Default is 1.0.")
                 .defineInRange("werewolfExperienceGainMultiplier", 1.0D, 0.0D, 100.0D);
+        WEREWOLF_CLAW_DAMAGE_MULTIPLIER = builder.comment(
+                        "Multiplies empty-hand werewolf claw damage and damaging Feral Leap landings. Long Claws and Bloody Bite inherit the adjusted claw damage. Held weapons and Moon Rend's percentage are independent.")
+                .defineInRange("werewolfClawDamageMultiplier", 1.0D, 0.1D, 10.0D);
         MAX_WEREWOLF_LEVEL = builder.comment(
                         "Maximum werewolf progression level. Existing data above a lowered limit is clamped when loaded. Default is 20; maximum is 25.")
                 .defineInRange("maxWerewolfLevel", 20, 1, 25);
