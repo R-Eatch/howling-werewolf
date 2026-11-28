@@ -1,7 +1,6 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.content.ModBlockEntities;
-import com.howlingwerewolf.content.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +18,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public final class RitualAltarBlockEntity extends BlockEntity {
@@ -33,6 +34,10 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     private int ritualTicks;
     private final List<UUID> hunterIds = new ArrayList<>();
     private UUID alphaId;
+    private boolean alphaRevived;
+    private final Map<Integer, Long> barrierRipples = new HashMap<>();
+    private long lastRippleCleanup;
+    private long clientSnapshotTick;
     private UUID companionSummoner;
     private int companionRitualTicks;
 
@@ -60,8 +65,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     public boolean hasExpectedOffering() {
-        return isCentral() ? offering.is(ModItems.ALPHA_WEREWOLF_BADGE.get())
-                : offering.is(ModItems.MOONBANE_PEARL.get());
+        return MoonOathRitual.ALPHA_TRIAL.matchesOffering(offering, isCentral());
     }
 
     public void consumeOffering() {
@@ -90,6 +94,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         ritualTicks = 0;
         hunterIds.clear();
         alphaId = null;
+        alphaRevived = false;
+        barrierRipples.clear();
         changedAndSync();
     }
 
@@ -99,6 +105,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         ritualTicks = 0;
         hunterIds.clear();
         alphaId = null;
+        alphaRevived = false;
+        barrierRipples.clear();
         changedAndSync();
     }
 
@@ -108,6 +116,27 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     public int getRitualTicks() { return ritualTicks; }
     public List<UUID> getHunterIds() { return hunterIds; }
     public UUID getAlphaId() { return alphaId; }
+    public boolean isAlphaRevived() { return alphaRevived; }
+
+    public void markAlphaRevived() {
+        alphaRevived = true;
+        changedAndSync();
+    }
+
+    public boolean allowBarrierRipple(int entityId, long now) {
+        if (now - lastRippleCleanup >= 20) {
+            barrierRipples.values().removeIf(expiry -> expiry <= now);
+            lastRippleCleanup = now;
+        }
+        if (barrierRipples.getOrDefault(entityId, Long.MIN_VALUE) > now) return false;
+        barrierRipples.put(entityId, now + 8);
+        return true;
+    }
+
+    public double clientRitualAge(double gameTime, boolean companion) {
+        int snapshot = companion ? companionRitualTicks : ritualTicks;
+        return snapshot + Math.clamp(gameTime - clientSnapshotTick, 0, 5);
+    }
 
     public void advanceRitualTick() {
         ritualTicks++;
@@ -175,6 +204,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         var hunters = output.list("HunterIds", UUIDUtil.STRING_CODEC);
         hunterIds.forEach(hunters::add);
         output.storeNullable("AlphaId", UUIDUtil.CODEC, alphaId);
+        if (alphaRevived) output.putBoolean("AlphaRevived", true);
         output.storeNullable("CompanionSummoner", UUIDUtil.CODEC, companionSummoner);
         output.putInt("CompanionRitualTicks", companionRitualTicks);
     }
@@ -189,6 +219,8 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         hunterIds.clear();
         input.listOrEmpty("HunterIds", UUIDUtil.STRING_CODEC).forEach(hunterIds::add);
         alphaId = input.read("AlphaId", UUIDUtil.CODEC).orElse(null);
+        alphaRevived = input.getBooleanOr("AlphaRevived", false);
+        if (level != null && level.isClientSide()) clientSnapshotTick = level.getGameTime();
         companionSummoner = input.read("CompanionSummoner", UUIDUtil.CODEC).orElse(null);
         companionRitualTicks = Math.clamp(input.getIntOr("CompanionRitualTicks", 0), 0, com.howlingwerewolf.companion.CompanionRitual.DURATION);
     }

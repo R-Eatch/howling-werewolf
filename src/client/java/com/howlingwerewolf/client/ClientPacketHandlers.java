@@ -2,6 +2,7 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import com.howlingwerewolf.network.SyncWerewolfDataPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
@@ -25,6 +26,10 @@ public final class ClientPacketHandlers {
     private static int clientTick;
 
     private record PendingSync(CompoundTag data, int expires) {}
+
+    public static void skillVisual(SkillVisualPacket packet) {
+        ClientSkillVisuals.receive(packet);
+    }
 
     public static void applySync(SyncWerewolfDataPacket packet) {
         int entityId = packet.entityId();

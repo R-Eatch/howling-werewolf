@@ -1,12 +1,11 @@
 package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 public record TransformRequestPacket() implements CustomPacketPayload {
@@ -21,6 +20,6 @@ public record TransformRequestPacket() implements CustomPacketPayload {
     }
 
     public static void handle(TransformRequestPacket packet, ServerPlayNetworking.Context context) {
-        ServerPlayer sender = context.player(); WerewolfGameplayEvents.requestTransform(sender);
+        WerewolfFormService.requestTransform(context.player());
     }
 }

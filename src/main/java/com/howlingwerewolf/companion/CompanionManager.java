@@ -10,7 +10,7 @@ import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.CompanionActionPacket;
 import com.howlingwerewolf.network.CompanionViewPacket;
@@ -375,7 +375,7 @@ public final class CompanionManager {
         if (!data.isCurrent(record, entity)) return;
         if (record.moonblood.surgeEnd() > 0L) {
             long ticksSinceSurge = level.getGameTime() - record.moonblood.surgeEnd();
-            if (ticksSinceSurge >= WerewolfGameplayEvents.MOONBLOOD_CRASH_TICKS) {
+            if (ticksSinceSurge >= MoonbloodSurgeAbility.MOONBLOOD_CRASH_TICKS) {
                 record.moonblood = CompanionRecord.Moonblood.NONE;
                 data.setDirty();
             } else if (ticksSinceSurge < 0L && record.moonblood.absorption() != entity.getAbsorptionAmount()) {

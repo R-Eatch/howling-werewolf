@@ -11,7 +11,8 @@
     "EnchantmentHelperMixin",
     "MobMixin",
     "LocateWatchtowerMixin",
-    "WolfSpiritMixin"
+    "WolfSpiritMixin",
+    "InventoryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

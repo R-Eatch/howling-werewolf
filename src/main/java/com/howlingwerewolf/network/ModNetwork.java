@@ -3,12 +3,21 @@ package com.howlingwerewolf.network;
 import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.fabricmc.fabric.api.networking.v1.*;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 public final class ModNetwork {
     public static void register() {
+        PayloadTypeRegistry.clientboundPlay().register(SkillVisualPacket.TYPE, SkillVisualPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PounceMotionPacket.TYPE, PounceMotionPacket.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ScentTrackingPacket.TYPE, ScentTrackingPacket.STREAM_CODEC);
@@ -75,6 +84,44 @@ public final class ModNetwork {
         var packet = new PounceMotionPacket(player.getId(), motion, player.getDeltaMovement());
         sendToPlayer(player, packet);
         for (ServerPlayer observer : PlayerLookup.tracking(player)) sendToPlayer(observer, packet);
+    }
+
+    public static void showSkill(LivingEntity anchor, SkillVisualPacket.Effect effect) {
+        broadcastSkill(anchor, List.of(), effect);
+    }
+
+    public static void showSkill(ServerPlayer caster, LivingEntity subject, SkillVisualPacket.Effect effect) {
+        showSkill(caster, List.of(subject), effect);
+    }
+
+    public static void showSkill(ServerPlayer caster, Collection<? extends LivingEntity> subjects,
+                                 SkillVisualPacket.Effect effect) {
+        broadcastSkill(caster, subjects, effect);
+    }
+
+    /** Linked cues reach the observers and player entities at both ends of each link. */
+    private static void broadcastSkill(LivingEntity anchor, Collection<? extends LivingEntity> subjects,
+                                       SkillVisualPacket.Effect effect) {
+        Set<ServerPlayer> viewers = new HashSet<>(PlayerLookup.tracking(anchor));
+        if (anchor instanceof ServerPlayer player) viewers.add(player);
+        for (LivingEntity subject : subjects) {
+            viewers.addAll(PlayerLookup.tracking(subject));
+            if (subject instanceof ServerPlayer player) viewers.add(player);
+        }
+        var packet = new SkillVisualPacket(anchor.getId(), anchor.level().getGameTime(), effect);
+        for (ServerPlayer viewer : viewers) sendToPlayer(viewer, packet);
+    }
+
+    /** World cues reach the players watching either the altar or the effect's origin. */
+    public static void showTrial(ServerLevel level, SkillVisualPacket.TrialCue cue) {
+        Set<ServerPlayer> viewers = new HashSet<>(PlayerLookup.tracking(level, BlockPos.containing(cue.center())));
+        viewers.addAll(PlayerLookup.tracking(level, BlockPos.containing(cue.focus())));
+        var packet = new SkillVisualPacket(-1, level.getGameTime(), cue);
+        for (ServerPlayer viewer : viewers) sendToPlayer(viewer, packet);
+    }
+
+    public static void showSkillTo(ServerPlayer viewer, LivingEntity anchor, SkillVisualPacket.Effect effect) {
+        sendToPlayer(viewer, new SkillVisualPacket(anchor.getId(), anchor.level().getGameTime(), effect));
     }
 
     private ModNetwork() {}

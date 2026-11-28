@@ -5,6 +5,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import com.howlingwerewolf.client.ClientEffectStyle;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
@@ -14,6 +16,8 @@ import java.nio.file.Path;
 public final class HWClientConfig {
     private static boolean loaded;
     private static boolean nightfall;
+    private static ClientEffectStyle visualStyle = ClientEffectStyle.ENHANCED;
+    private static boolean skillScreenEffects = true;
 
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve(HowlingWerewolf.MOD_ID + "-client.json"); }
     private static void load() {
@@ -23,7 +27,16 @@ public final class HWClientConfig {
             Path path = path();
             if (!Files.exists(path)) { save(); return; }
             JsonObject root = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
-            if (root.has("interface.progressionNightfall")) nightfall = root.get("interface.progressionNightfall").getAsBoolean();
+            if (root.get("interface.progressionNightfall") instanceof JsonPrimitive value && value.isBoolean()) {
+                nightfall = value.getAsBoolean();
+            }
+            if (root.get("effects.visualStyle") instanceof JsonPrimitive value && value.isString()) {
+                visualStyle = ClientEffectStyle.byId(value.getAsString());
+            }
+            if (root.get("effects.skillScreenEffects") instanceof JsonPrimitive value && value.isBoolean()) {
+                skillScreenEffects = value.getAsBoolean();
+            }
+            if (!root.has("effects.visualStyle") || !root.has("effects.skillScreenEffects")) save();
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using defaults.", path(), error);
         }
@@ -32,6 +45,8 @@ public final class HWClientConfig {
         try {
             JsonObject root = new JsonObject();
             root.addProperty("interface.progressionNightfall", nightfall);
+            root.addProperty("effects.visualStyle", visualStyle.id());
+            root.addProperty("effects.skillScreenEffects", skillScreenEffects);
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             Files.createDirectories(path().getParent());
             Files.writeString(path(), gson.toJson(root) + "\n");
@@ -43,6 +58,9 @@ public final class HWClientConfig {
     /** Show the progression screen on its dark Nightfall canvas instead of the white Moonlight one. */
     public static boolean nightfall() { load(); return nightfall; }
     public static void setNightfall(boolean value) { load(); nightfall = value; save(); }
+
+    public static ClientEffectStyle visualStyle() { load(); return visualStyle; }
+    public static boolean skillScreenEffects() { load(); return skillScreenEffects; }
 
     private HWClientConfig() {}
 }

@@ -1,4 +1,5 @@
 package com.howlingwerewolf.capability;
+import com.howlingwerewolf.ability.BloodyBiteWound;
 import com.howlingwerewolf.content.ModRegistry;
 import net.fabricmc.fabric.api.attachment.v1.*;
 import net.minecraft.nbt.CompoundTag;
@@ -9,6 +10,8 @@ public final class ModAttachments {
         .copyOnDeath());
     public static final AttachmentType<CompoundTag> LEGACY = AttachmentRegistry.create(ModRegistry.id("legacy_player_data"), builder -> builder
         .initializer(CompoundTag::new).persistent(CompoundTag.CODEC).copyOnDeath());
+    public static final AttachmentType<BloodyBiteWound> BLOODY_BITE_WOUND = AttachmentRegistry.create(
+            ModRegistry.id("bloody_bite_wound"), builder -> builder.persistent(BloodyBiteWound.CODEC));
     public static void initialize() { }
     private ModAttachments() { }
 }

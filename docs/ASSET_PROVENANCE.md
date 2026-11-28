@@ -8,6 +8,12 @@ official logo and project branding identified there. Original source code is gov
 
 This file records the provenance policy for the public release branch.
 
+## 1.6.0 hunter geometry
+
+- The bundled 64 × 64 Blockbench model is the project's Hunter geometry from
+  the NeoForge 1.21.1 edition. Each Hunter variant continues to use its
+  original external texture atlas.
+
 ## 1.1.6.1 standard-resolution items and blocks
 
 - The Alpha Werewolf Badge, Moonbane Pearl, Wolfsbane flower, Silver Ore and

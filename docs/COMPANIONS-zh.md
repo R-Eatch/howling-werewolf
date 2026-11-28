@@ -1,6 +1,6 @@
 # 随从指南
 
-适用于 Minecraft 26.3 / Fabric Loader 0.20.1 / Fabric API 0.166.2+26.3 / Java 25，Howling Werewolf 1.5.3。客户端和服务端需要安装相同版本。[English](COMPANIONS.md)
+适用于 Minecraft 26.3 / Fabric Loader 0.20.1 / Fabric API 0.166.2+26.3 / Java 25，Howling Werewolf 1.6.0。客户端和服务端需要安装相同版本。[English](COMPANIONS.md)
 
 配套资料：[狩猎与交易表](COMPANION-TABLES-zh.md) · [架构来源核查](COMPANION-PROVENANCE.md)
 
@@ -26,11 +26,13 @@
 
 兄弟从 16 格外的安全地面跑到你身边。路被挡住时，他直接来到祭坛旁；途中受阻超过 15 秒也会回到祭坛。如果结构被破坏、你离开了维度或周围没有空间，仪式中止，供品退还。
 
-召唤不限昼夜和月相。商人停留 12000 游戏刻（20 TPS 下十分钟），计时在交易时继续走，所在区块卸载时他也会离开。
+召唤不限昼夜和月相。成功后消耗四株狼毒花，月厄珍珠留在中央祭坛上，可以重复使用。商人停留 12000 游戏刻（20 TPS 下十分钟），计时在交易时继续走，所在区块卸载时他也会离开。
+
+增强风格下，青银与幽紫流光在 80 刻内由四座外祭坛汇入中央珍珠，完成时升起银蓝光柱。祭坛与 Alpha 试炼的 18 格结界基环上漂着月雾与星尘。Alpha 降临时结界从银蓝转为幽紫，复起后转为苍白月火白；Alpha 召唤狼群时每名狼人落点也会升起召唤光柱与弯月环。接近边界会亮起符文网。经典风格使用汇聚烟雾、末地烛粒子和红石尘边界。 [客户端特效配置](CONFIG-zh.md#技能特效effects)
 
 ## 交易与招募
 
-每位商人从十三种交易中抽八种，每种次数有限，且不会补货。完整列表见[交易表](COMPANION-TABLES-zh.md#商人交易)。
+每位商人从十三种常规交易中抽八种。在主世界，召唤来的狼人兄弟还可额外出售两类阵营探险地图，每种限购两次。他离开前使用同一批库存。 [交易表](COMPANION-TABLES-zh.md#商人交易)
 
 手持狼人徽章右键商人，确认后消耗一枚徽章完成招募。确认框有效十秒，确认时服务端会重新检查距离、存活、技能、人数和徽章，全部满足才扣除徽章。招募后他成为你的长期同伴，默认名字是当前毛色的名字。
 
@@ -106,7 +108,7 @@
 
 ### 物品安全
 
-随从手上拿的只是展示。物品在放下的一刻才转移，用一次 NeoForge 事务完成，所以中途停止、随从倒下或服务器重启时，物品都还在原来的容器里。
+随从手上拿的只是展示。物品在放下的一刻才转移，在一次经过检查的操作中完成，所以中途停止、随从倒下或服务器重启时，物品都还在原来的容器里。
 
 ### 暂时跳过的容器
 
@@ -119,7 +121,7 @@
 
 走不到跟前的容器只要在整理距离以内，随从会站在原地伸手整理，不再跳过。
 
-保护检查包括原版出生点保护、访问规则，以及 NeoForge 的右键交互事件。领地插件是否经过这个事件要看插件本身，建议实际试一下。
+保护检查包括原版出生点保护、访问规则，以及 Fabric 的右键交互事件。领地插件是否经过这个事件要看插件本身，建议实际试一下。
 
 ### 暂停与多人
 
@@ -154,26 +156,29 @@
 
 ## 服务器设置
 
-`config/howlingwerewolf-common.toml`：
+`config/howlingwerewolf-common.json`：
 
-```toml
-[gameplay]
-enableCompanions = true
-enableCompanionSorting = true
-companionSortingReach = 32
-npcModelSet = "modern"
+```json
+{
+  "gameplay.enableCompanions": true,
+  "gameplay.enableCompanionSorting": true,
+  "gameplay.companionSortingReach": 32,
+  "gameplay.npcModelSet": "modern"
+}
 ```
 
 - `enableCompanions = false`：停用仪式、交易、招募、背包和所有随从操作，实体收起，档案和物品保留，狩猎与休整计时暂停。窗口仍可查看并显示提示。“狼群誓约”暂停加点，已学等级保留。其他狼人玩法照常。
 - `enableCompanionSorting = false`：只关闭整理。
 - `companionSortingReach`：随从走不到跟前时，仍能伸手整理的最远距离，3–64 格，默认 32。设为 3 时，走不到的容器一律跳过。
-- 数据包可覆盖 `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`、`data/howlingwerewolf/trade_set/werewolf_brother.json` 和 `data/howlingwerewolf/villager_trade/werewolf_brother/*.json`。
+- 数据包可覆盖狩猎表 `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`、常规交易池 `data/howlingwerewolf/trade_set/werewolf_brother.json` 和 `data/howlingwerewolf/villager_trade/werewolf_brother/` 下的报价。
 
 ## 战斗细节
 
 玩家长爪的范围副伤害会避开所有已招募的随从，直接命中的主要目标仍按原规则；开启“不受主人伤害”的随从除外。
 
-施放月血沸腾时，同一维度、16 格内的己方已招募随从会获得与你相同的效果，结束后也会虚脱。你的「抗性」等级同样会为它们清除对应的负面效果。召回或重新加载随从会保留剩余时间，已经消耗的吸收生命值不会补回。
+施放月血沸腾时，同一维度、16 格内的己方已招募随从会获得与你相同的效果，结束后也会虚脱。你的「抗性」等级同样会为它们清除对应的负面效果。召回或重新加载随从会保留剩余时间，已经消耗的吸收生命值不会补回。增强特效会用红色连线和地面光环标出受影响的随从。启用 NPC 发光眼与增强技能特效时，随从在沸腾期间双眼泛红。
+
+长嚎发出时，血丝和脚下的小血月波环会标示每名共鸣随从。同时开启 NPC 发光眼和增强技能特效时，共鸣随从的眼眸会在狂化期间暂染血红。 [配置指南](CONFIG-zh.md)
 
 ## 数据与联机
 

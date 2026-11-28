@@ -12,10 +12,10 @@ import com.howlingwerewolf.entity.HunterEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket.TrialCue;
+import com.howlingwerewolf.network.SkillVisualPacket.TrialMoment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -39,11 +39,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class AlphaTrialManager {
     public static final double BARRIER_RADIUS = 18.0D;
-    public static final BlockPos[] OUTER_OFFSETS = {
-            new BlockPos(0, 0, -3), new BlockPos(3, 0, 0),
-            new BlockPos(0, 0, 3), new BlockPos(-3, 0, 0)
-    };
-    private static final int ACTIVATION_TICKS = 20 * 12;
+    public static final int MIN_LEVEL = 10;
+    public static final BlockPos[] OUTER_OFFSETS = MoonOathRitual.OUTER_OFFSETS.toArray(BlockPos[]::new);
+    public static final int ACTIVATION_TICKS = 20 * 12;
+    public static final int HUNTER_COUNT = 7;
+    public static final double HUNTER_SPAWN_RADIUS = 8.0;
     private static final String PENDING_FAILURE_TAG = "HowlingWerewolfAlphaTrialFailed";
     private static final Map<UUID, TrialLocation> ACTIVE_TRIALS = new ConcurrentHashMap<>();
 
@@ -72,7 +72,7 @@ public final class AlphaTrialManager {
         }
 
         WerewolfData data = WerewolfApi.get(player).orElse(null);
-        if (data == null || !data.isWerewolf() || data.getLevel() < 10) {
+        if (data == null || !data.isWerewolf() || data.getLevel() < MIN_LEVEL) {
             reject(player, "message.howlingwerewolf.trial.level_required");
             return;
         }
@@ -99,8 +99,7 @@ public final class AlphaTrialManager {
                 .withStyle(ChatFormatting.DARK_PURPLE));
         level.playSound(null, center, SoundEvents.BEACON_ACTIVATE,
                 SoundSource.BLOCKS, 1.4F, 0.62F);
-        level.sendParticles(ParticleTypes.SMOKE, center.getX() + 0.5D, center.getY() + 1.0D,
-                center.getZ() + 0.5D, 64, 1.2D, 0.8D, 1.2D, 0.035D);
+        showCue(level, central, TrialMoment.ACTIVATION, Vec3.atBottomCenterOf(center));
     }
 
     public static void tick(RitualAltarBlockEntity altar) {
@@ -132,7 +131,6 @@ public final class AlphaTrialManager {
         maintainBarrier(level, center, owner, altar);
         if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
             altar.advanceRitualTick();
-            renderActivationParticles(level, center, altar.getRitualTicks());
             if (altar.getRitualTicks() >= ACTIVATION_TICKS) spawnHunters(altar, owner);
         } else if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_HUNTERS) {
             boolean anyAlive = false;
@@ -144,6 +142,11 @@ public final class AlphaTrialManager {
                 }
             }
             if (!anyAlive) spawnAlpha(altar, owner);
+        } else if (!altar.isAlphaRevived() && altar.getAlphaId() != null
+                && level.getEntity(altar.getAlphaId()) instanceof AlphaWerewolfEntity alpha
+                && alpha.hasRevived()) {
+            // Restore the correct palette for a stage-two Alpha saved before the altar tracked this bit.
+            altar.markAlphaRevived();
         }
     }
 
@@ -177,48 +180,20 @@ public final class AlphaTrialManager {
                 && horizontalDistance(player.position(), middle) < BARRIER_RADIUS).size() > 0;
     }
 
-    private static void renderActivationParticles(ServerLevel level, BlockPos center, int ticks) {
-        double x = center.getX() + 0.5D;
-        double y = center.getY() + 1.0D;
-        double z = center.getZ() + 0.5D;
-        if (ticks < 100) {
-            if (ticks % 4 == 0) level.sendParticles(ParticleTypes.SMOKE, x, y, z,
-                    10, 0.65D, 0.5D, 0.65D, 0.025D);
-            return;
-        }
-        double progress = Math.min(1.0D, (ticks - 100.0D) / 140.0D);
-        double radius = 3.0D * (1.0D - progress) + 0.35D;
-        double speed = 0.05D + progress * 0.25D;
-        for (int i = 0; i < 4; i++) {
-            double angle = ticks * speed + i * Math.PI * 0.5D;
-            level.sendParticles(ParticleTypes.END_ROD, x + Math.cos(angle) * radius,
-                    y + 0.75D + progress * 1.5D, z + Math.sin(angle) * radius,
-                    2, 0.05D, 0.05D, 0.05D, 0.01D);
-        }
-        if (ticks == ACTIVATION_TICKS) {
-            for (int height = 0; height < 32; height++) {
-                level.sendParticles(ParticleTypes.END_ROD, x, y + height, z,
-                        4, 0.12D, 0.3D, 0.12D, 0.01D);
-            }
-            level.playSound(null, center, SoundEvents.BEACON_POWER_SELECT,
-                    SoundSource.BLOCKS, 1.7F, 0.52F);
-        }
-    }
-
     private static void spawnHunters(RitualAltarBlockEntity altar, ServerPlayer owner) {
         ServerLevel level = (ServerLevel)altar.getLevel();
         BlockPos center = altar.getBlockPos();
         List<HunterEntity> spawned = new ArrayList<>();
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < HUNTER_COUNT; i++) {
             HunterEntity hunter = ModEntities.HUNTER.get().create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
             if (hunter == null) {
                 spawned.forEach(Entity::discard);
                 fail(altar, FailureReason.SPAWN_REJECTED);
                 return;
             }
-            double angle = Math.PI * 2.0D * i / 7.0D;
-            double x = center.getX() + 0.5D + Math.cos(angle) * 8.0D;
-            double z = center.getZ() + 0.5D + Math.sin(angle) * 8.0D;
+            double angle = Math.PI * 2.0D * i / HUNTER_COUNT;
+            double x = center.getX() + 0.5D + Math.cos(angle) * HUNTER_SPAWN_RADIUS;
+            double z = center.getZ() + 0.5D + Math.sin(angle) * HUNTER_SPAWN_RADIUS;
             hunter.snapTo(x, center.getY() + 1.0D, z,
                     (float)Math.toDegrees(angle + Math.PI), 0.0F);
             hunter.configureForTrial();
@@ -231,12 +206,8 @@ public final class AlphaTrialManager {
             spawned.add(hunter);
         }
         altar.beginHunterPhase(spawned.stream().map(Entity::getUUID).toList());
-        for (HunterEntity hunter : spawned) {
-            double x = hunter.getX();
-            double z = hunter.getZ();
-            level.sendParticles(ParticleTypes.POOF, x, center.getY() + 1.6D, z,
-                    24, 0.5D, 0.8D, 0.5D, 0.07D);
-        }
+        showCue(level, altar, TrialMoment.HUNTERS_ARRIVE, Vec3.atBottomCenterOf(center));
+        level.playSound(null, center, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.7F, 0.52F);
         owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.trial.hunters_arrive")
                 .withStyle(ChatFormatting.DARK_RED));
         level.playSound(null, center, SoundEvents.ILLUSIONER_PREPARE_MIRROR,
@@ -262,9 +233,7 @@ public final class AlphaTrialManager {
         altar.beginAlphaPhase(alpha.getUUID());
         owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.trial.alpha_arrives")
                 .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
-        level.sendParticles(ParticleTypes.EXPLOSION, center.getX() + 0.5D,
-                center.getY() + 2.0D, center.getZ() + 0.5D,
-                6, 1.0D, 1.4D, 1.0D, 0.05D);
+        showCue(level, altar, TrialMoment.ALPHA_ARRIVES, alpha.position());
         level.playSound(null, center, SoundEvents.RAVAGER_ROAR,
                 SoundSource.HOSTILE, 2.0F, 0.52F);
     }
@@ -272,31 +241,20 @@ public final class AlphaTrialManager {
     private static void maintainBarrier(ServerLevel level, BlockPos center, ServerPlayer owner,
                                         RitualAltarBlockEntity altar) {
         Vec3 middle = Vec3.atCenterOf(center);
-        if (level.getGameTime() % 2L == 0L) {
-            DustParticleOptions dust = new DustParticleOptions(0x850A1A, 1.2F);
-            for (int i = 0; i < 48; i++) {
-                double angle = Math.PI * 2.0D * i / 48.0D;
-                double x = middle.x + Math.cos(angle) * BARRIER_RADIUS;
-                double z = middle.z + Math.sin(angle) * BARRIER_RADIUS;
-                level.sendParticles(dust, x, center.getY() + 0.4D + (i % 5) * 0.55D, z,
-                        1, 0.03D, 0.12D, 0.03D, 0.0D);
-            }
-        }
-
         double ownerDistance = horizontalDistance(owner.position(), middle);
-        if (ownerDistance > BARRIER_RADIUS - 1.25D) pushRadially(owner, middle, false, 1.1D);
+        if (ownerDistance > BARRIER_RADIUS - 1.25D) pushRadially(level, altar, owner, middle, false, 1.1D);
 
         AABB boundaryArea = new AABB(center).inflate(BARRIER_RADIUS + 3.0D, 8.0D,
                 BARRIER_RADIUS + 3.0D);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, boundaryArea,
                 player -> player != owner && !player.isSpectator())) {
             double distance = horizontalDistance(player.position(), middle);
-            if (distance < BARRIER_RADIUS + 1.5D) pushRadially(player, middle, true, 1.25D);
+            if (distance < BARRIER_RADIUS + 1.5D) pushRadially(level, altar, player, middle, true, 1.25D);
         }
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, boundaryArea,
                 entity -> belongsToTrial(altar, entity))) {
             if (horizontalDistance(entity.position(), middle) > BARRIER_RADIUS - 1.0D) {
-                pushRadially(entity, middle, false, 1.0D);
+                pushRadially(level, altar, entity, middle, false, 1.0D);
             }
         }
     }
@@ -310,12 +268,33 @@ public final class AlphaTrialManager {
                 || entity instanceof WerewolfEntity werewolf && alphaId.equals(werewolf.getAlphaOwner());
     }
 
-    private static void pushRadially(LivingEntity entity, Vec3 center, boolean outward, double strength) {
+    private static void pushRadially(ServerLevel level, RitualAltarBlockEntity altar,
+                                     LivingEntity entity, Vec3 center, boolean outward, double strength) {
         Vec3 radial = entity.position().subtract(center).multiply(1.0D, 0.0D, 1.0D);
         if (radial.lengthSqr() < 0.01D) radial = new Vec3(1.0D, 0.0D, 0.0D);
-        Vec3 push = radial.normalize().scale(outward ? strength : -strength);
+        Vec3 normal = radial.normalize();
+        Vec3 push = normal.scale(outward ? strength : -strength);
         entity.setDeltaMovement(push.x, 0.35D, push.z);
         entity.syncVelocity = true;
+        if (altar.allowBarrierRipple(entity.getId(), level.getGameTime())) {
+            double height = net.minecraft.util.Mth.clamp(entity.getY() + entity.getBbHeight() * 0.5 - center.y, 0.5, 8.0);
+            showCue(level, altar, TrialMoment.BARRIER_IMPACT, center.add(normal.scale(BARRIER_RADIUS)).add(0, height, 0));
+        }
+    }
+
+    public static void showCue(ServerLevel level, RitualAltarBlockEntity altar, TrialMoment moment, Vec3 focus) {
+        ModNetwork.showTrial(level, new TrialCue(moment, Vec3.atBottomCenterOf(altar.getBlockPos()),
+                focus, altar.getTrialPhase(), altar.isAlphaRevived()));
+    }
+
+    public static boolean onAlphaRevived(AlphaWerewolfEntity alpha) {
+        if (!(alpha.level() instanceof ServerLevel level) || alpha.getTrialCenter() == null
+                || !(level.getBlockEntity(alpha.getTrialCenter()) instanceof RitualAltarBlockEntity altar)
+                || altar.getTrialPhase() != RitualAltarBlockEntity.PHASE_ALPHA
+                || !alpha.getUUID().equals(altar.getAlphaId())) return false;
+        altar.markAlphaRevived();
+        showCue(level, altar, TrialMoment.ALPHA_REVIVES, alpha.position());
+        return true;
     }
 
     public static void fail(RitualAltarBlockEntity altar, FailureReason reason) {
@@ -394,9 +373,8 @@ public final class AlphaTrialManager {
             }
             ModNetwork.sync(owner, data);
         });
+        showCue(level, altar, TrialMoment.VICTORY, alpha.position());
         altar.resetTrial();
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, alpha.getX(), alpha.getY() + 1.5D,
-                alpha.getZ(), 80, 1.1D, 1.4D, 1.1D, 0.12D);
         level.playSound(null, altar.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
                 SoundSource.PLAYERS, 1.3F, 0.82F);
     }

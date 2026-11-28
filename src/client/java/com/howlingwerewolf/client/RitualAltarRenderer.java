@@ -1,6 +1,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.trial.AlphaTrialManager;
 import com.howlingwerewolf.trial.RitualAltarBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -36,11 +37,13 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
     @Override public void extractRenderState(RitualAltarBlockEntity altar, State state, float partialTick,
                                               Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breaking) {
         BlockEntityRenderer.super.extractRenderState(altar, state, partialTick, cameraPosition, breaking);
-        state.activation = altar.isCentral() && altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION;
-        state.companion = altar.isCentral() && altar.isCompanionRitualActive();
-        state.companionTicks = altar.getCompanionRitualTicks() + partialTick;
-        state.ritualTicks = altar.getRitualTicks() + partialTick;
-        state.time = altar.getLevel() == null ? 0.0F : altar.getLevel().getGameTime() + partialTick;
+        boolean enhanced = ClientEffectStyle.current().usesWorldGeometry();
+        state.activation = enhanced && altar.isCentral() && altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION;
+        state.companion = enhanced && altar.isCentral() && altar.isCompanionRitualActive();
+        double time = altar.getLevel() == null ? 0 : altar.getLevel().getGameTime() + (double) partialTick;
+        state.companionTicks = (float) altar.clientRitualAge(time, true);
+        state.ritualTicks = (float) altar.clientRitualAge(time, false);
+        state.time = (float) (time % 24000);
         itemModelResolver.updateForTopItem(state.offering, altar.getOffering(), ItemDisplayContext.GROUND,
                 altar.getLevel(), null, 0);
         itemModelResolver.updateForTopItem(state.badge, new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()),
@@ -64,18 +67,21 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
             }
         } else if (state.activation) {
             float ticks = state.ritualTicks;
-            float badgeRise = Math.min(1.0F, ticks / 100.0F);
+            int convergence = ClientRitualVisuals.CONVERGENCE_START;
+            float badgeRise = Math.min(1.0F, ticks / convergence);
             renderStack(state.badge, pose, collector, state.lightCoords,
                     0.5D, 1.0D + badgeRise * 1.35D, 0.5D, ticks * 2.4F, 0.9F);
-            if (ticks < 100.0F) return;
-            float progress = Math.min(1.0F, (ticks - 100.0F) / 140.0F);
-            double radius = 3.0D * (1.0D - progress) + 0.35D;
-            float angularSpeed = 0.05F + progress * 0.25F;
+            if (ticks < convergence) return;
+            double progress = Math.min(1.0, (ticks - convergence) / (AlphaTrialManager.ACTIVATION_TICKS - convergence));
+            double travel = progress * progress;
+            double twist = ticks * (0.07 + progress * 0.18);
             for (int i = 0; i < 4; i++) {
-                double angle = ticks * angularSpeed + i * Math.PI * 0.5D;
+                Vec3 from = ClientRitualVisuals.outer(new Vec3(0.5, 1.0, 0.5), i);
+                Vec3 point = ClientRitualVisuals.arcPoint(from, new Vec3(0.5, 4.5, 0.5), travel, 1.4)
+                        .add(Math.cos(twist + i) * 0.34 * Math.sin(Math.PI * travel), 0,
+                             Math.sin(twist + i) * 0.34 * Math.sin(Math.PI * travel));
                 renderStack(state.pearl, pose, collector, state.lightCoords,
-                        0.5D + Math.cos(angle) * radius, 1.4D + progress * 1.25D,
-                        0.5D + Math.sin(angle) * radius, (float) Math.toDegrees(-angle), 0.65F);
+                        point.x, point.y, point.z, (float) Math.toDegrees(-twist), 0.65F);
             }
         } else if (!state.offering.isEmpty()) {
             renderStack(state.offering, pose, collector, state.lightCoords,

@@ -1,6 +1,6 @@
 # 随从狩猎与交易表
 
-适用 Minecraft 26.3 / Fabric。表格来自模组内置的 JSON；数据包覆盖后，以服务器加载的内容为准。[随从指南](COMPANIONS-zh.md) · [English](COMPANION-TABLES.md)
+适用 Minecraft 26.3 / Fabric 的月厄狼人 1.6.0。数据包可覆盖狩猎表与常规交易池。下方列出模组内置的默认内容。[随从指南](COMPANIONS-zh.md) · [English](COMPANION-TABLES.md)
 
 ## 狩猎权重与数量
 
@@ -70,7 +70,7 @@
 
 ## 商人交易
 
-默认交易池有 **13 种**报价。三种商人都会抽到至少一项买入和一项卖出狼人毛皮的报价。下表的次数是每项报价的库存。
+常规交易池有 **13 种**报价。三种商人都会抽到至少一项买入和一项卖出狼人毛皮的报价。下表的次数是每项常规报价的库存。
 
 | 商人 | 报价数 | 补给 | 毛皮 | 珍珠 | 药水 |
 |---|---:|---:|---:|---:|---:|
@@ -95,3 +95,23 @@
 | 6 狼毒花＋1 钻石 | 1 月厄珍珠 | 珍珠 |
 | 4 狼毒花＋2 绿宝石 | 1 狼人药水 | 药水 |
 | 4 银锭＋2 绿宝石 | 1 狼毒花药水 | 药水 |
+
+### 探险地图
+
+| 商人 | 追加的地图报价 |
+|---|---|
+| 部落酋长 | 猎人守望塔探险地图 |
+| 银誓守月人 | 狼人部落探险地图 |
+| 召唤来的狼人兄弟 | 两种地图 |
+
+每张地图售价 **14 枚绿宝石和 1 个指南针**，每种每轮库存限购两次。地图各占一个额外的交易槽位。首领在正常工作时间补货时补充同一张地图的库存。召唤来的狼人兄弟在停留期间最多出售每类两张。
+
+地图仅在主世界、对应建筑生成开关开启且搜索范围内找到目标时出售。首次打开交易列表时，按原版探险地图的引用规则优先寻找尚未被标记的结构，找不到时回退到范围内最近可用的结构。地图以针叶林村庄图标标出部落，以林地府邸图标标出守望塔。
+
+## 数据包入口与代码
+
+- 狩猎表位于 `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`。
+- 常规交易池位于 `data/howlingwerewolf/trade_set/werewolf_brother.json`。报价位于 `data/howlingwerewolf/villager_trade/werewolf_brother/`。抽选规则见 [WerewolfTrades.java](../src/main/java/com/howlingwerewolf/entity/WerewolfTrades.java)。
+- 地图报价与定位逻辑见 [FactionExplorerMaps.java](../src/main/java/com/howlingwerewolf/entity/FactionExplorerMaps.java)。
+- 阶数、时长与冷却规则见 [CompanionRules.java](../src/main/java/com/howlingwerewolf/companion/CompanionRules.java)。
+- 结算、背包合并和溢出见 [CompanionManager.java](../src/main/java/com/howlingwerewolf/companion/CompanionManager.java)。

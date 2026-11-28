@@ -11,7 +11,10 @@
     "PlayerRendererMixin",
     "ItemInHandRendererMixin",
     "ModernPlayerArmMixin",
-    "PlayerOverlayLayerMixin"
+    "PlayerOverlayLayerMixin",
+    "FormCameraMixin",
+    "FormRenderMixin",
+    "ParticleAlphaMixin"
   ],
   "injectors": {
     "defaultRequire": 1

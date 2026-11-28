@@ -3,17 +3,17 @@ package com.howlingwerewolf.client;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.content.ModBlockEntities;
+import com.howlingwerewolf.trial.RitualAltarBlock;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.server.packs.PackType;
 
 public final class ClientModEvents {
-    public static final ModelLayerLocation HUNTER_LAYER = new ModelLayerLocation(
-            Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter"), "main");
     public static final ModelLayerLocation QUADRUPED_WEREWOLF_LAYER = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "quadruped_werewolf"), "main");
     private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
@@ -53,7 +53,6 @@ public final class ClientModEvents {
     public static void initialize() {
         for (KeyMapping key : new KeyMapping[]{OPEN_PROGRESSION,OPEN_COMPANIONS,TRANSFORM,BEAST_MODE,QUADRUPED_MODE,NIGHT_VISION,SUMMON_WOLF_SPIRIT,BLOODY_BITE,POUNCE,SCENT_TRACKING,MOONBLOOD_SURGE})
             net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(key);
-        net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(HUNTER_LAYER,HunterModel::createBodyLayer);
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(QUADRUPED_WEREWOLF_LAYER,QuadrupedWerewolfModel::createBodyLayer);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(ModEntities.HUNTER.get(), context -> {
             WerewolfRenderHooks.initialize(context);
@@ -72,10 +71,13 @@ public final class ClientModEvents {
                 net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
                 com.howlingwerewolf.network.PounceMotionPacket.TYPE, (packet, context) -> context.client().execute(() -> ClientPouncePose.receive(packet)));
+        RitualAltarBlock.registerClientTicker(ClientRitualVisuals::trackAltar);
         BlockEntityRendererRegistry.register(ModBlockEntities.RITUAL_ALTAR.get(), RitualAltarRenderer::new);
         var resources = ResourceManagerHelper.get(PackType.CLIENT_RESOURCES);
         resources.registerReloadListener(new ModernModelResources());
         resources.registerReloadListener(new WerewolfSkinCatalog());
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+                Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter_models"), new HunterModelResources());
     }
     private ClientModEvents() { }
 }

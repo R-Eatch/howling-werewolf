@@ -11,7 +11,9 @@ import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
+import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -283,6 +285,7 @@ public final class ScentTracking {
 
             data.setScentTrackingExpireTime(gameTime + DURATION_TICKS);
             data.setScentTrackingCooldownEnd(gameTime + COOLDOWN_TICKS);
+            WerewolfGuide.firstActiveSkill(player);
             player.level().playSound(null, player.blockPosition(), SoundEvents.SNIFFER_SEARCHING,
                     SoundSource.PLAYERS, 0.65F, 1.12F);
             player.level().playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().pantSound().value(),
@@ -306,6 +309,8 @@ public final class ScentTracking {
                 player.sendOverlayMessage(Component.translatable(msgKey).withStyle(style));
             }
             ModNetwork.sync(player, data);
+            ModNetwork.showSkill(player, new SkillVisualPacket.ScentWave(player.position(), mode,
+                    (float) effectiveRange(player, data), fullMoon, rain));
         });
     }
 

@@ -6,6 +6,10 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -42,6 +46,14 @@ public final class WolfSpiritRegistry extends SavedData {
 
     public void forget(UUID id) {
         if (expiries.remove(id.toString()) != null) setDirty();
+    }
+
+    public static void trackSpirit(ServerPlayer viewer, Wolf wolf) {
+        var server = viewer.level().getServer();
+        Long expiry = get(server).expiries.get(wolf.getStringUUID());
+        if (expiry != null && expiry > server.overworld().getGameTime()) {
+            ModNetwork.showSkillTo(viewer, wolf, new SkillVisualPacket.SpiritTrail());
+        }
     }
 
     public static boolean expire(Wolf wolf) {

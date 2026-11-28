@@ -1,7 +1,5 @@
 package com.howlingwerewolf.trial;
 
-import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.companion.CompanionRitual;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +15,7 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -25,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class RitualAltarBlock extends BaseEntityBlock {
     private static final VoxelShape SHAPE = box(1.0D, 0.0D, 1.0D, 15.0D, 12.0D, 15.0D);
+    private static BlockEntityTicker<RitualAltarBlockEntity> clientTicker;
     private final boolean central;
 
     public RitualAltarBlock(Properties properties, boolean central) {
@@ -56,9 +56,8 @@ public final class RitualAltarBlock extends BaseEntityBlock {
                     : InteractionResult.PASS;
         }
 
-        boolean validOffering = central
-                ? held.is(ModItems.ALPHA_WEREWOLF_BADGE.get()) || held.is(ModItems.MOONBANE_PEARL.get())
-                : held.is(ModItems.MOONBANE_PEARL.get()) || held.is(ModBlocks.WOLFSBANE.get().asItem());
+        boolean validOffering = MoonOathRitual.ALPHA_TRIAL.matchesOffering(held, central)
+                || MoonOathRitual.SUMMON_BROTHER.matchesOffering(held, central);
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide()) {
                 altar.setOffering(held.copyWithCount(1));
@@ -91,7 +90,7 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             AlphaTrialManager.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;
         }
-        if (central && altar.getOffering().is(ModItems.MOONBANE_PEARL.get())
+        if (central && MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)
                 && player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
             CompanionRitual.tryStart(serverPlayer, pos);
             return InteractionResult.CONSUME;
@@ -105,12 +104,20 @@ public final class RitualAltarBlock extends BaseEntityBlock {
         return new RitualAltarBlockEntity(pos, state);
     }
 
+    public static void registerClientTicker(BlockEntityTicker<RitualAltarBlockEntity> ticker) {
+        clientTicker = ticker;
+    }
+
     @Nullable
     @Override
-    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T>
+    public <T extends BlockEntity> BlockEntityTicker<T>
     getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide() ? null : createTickerHelper(type,
-                com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
+        if (level.isClientSide()) {
+            return central && clientTicker != null
+                    ? createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(), clientTicker)
+                    : null;
+        }
+        return createTickerHelper(type, com.howlingwerewolf.content.ModBlockEntities.RITUAL_ALTAR.get(),
                 RitualAltarBlockEntity::serverTick);
     }
 }

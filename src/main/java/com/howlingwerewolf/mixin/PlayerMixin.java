@@ -1,62 +1,90 @@
 package com.howlingwerewolf.mixin;
-import com.howlingwerewolf.event.*;
-import com.howlingwerewolf.capability.*;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.state.BlockState;
+
+import com.howlingwerewolf.capability.ModAttachments;
+import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.capability.WerewolfPersistence;
+import com.howlingwerewolf.combat.ClawCombatEvents;
+import com.howlingwerewolf.combat.WerewolfDamageEvents;
+import com.howlingwerewolf.event.WerewolfGameplayEvents;
+import com.howlingwerewolf.world.VillageHunterSpawner;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.ValueInput;
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Player.class)
 abstract class PlayerMixin {
-    @Inject(method="tick",at=@At("HEAD"))
+    @Inject(method = "tick", at = @At("HEAD"))
     private void howling$beforeTick(CallbackInfo ci) {
-        WerewolfGameplayEvents.playerTickPre(new GameplayContext.Tick((Player)(Object)this));
+        WerewolfGameplayEvents.playerTickPre((Player) (Object) this);
     }
-    @Inject(method="tick",at=@At("TAIL"))
+
+    @Inject(method = "tick", at = @At("TAIL"))
     private void howling$afterTick(CallbackInfo ci) {
-        var context=new GameplayContext.Tick((Player)(Object)this);
-        WerewolfGameplayEvents.playerTickPost(context);
-        com.howlingwerewolf.world.VillageHunterSpawner.playerTick(context);
+        WerewolfGameplayEvents.playerTickPost((Player) (Object) this);
+        if ((Object) this instanceof ServerPlayer player) VillageHunterSpawner.playerTick(player);
     }
-    @ModifyReturnValue(method="getDestroySpeed",at=@At("RETURN"))
-    private float howling$clawSpeed(float speed,BlockState state) {
-        var context=new GameplayContext.BreakSpeed((Player)(Object)this,state,speed);
-        WerewolfGameplayEvents.toolClawBreakSpeed(context);
-        return context.getNewSpeed();
+
+    @Inject(method = "attack", at = @At("HEAD"))
+    private void howling$prepareClaws(Entity target, CallbackInfo ci) {
+        ClawCombatEvents.prepareClawAttack((Player) (Object) this);
     }
-    @ModifyReturnValue(method="hasCorrectToolForDrops",at=@At("RETURN"))
-    private boolean howling$harvest(boolean result,BlockState state) {
-        var context=new GameplayContext.Harvest((Player)(Object)this,state,result);
-        WerewolfGameplayEvents.toolClawHarvestCheck(context);
-        return context.canHarvest();
+
+    @WrapOperation(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;hurtOrSimulate(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private boolean howling$clawSwing(Entity target, DamageSource source, float damage, Operation<Boolean> original,
+                                      @Local(index = 9) boolean critical) {
+        return ClawCombatEvents.withClawSwing(target, source, critical, () -> original.call(target, source, damage));
     }
-    @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method="actuallyHurt")
-    private void howling$healthDamage(ServerLevel level, net.minecraft.world.damagesource.DamageSource source,float amount,
-            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
-        DamageHooks.healthDamage((Player)(Object)this,source,amount,() -> original.call(level,source,amount));
+
+    @ModifyReturnValue(method = "getDestroySpeed", at = @At("RETURN"))
+    private float howling$clawSpeed(float speed, BlockState state) {
+        return ClawCombatEvents.toolClawBreakSpeed((Player) (Object) this, state, speed);
     }
-    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method="actuallyHurt",at=@At(value="INVOKE",target="Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
-    private void howling$beforeHealth(Player player,float value,com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original,
-            @com.llamalad7.mixinextras.sugar.Local(argsOnly=true) net.minecraft.world.damagesource.DamageSource source) {
-        DamageHooks.beforeHealthChange(player,source,value);
-        original.call(player,value);
+
+    @ModifyReturnValue(method = "hasCorrectToolForDrops", at = @At("RETURN"))
+    private boolean howling$harvest(boolean result, BlockState state) {
+        return ClawCombatEvents.toolClawHarvestCheck((Player) (Object) this, state, result);
     }
-    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE",
+
+    @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;getDamageAfterMagicAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F"))
-    private float howling$silverhide(float damage,
-            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) net.minecraft.world.damagesource.DamageSource source) {
-        if ((Player) (Object) this instanceof net.minecraft.server.level.ServerPlayer player) {
-            return com.howlingwerewolf.content.PeltArmor.reduce(player, source, damage);
-        }
-        return damage;
+    private float howling$finalDamage(float damage, @Local(argsOnly = true) DamageSource source) {
+        return WerewolfDamageEvents.finalizeDamage((Player) (Object) this, source, damage);
     }
+
+    @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
+    private void howling$recordDamage(Player player, float health, Operation<Void> original,
+                                      @Share("howling$healthDamage") LocalFloatRef dealt) {
+        float before = player.getHealth();
+        original.call(player, health);
+        if (player.getHealth() < before) dealt.set(before - player.getHealth());
+    }
+
+    @Inject(method = "actuallyHurt", at = @At("TAIL"))
+    private void howling$afterDamage(ServerLevel level, DamageSource source, float amount, CallbackInfo ci,
+                                     @Share("howling$healthDamage") LocalFloatRef dealt) {
+        WerewolfDamageEvents.afterDamage((Player) (Object) this, source, dealt.get());
+    }
+
     @Inject(method="readAdditionalSaveData",at=@At("TAIL"))
-    private void howling$legacy(ValueInput input,CallbackInfo ci) {
+    private void howling$legacy(ValueInput input, CallbackInfo ci) {
         // Older Forge/NeoForge saves used this mirror. Fabric attachments remain authoritative.
         input.read("ForgeData", CompoundTag.CODEC).ifPresent(this::howling$restoreRoot);
         input.read("NeoForgeData", CompoundTag.CODEC).ifPresent(this::howling$restoreRoot);

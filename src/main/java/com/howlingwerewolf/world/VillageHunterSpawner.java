@@ -22,10 +22,9 @@ public final class VillageHunterSpawner {
     private static final long REPLENISH_INTERVAL = 24000L;
     private static final long FAILED_SPAWN_RETRY_INTERVAL = 1200L;
 
-    public static void playerTick(com.howlingwerewolf.event.GameplayContext.Tick event) {
+    public static void playerTick(ServerPlayer player) {
         if (!HWConfig.SPAWN_VILLAGE_HUNTER_PATROLS.get()) return;
-        if (!(event.getEntity() instanceof ServerPlayer player)
-                || player.tickCount % CHECK_INTERVAL != 0) return;
+        if (player.tickCount % CHECK_INTERVAL != 0) return;
         ServerLevel level = player.level();
         if (level.dimension() != Level.OVERWORLD) return;
 

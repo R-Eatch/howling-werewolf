@@ -1,0 +1,32 @@
+{
+  "parent": "howlingwerewolf:guide/discover_hunter_watchtower",
+  "display": {
+    "icon": { "id": "howlingwerewolf:silverhide_chestplate" },
+    "title": { "translate": "advancement.howlingwerewolf.silverhide_armor.title" },
+    "description": { "translate": "advancement.howlingwerewolf.silverhide_armor.desc" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "full_set": {
+      "trigger": "minecraft:tick",
+      "conditions": {
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:equipment": {
+              "head": { "items": "howlingwerewolf:silverhide_helmet" },
+              "chest": { "items": "howlingwerewolf:silverhide_chestplate" },
+              "legs": { "items": "howlingwerewolf:silverhide_leggings" },
+              "feet": { "items": "howlingwerewolf:silverhide_boots" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "requirements": [["full_set"]]
+}
