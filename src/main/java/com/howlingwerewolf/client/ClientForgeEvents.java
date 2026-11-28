@@ -22,12 +22,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, value = Dist.CLIENT)
@@ -46,7 +51,9 @@ public final class ClientForgeEvents {
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPounceTarget.tick();
+        ClientSkillVisuals.tick();
         ClientScentTracking.tick();
+        ClientSkillScreenEffects.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
@@ -108,9 +115,38 @@ public final class ClientForgeEvents {
     }
 
     @SubscribeEvent
-    public static void renderPounceTarget(SubmitCustomGeometryEvent event) {
-        ClientPounceTarget.draw(event.getPoseStack(), Minecraft.getInstance().gameRenderer.getMainCamera(),
-                event.getSubmitNodeCollector());
+    public static void extractSkillGeometry(ExtractLevelRenderStateEvent event) {
+        float partialTick = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var frame = ClientSkillVisuals.extract(event.getCamera(), event.getLevel(), partialTick);
+        event.getRenderState().setRenderData(ClientSkillVisuals.RENDER_FRAME, frame);
+    }
+
+    @SubscribeEvent
+    public static void renderSkillGeometry(SubmitCustomGeometryEvent event) {
+        var pose = event.getPoseStack();
+        var collector = event.getSubmitNodeCollector();
+        ClientPounceTarget.draw(pose, Minecraft.getInstance().gameRenderer.getMainCamera(), collector);
+        ClientSkillGeometry.submit(pose, collector, event.getLevelRenderState().getRenderData(ClientSkillVisuals.RENDER_FRAME));
+    }
+
+    @SubscribeEvent
+    public static void renderSkillHud(RenderGuiEvent.Post event) {
+        ClientSkillScreenEffects.draw(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void skillFov(ViewportEvent.ComputeFov event) {
+        ClientSkillScreenEffects.fov(event);
+    }
+
+    @SubscribeEvent
+    public static void skillCamera(ViewportEvent.ComputeCameraAngles event) {
+        ClientSkillScreenEffects.camera(event);
+    }
+
+    @SubscribeEvent
+    public static void skillCameraDistance(CalculateDetachedCameraDistanceEvent event) {
+        ClientFormPresentation.cameraDistance(event);
     }
 
     static void useBloodyBite() {

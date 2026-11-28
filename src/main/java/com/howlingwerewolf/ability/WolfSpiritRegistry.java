@@ -5,6 +5,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -13,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Tracks only summoned wolves by UUID, including those in unloaded chunks. */
+@EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WolfSpiritRegistry extends SavedData {
     private static final long REVOKED = 0L;
     private static final Codec<WolfSpiritRegistry> CODEC = Codec.unboundedMap(Codec.STRING, Codec.LONG)
@@ -41,6 +49,16 @@ public final class WolfSpiritRegistry extends SavedData {
 
     public void forget(UUID id) {
         if (expiries.remove(id.toString()) != null) setDirty();
+    }
+
+    @SubscribeEvent
+    public static void trackSpirit(PlayerEvent.StartTracking event) {
+        if (!(event.getTarget() instanceof Wolf wolf) || !(event.getEntity() instanceof ServerPlayer viewer)) return;
+        var server = viewer.level().getServer();
+        Long expiry = get(server).expiries.get(wolf.getStringUUID());
+        if (expiry != null && expiry > server.overworld().getGameTime()) {
+            ModNetwork.showSkillTo(viewer, wolf, new SkillVisualPacket.SpiritTrail());
+        }
     }
 
     public static boolean expire(Wolf wolf) {

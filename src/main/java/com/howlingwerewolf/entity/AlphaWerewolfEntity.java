@@ -4,6 +4,8 @@ import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.content.ModSounds;
+import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -46,6 +48,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcAppearance {
@@ -91,7 +95,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     @Override public com.howlingwerewolf.WerewolfForm getNpcForm() { return com.howlingwerewolf.WerewolfForm.BEAST; }
 
     @Override protected SoundEvent getAmbientSound() { return ModSounds.classicWolfSounds().growlSound().value(); }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return ModSounds.classicWolfSounds().hurtSound().value(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GENERIC_HURT; }
     @Override protected SoundEvent getDeathSound() { return canRevive() ? null : ModSounds.classicWolfSounds().deathSound().value(); }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -275,6 +279,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
 
     private void finishSummoning(@Nullable LivingEntity target) {
         if (!(level() instanceof ServerLevel serverLevel)) return;
+        List<Vec3> arrivals = new ArrayList<>(4);
         for (int i = 0; i < 4; i++) {
             WerewolfEntity minion = ModEntities.WEREWOLF.get().create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             if (minion == null) continue;
@@ -283,9 +288,10 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
                     getZ() + Math.sin(angle) * 2.5D, getYRot(), 0.0F);
             minion.configureForAlpha(getUUID(), getNpcCoat(), target);
             if (!serverLevel.addFreshEntity(minion)) continue;
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,
-                    minion.getX(), minion.getY() + 0.5D, minion.getZ(),
-                    18, 0.35D, 0.4D, 0.35D, 0.06D);
+            arrivals.add(minion.position());
+        }
+        if (!arrivals.isEmpty()) {
+            ModNetwork.showSkill(this, new SkillVisualPacket.AlphaPackSummon(position(), arrivals, revived));
         }
     }
 
@@ -308,7 +314,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         nextTeleportTick = tickCount + REVIVED_TELEPORT_COOLDOWN - TELEPORT_WARNING;
         pendingForcedSummons++;
         speakToTrialOwner("message.howlingwerewolf.trial.alpha_revives");
-        if (level() instanceof ServerLevel serverLevel) {
+        if (level() instanceof ServerLevel serverLevel && !com.howlingwerewolf.trial.AlphaTrialManager.onAlphaRevived(this)) {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
                     getX(), getY() + 1.3D, getZ(), 90, 0.8D, 1.2D, 0.8D, 0.14D);
         }

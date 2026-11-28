@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 26.1.2, NeoForge 26.1.2.122 and Java 25, Howling Werewolf 1.5.3. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 26.1.2, NeoForge 26.1.2.122 and Java 25, Howling Werewolf 1.6.0. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md) · [architecture provenance](COMPANION-PROVENANCE.md)
 
@@ -28,9 +28,11 @@ The Brother runs in from safe ground at least 16 blocks away. If the way is bloc
 
 The rite works at any hour and moon phase. The merchant stays 12000 game ticks (ten minutes at 20 TPS). The timer keeps running while you trade, and he also leaves if his chunk unloads.
 
+In Enhanced, emerald and violet streams converge on the pearl for 80 ticks, then a silver-blue column marks completion. Moonlit mist and stardust drift around the altar and the Alpha Trial’s 18-block ward. The ward turns from silver-blue to violet when the Alpha arrives and turns pale moonfire white if it rises again; summoned pack werewolves also arrive in vertical lunar columns. Runes brighten near the boundary. Classic uses smoke, converging end rod particles and a redstone-dust boundary. [Client effect settings](CONFIG.md#skill-effects-effects)
+
 ## Trading and recruiting
 
-Each merchant draws six of nine trades, each with limited uses. See the [trade table](COMPANION-TABLES.md#merchant-trades).
+Summoned Werewolf Brothers draw eight of thirteen regular trades from the default pool. In the Overworld, a summoned Werewolf Brother can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
 
 Hold an Alpha Werewolf Badge and right-click the merchant, then confirm to spend one badge and recruit him. The prompt lasts ten seconds. On confirming, the server checks distance, health, skill, party size and the badge again, and takes the badge once everything passes. He then stays with you for good, named after his coat by default.
 
@@ -173,7 +175,9 @@ npcModelSet = "modern"
 
 The splash damage of a player's Long Claws passes over every recruited companion. A companion hit directly takes that hit under the usual rules, unless its Ignore My Hits switch is on.
 
-When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent.
+When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent. Crimson orbits and eyes mark affected companions.
+
+A red strand and a small ground ring mark each companion reached by the howl. Their eyes glow red during the surge if NPC glowing eyes and enhanced skill visuals are enabled. [Configuration guide](CONFIG.md)
 
 ## Data and multiplayer
 

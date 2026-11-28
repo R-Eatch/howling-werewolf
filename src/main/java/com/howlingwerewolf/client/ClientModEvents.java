@@ -17,8 +17,6 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, value = Dist.CLIENT)
 public final class ClientModEvents {
-    public static final ModelLayerLocation HUNTER_LAYER = new ModelLayerLocation(
-            Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter"), "main");
     public static final ModelLayerLocation QUADRUPED_WEREWOLF_LAYER = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "quadruped_werewolf"), "main");
     private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
@@ -67,6 +65,9 @@ public final class ClientModEvents {
         event.addListener(models, new ModernModelResources());
         event.addDependency(net.neoforged.neoforge.client.resources.VanillaClientListeners.TEXTURES, models);
         event.addDependency(models, net.neoforged.neoforge.client.resources.VanillaClientListeners.ENTITY_RENDERER);
+        Identifier hunters = Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter_models");
+        event.addListener(hunters, new HunterModelResources());
+        event.addDependency(hunters, net.neoforged.neoforge.client.resources.VanillaClientListeners.ENTITY_RENDERER);
     }
 
     @SubscribeEvent
@@ -86,7 +87,6 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(HUNTER_LAYER, HunterModel::createBodyLayer);
         event.registerLayerDefinition(QUADRUPED_WEREWOLF_LAYER,
                 QuadrupedWerewolfModel::createBodyLayer);
     }

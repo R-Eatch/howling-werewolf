@@ -5,12 +5,17 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "CompanionBedUseMixin",
+    "EnchantmentHelperMixin",
     "LocateWatchtowerMixin",
     "WolfSpiritMixin"
   ],
   "client": [
     "client.ScentEntityMixin",
     "client.ScentMinecraftMixin",
+    "client.FormCameraMixin",
+    "client.FormRenderMixin",
+    "client.KeyCategoryMixin",
+    "client.ParticleAlphaMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",
     "client.ModernPlayerArmMixin"

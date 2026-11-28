@@ -27,7 +27,8 @@ final class WerewolfEyeGlowLayer<S extends HumanoidRenderState, M extends Entity
         var texture = WerewolfEyeTextures.resolve(appearance.skinId(), appearance.modelSet(), form);
         if (texture != null) {
             collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.eyes(texture),
-                    LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0, null);
+                    LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    appearance.moonbloodEyes() ? 0xFFFF2B43 : -1, null, 0, null);
         }
     }
 }

@@ -1,0 +1,23 @@
+{
+  "parent": "howlingwerewolf:guide/infection",
+  "display": {
+    "icon": { "id": "minecraft:emerald" },
+    "title": { "translate": "advancement.howlingwerewolf.moonlit_bargain.title" },
+    "description": { "translate": "advancement.howlingwerewolf.moonlit_bargain.desc" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trade": {
+      "trigger": "minecraft:villager_trade",
+      "conditions": {
+        "villager": {
+          "type": ["howlingwerewolf:tribe_chief", "howlingwerewolf:hunter_captain"]
+        }
+      }
+    }
+  },
+  "requirements": [["trade"]]
+}

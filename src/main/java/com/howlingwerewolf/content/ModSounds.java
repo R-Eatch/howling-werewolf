@@ -28,8 +28,12 @@ public final class ModSounds {
     public static void playTradeConfirmation(ServerPlayer player, boolean warden) {
         SoundEvent sound = warden ? SoundEvents.WOODEN_BUTTON_CLICK_ON : SoundEvents.BUNDLE_INSERT;
         float volume = warden ? 0.75F : 0.45F;
+        notifyPlayer(player, sound, SoundSource.NEUTRAL, volume, 1.0F);
+    }
+
+    public static void notifyPlayer(ServerPlayer player, SoundEvent sound, SoundSource source, float volume, float pitch) {
         player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
-                SoundSource.NEUTRAL, player.getX(), player.getY(), player.getZ(), volume, 1.0F,
+                source, player.getX(), player.getY(), player.getZ(), volume, pitch,
                 player.getRandom().nextLong()));
     }
 

@@ -2,10 +2,8 @@ package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.event.WerewolfGameplayEvents;
-import net.minecraft.ChatFormatting;
+import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -24,20 +22,8 @@ public record ResetProgressionPacket() implements CustomPacketPayload {
     }
 
     public static void handle(ResetProgressionPacket packet, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer sender) WerewolfApi.get(sender).ifPresent(data -> {
-            if (!data.canResetProgression()) {
-                sender.sendSystemMessage(Component.translatable("message.howlingwerewolf.reset_unavailable")
-                        .withStyle(ChatFormatting.RED));
-                return;
-            }
-            WerewolfGameplayEvents.removeSpiritWolves(sender, data);
-            if (!data.resetProgressionWithLevelCost()) return;
-            WerewolfGameplayEvents.refreshWerewolfModifiers(sender, data);
-            sender.refreshDimensions();
-            ModNetwork.sync(sender, data);
-            sender.sendSystemMessage(Component.translatable("message.howlingwerewolf.reset_success",
-                    data.getLevel(), data.getAvailableSkillPoints(), data.getAvailableTreePoints())
-                    .withStyle(ChatFormatting.GREEN));
-        });
+        if (context.player() instanceof ServerPlayer sender) {
+            WerewolfApi.get(sender).ifPresent(data -> WerewolfFormService.resetProgression(sender, data));
+        }
     }
 }

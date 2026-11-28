@@ -2,8 +2,11 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.entity.HunterEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 
 public final class HunterRenderer extends WerewolfLivingRenderer<HunterEntity, HunterRenderState, HunterModel> {
@@ -12,9 +15,40 @@ public final class HunterRenderer extends WerewolfLivingRenderer<HunterEntity, H
     private static final Identifier WATCHER_TEXTURE = Identifier.fromNamespaceAndPath(
             HowlingWerewolf.MOD_ID, "textures/entity/hunter_watcher.png");
 
+    private HunterModel hunterModel;
+    private HunterModel watcherModel;
+    private int modelRevision;
+
     public HunterRenderer(EntityRendererProvider.Context context) {
-        super(context, new HunterModel(context.bakeLayer(ClientModEvents.HUNTER_LAYER)), 0.5F, HunterRenderState::new);
+        super(context, new HunterModel(HunterModelResources.bakeHunter(false)), 0.5F, HunterRenderState::new);
+        hunterModel = model;
+        watcherModel = new HunterModel(HunterModelResources.bakeHunter(true));
+        modelRevision = HunterModelResources.revision();
         addLayer(new ItemInHandLayer<>(this));
+    }
+
+    @Override
+    protected boolean shouldShowName(HunterEntity hunter, double distance) {
+        return super.shouldShowName(hunter, distance) && (hunter.shouldShowName()
+                || hunter.hasCustomName() && entityRenderDispatcher.crosshairPickEntity == hunter);
+    }
+
+    @Override
+    public void submit(HunterRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        int revision = HunterModelResources.revision();
+        if (revision != modelRevision) {
+            hunterModel = new HunterModel(HunterModelResources.bakeHunter(false));
+            watcherModel = new HunterModel(HunterModelResources.bakeHunter(true));
+            model = hunterModel;
+            modelRevision = revision;
+        }
+        HunterModel previous = model;
+        model = state.trialHunter ? watcherModel : hunterModel;
+        try {
+            super.submit(state, pose, collector, camera);
+        } finally {
+            model = previous;
+        }
     }
 
     @Override

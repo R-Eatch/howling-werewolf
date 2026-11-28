@@ -6,14 +6,19 @@ This is the source of Howling Werewolf for **Minecraft 26.1.2**, branch `26.1.2-
 
 | | |
 |---|---|
-| Mod version | **1.5.3** |
+| Mod version | **1.6.0** |
 | Minecraft Java Edition | 26.1.2 |
 | NeoForge | 26.1.2.122 or a later 26.1.2.x release |
 | Java | 25 |
 
-Build with `./gradlew build`; the JAR is `build/libs/howlingwerewolf-1.5.3-neoforge-26.1.2.jar`. Install the same version on the server and on every client.
+Build with `./gradlew build`; the JAR is `build/libs/howlingwerewolf-1.6.0-neoforge-26.1.2.jar`. Install the same version on the server and on every client (network protocol 29).
 
-v1.5.3 upgrades Scent Tracking (2 Skill Points, outward terrain-hugging scent wave with sudden reveal bursts, Wild Winds 32 / Marked Quarry 64 blocks, +25% in Quadruped Wolf form, full-moon boost and rain dampening, 12s duration / 40s cooldown), refines Feral Leap (multi-arc trajectory solving, high-visibility 3D reticle and parabolic arc preview, windup input lock), boosts Moonblood Surge howl volume, and keeps glowing eyes, configurable meat rules, bed-seeking companions, vanilla wolf sounds, and quiet werewolf merchant quotes.
+## v1.6.0
+
+- Tribe chiefs and Moonwardens sell explorer maps to the opposing faction's settlements. Summoned Werewolf Brothers can sell both maps. New guide advancements and a recipe-book unlock for the Silver-Oath Crossbow track your progress. [Merchant trades](docs/COMPANION-TABLES.md#merchant-trades)
+- Enhanced skill effects add crimson heartbeat and frost vignettes, fading scent footprints, an 18-block trial ward and pale moonfire when the Alpha revives. Classic restores the original particles and twin scent rings. [Client settings](docs/CONFIG.md#skill-effects-effects)
+- Player form changes share one server-side flow. The server can tune empty-hand claw damage and damaging Feral Leap landings. Werewolf and Silverhide defenses resolve after spell damage rewrites. [Combat and progression](docs/PROGRESSION.md)
+- Resource packs can replace Hunter, Silver-Oath Watcher and Hunter Captain models and reload them with **F3+T**. The Alpha Werewolf now plays the standard entity hurt sound. [Hunter model guide](docs/CUSTOM_SKINS.md#hunter-models)
 
 The gameplay guide, the other editions and downloads are on the [main branch](https://github.com/R-Eatch/howling-werewolf).
 
