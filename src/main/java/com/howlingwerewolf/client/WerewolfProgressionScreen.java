@@ -17,6 +17,9 @@ import com.howlingwerewolf.network.ToggleQuadrupedModePacket;
 import com.howlingwerewolf.network.UnlockAbilityPacket;
 import com.howlingwerewolf.network.UpgradeTreeSkillPacket;
 import com.howlingwerewolf.network.UseAbilityPacket;
+import com.howlingwerewolf.trial.MoonOathRitual;
+import com.howlingwerewolf.trial.WerewolfTitle;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Tooltip;
@@ -52,14 +55,22 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     private static final int XP_TICKS = 64;
     private static final int TREE_ACTIONS = 104, ABILITY_ACTIONS = 142, BULLET_INDENT = 9;
     private static final int GUIDE_HEADER = 50, GUIDE_FOOTER = 30, RECIPE_WIDTH = 104;
-    /** The open chapter and item are kept for the rest of the game session; a new session starts at the first. */
-    private static int chapter, itemEntry;
+    private static final int TRIAL_RIBBON = 22;
+    private record TrialEntry(String id, MoonOathRitual ritual, int requiredLevel) {}
+    private static final List<TrialEntry> TRIAL_ENTRIES = List.of(
+            new TrialEntry("overworld", MoonOathRitual.OVERWORLD_TRIAL, StageTrialType.OVERWORLD.requiredLevel()),
+            new TrialEntry("nether", MoonOathRitual.NETHER_TRIAL, StageTrialType.NETHER.requiredLevel()),
+            new TrialEntry("end", MoonOathRitual.END_TRIAL, StageTrialType.END.requiredLevel()),
+            new TrialEntry("alpha", MoonOathRitual.ALPHA_TRIAL, 15));
+    /** The open chapter, item and trial are kept for the rest of the game session; a new session starts at the default. */
+    private static int chapter, itemEntry, trialEntry = -1;
 
     private Page page = Page.TREE;
     private WerewolfTreeSkill selectedSkill = WerewolfTreeSkill.DAMAGE;
     private WerewolfAbility selectedAbility = WerewolfAbility.NIGHT_VISION;
     private final List<Node> nodes = new ArrayList<>();
     private final List<TabButton> tabs = new ArrayList<>();
+    private final List<TrialStepButton> trialButtons = new ArrayList<>();
     private final List<Line> article = new ArrayList<>();
     private final MoonUi.Backdrop backdrop = new MoonUi.Backdrop();
 
@@ -88,6 +99,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         clearWidgets();
         nodes.clear();
         tabs.clear();
+        trialButtons.clear();
         upgrade = reset = unlock = summon = toggleForm = toggleVision = clawLeft = clawRight = bite = surge = beast = clawSwitch = scentMode = scentUse = null;
         float fit = Math.min((float) width / MIN_WIDTH, (float) height / MIN_HEIGHT);
         uiScale = fit < 1 ? fit : Math.max(1, (int) Math.min((float) width / COMFORT_WIDTH, (float) height / COMFORT_HEIGHT));
@@ -116,7 +128,8 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             moonRadius = Math.min(room / 2 - 14, Math.round(wide * 0.165F));
             moonY = TOP_BAND + HEADER + room / 2;
             int rows = page == Page.TREE ? WerewolfTreeSkill.values().length / 2 : WerewolfAbility.values().length / 2 + 1;
-            rowGap = Math.min(56, (height - 8) / Math.max(rows, 1));
+            int maxSpan = Math.min(moonY - TOP_BAND - NODE_RADIUS - 6, stageBottom - moonY - NODE_RADIUS - 6);
+            rowGap = Math.min(56, Math.max(20, maxSpan * 2 / Math.max(rows - 1, 1)));
             orbitX = Math.max(moonRadius + 40, Math.round(wide * 0.25F));
             orbitY = rowGap * (rows - 1) / 2 + 34;
         } else {
@@ -127,15 +140,19 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             cardY = TOP_BAND + 10;
             cardWidth = wide - MARGIN - cardX;
             cardHeight = stageBottom - 10 - cardY;
-            figureWidth = shown.equals("trial") ? Math.round(cardWidth * 0.38F) : shown.equals("items") ? RECIPE_WIDTH : 0;
+            boolean trial = shown.equals("trial");
+            figureWidth = trial ? Math.round(cardWidth * 0.38F) : shown.equals("items") ? RECIPE_WIDTH : 0;
             int chips = shown.equals("items") ? (WerewolfGuideBook.ITEMS.size() + itemsPerRow() - 1) / itemsPerRow() * 26 + 6 : 0;
+            int ribbon = trial ? TRIAL_RIBBON : 0;
             articleX = cardX + 16;
-            articleY = cardY + GUIDE_HEADER + chips;
+            articleY = cardY + GUIDE_HEADER + ribbon + chips;
             articleWidth = cardWidth - 40 - figureWidth;
             articleHeight = cardY + cardHeight - GUIDE_FOOTER - articleY;
-            int room = cardHeight - GUIDE_HEADER - GUIDE_FOOTER;
-            moonRadius = Math.max(16, Math.min(figureWidth / 2 - 14, room / 2 - 10));
-            moonY = cardY + GUIDE_HEADER + room / 2;
+            int room = cardHeight - GUIDE_HEADER - GUIDE_FOOTER - ribbon;
+            int altarTop = trial ? 14 : 0;
+            int altarRoom = Math.max(40, room - altarTop);
+            moonRadius = Math.max(16, Math.min(figureWidth / 2 - 14, altarRoom / 2 - 8));
+            moonY = cardY + GUIDE_HEADER + ribbon + altarTop + altarRoom / 2;
         }
     }
 
@@ -238,6 +255,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         }
         recipes = List.of();
         switch (shown.id()) {
+            case "trial" -> buildTrialButtons(data);
             case "beast" -> beast = addRenderableWidget(headerPill(KEY + "guide.beast.toggle", () -> PacketDistributor.sendToServer(new ToggleBeastModePacket())));
             case "companions" -> addRenderableWidget(headerPill(KEY + "guide.companions.open", () -> PacketDistributor.sendToServer(
                     new CompanionActionPacket(CompanionActionPacket.Action.OPEN, CompanionActionPacket.NO_TARGET))));
@@ -260,10 +278,23 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         MoonUi.Theme theme = MoonUi.theme();
         article.clear();
         if (shown.id().equals("trial")) {
-            boolean won = data != null && data.hasDefeatedAlpha();
-            write(Component.translatable(won ? KEY + "trial.unlocked" : KEY + "trial.locked"), won ? theme.accent() : theme.faint(), 7);
-        }
-        if (shown.id().equals("items")) {
+            int selected = activeTrial(data);
+            TrialEntry entry = TRIAL_ENTRIES.get(selected);
+            boolean cleared = trialCleared(data, selected);
+            if (selected == TRIAL_ENTRIES.size() - 1) {
+                write(Component.translatable(cleared ? KEY + "trial.unlocked" : KEY + "trial.locked"),
+                        cleared ? theme.accent() : theme.faint(), 7);
+            } else {
+                write(Component.translatable(KEY + (cleared ? "guide.trial.status.cleared" : "guide.trial.status.pending")),
+                        cleared ? theme.accent() : theme.faint(), 7);
+            }
+            String prefix = KEY + "guide.trial." + entry.id() + ".";
+            write(Component.translatable(prefix + "intro"), theme.ink(), 7);
+            writeBullet(Component.translatable(prefix + "materials"), theme.sub(), 6);
+            writeBullet(Component.translatable(prefix + "requirements"), theme.sub(), 6);
+            writeBullet(Component.translatable(prefix + "rewards"), theme.sub(), 6);
+            writeBullet(Component.translatable(prefix + "warning"), theme.accent(), 4);
+        } else if (shown.id().equals("items")) {
             WerewolfGuideBook.Entry entry = WerewolfGuideBook.ITEMS.get(itemEntry);
             write(Component.translatable(KEY + shown.lines().get(0)), theme.faint(), 7);
             write(new ItemStack(entry.item().get()).getHoverName(), theme.ink(), 5);
@@ -278,6 +309,55 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             }
         }
         finishArticle();
+    }
+
+    private void buildTrialButtons(@Nullable WerewolfData data) {
+        int count = TRIAL_ENTRIES.size();
+        int gap = 10, pillHeight = 16;
+        int avail = Math.max(80, cardWidth - 32 - gap * (count - 1));
+        int[] widths = new int[count];
+        int sum = 0;
+        for (int i = 0; i < count; i++) {
+            Component label = Component.translatable(KEY + "guide.trial.step." + TRIAL_ENTRIES.get(i).id());
+            widths[i] = Math.max(36, font.width(label) + 10);
+            sum += widths[i];
+        }
+        if (sum > avail) {
+            float scale = (float) avail / sum;
+            sum = 0;
+            for (int i = 0; i < count; i++) {
+                widths[i] = Math.max(24, Math.floorDiv((int) (widths[i] * scale), 1));
+                sum += widths[i];
+            }
+        } else if (avail - sum > 0) {
+            int extra = Math.min((avail - sum) / count, 8);
+            sum = 0;
+            for (int i = 0; i < count; i++) {
+                widths[i] += extra;
+                sum += widths[i];
+            }
+        }
+        int totalWidth = sum + gap * (count - 1);
+        int x = cardX + 16 + Math.max(0, (cardWidth - 32 - totalWidth) / 2);
+        int y = cardY + GUIDE_HEADER - 1;
+        for (int i = 0; i < count; i++) {
+            Component label = Component.translatable(KEY + "guide.trial.step." + TRIAL_ENTRIES.get(i).id());
+            trialButtons.add(addRenderableWidget(new TrialStepButton(i, x, y, widths[i], pillHeight, label)));
+            x += widths[i] + gap;
+        }
+    }
+
+    private int activeTrial(@Nullable WerewolfData data) {
+        if (trialEntry < 0 || trialEntry >= TRIAL_ENTRIES.size()) {
+            int stage = data == null ? 0 : data.getTrialStage();
+            trialEntry = Mth.clamp(stage, 0, TRIAL_ENTRIES.size() - 1);
+        }
+        return trialEntry;
+    }
+
+    private static boolean trialCleared(@Nullable WerewolfData data, int index) {
+        if (data == null) return false;
+        return index == TRIAL_ENTRIES.size() - 1 ? data.hasDefeatedAlpha() : data.getTrialStage() >= index + 1;
     }
 
     private MoonUi.Pill headerPill(String key, Runnable action) {
@@ -312,6 +392,13 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     private void openItem(int index) {
         itemEntry = index;
         recipeIndex = 0;
+        pageOpened = Util.getMillis();
+        scroll = scrollGoal = 0;
+        rebuildWidgets();
+    }
+
+    private void openTrial(int index) {
+        trialEntry = Mth.clamp(index, 0, TRIAL_ENTRIES.size() - 1);
         pageOpened = Util.getMillis();
         scroll = scrollGoal = 0;
         rebuildWidgets();
@@ -497,10 +584,17 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     private void drawStage(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data) {
         if (data == null || !data.isWerewolf()) return;
         int center = wide / 2;
-        MoonUi.centered(graphics, font, Component.translatable(KEY + "level", data.getLevel(), data.getEffectiveMaxLevel()), center, TOP_BAND + 6, theme.ink());
+        Component level = Component.translatable(KEY + "level", data.getLevel(), data.getEffectiveMaxLevel());
         int points = page == Page.TREE ? data.getAvailableTreePoints() : data.getAvailableSkillPoints();
-        MoonUi.centered(graphics, font, Component.translatable(page == Page.TREE ? KEY + "tree_points" : KEY + "skill_points", points), center, TOP_BAND + 17,
-                points > 0 ? theme.accent() : theme.faint());
+        Component available = Component.translatable(page == Page.TREE ? KEY + "tree_points" : KEY + "skill_points", points);
+        Component dot = Component.literal("   ·   ");
+        int pointsX = center - (font.width(level) + font.width(dot) + font.width(available)) / 2 + font.width(level);
+        graphics.text(font, level, pointsX - font.width(level), TOP_BAND + 6, theme.ink(), false);
+        graphics.text(font, dot, pointsX, TOP_BAND + 6, theme.faint(), false);
+        graphics.text(font, available, pointsX + font.width(dot), TOP_BAND + 6, points > 0 ? theme.accent() : theme.faint(), false);
+        WerewolfTitle rank = data.getTitle();
+        MoonUi.centered(graphics, font, Component.translatable(KEY + "title_display", rank.displayName()),
+                center, TOP_BAND + 18, rank == WerewolfTitle.ALPHA ? theme.accent() : theme.sub());
         int needed = data.getExperienceForNextLevel();
         Component xp = needed == 0 ? Component.translatable(KEY + "max_level") : Component.translatable(KEY + "xp", data.getExperience(), needed);
         MoonUi.centered(graphics, font, xp, center, moonY + moonRadius + 15, theme.sub());
@@ -548,8 +642,26 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         else graphics.text(font, CompanionUi.fit(font, title.getString(), titleRoom), cardX + 40, cardY + 25, MoonUi.alpha(theme.ink(), reveal), false);
         graphics.fill(cardX + 16, cardY + GUIDE_HEADER - 7, cardX + cardWidth - 16, cardY + GUIDE_HEADER - 6, MoonUi.alpha(theme.line(), 0.7F));
         graphics.fill(cardX + 16, cardY + cardHeight - GUIDE_FOOTER + 2, cardX + cardWidth - 16, cardY + cardHeight - GUIDE_FOOTER + 3, MoonUi.alpha(theme.line(), 0.5F));
-        if (shown.id().equals("trial")) drawAltar(graphics, theme, data);
+        if (shown.id().equals("trial")) {
+            drawTrialRibbon(graphics, theme, data);
+            drawAltar(graphics, theme, data, mouseX, mouseY);
+        }
         if (shown.id().equals("items")) drawRecipe(graphics, theme, cardX + cardWidth - 16 - figureWidth, articleY, mouseX, mouseY);
+    }
+
+    private void drawTrialRibbon(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data) {
+        for (int i = 0; i + 1 < trialButtons.size(); i++) {
+            TrialStepButton left = trialButtons.get(i);
+            TrialStepButton right = trialButtons.get(i + 1);
+            boolean cleared = trialCleared(data, i);
+            int color = cleared ? theme.accent() : MoonUi.alpha(theme.faint(), 0.65F);
+            float middle = left.getY() + left.getHeight() / 2F;
+            float start = left.getX() + left.getWidth() + 2;
+            float end = right.getX() - 2;
+            MoonUi.line(graphics, start, middle, end, middle, 1, color);
+            MoonUi.line(graphics, end - 3, middle - 2.5F, end, middle, 1, color);
+            MoonUi.line(graphics, end - 3, middle + 2.5F, end, middle, 1, color);
+        }
     }
 
     /** The selected recipe and its required crafting station. */
@@ -624,31 +736,53 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         }
     }
 
-    /** The rite seen from above, laid out on the moon it is sworn under. */
-    private void drawAltar(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data) {
+    /** The selected rite seen from above, showing its five offerings and minimum level above altar 2. */
+    private void drawAltar(MoonGraphics graphics, MoonUi.Theme theme, @Nullable WerewolfData data, float mouseX, float mouseY) {
+        TrialEntry entry = TRIAL_ENTRIES.get(activeTrial(data));
+        MoonOathRitual ritual = entry.ritual();
+        boolean meetsLevel = data != null && data.isWerewolf() && data.getLevel() >= entry.requiredLevel();
+        int levelY = Math.round(moonY - moonRadius - 17);
+        MoonUi.centered(graphics, font, Component.literal("\u2265 Lv." + entry.requiredLevel()),
+                Math.round(moonX), levelY, meetsLevel ? theme.accent() : theme.sub());
         MoonUi.moon(graphics, moonX, moonY, moonRadius, MoonUi.moonPhase(), theme);
         float ring = moonRadius + 6;
         for (int i = 0; i < XP_TICKS; i += 2) {
             float a0 = i * Mth.TWO_PI / XP_TICKS, a1 = (i + 1) * Mth.TWO_PI / XP_TICKS;
             MoonUi.line(graphics, moonX + Mth.cos(a0) * ring, moonY + Mth.sin(a0) * ring, moonX + Mth.cos(a1) * ring, moonY + Mth.sin(a1) * ring, 0.7F, theme.line());
         }
-        float reach = moonRadius * 0.66F;
-        int ink = 0xFF17151C;
+        float reach = moonRadius * 0.72F;
+        float iconScale = moonRadius < 48 ? 0.85F : 1.0F;
+        float outerRadius = Math.max(9.5F, moonRadius * 0.18F);
+        float centerRadius = Math.max(10.5F, moonRadius * 0.20F);
         for (int side = 0; side < 4; side++) {
             float dirX = side == 1 ? 1 : side == 3 ? -1 : 0, dirY = side == 0 ? -1 : side == 2 ? 1 : 0;
-            for (float step : new float[]{0.42F, 0.68F}) {
+            for (float step : new float[]{0.38F, 0.54F}) {
                 float px = moonX + dirX * reach * step, py = moonY + dirY * reach * step;
-                graphics.fill(Math.round(px) - 3, Math.round(py) - 3, Math.round(px) + 3, Math.round(py) + 3, 0xFF6F6A74);
+                graphics.fill(Math.round(px) - 2, Math.round(py) - 2, Math.round(px) + 2, Math.round(py) + 2, 0xFF6F6A74);
             }
             float px = moonX + dirX * reach, py = moonY + dirY * reach;
-            altarNode(graphics, px, py, Math.max(8, moonRadius * 0.14F), String.valueOf(side + 2), ink, MoonUi.BLOOD);
+            altarOffering(graphics, theme, px, py, outerRadius, iconScale,
+                    new ItemStack(ritual.outerOffering(side)), false, mouseX, mouseY);
         }
-        altarNode(graphics, moonX, moonY, Math.max(9, moonRadius * 0.17F), "1", MoonUi.BLOOD, 0xFFFFFFFF);
+        altarOffering(graphics, theme, moonX, moonY, centerRadius, iconScale,
+                new ItemStack(ritual.centerOffering()), true, mouseX, mouseY);
     }
 
-    private void altarNode(MoonGraphics graphics, float x, float y, float radius, String number, int fill, int text) {
+    private void altarOffering(MoonGraphics graphics, MoonUi.Theme theme, float x, float y, float radius,
+                               float iconScale, ItemStack stack, boolean central, float mouseX, float mouseY) {
+        boolean hovered = (mouseX - x) * (mouseX - x) + (mouseY - y) * (mouseY - y) <= (radius + 1) * (radius + 1);
+        int fill = central ? MoonUi.alpha(MoonUi.BLOOD, hovered ? 0.42F : 0.30F) : MoonUi.alpha(0xFF17151C, hovered ? 0.86F : 0.72F);
+        int edge = central || hovered ? theme.accent() : MoonUi.alpha(theme.line(), 0.9F);
         MoonUi.disc(graphics, x, y, radius, fill);
-        MoonUi.centered(graphics, font, Component.literal(number), Math.round(x), Math.round(y) - 4, text);
+        MoonUi.ring(graphics, x, y, radius, edge);
+        if (stack.isEmpty()) return;
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(iconScale, iconScale);
+        graphics.item(stack, -8, -8);
+        pose.popMatrix();
+        if (hovered) hoveredStack = stack;
     }
 
     private void drawBands(MoonGraphics graphics, @Nullable WerewolfData data, float mouseX, float mouseY) {
@@ -926,6 +1060,47 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             graphics.text(font, CompanionUi.fit(font, getMessage().getString(), width - 46), x + 42, y + 6,
                     open ? theme.ink() : MoonUi.mix(theme.sub(), theme.ink(), glow), false);
             if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) graphics.outline(x, y, width, height, theme.accent());
+        }
+        @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
+    }
+
+    /** One clickable step in the Trial chapter flowchart. */
+    private final class TrialStepButton extends MoonInput.Button {
+        private final int index;
+        private float glow;
+        private long lastFrame = Util.getMillis();
+
+        TrialStepButton(int index, int x, int y, int width, int height, Component label) {
+            super(x, y, width, height, label);
+            this.index = index;
+        }
+        @Override void press() { openTrial(index); }
+        @Override protected void extractContents(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            long now = Util.getMillis();
+            glow = Mth.clamp(glow + (isHovered() ? 1 : -1) * Math.min(now - lastFrame, 80) / 90F, 0, 1);
+            lastFrame = now;
+            MoonUi.Theme theme = MoonUi.theme();
+            WerewolfData data = getData();
+            boolean selected = index == activeTrial(data);
+            boolean cleared = trialCleared(data, index);
+            int x = getX(), y = getY(), width = getWidth(), height = getHeight();
+            int edge = selected ? theme.accent()
+                    : cleared ? MoonUi.alpha(theme.accent(), 0.55F + 0.30F * glow)
+                    : MoonUi.mix(theme.line(), theme.sub(), glow);
+            int fill = selected ? MoonUi.alpha(theme.accent(), cleared ? 0.24F : 0.14F)
+                    : cleared ? MoonUi.alpha(theme.accent(), 0.12F + 0.06F * glow)
+                    : MoonUi.alpha(theme.line(), 0.20F + 0.12F * glow);
+            MoonUi.round(graphics, x, y, width, height, 5, edge);
+            MoonUi.round(graphics, x + 1, y + 1, width - 2, height - 2, 4, theme.node());
+            MoonUi.round(graphics, x + 1, y + 1, width - 2, height - 2, 4, fill);
+            String text = CompanionUi.fit(font, getMessage().getString(), Math.max(8, width - 6));
+            int ink = selected ? (cleared ? theme.accent() : theme.ink())
+                    : cleared ? theme.ink()
+                    : MoonUi.mix(theme.sub(), theme.ink(), glow);
+            MoonUi.centered(graphics, font, Component.literal(text), x + width / 2, y + 4, ink);
+            if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
+                graphics.outline(x - 1, y - 1, width + 2, height + 2, theme.accent());
+            }
         }
         @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
     }

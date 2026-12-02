@@ -17,7 +17,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** Four wolfsbane offerings converge into a rising silver moon ring, then a visitor answers. */
@@ -28,15 +27,9 @@ public final class CompanionRitual {
         ServerLevel level = player.serverLevel();
         if (!(level.getBlockEntity(center) instanceof RitualAltarBlockEntity altar) || !altar.isCentral()) return;
         if (altar.isTrialActive() || altar.isCompanionRitualActive()) { CompanionManager.message(player, "ritual_busy"); return; }
-        List<RitualAltarBlockEntity> outer = new ArrayList<>();
-        for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
-            BlockPos pos = center.offset(offset);
-            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(ModBlocks.RITUAL_ALTAR.get())
-                    || !(level.getBlockEntity(pos) instanceof RitualAltarBlockEntity other)
-                    || !MoonOathRitual.SUMMON_BROTHER.matchesOffering(other.getOffering(), false)) {
-                CompanionManager.message(player, "ritual_invalid"); return;
-            }
-            outer.add(other);
+        List<RitualAltarBlockEntity> outer = MoonOathRitual.findOuterAltars(level, center);
+        if (!MoonOathRitual.SUMMON_BROTHER.matchesOuterAltars(outer)) {
+            CompanionManager.message(player, "ritual_invalid"); return;
         }
         if (!MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) return;
         outer.forEach(RitualAltarBlockEntity::consumeOffering);

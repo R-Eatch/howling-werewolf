@@ -48,8 +48,8 @@ class WerewolfNpcRenderer<T extends LivingEntity & WerewolfNpcAppearance> extend
 
     /** Mob name rules: no tag without a custom name, and a custom name shows when aimed at or marked visible. */
     @Override protected boolean shouldShowName(T entity) {
-        return super.shouldShowName(entity) && (entity.shouldShowName()
-                || entity.hasCustomName() && entity == entityRenderDispatcher.crosshairPickEntity);
+        return entity.hasCustomName() && (entity.isCustomNameVisible()
+                || super.shouldShowName(entity) && entity == entityRenderDispatcher.crosshairPickEntity);
     }
 
     @Override public ResourceLocation getTextureLocation(T entity) {

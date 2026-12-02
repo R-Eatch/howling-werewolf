@@ -36,6 +36,9 @@ public final class ClientRitualVisuals {
     private static final Palette VIOLET = new Palette(0xA44BFF, 0xE4C4FF);
     private static final Palette BLOOD_MOON = new Palette(0xE01E37, 0xFF6B7E);
     private static final Palette PALE_MOONFIRE = new Palette(0xD8E2EE, 0xFFFFFF);
+    private static final Palette OVERWORLD = new Palette(0x8AD8FF, 0xEEF9FF);
+    private static final Palette NETHER = new Palette(0xFF5A1F, 0xFFD27A);
+    private static final Palette END = new Palette(0x9B4DFF, 0xE8C8FF);
     private static final Palette BROTHER = new Palette(0xAE80F1, 0xA9FFE4);
     private static final Palette GOLD = new Palette(0xE6AD46, 0xFFF1CE);
     private static final Set<RitualAltarBlockEntity> ALTARS = new HashSet<>();
@@ -67,29 +70,40 @@ public final class ClientRitualVisuals {
             if (altar.isTrialActive()) {
                 if (style.usesWorldGeometry()) {
                     if (now % 5 == 0) barrierParticles(level, base, player.position(), now,
-                            palette(altar.getTrialPhase(), altar.isAlphaRevived()));
+                            palette(altar.getTrialKind(), altar.getTrialPhase(), altar.isAlphaRevived()));
                 } else {
                     ClassicSkillParticles.barrier(level, base, now);
+                }
+                if (altar.getTrialKind() != 0) {
+                    if (now % 4 == 0) realmOrbParticles(level, base, altar.clientRitualAge(now, false),
+                            altar.getTrialKind(), style.usesWorldGeometry());
+                    continue;
+                }
+                double age = altar.clientRitualAge(now, false);
+                if (style.usesWorldGeometry() && now % 4 == 0 && alphaOrbVisible(altar, age)) {
+                    alphaOrbParticles(level, alphaCore(base, altar, age), altar, now);
                 }
             }
             if (now % 5 == 0 && (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION
                     || altar.isCompanionRitualActive())) {
                 boolean brother = altar.isCompanionRitualActive();
                 long age = (long) altar.clientRitualAge(now, brother);
-                if (style.usesWorldGeometry()) altarParticles(level, base, age, brother);
-                else ClassicSkillParticles.altar(level, base, age, brother);
+                if (style.usesWorldGeometry()) altarParticles(level, base, age, brother, altar);
+                else ClassicSkillParticles.altar(level, base, age, brother, altar);
             }
         }
     }
 
-    private static void altarParticles(ClientLevel level, Vec3 base, double age, boolean brother) {
-        Palette color = brother ? BROTHER : VIOLET;
+    private static void altarParticles(ClientLevel level, Vec3 base, double age, boolean brother,
+                                       RitualAltarBlockEntity altar) {
+        Palette color = brother ? BROTHER : realmPalette(altar.getTrialKind(), VIOLET);
+        int convergence = convergenceStart(altar);
         EnhancedSkillParticles.fogRing(level, base.add(0, 0.34, 0), 6, 1.2, color.light, 0.82F, 0.024, 0.042);
         double progress = brother ? age / CompanionRitual.DURATION
-                : (age - CONVERGENCE_START) / (AlphaTrialManager.ACTIVATION_TICKS - CONVERGENCE_START);
+                : (age - convergence) / (altar.getActivationTicks() - convergence);
         for (int i = 0; i < MoonOathRitual.OUTER_OFFSETS.size(); i++) {
             Vec3 start = outer(base, i).add(0, 0.82, 0);
-            Vec3 end = base.add(0, brother ? 2.9 : 4.5, 0);
+            Vec3 end = brother ? base.add(0, 2.9, 0) : alphaCore(base, altar, age);
             Vec3 point = arcPoint(start, end, ease(progress), brother ? 0.9 : 1.4);
             SkillParticles.emit(level, ParticleTypes.END_ROD, point, new Vec3(0, 0.058, 0));
         }
@@ -105,9 +119,15 @@ public final class ClientRitualVisuals {
             Vec3 center = Vec3.atBottomCenterOf(altar.getBlockPos());
             if (center.distanceToSqr(camera) > 80 * 80 && center.distanceToSqr(viewer) > 32 * 32) continue;
             if (altar.isTrialActive()) {
-                barrier(layers, center, viewer, time, palette(altar.getTrialPhase(), altar.isAlphaRevived()));
-                if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
-                    activation(layers, center, altar.clientRitualAge(time, false), time);
+                barrier(layers, center, viewer, time, palette(altar.getTrialKind(), altar.getTrialPhase(), altar.isAlphaRevived()));
+                if (altar.getTrialKind() != 0) {
+                    drawRealmOrb(layers, center, altar.clientRitualAge(time, false), altar.getTrialKind());
+                } else {
+                    double age = altar.clientRitualAge(time, false);
+                    if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
+                        activation(layers, center, age, time, altar);
+                    }
+                    if (alphaOrbVisible(altar, age)) drawAlphaOrb(layers, center, altar, age, time);
                 }
             } else if (altar.isCompanionRitualActive()) {
                 brother(layers, center, altar.clientRitualAge(time, true));
@@ -119,34 +139,151 @@ public final class ClientRitualVisuals {
         return altar.isTrialActive() || altar.isCompanionRitualActive();
     }
 
-    private static Palette palette(int phase, boolean revived) {
-        return phase == RitualAltarBlockEntity.PHASE_ALPHA ? (revived ? PALE_MOONFIRE : VIOLET) : SILVER_BLUE;
+    private static Palette realmPalette(byte kind, Palette alpha) {
+        return switch (kind) {
+            case 1 -> OVERWORLD;
+            case 2 -> NETHER;
+            case 3 -> END;
+            default -> alpha;
+        };
     }
 
-    private static void activation(Layers layers, Vec3 center, double age, double clock) {
+    private static Palette palette(byte kind, int phase, boolean revived) {
+        Palette alpha = phase == RitualAltarBlockEntity.PHASE_ALPHA ? (revived ? PALE_MOONFIRE : VIOLET) : SILVER_BLUE;
+        return realmPalette(kind, alpha);
+    }
+
+    private static Vec3 realmCore(Vec3 center, double age) {
+        double rise = ease(age / com.howlingwerewolf.trial.stage.StageTrialType.IGNITION_TICKS);
+        return center.add(0, 1.2 + 6.8 * rise, 0);
+    }
+
+    private static boolean alphaOrbVisible(RitualAltarBlockEntity altar, double age) {
+        return altar.getTrialPhase() != RitualAltarBlockEntity.PHASE_ACTIVATION || age >= CONVERGENCE_START;
+    }
+
+    private static double alphaRise(RitualAltarBlockEntity altar, double age) {
+        if (altar.getTrialPhase() != RitualAltarBlockEntity.PHASE_ACTIVATION) return 1;
+        return Math.clamp((age - CONVERGENCE_START) / (altar.getActivationTicks() - CONVERGENCE_START), 0, 1);
+    }
+
+    private static Vec3 alphaCore(Vec3 center, RitualAltarBlockEntity altar, double age) {
+        return center.add(0, 4.5 + 4.5 * ease(alphaRise(altar, age)), 0);
+    }
+
+    private static void drawAlphaOrb(Layers layers, Vec3 center, RitualAltarBlockEntity altar, double age, double time) {
+        Vec3 core = alphaCore(center, altar, age);
+        Vec3 pedestal = center.add(0, 1.0, 0);
+        boolean alpha = altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ALPHA;
+        boolean revived = alpha && altar.isAlphaRevived();
+        Palette outer = palette((byte) 0, altar.getTrialPhase(), revived);
+        int inner = revived ? 0xFFFFFF : alpha ? BLOOD_MOON.light : 0xF2FBFF;
+        int innerColor = alpha && !revived ? BLOOD_MOON.color : inner;
+        double radius = 2.15 + 0.18 * (0.5 + 0.5 * Math.cos(time * 0.16));
+        double brightness = ease(alphaRise(altar, age) * 5);
+        double spin = time * 0.78;
+        orb(layers, core, radius * 0.62, -spin, innerColor, inner, 0.95 * brightness, 0);
+        orb(layers, core, radius, spin, outer.color, inner, 0.95 * brightness, 4);
+        orbit(layers.glow(), core, radius * 1.38, spin, 0, 0.42, outer.light, brightness);
+        orbit(layers.glow(), core, radius * 1.56, -spin * 1.13, 2.1, -0.73, outer.light, brightness);
+        orbit(layers.glow(), core, radius * 1.72, spin * 0.76, 4.2, 1.04, outer.light, brightness);
+        beam(layers.glow(), pedestal, core, 0.18, inner, 0.54 * brightness, 0.95 * brightness);
+        helix(layers, pedestal, core, 0.49, 0, time, outer.color, inner, 0.83 * brightness, 44);
+        if (revived) beam(layers.glow(), core, core.add(0, 3.5, 0), 0.23, inner, brightness, 0);
+    }
+
+    private static void alphaOrbParticles(ClientLevel level, Vec3 core, RitualAltarBlockEntity altar, long time) {
+        Palette color = palette((byte) 0, altar.getTrialPhase(), altar.isAlphaRevived());
+        double angle = time * 0.31;
+        Vec3 point = radial(core, 2.35, angle, Math.sin(time * 0.17) * 1.6);
+        SkillParticles.emit(level, ParticleTypes.END_ROD, point, new Vec3(0, 0.022, 0));
+        Vec3 opposite = radial(core, 2.15, angle + Math.PI, Math.cos(time * 0.23) * 1.55);
+        SkillParticles.emit(level, altar.isAlphaRevived() ? ParticleTypes.SOUL_FIRE_FLAME : color.dust,
+                opposite, new Vec3(0, 0.025, 0));
+    }
+
+    private static void drawRealmOrb(Layers layers, Vec3 center, double age, byte kind) {
+        Palette palette = realmPalette(kind, SILVER_BLUE);
+        Vec3 core = realmCore(center, age);
+        Vec3 altar = center.add(0, 1.0, 0);
+        double pulse = 0.5 + Math.cos(age * 0.16) * 0.5;
+        double radius = 1.12 + pulse * 0.12;
+        beam(layers.glow(), altar, core, 0.095, palette.light, 0.15, 0.35);
+        helix(layers, altar, core, 0.27, 1.1, age, palette.color, palette.light, 0.31, 32);
+        Vec3 ground = center.add(0, 0.06, 0);
+        ring(layers.aura(), ground, 1.2, 0.12, palette.color, 0.38);
+        if (age < com.howlingwerewolf.trial.stage.StageTrialType.IGNITION_TICKS) {
+            double opacity = 0.88 * fade(age, com.howlingwerewolf.trial.stage.StageTrialType.IGNITION_TICKS);
+            sigil(layers, ground, 4.9, 8, age, palette.color, palette.light, opacity);
+            for (int i = 0; i < MoonOathRitual.OUTER_OFFSETS.size(); i++) {
+                Vec3 outer = outer(center, i).add(0, 0.85, 0);
+                helix(layers, outer, core, 0.21, 0.65, age + i * 9,
+                        palette.color, palette.light, opacity, 30);
+            }
+        }
+        orb(layers, core, radius, age * 0.78, palette.color, palette.light, 0.85 + pulse * 0.13, 3);
+    }
+
+    private static net.minecraft.core.particles.SimpleParticleType realmParticle(byte kind) {
+        return switch (kind) {
+            case 2 -> ParticleTypes.FLAME;
+            case 3 -> ParticleTypes.PORTAL;
+            default -> ParticleTypes.END_ROD;
+        };
+    }
+
+    private static void realmOrbParticles(ClientLevel level, Vec3 center, double age, byte kind, boolean enhanced) {
+        Palette palette = realmPalette(kind, SILVER_BLUE);
+        Vec3 core = realmCore(center, age);
+        if (!enhanced) {
+            int count = 24;
+            for (int i = 0; i < count; i++) {
+                double latitude = Math.asin(1 - 2.0 * (i + 0.5) / count);
+                double angle = i * 2.399963 + age * 0.11;
+                Vec3 point = radial(core, Math.cos(latitude) * 1.12, angle, Math.sin(latitude) * 1.12);
+                SkillParticles.emit(level, i % 6 == 0 ? realmParticle(kind) : palette.dust, point, Vec3.ZERO);
+            }
+        }
+        SkillParticles.scatter(level, realmParticle(kind), core, enhanced ? 3 : 6, 0.55, 0.44, 0.018);
+        if (age < com.howlingwerewolf.trial.stage.StageTrialType.IGNITION_TICKS) {
+            for (int i = 0; i < MoonOathRitual.OUTER_OFFSETS.size(); i++) {
+                Vec3 base = outer(center, i).add(0, 0.9, 0);
+                for (int point = 1; point <= 4; point++) {
+                    Vec3 at = base.lerp(core, point / 5.0);
+                    SkillParticles.emit(level, palette.dust, at, Vec3.ZERO);
+                }
+            }
+        }
+    }
+
+    static int convergenceStart(RitualAltarBlockEntity altar) {
+        return altar.getTrialKind() == 0 ? CONVERGENCE_START : altar.getActivationTicks() * 5 / 12;
+    }
+
+    private static void activation(Layers layers, Vec3 center, double age, double clock, RitualAltarBlockEntity altar) {
+        byte kind = altar.getTrialKind();
+        Palette primary = realmPalette(kind, VIOLET);
+        Palette secondary = realmPalette(kind, SILVER_BLUE);
+        int baseColor = kind == 0 ? 0x6149AB : primary.color;
+        int convergence = convergenceStart(altar);
         Vec3 ground = center.add(0, 0.056, 0);
         double glow = 0.29 + 0.58 * ease((age + 4) / 74);
-        sigil(layers, ground, 6 * (0.60 + 0.40 * ease(age / 40)), 8, age, VIOLET.color, VIOLET.light, glow);
-        sigil(layers, ground.add(0, 0.14, 0), 4.3, 8, -age * 1.36, 0x6149AB, SILVER_BLUE.light, glow * 0.60);
-        Vec3 badge = center.add(0, 1 + Math.min(1, age / CONVERGENCE_START) * 1.35, 0);
-        orbit(layers.glow(), badge, 0.87, clock, 0, 0.84, VIOLET.light, glow);
-        orbit(layers.glow(), badge, 1.03, -clock, 1.5, 0.64, SILVER_BLUE.light, glow * 0.70);
+        sigil(layers, ground, 6 * (0.60 + 0.40 * ease(age / 40)), 8, age, primary.color, primary.light, glow);
+        sigil(layers, ground.add(0, 0.14, 0), 4.3, 8, -age * 1.36, baseColor, secondary.light, glow * 0.60);
+        Vec3 badge = center.add(0, 1 + Math.min(1, age / convergence) * 1.35, 0);
+        orbit(layers.glow(), badge, 0.87, clock, 0, 0.84, primary.light, glow);
+        orbit(layers.glow(), badge, 1.03, -clock, 1.5, 0.64, secondary.light, glow * 0.70);
 
-        double progress = Math.clamp((age - CONVERGENCE_START) / (AlphaTrialManager.ACTIVATION_TICKS - CONVERGENCE_START), 0, 1);
-        Vec3 core = center.add(0, 4.5, 0);
+        double progress = Math.clamp((age - convergence) / (altar.getActivationTicks() - convergence), 0, 1);
+        Vec3 core = alphaCore(center, altar, age);
         for (int i = 0; i < MoonOathRitual.OUTER_OFFSETS.size(); i++) {
             Vec3 base = outer(center, i);
             sigil(layers, base.add(0, 0.061, 0), 1.1, 6, -age + i * 5,
-                    VIOLET.color, SILVER_BLUE.light, glow * 0.84);
-            if (age >= CONVERGENCE_START) {
+                    primary.color, secondary.light, glow * 0.84);
+            if (age >= convergence) {
                 helix(layers, base.add(0, 1.0, 0), core, 0.38 + 0.16 * progress, 1.4, age + i * 11,
-                        VIOLET.color, SILVER_BLUE.light, 0.35 + progress * 0.62, 36);
+                        primary.color, secondary.light, 0.35 + progress * 0.62, 36);
             }
-        }
-        if (age >= CONVERGENCE_START) {
-            double speed = 0.78 + progress * 2.1;
-            orb(layers, core, 0.28 + 1.26 * ease(progress), age * speed, VIOLET.color, VIOLET.light,
-                    0.39 + progress * 0.61, 3);
         }
     }
 
@@ -266,15 +403,29 @@ public final class ClientRitualVisuals {
             case ALPHA_ARRIVES, ALPHA_REVIVES -> 39;
             case VICTORY -> 62;
             case BARRIER_IMPACT -> 14;
-            case BROTHER_COMPLETE -> 25;
+            case BROTHER_COMPLETE, REALM_WAVE -> 25;
         };
     }
 
     static void drawCue(Layers layers, TrialCue cue, double age) {
         Vec3 center = cue.center().add(0, 0.074, 0);
         Vec3 focus = cue.focus().add(0, 0.08, 0);
+        Palette color = realmPalette(cue.trialKind(), VIOLET);
         switch (cue.moment()) {
-            case ACTIVATION -> waves(layers, center, age, 6, VIOLET.color, VIOLET.light, 2, 3);
+            case ACTIVATION -> waves(layers, center, age, 6, color.color, color.light, 2, 3);
+            case REALM_WAVE -> {
+                double glow = fade(age, 25);
+                double pulse = 0.72 + 0.28 * Math.cos(age * 0.87);
+                waves(layers, center, age, 8, color.color, color.light, 3, 2.6);
+                for (int i = 0; i < cue.arrivals().size(); i++) {
+                    Vec3 landing = cue.arrivals().get(i).add(0, 0.10, 0);
+                    beam(layers.glow(), focus, landing, 0.23 * pulse, color.light, glow, glow * 0.74);
+                    helix(layers, focus, landing, 0.36 * pulse, 1.25, age + i * 7,
+                            color.color, color.light, glow, 30);
+                    sigil(layers, landing, 1.2 + ease(age / 9) * 0.45, 6, -age,
+                            color.color, color.light, glow);
+                }
+            }
             case HUNTERS_ARRIVE -> {
                 column(layers, center, 17, 0.90, age, VIOLET.color, VIOLET.light, fade(age, 26), false);
                 waves(layers, center, age, 8, VIOLET.color, VIOLET.light, 3, 2.6);
@@ -314,17 +465,18 @@ public final class ClientRitualVisuals {
                 shards(layers.glow(), focus.add(0, 2.1, 0), age, 1, 6.5, PALE_MOONFIRE.light, 36, 26);
             }
             case VICTORY -> {
-                column(layers, center, 22, 0.88, age, GOLD.color, GOLD.light, fade(age, 52), false);
-                sigil(layers, center, 6.0, 8, age, GOLD.color, GOLD.light, fade(age, 44));
+                Palette victory = realmPalette(cue.trialKind(), GOLD);
+                column(layers, center, 22, 0.88, age, victory.color, victory.light, fade(age, 52), false);
+                sigil(layers, center, 6.0, 8, age, victory.color, victory.light, fade(age, 44));
                 for (int i = 0; i < 96; i++) {
                     double rising = ease((age - i % 13) / 53);
                     Vec3 point = radial(center, RADIUS + rising * (0.9 + Math.sin(i * 2.13)),
                             i * TAU / 96 + rising * 0.20, (i % 7) * 0.28 + rising * (3.0 + i % 11));
                     double remaining = fade(age + i % 17, 70);
-                    glint(layers.glow(), point, 0.18 + 0.09 * Math.sin(i * 14.5), i % 3 == 0 ? GOLD.light : GOLD.color, remaining);
+                    glint(layers.glow(), point, 0.18 + 0.09 * Math.sin(i * 14.5), i % 3 == 0 ? victory.light : victory.color, remaining);
                 }
             }
-            case BARRIER_IMPACT -> ripple(layers, cue, age, palette(cue.phase(), cue.alphaRevived()));
+            case BARRIER_IMPACT -> ripple(layers, cue, age, palette(cue.trialKind(), cue.phase(), cue.alphaRevived()));
             case BROTHER_COMPLETE -> {
                 column(layers, center, 6, 0.59, age, BROTHER.color, SILVER_BLUE.light, fade(age, 20), false);
                 waves(layers, center, age, 5.0, BROTHER.color, BROTHER.light, 2, 3);
@@ -348,6 +500,10 @@ public final class ClientRitualVisuals {
     }
 
     static void cueParticles(ClientLevel level, TrialCue cue) {
+        if (cue.moment() == TrialMoment.REALM_WAVE) {
+            realmWaveParticles(level, cue);
+            return;
+        }
         if (cue.moment() == TrialMoment.HUNTERS_ARRIVE) {
             for (int i = 0; i < HUNTERS; i++) {
                 Vec3 feet = radial(cue.center(), HUNTER_RADIUS, i * TAU / HUNTERS, 1.1);
@@ -355,13 +511,13 @@ public final class ClientRitualVisuals {
             }
             return;
         }
-        Palette color = switch (cue.moment()) {
+        Palette color = realmPalette(cue.trialKind(), switch (cue.moment()) {
             case VICTORY -> GOLD;
             case BROTHER_COMPLETE -> BROTHER;
             case ACTIVATION, ALPHA_ARRIVES -> VIOLET;
             case ALPHA_REVIVES -> PALE_MOONFIRE;
-            default -> palette(cue.phase(), cue.alphaRevived());
-        };
+            default -> palette(cue.trialKind(), cue.phase(), cue.alphaRevived());
+        });
         boolean ripple = cue.moment() == TrialMoment.BARRIER_IMPACT;
         burstParticles(level, cue.focus().add(0, ripple ? 0 : 0.7, 0), color,
                 ripple ? 5 : 32, ripple ? 0.15 : 1.0);
@@ -377,6 +533,20 @@ public final class ClientRitualVisuals {
                 Vec3 point = radial(cue.center(), RADIUS, TAU * i / 32, 0.17 + (i % 4) * 0.5);
                 level.addParticle(color.dust, point.x, point.y, point.z, 0, 0.14, 0);
             }
+        }
+    }
+
+    static void realmWaveParticles(ClientLevel level, TrialCue cue) {
+        Palette palette = realmPalette(cue.trialKind(), SILVER_BLUE);
+        for (Vec3 landing : cue.arrivals()) {
+            Vec3 direction = landing.subtract(cue.focus()).normalize();
+            for (int i = 0; i <= 22; i++) {
+                Vec3 point = cue.focus().lerp(landing, i / 22.0);
+                SkillParticles.emit(level, i % 4 == 0 ? realmParticle(cue.trialKind()) : palette.dust,
+                        point, direction.scale(0.19));
+            }
+            SkillParticles.scatter(level, realmParticle(cue.trialKind()), landing.add(0, 0.4, 0),
+                    8, 0.45, 0.45, 0.05);
         }
     }
 

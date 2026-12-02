@@ -2,9 +2,8 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.capability.WerewolfData;
-import net.minecraft.client.player.AbstractClientPlayer;
+import com.howlingwerewolf.mixin.client.ItemInHandRendererAccessor;
+import net.minecraft.client.Minecraft;
 import net.neoforged.fml.ModList;
 
 import java.lang.invoke.MethodHandleProxies;
@@ -30,12 +29,13 @@ final class PunchyCompat {
     }
 
     private static boolean leaveHandToMinecraft(Object player, boolean mainHand) {
-        // Match the empty main hand handled by the werewolf's RenderHandEvent.
-        return mainHand && player instanceof AbstractClientPlayer clientPlayer
-                && clientPlayer.getMainHandItem().isEmpty()
-                && !clientPlayer.isInvisible() && !clientPlayer.isScoping()
-                && !WerewolfSkinRenderContext.usesModernPlayerModel(clientPlayer)
-                && WerewolfApi.get(clientPlayer).map(WerewolfData::isTransformed).orElse(false);
+        Minecraft minecraft = Minecraft.getInstance();
+        var localPlayer = minecraft.player;
+        if (!mainHand || localPlayer == null || player != localPlayer) return false;
+        // Use the same stack and frame time as RenderHandEvent, including equip transitions.
+        var renderer = (ItemInHandRendererAccessor) minecraft.gameRenderer.itemInHandRenderer;
+        return ClientForgeEvents.emptyMainHandPresentation(localPlayer, renderer.howlingwerewolf$getRenderedMainHandItem(),
+                minecraft.getTimer().getGameTimeDeltaPartialTick(true)) != null;
     }
 
     private PunchyCompat() {}
