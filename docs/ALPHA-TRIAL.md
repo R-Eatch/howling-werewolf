@@ -2,17 +2,30 @@
 
 [简体中文](ALPHA-TRIAL-zh.md) · [Back to README](../README.md)
 
-This page lists numbers only and applies to Howling Werewolf 1.6.0 on NeoForge 1.21.1 (and 1.5.3 across the other maintained editions). For the ritual itself and tactics, see "The Moon-Oath and Alpha Trial" in the README.
+This page lists numbers only and applies to Howling Werewolf 1.6.3 across all five maintained editions. For the ritual itself and tactics, see "The Moon-Oath and Alpha Trial" in the README.
 
 Damage below is the mob's attack attribute. Vanilla also scales mob damage to players by game difficulty: about half plus 1 on Easy, unchanged on Normal and ×1.5 on Hard.
 
-## Starting conditions
+## Pre-Alpha realm trials
+
+Before starting the Alpha Trial, a challenger must clear three linear realm trials at the five Moon-Oath altars in the Overworld at night (non-Peaceful, any transformed form, single player within the 18-block ward; companions may join; once started, trials advance by game ticks and continue even if dawn arrives). Players who already defeated Alpha in an older save keep the **Alpha** title and may replay the Alpha Trial directly at level 15.
+
+| Trial | Level | Offerings (Center + 4 unordered outer) | Wave HP / Pool | Wave 3 Boss (no regen, permanent colored nametag) | First-clear reward & title |
+|---|---:|---|---|---|---|
+| **Forest Hunt** (Overworld) | 5+ | Moonbane Pearl + Bone, Diamond, Iron Ingot, Dirt | 1.00× HP Overworld mobs | **Timbergray Stalker** (15% natural DR, HP 70/90/115, Atk 4/5/6.5) | `+1` SP, `+1` TP, **Gamma** |
+| **Cinder Blood** (Nether) | 10+ | Moonbane Pearl + Netherrack, Blaze Rod, Glowstone Dust, Nether Quartz | 1.25× HP Nether mobs (lower Blaze weight) | **Blazefang Ravager** (30% natural DR, Fire Immune, HP 175/220/275, Atk 7.0/8.4/10.5) | `+2` SP, `+1` TP, **Beta** |
+| **Silver Eclipse** (End) | 15+ | Moonbane Pearl + Ender Pearl, End Rod, Chorus Fruit, End Stone | 1.50× HP End mobs (lower Shulker weight) + Hunter reinforcements (45 HP) | **Silver-Oath Moonwarden Captain** (25% natural DR, full Silverhide + Silver Sword + Crossbow, HP 220/270/330, Base Atk 6.5/8.0/10.0) | `+3` SP, `+2` TP, **Prime** (unlocks Alpha Trial) |
+
+- **Wave schedule**: A sky orb hovers above the central altar and spawns 4–7 glowing, loot-free, XP-free foes strictly at **10 s, 30 s, and 60 s** (`200 / 600 / 1200` ticks). All foes from all three waves plus the Wave 3 boss must be defeated.
+- **Replay & failure**: Cleared realm trials can be replayed with no extra point rewards. Dying, leaving the ward, breaking an altar, or switching to Peaceful fails immediately and consumes all 5 offerings.
+
+## Alpha Trial starting conditions
 
 | Condition | Value |
 |---|---|
 | Dimension | Overworld |
-| Time | Night, ticks 13000–22999 of the day |
-| Werewolf level | 10 or higher |
+| Time | Night, ticks 13000–22999 of the day (continues if dawn arrives after ignition) |
+| Prerequisites | Werewolf level 15 or higher, and all three realm trials cleared (legacy Alpha winners may replay at level 15) |
 | Form | Normal Werewolf form (not Quadruped Wolf or Beast) |
 | Players | No other player within the 18-block barrier radius |
 | Altars | Alpha Werewolf Badge on the central altar; 1 Moonbane Pearl on each of the four altars 3 blocks away to the north, south, east and west; all five at the same height |

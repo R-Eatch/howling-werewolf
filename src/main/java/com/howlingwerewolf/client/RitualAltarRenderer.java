@@ -1,7 +1,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.trial.AlphaTrialManager;
+import com.howlingwerewolf.trial.MoonOathRitual;
 import com.howlingwerewolf.trial.RitualAltarBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -15,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Renders offerings and the twelve-second badge/pearl convergence sequence. */
+import java.util.List;
+
+/** Renders altar offerings and their convergence during trial activation. */
 public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAltarBlockEntity> {
     private final ItemRenderer itemRenderer;
 
@@ -25,7 +27,7 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
 
     @Override
     public AABB getRenderBoundingBox(RitualAltarBlockEntity altar) {
-        // The activation renderer draws the four pearls up to three blocks from the center.
+        // The activation renderer draws offerings up to three blocks from the center.
         return altar.isCentral() && altar.isTrialActive()
                 ? new AABB(altar.getBlockPos()).inflate(4.0D, 4.0D, 4.0D)
                 : BlockEntityRenderer.super.getRenderBoundingBox(altar);
@@ -63,14 +65,17 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
     private void renderActivation(RitualAltarBlockEntity altar, float partialTick, PoseStack poseStack,
                                   MultiBufferSource buffer, int packedLight) {
         float ticks = (float) altar.clientRitualAge(altar.getLevel().getGameTime() + (double) partialTick, false);
-        float badgeRise = Math.min(1.0F, ticks / ClientRitualVisuals.CONVERGENCE_START);
+        int convergence = ClientRitualVisuals.convergenceStart(altar);
+        List<ItemStack> offerings = altar.getStageOfferings();
+        var stage = altar.getStageType();
+        MoonOathRitual ritual = stage == null ? MoonOathRitual.ALPHA_TRIAL : stage.ritual();
+        float badgeRise = Math.min(1.0F, ticks / convergence);
         double badgeY = 1.0D + badgeRise * 1.35D;
-        renderStack(new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()), poseStack, buffer,
+        renderStack(offerings.isEmpty() ? new ItemStack(ritual.centerOffering()) : offerings.getFirst(), poseStack, buffer,
                 packedLight, 0.5D, badgeY, 0.5D, ticks * 2.4F, 0.9F);
 
-        if (ticks < ClientRitualVisuals.CONVERGENCE_START) return;
-        float progress = Math.min(1.0F, (ticks - ClientRitualVisuals.CONVERGENCE_START)
-                / (AlphaTrialManager.ACTIVATION_TICKS - ClientRitualVisuals.CONVERGENCE_START));
+        if (ticks < convergence) return;
+        float progress = Math.min(1.0F, (ticks - convergence) / (altar.getActivationTicks() - convergence));
         double travel = progress * progress;
         double twist = ticks * (0.07 + progress * 0.18);
         for (int i = 0; i < 4; i++) {
@@ -79,7 +84,8 @@ public final class RitualAltarRenderer implements BlockEntityRenderer<RitualAlta
             Vec3 point = ClientRitualVisuals.arcPoint(from, to, travel, 1.4)
                     .add(Math.cos(twist + i) * 0.34 * Math.sin(Math.PI * travel), 0,
                          Math.sin(twist + i) * 0.34 * Math.sin(Math.PI * travel));
-            renderStack(new ItemStack(ModItems.MOONBANE_PEARL.get()), poseStack, buffer,
+            ItemStack outer = offerings.size() > i + 1 ? offerings.get(i + 1) : new ItemStack(ritual.outerOffering(i));
+            renderStack(outer, poseStack, buffer,
                     packedLight, point.x, point.y, point.z, (float) Math.toDegrees(-twist), 0.65F);
         }
     }

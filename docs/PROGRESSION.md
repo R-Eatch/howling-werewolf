@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.6.0 on NeoForge 1.21.1 (the `main` source baseline) and to the 1.5.3 editions where noted. The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
+These values apply to Howling Werewolf 1.6.3 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
 
 ## Experience sources
 
@@ -46,7 +46,7 @@ All of it is multiplied by the `werewolfExperienceGainMultiplier` setting (1.0 b
 | 24 | 14375 | 1225 | 25 | 51 |
 | 25 | 15600 | 1275 | 26 | 53 |
 
-The "To next level" column no longer applies once you are at the current level cap. Each repeat Alpha Trial victory on Hard gives 1 extra Skill Point and 1 extra Skill-tree Point.
+The "To next level" column no longer applies once you are at the current level cap. Clearing the three realm trials for the first time grants an extra `+6` Skill Points and `+4` Skill-tree Points (`+1/+1`, `+2/+1`, `+3/+2`), bringing a level-20 werewolf to `27/30` Skill Points and `47/50` Skill-tree Points. Each repeat Alpha Trial victory on Hard gives 1 extra Skill Point and 1 extra Skill-tree Point (3 Hard clears max out everything at level 20).
 
 ## Skill tree
 
@@ -95,7 +95,7 @@ Skills are unlocked with Skill Points, once each; unlocking all of them takes 30
 
 - Requires level 6 or higher and costs 5 levels.
 - Clears every skill-tree rank and skill, and points are handed out again for the new level.
-- Extra points from Hard Alpha Trial victories are cleared too.
+- Realm trial progress, title, and extra points from realm trials or Hard Alpha Trial victories are cleared too (prior Alpha defeat / Beast Form unlock is preserved).
 - Companions and their belongings are kept.
 
 ## Claw damage multiplier & visual feedback (1.5.7+)

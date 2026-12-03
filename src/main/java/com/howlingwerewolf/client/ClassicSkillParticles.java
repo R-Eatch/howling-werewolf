@@ -5,6 +5,7 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.companion.CompanionRitual;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import com.howlingwerewolf.trial.AlphaTrialManager;
+import com.howlingwerewolf.trial.RitualAltarBlockEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -75,13 +76,13 @@ final class ClassicSkillParticles {
         }
     }
 
-    static void altar(ClientLevel level, Vec3 base, long age, boolean brother) {
-        int convergence = brother ? 0 : ClientRitualVisuals.CONVERGENCE_START;
+    static void altar(ClientLevel level, Vec3 base, long age, boolean brother, RitualAltarBlockEntity altar) {
+        int convergence = brother ? 0 : ClientRitualVisuals.convergenceStart(altar);
         if (age < convergence) {
             scatter(level, ParticleTypes.SMOKE, base.add(0, 1, 0), 10, 0.65, 0.50, 0.025);
             return;
         }
-        int duration = brother ? CompanionRitual.DURATION : AlphaTrialManager.ACTIVATION_TICKS;
+        int duration = brother ? CompanionRitual.DURATION : altar.getActivationTicks();
         double progress = ease((age - convergence) / (double) (duration - convergence));
         for (int i = 0; i < 4; i++) {
             Vec3 from = ClientRitualVisuals.outer(base, i).add(0, 0.9, 0);
@@ -91,6 +92,10 @@ final class ClassicSkillParticles {
     }
 
     private static void trialCue(ClientLevel level, TrialCue cue) {
+        if (cue.moment() == TrialMoment.REALM_WAVE) {
+            ClientRitualVisuals.realmWaveParticles(level, cue);
+            return;
+        }
         if (cue.moment() == TrialMoment.HUNTERS_ARRIVE) {
             for (int i = 0; i < AlphaTrialManager.HUNTER_COUNT; i++) {
                 Vec3 feet = radial(cue.center(), AlphaTrialManager.HUNTER_SPAWN_RADIUS,
@@ -102,7 +107,7 @@ final class ClassicSkillParticles {
         ParticleOptions particle = switch (cue.moment()) {
             case VICTORY -> ParticleTypes.TOTEM_OF_UNDYING;
             case BROTHER_COMPLETE -> ParticleTypes.END_ROD;
-            case ALPHA_ARRIVES, ALPHA_REVIVES -> ParticleTypes.POOF;
+            case ALPHA_ARRIVES, ALPHA_REVIVES, REALM_WAVE -> ParticleTypes.POOF;
             case ACTIVATION -> ParticleTypes.SMOKE;
             default -> null;
         };

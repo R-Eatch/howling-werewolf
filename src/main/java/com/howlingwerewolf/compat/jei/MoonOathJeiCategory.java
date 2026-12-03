@@ -4,6 +4,7 @@ import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.trial.AlphaTrialManager;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import com.howlingwerewolf.trial.MoonOathRitual;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -35,20 +36,28 @@ final class MoonOathJeiCategory extends AbstractRecipeCategory<MoonOathRitual> {
 
     MoonOathJeiCategory(IGuiHelper gui) {
         super(TYPE, Component.translatable(TRANSLATION + "title"),
-                gui.createDrawableItemLike(ModBlocks.CENTRAL_RITUAL_ALTAR.get()), 190, 160);
+                gui.createDrawableItemLike(ModBlocks.CENTRAL_RITUAL_ALTAR.get()), 214, 168);
     }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MoonOathRitual ritual, IFocusGroup focuses) {
         // The brother ritual leaves its center pearl on the altar.
         var centerRole = ritual == MoonOathRitual.SUMMON_BROTHER ? RecipeIngredientRole.CATALYST : RecipeIngredientRole.INPUT;
-        builder.addSlot(centerRole, CENTER_X, CENTER_Y).setStandardSlotBackground()
-                .addItemLike(ritual.offering(true));
-        for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
+        var centerSlot = builder.addSlot(centerRole, CENTER_X, CENTER_Y).setStandardSlotBackground();
+        centerSlot.addItemLike(ritual.centerOffering());
+        StageTrialType stage = StageTrialType.forRitual(ritual);
+        if (stage != null) {
+            centerSlot.addRichTooltipCallback((slot, tooltip) -> {
+                tooltip.add(Component.translatable("screen.howlingwerewolf.skill_points", stage.skillReward()));
+                tooltip.add(Component.translatable("screen.howlingwerewolf.tree_points", stage.treeReward()));
+            });
+        }
+        for (int i = 0; i < MoonOathRitual.OUTER_OFFSETS.size(); i++) {
+            BlockPos offset = MoonOathRitual.OUTER_OFFSETS.get(i);
             int x = CENTER_X + Integer.signum(offset.getX()) * SLOT_SPACING;
             int y = CENTER_Y + Integer.signum(offset.getZ()) * SLOT_SPACING;
             builder.addSlot(RecipeIngredientRole.INPUT, x, y).setStandardSlotBackground()
-                    .addItemLike(ritual.offering(false));
+                    .addItemLike(ritual.outerOffering(i));
         }
         if (ritual == MoonOathRitual.ALPHA_TRIAL) {
             addFirstWinReward(builder, CENTER_X - SLOT_SPACING, ModItems.WEREWOLF_POTION.get());
@@ -75,9 +84,11 @@ final class MoonOathJeiCategory extends AbstractRecipeCategory<MoonOathRitual> {
         String key = TRANSLATION + ritual.id();
         graphics.drawString(font, Component.translatable(key + ".title"), 2, 2, 0xFF49355D, false);
 
-        Component requirements = ritual == MoonOathRitual.ALPHA_TRIAL
-                ? Component.translatable(key + ".requirements", AlphaTrialManager.MIN_LEVEL, (int) AlphaTrialManager.BARRIER_RADIUS)
-                : Component.translatable(key + ".requirements");
+        StageTrialType stage = StageTrialType.forRitual(ritual);
+        Component requirements = ritual == MoonOathRitual.SUMMON_BROTHER
+                ? Component.translatable(key + ".requirements")
+                : Component.translatable(key + ".requirements", stage == null ? AlphaTrialManager.MIN_LEVEL : stage.requiredLevel(),
+                        (int) AlphaTrialManager.BARRIER_RADIUS);
         int detailsWidth = getWidth() - DETAILS_X;
         int y = drawWrapped(graphics, font, requirements, DETAILS_X, 16, detailsWidth);
         y = drawWrapped(graphics, font, Component.translatable(key + ".result"), DETAILS_X, y + 3, detailsWidth);

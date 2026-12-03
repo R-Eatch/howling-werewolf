@@ -2,7 +2,7 @@
 
 [简体中文](ADMIN_COMMANDS-zh.md)
 
-This guide applies to Howling Werewolf `1.6.0` for Minecraft 1.21.1 / NeoForge 21.1.248. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 29). Commands that change a player’s form also trigger the corresponding client animation.
+This guide applies to Howling Werewolf `1.6.3` for Minecraft 1.21.1 / NeoForge 21.1.248. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 32). Commands that change a player’s form also trigger the corresponding client animation.
 
 ## Requirements
 
@@ -27,12 +27,13 @@ This guide applies to Howling Werewolf `1.6.0` for Minecraft 1.21.1 / NeoForge 2
 | `/werewolf settreepoints <target> <amount>` | Sets currently available skill-tree points to 0–100; it does not add a delta. |
 | `/werewolf settree <target> <skill> <rank>` | Sets a skill-tree rank without spending points. Rank `0` clears it, and the value cannot exceed that skill's maximum. |
 | `/werewolf setability <target> <ability> <unlocked>` | Unlocks or removes an ability without spending points. Removing Quadruped form exits that form. |
+| `/werewolf settrial <target> <stage>` | Sets realm trial progress from 0 to 3 and updates the title. Grants no points or advancements. |
 | `/werewolf unlockalpha <target> [state]` | Unlocks Alpha in one command, for testing. Omitted or `true` makes the target a werewolf with Beast form and the Alpha companion slots permanently unlocked; `false` removes the unlock and leaves Beast form. Gives no badge or trial rewards. |
 | `/werewolf resettree <target>` | Clears all skill-tree ranks while retaining identity, level, and abilities. |
 | `/werewolf resetabilities <target>` | Clears all abilities while retaining identity, level, and the skill tree. |
 | `/werewolf reset <target>` | Restores all werewolf data to new-player defaults. |
 | `/werewolf forcemoon <target> <state>` | `true` forces and locks Werewolf form; `false` only removes the lock and neither returns to human form nor grants the bloodline to an ordinary human. |
-| `/werewolf status [target]` | Shows identity, infection, form, Alpha state, level, experience, available points, dimension, and persistent-mirror state. Players may omit the target; the console must provide one. |
+| `/werewolf status [target]` | Shows identity, infection, form, Alpha state, realm trial stage, title, level, experience, available points, dimension, and persistent-mirror state. Players may omit the target; the console must provide one. |
 
 ## Skill-tree IDs and maximum ranks
 

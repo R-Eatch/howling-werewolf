@@ -164,6 +164,10 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
         }
         layElbowFur();
         animateTail(state);
+        if (entity instanceof net.minecraft.client.player.AbstractClientPlayer player) {
+            com.howlingwerewolf.client.animation.DynamicAnimationPlayer.apply(player, form, false, rig.bones(),
+                    state.partialTick);
+        }
     }
 
     private void applyNativeHands(ModernRenderState state) {
@@ -564,7 +568,10 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
     }
 
     void resetPose() {
-        root.getAllParts().forEach(ModelPart::resetPose);
+        root.getAllParts().forEach(part -> {
+            part.resetPose();
+            part.xScale = part.yScale = part.zScale = 1.0F;
+        });
         root.xScale = root.yScale = root.zScale = rig.scale();
     }
 

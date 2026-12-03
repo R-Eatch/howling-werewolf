@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.0-blue?style=flat-square" alt="最新源码： 1.6.0"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.3-blue?style=flat-square" alt="最新源码： 1.6.3"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="已发布的 GitHub Release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge 下载量"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth 下载量"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
-> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.0**（`main` 分支源码基线已切换为 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
+> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.3**（`main` 分支源码基线采用 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
 
 > 一款面向 Minecraft Java 版的狼人变身与成长 Mod，围绕感染、月相变身、两套成长体系、三种狼人形态、猎人与银、狼毒花以及 Alpha 试炼展开。
 
@@ -39,6 +39,22 @@
 2. **升级与技能成长路线** 按 `K` 打开狼人进阶界面，在这里查看等级、技能树、可学习技能、形态说明和月誓仪式。
 3. **学会控制变身。** 当前规则允许时，按 `J` 可以变身或恢复人形；月圆高悬，狼人的血脉让你无法控制自己的形态。
 4. **向旧日 Alpha 发起挑战。** 按进阶界面中的说明构筑月誓仪式，击败守夜人与月冠 Alpha，最终唤醒野兽形态。
+
+## v1.6.3 更新摘要（自 v1.6.0 以来）
+
+- **三界前置试炼（`Forest Hunt` → `Cinder Blood` → `Silver Eclipse`）与称号体系**：
+  - 在狼人等级 **5、10、15** 依次解锁主世界、下界与末地三场月誓试炼（主世界夜间开启、非和平难度、任意变身形态、可携随从参战；开启后按游戏刻推进，即使中途天亮也会继续）。
+  - 中央祭坛上空升起灵球，严格在第 **10、30、60 秒**各召唤 **4–7** 只发光、无掉落、无原版经验的来袭生物，最终波伴随无回血、常显彩色名牌的首领降临：**林荫灰狼**（15% 自然减伤）、**赤焰狂狼**（30% 自然减伤、下界波次 1.25× 血量）与**银誓守月人队长**（25% 自然减伤、末地波次 1.50× 血量并含猎人援军）。
+  - 三场首通分别奖励 **`+1/+1`**、**`+2/+1`**、**`+3/+2`** 技能点与技能树点并晋升称号（**Omega → Gamma → Beta → Prime → Alpha**）；通关后可重复挑战但不再发放额外点数。
+  - Alpha 试炼门槛调整为 **15 级并通过全部三界试炼**（旧存档已击败过 Alpha 的玩家保留 **Alpha** 称号并可在 15 级重打），且增强特效下拥有更大、更亮的专属终极天球。
+- **交互式试炼指南、简洁页首与进度更新**：
+  - `K` 键进阶界面改用居中双行页首（第一行等级与点数、第二行称号），试炼指南改用单行可点击流程图（`Forest Hunt → Cinder Blood → Silver Eclipse → Alpha Trial`），点击节点即可在右侧月盘预览 5 件供品图标与等级要求，并在左侧查阅对应试炼的材料、条件与收获。
+  - 精简「成长与经验」章节，新增服务端 `gameplay.werewolfExperienceGainMultiplier` 经验倍率配置提示。
+  - 新增三界试炼进度并串联至 Alpha；**The Last Alpha** 调整为击败 Alpha 且达到 20 级时即时触发；JEI 同步展示全部五种月誓仪式；新增 `/werewolf settrial` 管理命令。
+- **动态变身关键帧动画与第一人称毛发／利爪变形**：
+  - 新增客户端配置 `effects.transformAnimationStyle`（默认 `"dynamic"`，可设为 `"classic"` 切回弹性缩放与即时切手）。
+  - 四套现代模型（玩家叠层、双足狼人、四足狼、野兽）全部从 `assets/howlingwerewolf/animations/dynamic/` 加载 JSON 关键帧动画，支持资源包覆盖与 **F3 + T** 热重载。
+  - 动态模式下，空主手第一人称变身演出从当前手部表面生长毛发与利爪变形，并与 Punchy 共享统一的空手接管判定。
 
 ## v1.6.0 更新摘要（自 v1.5.0 以来）
 
@@ -201,19 +217,19 @@ Alpha 试炼是狼人养成的终局挑战。
 
 按 `K` 打开狼人进阶界面后，可以随时查看月誓页面；祭坛布局、进入条件、所需祭品和挑战奖励都记录在其中。
 
-1. 达到狼人 10 级，并准备一座月誓中央祭坛、四座普通月誓祭坛、一枚 Alpha 狼人徽章和四颗月厄珍珠。
+1. 达到狼人 **15 级**并依次通过三场界域试炼（5 级 **Forest Hunt**、10 级 **Cinder Blood**、15 级 **Silver Eclipse**），再准备一座月誓中央祭坛、四座普通月誓祭坛、一枚 Alpha 狼人徽章和四颗月厄珍珠。
 2. 将四座普通祭坛放在中央祭坛的四个正方向，相距正好三格，并保持相同高度。
 3. 在中央祭坛献上徽章，在四座外侧祭坛各献上一颗珍珠。
 4. 于主世界夜间、普通狼人形态下开始仪式。该试炼每次只为一名参与玩家设计。
 5. 先击败强化猎人，再挑战月冠 Alpha 狼人。
 
-首次胜利会永久解锁野兽形态，并给予对应的成长奖励。
+首次胜利会永久解锁野兽形态、获封 **Alpha** 称号，并给予对应的成长奖励。
 
 重复胜利会根据难度奖励月厄珍珠；困难难度下还会提供额外技能点与技能树点。
 
 ## 打不过Alpha试炼？ 这是作者的参考攻略：
 
-Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大，因此挑战难度也相应较高。不同游戏难度下，Boss 的生命值和战斗阶段会有所不同；首次在任意难度完成试炼，都能解锁野兽形态。
+Alpha 试炼在狼人 **15 级**且通过三场界域前置试炼后开放（旧存档中已击败过 Alpha 的玩家仍可在 15 级直接重打），解锁的野兽形态十分强大，因此挑战难度也相应较高。不同游戏难度下，Boss 的生命值和战斗阶段会有所不同；首次在任意难度完成试炼，都能解锁野兽形态。
 
 ### Alpha 的招式
 
@@ -268,8 +284,11 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 
 | 仪式 | 中央 | 四座外坛 |
 |---|---|---|
-| 召唤狼人兄弟 | 月厄珍珠 | 狼毒花 |
-| Alpha 试炼 | 狼人徽章 | 月厄珍珠 |
+| 召唤狼人兄弟 | 月厄珍珠 | 狼毒花 ×4 |
+| Forest Hunt（主世界试炼，≥ 5 级） | 月厄珍珠 | 骨头、钻石、铁锭、泥土（任意排列） |
+| Cinder Blood（下界试炼，≥ 10 级） | 月厄珍珠 | 下界岩、烈焰棒、萤石粉、下界石英（任意排列） |
+| Silver Eclipse（末地试炼，≥ 15 级） | 月厄珍珠 | 末影珍珠、末地烛、紫颂果、末地石（任意排列） |
+| Alpha 试炼（≥ 15 级，三界全通） | 狼人徽章 | 月厄珍珠 ×4 |
 
 召唤不限昼夜和月相。消耗四株狼毒花，中央的月厄珍珠留在祭坛上可回收或重复使用；狼人兄弟会从远处跑来，停留 10 分钟。
 
@@ -311,7 +330,7 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 想在测试存档里快速体验全部形态、技能与建筑？
 
 - `/werewolf awaken @s` —— 立即觉醒并进入普通狼人形态
-- `/werewolf setlevel @s 20` —— 设为 20 级（同时支持 `settreepoints` / `setskillpoints` 直接加点）
+- `/werewolf setlevel @s 20` —— 设为 20 级（同时支持 `settreepoints` / `setskillpoints` / `settrial` 直接调试）
 - `/werewolf unlockalpha @s` —— 一键解锁**野兽形态（`H`）**与 Alpha 随从位
 - `/locate structure #howlingwerewolf:werewolf_tribes` —— 定位最近的**狼人部落**
 - `/locate structure #howlingwerewolf:hunter_watchtowers` —— 定位最近的**猎人守望塔**
@@ -332,7 +351,7 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 
 ## 源码与构建
 
-项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.0**）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
+项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.3**，网络协议 `32`）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
 
 [GitHub 项目与最新动态](https://github.com/R-Eatch/howling-werewolf) · [版本说明与已发布文件](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [反馈问题](https://github.com/R-Eatch/howling-werewolf/issues)
 
@@ -340,9 +359,11 @@ Alpha 试炼在狼人 **10 级**时开放，但解锁的野兽形态十分强大
 
 ## 致谢 / Credits
 
-特别感谢 **thewolfulti** 为本 Mod 设计、制作并分享 **Modern 普通狼人、四足狼和野兽** 三个形态模型，以及**每个模型的 9 套皮肤**。感谢他投入的制作时间和对作品的分享，为三种狼人形态带来新的外观选择。
+特别感谢 **Leo（thewolfulti）** 为本 Mod 设计、制作并分享 Modern 系列的4个模型，以及每个模型的 9 套皮肤。
 
-这批模型与皮肤同样遵循本项目现有的美术资源协议 **CC BY-SA 4.0**。分享或改编时，请保留 **thewolfulti** 的署名、注明修改并遵守相同方式共享要求。Classic 模型与美术由 **R_Eatch** 制作。详细授权见 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)。
+特别感谢 **PastaPangolin** 为全部四套 Modern 模型制作并分享动态（Dynamic）变身动画
+
+上述模型、皮肤与动画均遵循本项目现有的美术资源协议 **CC BY-SA 4.0**。分享或改编时，请分别为 Modern 模型／皮肤保留 **Leo（thewolfulti）** 的署名、为动态变身动画保留 **PastaPangolin** 的署名，注明修改并遵守相同方式共享要求。Classic 模型与美术由 **R_Eatch** 制作。详细授权见 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)。
 
 ## 许可与版权
 

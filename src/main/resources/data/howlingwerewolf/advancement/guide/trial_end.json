@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/trial_nether",
+  "display": {
+    "icon": { "id": "minecraft:chorus_fruit" },
+    "title": { "translate": "advancement.howlingwerewolf.trial_end.title" },
+    "description": { "translate": "advancement.howlingwerewolf.trial_end.desc" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.0-blue?style=flat-square" alt="Latest source: 1.6.0"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.3-blue?style=flat-square" alt="Latest source: 1.6.3"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="Published GitHub release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge downloads"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth downloads"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README-zh.md">简体中文</a></p>
 
-> This page serves as the project's public documentation and wiki, updated for **v1.6.0** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
+> This page serves as the project's public documentation and wiki, updated for **v1.6.3** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
 
 > A werewolf transformation and progression Mod for Minecraft Java Edition, centered on infection, lunar transformations, two progression systems, three werewolf forms, Hunters and Silver, Wolfsbane, and the Alpha Trial.
 
@@ -39,6 +39,22 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 2. **Level up and develop your skills.** Press `K` to open the Werewolf Progression screen, where you can view your level, skill tree, learnable skills, form descriptions, and the Moon-Oath ritual.
 3. **Learn to control the transformation.** When the current rules allow it, press `J` to transform or return to human form. Under a full moon, your werewolf blood will leave you unable to control your form.
 4. **Challenge the Alpha of old.** Build the Moon-Oath ritual shown in the progression screen, defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, and finally awaken Beast Form.
+
+## What's new in v1.6.3 (since v1.6.0)
+
+- **Three-Realm Pre-Alpha Trials (`Forest Hunt` → `Cinder Blood` → `Silver Eclipse`) & Titles**:
+  - Three linear realm trials unlock at werewolf levels **5, 10, and 15** at the five Moon-Oath altars (Overworld night, non-Peaceful, any transformed form, companions allowed; once started, trials advance by game ticks even if dawn breaks).
+  - A hovering sky orb summons **4–7** glowing, loot-free, XP-free foes strictly at **10 s, 30 s, and 60 s**, culminating in a Wave 3 boss with no health regeneration and a permanent colored nametag: **Timbergray Stalker** (15% natural DR), **Blazefang Ravager** (30% natural DR, 1.25× Nether wave HP), and **Silver-Oath Moonwarden Captain** (25% natural DR, 1.50× End wave HP + Hunter reinforcements).
+  - First clears award **`+1/+1`**, **`+2/+1`**, and **`+3/+2`** Skill Points / Skill-tree Points and advance your rank title (**Omega → Gamma → Beta → Prime → Alpha**); cleared realm trials can be replayed with no extra point rewards.
+  - The Alpha Trial now requires **level 15 and all three realm clears** (legacy Alpha winners keep the **Alpha** title and can replay at level 15), and gains its own larger, brighter sky orb in Enhanced visuals.
+- **Interactive Trial Guide, Header & Advancements**:
+  - The `K` progression screen displays a clean two-line header (`Level · Points` and `Title: <Rank>`) and a clickable single-row trial flowchart (`Forest Hunt → Cinder Blood → Silver Eclipse → Alpha Trial`) that previews each trial's 5 offerings, level requirement, and concise rules.
+  - Cleaned up the Growth & Progression guide chapter and added a tip for the server `gameplay.werewolfExperienceGainMultiplier` setting.
+  - Added three realm-trial advancements chaining into Alpha, updated **The Last Alpha** to trigger immediately upon reaching level 20 after defeating Alpha, updated JEI for all five Moon-Oath rituals, and added `/werewolf settrial`.
+- **Dynamic Transformation Animations & First-Person Fur/Claw Morph**:
+  - Added client setting `effects.transformAnimationStyle` (`"dynamic"` default, `"classic"` fallback).
+  - All four Modern forms load keyframed transformation clips from `assets/howlingwerewolf/animations/dynamic/` (`werewolf_player.json`, `werewolf.json`, `quadruped.json`, `beast.json`), hot-reloadable with **F3 + T**.
+  - In Dynamic mode, empty-hand first-person transitions animate fur spreading across the player's arm and curved claws erupting (with unified Punchy empty-hand handoff).
 
 ## What's new in v1.6.0 (since v1.5.0)
 
@@ -201,19 +217,19 @@ The Alpha Trial is the final challenge of werewolf progression.
 
 After opening the Werewolf Progression screen with `K`, you can view the Moon-Oath page at any time. It records the altar layout, entry requirements, necessary offerings, and challenge rewards.
 
-1. Reach werewolf level 10 and prepare one Central Moon-Oath Altar, four ordinary Moon-Oath Altars, one Alpha Werewolf Badge, and four Moonbane Pearls.
+1. Reach werewolf level **15**, clear the three realm trials (**Forest Hunt** at Lv.5, **Cinder Blood** at Lv.10, and **Silver Eclipse** at Lv.15), and prepare one Central Moon-Oath Altar, four ordinary Moon-Oath Altars, one Alpha Werewolf Badge, and four Moonbane Pearls.
 2. Place the four ordinary altars at the four cardinal points, exactly three blocks from the central altar and at the same height.
 3. Offer the badge at the central altar and one pearl at each of the four outer altars.
 4. Begin the ritual at night in the Overworld while in normal Werewolf form. Each trial is designed for a single participating player.
 5. Defeat the Silver-Oath Watchers, then challenge the Moon-Crowned Alpha Werewolf.
 
-Your first victory permanently unlocks Beast Form and grants its corresponding progression rewards.
+Your first victory permanently unlocks Beast Form, awards the **Alpha** title, and grants its corresponding progression rewards.
 
 Repeat victories award Moonbane Pearls based on difficulty. On Hard difficulty, they also grant additional Skill Points and Skill-tree Points.
 
 ## Struggling with the Alpha Trial? Here is the author's reference guide:
 
-The Alpha Trial opens at werewolf **level 10**, but Beast Form is a powerful reward, so the challenge is demanding. Boss health and combat phases vary with the game difficulty. Your first victory on any difficulty unlocks Beast Form.
+The Alpha Trial opens at werewolf **level 15** after clearing all three realm trials (legacy saves that already defeated Alpha can still replay at level 15), and because Beast Form is a powerful reward, the challenge is demanding. Boss health and combat phases vary with the game difficulty. Your first victory on any difficulty unlocks Beast Form.
 
 ### The Alpha's moves
 
@@ -268,8 +284,11 @@ The Moon-Oath altars are not only for the Alpha. With a different set of offerin
 
 | Ritual | Centre | Four outer altars |
 |---|---|---|
-| Summon a werewolf brother | Moonbane Pearl | Wolfsbane |
-| Alpha Trial | Alpha Werewolf Badge | Moonbane Pearl |
+| Summon a werewolf brother | Moonbane Pearl | Wolfsbane ×4 |
+| Forest Hunt (Overworld Trial, Lv.5+) | Moonbane Pearl | Bone, Diamond, Iron Ingot, Dirt (any order) |
+| Cinder Blood (Nether Trial, Lv.10+) | Moonbane Pearl | Netherrack, Blaze Rod, Glowstone Dust, Nether Quartz (any order) |
+| Silver Eclipse (End Trial, Lv.15+) | Moonbane Pearl | Ender Pearl, End Rod, Chorus Fruit, End Stone (any order) |
+| Alpha Trial (Lv.15+, 3 realm clears) | Alpha Werewolf Badge | Moonbane Pearl ×4 |
 
 Summoning works at any time of day and any moon phase. The four Wolfsbane flowers are consumed while the central Moonbane Pearl remains on the altar for reuse or retrieval; a werewolf brother runs to you from afar and stays for 10 minutes.
 
@@ -311,7 +330,7 @@ Server operators and testers can consult the [administrator command guide](docs/
 Want to preview all forms, skills, and structures right away in a test world?
 
 - `/werewolf awaken @s` — awaken immediately and enter Werewolf form
-- `/werewolf setlevel @s 20` — set werewolf level to 20 (`settreepoints` and `setskillpoints` are also available)
+- `/werewolf setlevel @s 20` — set werewolf level to 20 (`settreepoints`, `setskillpoints`, and `settrial` are also available)
 - `/werewolf unlockalpha @s` — unlock **Beast Form (`H`)** and Alpha companion slots
 - `/locate structure #howlingwerewolf:werewolf_tribes` — locate the nearest **Werewolf Tribe**
 - `/locate structure #howlingwerewolf:hunter_watchtowers` — locate the nearest **Hunter Watchtower**
@@ -332,7 +351,7 @@ When reporting an issue, provide:
 
 ## Source and building
 
-The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.0**). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
+The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.3**, network protocol `32`). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
 
 [GitHub project and latest news](https://github.com/R-Eatch/howling-werewolf) · [Release notes and available files](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [Report an issue](https://github.com/R-Eatch/howling-werewolf/issues)
 
@@ -340,9 +359,11 @@ Changelogs for each version are on the [releases page](https://github.com/R-Eatc
 
 ## Credits
 
-Special thanks to **thewolfulti** for designing, creating, and sharing the **Modern Werewolf, Quadruped Wolf, and Beast models**, with **9 skins for each model**. Thank you for the work and for sharing these new appearances with the project and its players.
+Special thanks to **Leo (thewolfulti)** for designing, creating, and sharing all four Modern models and nine skins for each model.
 
-These models and skins follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit **thewolfulti**, identify your changes, and follow the ShareAlike requirements. Classic models and artwork are by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for the terms.
+Special thanks to **PastaPangolin** for creating and sharing the Dynamic transformation animations for all four Modern models.
+
+These models, skins, and animations follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit **Leo (thewolfulti)** for the Modern models and skins and **PastaPangolin** for the Dynamic transformation animations, identify your changes, and follow the ShareAlike requirements. Classic models and artwork are by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for the terms.
 
 ## License and copyright
 
