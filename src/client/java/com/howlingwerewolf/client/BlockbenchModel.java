@@ -67,6 +67,9 @@ final class BlockbenchModel {
         void transform(String name, PoseStack pose) {
             for (ModelPart part : paths.get(name)) part.translateAndRotate(pose);
         }
+        boolean drawable(String name) {
+            return paths.get(name).stream().allMatch(part -> part.visible && hasRenderScale(part));
+        }
     }
 
     Baked bake(float height) {
@@ -237,6 +240,29 @@ final class BlockbenchModel {
             }
         }
     }
+
+    /** The collector stores part references, so keep the submitted pose independent of the shared rig. */
+    static @org.jetbrains.annotations.Nullable ModelPart snapshot(ModelPart part) {
+        if (!part.visible || !hasRenderScale(part)) return null;
+        Map<String, ModelPart> children = new LinkedHashMap<>();
+        for (var entry : part.children.entrySet()) {
+            ModelPart child = snapshot(entry.getValue());
+            if (child != null) children.put(entry.getKey(), child);
+        }
+        ModelPart snapshot = new ModelPart(part.cubes, children);
+        snapshot.loadPose(part.storePose());
+        snapshot.xScale = part.xScale;
+        snapshot.yScale = part.yScale;
+        snapshot.zScale = part.zScale;
+        snapshot.skipDraw = part.skipDraw;
+        return snapshot;
+    }
+
+    static boolean hasRenderScale(ModelPart part) {
+        return validScale(part.xScale) && validScale(part.yScale) && validScale(part.zScale);
+    }
+
+    private static boolean validScale(float value) { return Float.isFinite(value) && Math.abs(value) >= 1e-4F; }
 
     static float[] bounds(ModelPart root) {
         float[] result = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,

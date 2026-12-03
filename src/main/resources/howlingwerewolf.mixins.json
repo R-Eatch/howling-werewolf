@@ -12,7 +12,14 @@
     "MobMixin",
     "LocateWatchtowerMixin",
     "WolfSpiritMixin",
-    "InventoryMixin"
+    "InventoryMixin",
+    "TrialCreeperMixin",
+    "TrialEndermanLeaveBlockMixin",
+    "TrialEndermanTakeBlockMixin",
+    "TrialMobDimensionMixin",
+    "TrialMobSunlightMixin",
+    "TrialShulkerMixin",
+    "TrialSlimeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

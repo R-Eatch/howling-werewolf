@@ -3,6 +3,7 @@ package com.howlingwerewolf.entity;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -136,8 +137,10 @@ public final class HunterEntity extends PathfinderMob {
 
     @Override
     public boolean doHurtTarget(ServerLevel level, net.minecraft.world.entity.Entity target) {
+        if (StageTrialEncounters.isWindingUp(this)) return false;
         boolean hurt = super.doHurtTarget(level, target);
-        if (hurt && target instanceof Player player && isWerewolfPlayer(player)) {
+        if (hurt && !StageTrialEncounters.isTrialMob(this)
+                && target instanceof Player player && isWerewolfPlayer(player)) {
             player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20 * 10, 0), this);
             player.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 20 * 10, 0), this);
         }

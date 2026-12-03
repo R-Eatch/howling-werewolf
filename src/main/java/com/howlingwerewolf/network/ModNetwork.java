@@ -1,10 +1,17 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
+import com.howlingwerewolf.content.ModRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.fabricmc.fabric.api.networking.v1.*;
@@ -16,7 +23,24 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
+    public static final String PROTOCOL = "32";
+
+    // Fabric advertises configuration channels before gameplay payloads can be sent.
+    public record Protocol() implements CustomPacketPayload {
+        public static final Type<Protocol> TYPE = new Type<>(ModRegistry.id("protocol_" + PROTOCOL));
+        private static final StreamCodec<FriendlyByteBuf, Protocol> CODEC = StreamCodec.unit(new Protocol());
+
+        @Override public Type<Protocol> type() { return TYPE; }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.clientboundConfiguration().register(Protocol.TYPE, Protocol.CODEC);
+        ServerConfigurationConnectionEvents.CONFIGURE.register((handler, server) -> {
+            if (ServerConfigurationNetworking.canSend(handler, Protocol.TYPE)) return;
+            var metadata = FabricLoader.getInstance().getModContainer(HowlingWerewolf.MOD_ID).orElseThrow().getMetadata();
+            handler.disconnect(Component.translatable("multiplayer.disconnect.incompatible",
+                    metadata.getName() + " " + metadata.getVersion().getFriendlyString()));
+        });
         PayloadTypeRegistry.clientboundPlay().register(SkillVisualPacket.TYPE, SkillVisualPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PounceMotionPacket.TYPE, PounceMotionPacket.STREAM_CODEC);

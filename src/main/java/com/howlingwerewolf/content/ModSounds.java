@@ -22,6 +22,9 @@ public final class ModSounds {
     /** Loads the class, registering the sounds. */
     public static void initialize() {}
 
+    public static final SoundEvent STAGE_TRIAL_HOWL =
+            SoundEvent.createVariableRangeEvent(ModRegistry.id("stage_trial_howl"));
+
     public static WolfSoundVariant.WolfSoundSet classicWolfSounds() {
         return SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds();
     }

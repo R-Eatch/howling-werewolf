@@ -1,9 +1,11 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.content.ModBlockEntities;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -19,7 +21,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class RitualAltarBlockEntity extends BlockEntity {
@@ -31,6 +35,12 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     private ItemStack offering = ItemStack.EMPTY;
     private UUID trialOwner;
     private int trialPhase;
+    private byte trialKind;
+    private int stageWave;
+    private final Set<UUID> stageMobIds = new LinkedHashSet<>();
+    private long stageStartedAt = -1;
+    private final List<ItemStack> stageOfferings = new ArrayList<>();
+    private int missingStageMobTicks;
     private int ritualTicks;
     private final List<UUID> hunterIds = new ArrayList<>();
     private UUID alphaId;
@@ -89,6 +99,14 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     public void startTrial(UUID owner) {
+        startTrial(owner, null, List.of());
+    }
+
+    public void startTrial(UUID owner, @Nullable StageTrialType stage, List<ItemStack> offerings) {
+        trialKind = stage == null ? 0 : (byte) stage.stageNumber();
+        stageStartedAt = stage == null || level == null ? -1 : level.getGameTime();
+        stageOfferings.clear();
+        offerings.forEach(stack -> stageOfferings.add(stack.copy()));
         trialOwner = owner;
         trialPhase = PHASE_ACTIVATION;
         ritualTicks = 0;
@@ -102,6 +120,12 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     public void resetTrial() {
         trialOwner = null;
         trialPhase = PHASE_IDLE;
+        trialKind = 0;
+        stageStartedAt = -1;
+        stageWave = 0;
+        stageMobIds.clear();
+        stageOfferings.clear();
+        missingStageMobTicks = 0;
         ritualTicks = 0;
         hunterIds.clear();
         alphaId = null;
@@ -113,8 +137,47 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     public boolean isTrialActive() { return trialPhase != PHASE_IDLE; }
     public UUID getTrialOwner() { return trialOwner; }
     public int getTrialPhase() { return trialPhase; }
-    public int getRitualTicks() { return ritualTicks; }
+    public int getRitualTicks() {
+        return stageStartedAt >= 0 && level != null
+                ? (int) Math.clamp(level.getGameTime() - stageStartedAt, 0, Integer.MAX_VALUE) : ritualTicks;
+    }
     public List<UUID> getHunterIds() { return hunterIds; }
+    public byte getTrialKind() { return trialKind; }
+    public @Nullable StageTrialType getStageType() { return StageTrialType.byNumber(trialKind); }
+    public int getActivationTicks() {
+        StageTrialType stage = getStageType();
+        return stage == null ? AlphaTrialManager.ACTIVATION_TICKS : StageTrialType.IGNITION_TICKS;
+    }
+    public long getStageStartedAt() { return stageStartedAt; }
+    public int getStageWave() { return stageWave; }
+    public List<UUID> getStageMobIds() { return List.copyOf(stageMobIds); }
+    public boolean tracksStageMob(UUID id) { return stageMobIds.contains(id); }
+    public List<ItemStack> getStageOfferings() { return List.copyOf(stageOfferings); }
+    public int updateMissingStageMobTicks(boolean missing) {
+        missingStageMobTicks = missing ? missingStageMobTicks + 1 : 0;
+        return missingStageMobTicks;
+    }
+
+    public void beginStageWave(int wave, List<UUID> mobs) {
+        stageWave = wave;
+        trialPhase = wave == StageTrialType.WAVES ? PHASE_ALPHA : PHASE_HUNTERS;
+        stageMobIds.addAll(mobs);
+        changedAndSync();
+    }
+
+    public void finishStageIgnition() {
+        trialPhase = PHASE_HUNTERS;
+        changedAndSync();
+    }
+
+    public void addStageMob(UUID id) {
+        if (stageMobIds.add(id)) setChanged();
+    }
+
+    public void removeStageMob(UUID id) {
+        if (stageMobIds.remove(id)) setChanged();
+    }
+
     public UUID getAlphaId() { return alphaId; }
     public boolean isAlphaRevived() { return alphaRevived; }
 
@@ -134,6 +197,7 @@ public final class RitualAltarBlockEntity extends BlockEntity {
     }
 
     public double clientRitualAge(double gameTime, boolean companion) {
+        if (!companion && stageStartedAt >= 0) return Math.max(0, gameTime - stageStartedAt);
         int snapshot = companion ? companionRitualTicks : ritualTicks;
         return snapshot + Math.clamp(gameTime - clientSnapshotTick, 0, 5);
     }
@@ -187,6 +251,14 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         if (level != null && !level.isClientSide()) {
             if (isTrialActive()) {
                 AlphaTrialManager.fail(this, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
+            } else if (!isCentral() && level instanceof ServerLevel server) {
+                for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
+                    BlockPos center = pos.subtract(offset);
+                    if (server.hasChunkAt(center) && server.getBlockEntity(center) instanceof RitualAltarBlockEntity active
+                            && active.isTrialActive() && active.getStageType() != null) {
+                        AlphaTrialManager.fail(active, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
+                    }
+                }
             }
             dropOffering();
             com.howlingwerewolf.companion.CompanionRitual.cancel(this);
@@ -201,6 +273,15 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         output.storeNullable("TrialOwner", UUIDUtil.CODEC, trialOwner);
         output.putInt("TrialPhase", trialPhase);
         output.putInt("RitualTicks", ritualTicks);
+        if (trialKind != 0) {
+            output.putByte("TrialKind", trialKind);
+            if (stageStartedAt >= 0) output.putLong("StageStartedAt", stageStartedAt);
+            output.putInt("StageWave", stageWave);
+            var mobs = output.list("StageMobIds", UUIDUtil.STRING_CODEC);
+            stageMobIds.forEach(mobs::add);
+            var offerings = output.list("StageOfferings", ItemStack.CODEC);
+            stageOfferings.forEach(offerings::add);
+        }
         var hunters = output.list("HunterIds", UUIDUtil.STRING_CODEC);
         hunterIds.forEach(hunters::add);
         output.storeNullable("AlphaId", UUIDUtil.CODEC, alphaId);
@@ -216,6 +297,13 @@ public final class RitualAltarBlockEntity extends BlockEntity {
         trialOwner = input.read("TrialOwner", UUIDUtil.CODEC).orElse(null);
         trialPhase = input.getIntOr("TrialPhase", PHASE_IDLE);
         ritualTicks = Math.max(0, input.getIntOr("RitualTicks", 0));
+        trialKind = (byte) Math.clamp(input.getByteOr("TrialKind", (byte) 0), 0, StageTrialType.MAX_STAGE);
+        stageStartedAt = input.getLongOr("StageStartedAt", -1);
+        stageWave = Math.clamp(input.getIntOr("StageWave", 0), 0, StageTrialType.WAVES);
+        stageMobIds.clear();
+        input.listOrEmpty("StageMobIds", UUIDUtil.STRING_CODEC).forEach(stageMobIds::add);
+        stageOfferings.clear();
+        input.listOrEmpty("StageOfferings", ItemStack.CODEC).forEach(stageOfferings::add);
         hunterIds.clear();
         input.listOrEmpty("HunterIds", UUIDUtil.STRING_CODEC).forEach(hunterIds::add);
         alphaId = input.read("AlphaId", UUIDUtil.CODEC).orElse(null);

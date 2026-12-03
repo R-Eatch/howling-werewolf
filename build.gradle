@@ -49,3 +49,26 @@ tasks.named('jar', Jar) {
 }
 def releaseVersion = project.mod_version.toString().split('-')[0]
 tasks.named('jar') { archiveFileName = "${project.archives_base_name}-${releaseVersion}-fabric-${project.minecraft_version}.jar" }
+
+sourceSets.test {
+    compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath = output + sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+}
+def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks realm trial progression, keyframes and bilingual resources.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    mainClass = 'com.howlingwerewolf.client.animation.WerewolfUnitTests'
+    def reviewPath = providers.gradleProperty('werewolfTextReview')
+    if (reviewPath.isPresent()) {
+        def review = layout.projectDirectory.file(reviewPath.get()).asFile
+        inputs.file(review)
+        args review.absolutePath
+    }
+}
+tasks.named('test') {
+    dependsOn unitTests
+    exclude '**/WerewolfUnitTests.class'
+}

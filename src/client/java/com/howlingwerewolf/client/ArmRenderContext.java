@@ -1,23 +1,27 @@
 package com.howlingwerewolf.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.entity.HumanoidArm;
 
 public final class ArmRenderContext {
+    private final AbstractClientPlayer player;
     private final HumanoidArm arm;
     private final PoseStack pose;
     private final SubmitNodeCollector collector;
     private final int light;
     private boolean canceled;
 
-    public ArmRenderContext(HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light) {
+    public ArmRenderContext(AbstractClientPlayer player, HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light) {
+        this.player = player;
         this.arm = arm;
         this.pose = pose;
         this.collector = collector;
         this.light = light;
     }
 
+    public AbstractClientPlayer getPlayer() { return player; }
     public HumanoidArm getArm() { return arm; }
     public PoseStack getPoseStack() { return pose; }
     public SubmitNodeCollector getSubmitNodeCollector() { return collector; }

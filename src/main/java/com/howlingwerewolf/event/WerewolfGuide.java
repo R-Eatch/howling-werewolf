@@ -1,9 +1,11 @@
 package com.howlingwerewolf.event;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.companion.CompanionRecord;
 import com.howlingwerewolf.companion.CompanionRules;
 import com.howlingwerewolf.companion.CompanionSavedData;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,12 +40,22 @@ public final class WerewolfGuide {
         award(player, "guide/first_beast");
     }
 
+    public static void clearTrial(ServerPlayer player, StageTrialType stage) {
+        award(player, stage.advancementPath());
+    }
+
     public static void defeatAlpha(ServerPlayer player) {
         award(player, "guide/defeat_alpha");
     }
 
     public static void lastAlpha(ServerPlayer player) {
         award(player, "guide/last_alpha");
+    }
+
+    public static void checkLastAlpha(ServerPlayer player, WerewolfData data) {
+        if (data.hasDefeatedAlpha() && data.getLevel() >= 20) {
+            lastAlpha(player);
+        }
     }
 
     public static void firstCompanion(ServerPlayer player) {

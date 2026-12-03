@@ -41,8 +41,8 @@ abstract class WerewolfNpcRenderer<T extends LivingEntity>
 
     /** Mob name rules: no tag without a custom name, and a custom name shows when aimed at or marked visible. */
     @Override protected boolean shouldShowName(T entity, double distance) {
-        return super.shouldShowName(entity, distance) && (entity.shouldShowName()
-                || entity.hasCustomName() && entity == entityRenderDispatcher.crosshairPickEntity);
+        return entity.hasCustomName() && (entity.isCustomNameVisible()
+                || super.shouldShowName(entity, distance) && entity == entityRenderDispatcher.crosshairPickEntity);
     }
 
     @Override public void submit(HumanoidRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {

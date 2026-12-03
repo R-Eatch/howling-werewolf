@@ -137,6 +137,7 @@ final class ModernEquipmentLayer<S extends HumanoidRenderState> extends RenderLa
 
     void submitArmor(PoseStack pose, SubmitNodeCollector collector, int light, S state) {
         for (Piece<S> piece : pieces) {
+            if (!getParentModel().rig.drawable(piece.bone())) continue;
             ItemStack stack = switch (piece.slot()) {
                 case HEAD -> state.headEquipment;
                 case CHEST -> state.chestEquipment;

@@ -3,6 +3,8 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.client.animation.DynamicAnimationPlayer;
+import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import com.howlingwerewolf.network.SkillVisualPacket.Transform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -33,10 +35,18 @@ public final class ClientFormPresentation {
         }
     }
 
-    static void reset() { CHANGES.clear(); }
+    static void reset() {
+        CHANGES.clear();
+        DynamicAnimationPlayer.reset();
+        FirstPersonTransformAnimator.reset();
+    }
 
     static void start(Player player, Transform transform, long now) {
         CHANGES.put(player, new Change(transform, now));
+        if (player instanceof AbstractClientPlayer clientPlayer) {
+            DynamicAnimationPlayer.start(clientPlayer, transform.to(), now);
+            FirstPersonTransformAnimator.start(clientPlayer, transform, now);
+        }
     }
 
     public static WerewolfForm form(Player player) {
@@ -44,8 +54,8 @@ public final class ClientFormPresentation {
     }
 
     public static BodyScale bodyScale(Entity entity, float partialTick) {
-        if (!ClientEffectStyle.current().usesWorldGeometry() || !(entity instanceof AbstractClientPlayer player)
-                || WerewolfSkinRenderContext.isPreview(player)) return null;
+        if (!(entity instanceof AbstractClientPlayer player) || WerewolfSkinRenderContext.isPreview(player)
+                || DynamicAnimationPlayer.sample(player, partialTick) != null) return null;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != player.level() || mc.getCameraEntity() == player && mc.options.getCameraType().isFirstPerson()) {
             return null;

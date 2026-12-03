@@ -7,6 +7,7 @@ import com.howlingwerewolf.content.ModRegistry;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.form.WerewolfSurvivalRules;
 import com.howlingwerewolf.network.ModNetwork;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.animal.wolf.Wolf;
 
 public final class FabricEvents {
     public static void register() {
+        StageTrialEncounters.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             WerewolfCapabilityEvents.restoreAndSync(handler.player);
             WerewolfGuide.companions(handler.player);

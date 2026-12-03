@@ -4,10 +4,14 @@ package com.howlingwerewolf.mixin.client;
 import com.howlingwerewolf.client.ArmRenderContext;
 import com.howlingwerewolf.client.WerewolfRenderHooks;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,11 +19,31 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class ItemInHandRendererMixin {
+    @Inject(method = "submitHandsWithItems", at = @At("HEAD"))
+    private void howling$trackMainHand(float partialTick, PoseStack pose, SubmitNodeCollector collector,
+                                       PlayerRenderState player, FirstPersonHandsAndItemsRenderState handState,
+                                       CallbackInfo ci) {
+        WerewolfRenderHooks.trackRenderedMainHand(handState.mainHandItem);
+    }
+
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void howling$renderMainHand(PlayerRenderState player, FirstPersonHandsAndItemsRenderState handState,
+                                        float partialTick, float xRot, InteractionHand hand, float swingProgress,
+                                        ItemStack stack, float equipProgress, PoseStack pose,
+                                        SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        if (hand != InteractionHand.MAIN_HAND) return;
+        if (WerewolfRenderHooks.renderEmptyMainHand(pose, collector, light, swingProgress, equipProgress, stack, partialTick)) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "renderPlayerHand", at = @At("HEAD"), cancellable = true)
     private void howling$renderArm(PoseStack pose, SubmitNodeCollector collector, int light,
                                   HumanoidArm arm, PlayerRenderState player, CallbackInfo ci) {
         if (player.avatarRenderState == null) return;
-        var context = new ArmRenderContext(arm, pose, collector, light);
+        var local = Minecraft.getInstance().player;
+        if (local == null) return;
+        var context = new ArmRenderContext(local, arm, pose, collector, light);
         WerewolfRenderHooks.renderArm(context, player.avatarRenderState);
         if (context.isCanceled()) ci.cancel();
     }

@@ -1,7 +1,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -16,18 +16,24 @@ public final class WerewolfFirstPersonClawRenderer {
     private static final ModelPart BEAST_ROOT = createBeastLayer().bakeRoot();
 
     public static void render(ArmRenderContext event, WerewolfRenderData data) {
-        boolean beastMode = data.form() == WerewolfForm.BEAST;
-        ModelPart modelRoot = beastMode ? BEAST_ROOT : ROOT;
-        ModelPart arm = modelRoot.getChild(event.getArm() == HumanoidArm.RIGHT ? "right_arm" : "left_arm");
-        arm.resetPose();
-        PoseStack pose = event.getPoseStack();
-        pose.pushPose();
-        event.getSubmitNodeCollector().submitModelPart(arm, pose,
-                RenderTypes.entityCutout(WerewolfSkinTextures.get(data.skinId(),
-                        beastMode ? WerewolfForm.BEAST : WerewolfForm.WEREWOLF)),
-                event.getPackedLight(), OverlayTexture.NO_OVERLAY, null);
-        pose.popPose();
+        render(event, data.form() == WerewolfForm.BEAST, data.skinId(), 1, 0);
+    }
+
+    static void render(ArmRenderContext event, boolean beastMode, String skinId, float growth, float flex) {
         event.setCanceled(true);
+        if (!FirstPersonTransformAnimator.validScale(growth)) return;
+        ModelPart modelRoot = beastMode ? BEAST_ROOT : ROOT;
+        boolean right = event.getArm() == HumanoidArm.RIGHT;
+        ModelPart arm = modelRoot.getChild(right ? "right_arm" : "left_arm");
+        arm.resetPose();
+        arm.xScale = arm.yScale = arm.zScale = growth;
+        arm.zRot += (right ? -0.10F : 0.10F) * flex;
+        ModelPart posedArm = BlockbenchModel.snapshot(arm);
+        if (posedArm != null) {
+            var texture = WerewolfSkinTextures.get(skinId, beastMode ? WerewolfForm.BEAST : WerewolfForm.WEREWOLF);
+            event.getSubmitNodeCollector().submitModelPart(posedArm, event.getPoseStack(), RenderTypes.entityCutout(texture),
+                    event.getPackedLight(), OverlayTexture.NO_OVERLAY, null);
+        }
     }
 
     private static LayerDefinition createLayer() {

@@ -2,10 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.capability.WerewolfData;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.player.AbstractClientPlayer;
 
 import java.lang.invoke.MethodHandleProxies;
 import java.lang.invoke.MethodHandles;
@@ -30,12 +27,7 @@ final class PunchyCompat {
     }
 
     private static boolean leaveHandToMinecraft(Object player, boolean mainHand) {
-        // Return the empty main hand to the vanilla renderer, which invokes the werewolf arm mixin.
-        return mainHand && player instanceof AbstractClientPlayer clientPlayer
-                && clientPlayer.getMainHandItem().isEmpty()
-                && !clientPlayer.isInvisible() && !clientPlayer.isScoping()
-                && !WerewolfSkinRenderContext.usesModernPlayerModel(clientPlayer)
-                && WerewolfApi.get(clientPlayer).map(WerewolfData::isTransformed).orElse(false);
+        return WerewolfRenderHooks.leaveHandToMinecraft(player, mainHand);
     }
 
     private PunchyCompat() {}

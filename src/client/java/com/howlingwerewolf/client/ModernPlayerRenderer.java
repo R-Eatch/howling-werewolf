@@ -11,8 +11,11 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 
 /** Player-only renderers; Alpha and feral entities continue using their Classic renderers. */
 final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPlayer, AvatarRenderState, ModernPlayerModel<AvatarRenderState>> {
@@ -26,7 +29,7 @@ final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPl
                 @Override public void submit(PoseStack pose, SubmitNodeCollector collector, int light,
                                              AvatarRenderState state, float yRot, float xRot) {
                     var item = WerewolfRenderData.get(state).mouthItem();
-                    if (item.isEmpty()) return;
+                    if (item.isEmpty() || !getParentModel().rig.drawable("muzzle")) return;
                     pose.pushPose();
                     getParentModel().translateToMouth(pose);
                     pose.rotate(Axis.XP.rotationDegrees(90));
@@ -36,7 +39,15 @@ final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPl
                 }
             });
         } else {
-            addLayer(new ItemInHandLayer<>(this));
+            addLayer(new ItemInHandLayer<>(this) {
+                @Override protected void submitArmWithItem(AvatarRenderState state, ItemStackRenderState item,
+                        ItemStack stack, HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light) {
+                    String paw = arm == HumanoidArm.RIGHT ? "right_paw" : "left_paw";
+                    if (getParentModel().rig.drawable(paw)) {
+                        super.submitArmWithItem(state, item, stack, arm, pose, collector, light);
+                    }
+                }
+            });
             if (form == WerewolfForm.WEREWOLF) {
                 addLayer(new ModernEquipmentLayer<>(this, context));
                 addLayer(new ModernWingsLayer(this, context));

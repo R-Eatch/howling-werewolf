@@ -78,6 +78,9 @@ public final class ClientModEvents {
         resources.registerReloadListener(new WerewolfSkinCatalog());
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter_models"), new HunterModelResources());
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+                Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "dynamic_animations"),
+                new com.howlingwerewolf.client.animation.DynamicAnimationResources());
     }
     private ClientModEvents() { }
 }

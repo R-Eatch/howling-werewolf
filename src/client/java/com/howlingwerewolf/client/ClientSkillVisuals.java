@@ -102,7 +102,7 @@ public final class ClientSkillVisuals {
                 WAVES.put(packet.casterId(), new Wavefront(wave, Math.min(now, packet.gameTick())));
             }
             case Transform transform -> {
-                if (duration > 0 && scene.getEntity(packet.casterId()) instanceof Player player) {
+                if (scene.getEntity(packet.casterId()) instanceof Player player) {
                     ClientFormPresentation.start(player, transform, now);
                 }
             }
@@ -220,7 +220,15 @@ public final class ClientSkillVisuals {
                     case WolfSpiritSummon summon -> summon(layers, summon, age);
                     case PounceLaunch launch -> launch(layers, launch, age);
                     case PounceImpact impact -> impact(layers, impact, age);
-                    case TrialCue trial -> ClientRitualVisuals.drawCue(layers, trial, age);
+                    case TrialCue trial -> {
+                        if (trial.moment() != TrialMoment.REALM_WAVE
+                                || scene.getBlockEntity(net.minecraft.core.BlockPos.containing(trial.center()))
+                                instanceof com.howlingwerewolf.trial.RitualAltarBlockEntity altar
+                                && altar.isTrialActive() && altar.getTrialKind() == trial.trialKind()
+                                && cue.packet.gameTick() >= altar.getStageStartedAt()) {
+                            ClientRitualVisuals.drawCue(layers, trial, age);
+                        }
+                    }
                     case AlphaPackSummon summon -> ClientRitualVisuals.drawPackSummon(layers, summon, age);
                     case ClawStrike slash -> {
                         Vec3 center = slash.center();

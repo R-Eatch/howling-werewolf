@@ -6,13 +6,20 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.6.0** |
+| Mod 版本 | **1.6.3** |
 | Minecraft Java 版 | 26.3 |
 | Fabric Loader | 0.20.1 或更新版本 |
 | Fabric API | 0.166.2+26.3 或更新版本 |
 | Java | 25 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.0-fabric-26.3.jar`。服务端和每个客户端需安装同一版本。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.3-fabric-26.3.jar`。服务端和每个客户端需安装同一版本（协议 32）。
+
+## v1.6.3
+
+- 三界试炼在狼人等级 5、10、15 依次解锁，可在主世界夜间开启。天球在第 10、30、60 秒各召唤 4–7 只怪物，即使试炼中途天亮也会继续。最后一波分别迎战林荫灰狼、赤焰狂狼或银誓守月人队长。下界和末地来袭者的生命值提高，末地还可能出现猎人援军。可携随从参战。三场试炼均可重打，首通分别奖励 1/1、2/1、3/2 点技能点与技能树点。
+- K 键进阶界面显示称号，内置交互指南显示试炼顺序和祭坛供品。增强特效下，Alpha 试炼拥有更大的专属天球。Alpha 试炼要求 15 级并通过三界试炼。已有 Alpha 胜利记录的玩家保留 Alpha 称号，并可在 15 级重打 Alpha 试炼。
+- 四套现代模型的变身关键帧从 `assets/howlingwerewolf/animations/dynamic/` 载入，资源包覆盖可用 **F3+T** 重载。动态模式下，第一人称手臂会演出狼毛和利爪的生长与消退。将 `config/howlingwerewolf-client.json` 中的 `effects.transformAnimationStyle` 设为 `"classic"` 可切换为第三人称弹性缩放与第一人称手臂即时切换。
+- 新增三界进度成就。The Last Alpha 要求击败 Alpha 并达到 20 级。
 
 ## v1.6.0
 
