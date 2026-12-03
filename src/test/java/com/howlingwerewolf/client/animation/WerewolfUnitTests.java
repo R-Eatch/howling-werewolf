@@ -251,7 +251,7 @@ final class WerewolfUnitTests {
             }
         }
         equal(63, reviewed, "Reviewed keys");
-        equal(7, removed, "Removed review keys");
+        equal(12, removed, "Removed review keys");
         System.out.println(reviewed + " reviewed strings per language matched verbatim, " + removed + " obsolete keys absent");
     }
 
