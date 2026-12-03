@@ -14,6 +14,8 @@ import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.network.SkillVisualPacket.TrialCue;
 import com.howlingwerewolf.network.SkillVisualPacket.TrialMoment;
+import com.howlingwerewolf.trial.stage.StageTrialController;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -39,39 +41,27 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class AlphaTrialManager {
     public static final double BARRIER_RADIUS = 18.0D;
-    public static final int MIN_LEVEL = 10;
+    public static final int MIN_LEVEL = 15;
     public static final BlockPos[] OUTER_OFFSETS = MoonOathRitual.OUTER_OFFSETS.toArray(BlockPos[]::new);
     public static final int ACTIVATION_TICKS = 20 * 12;
     public static final int HUNTER_COUNT = 7;
     public static final double HUNTER_SPAWN_RADIUS = 8.0;
     private static final String PENDING_FAILURE_TAG = "HowlingWerewolfAlphaTrialFailed";
+    private static final String PENDING_STAGE_FAILURE_TAG = "HowlingWerewolfStageTrialFailed";
     private static final Map<UUID, TrialLocation> ACTIVE_TRIALS = new ConcurrentHashMap<>();
 
     public enum FailureReason { OWNER_MISSING, OWNER_LEFT, ALTAR_BROKEN, PEACEFUL, SPAWN_REJECTED }
 
     public static void tryStart(ServerPlayer player, BlockPos center) {
         ServerLevel level = player.serverLevel();
-        if (level.getDifficulty() == Difficulty.PEACEFUL) {
-            reject(player, "message.howlingwerewolf.trial.peaceful");
-            return;
-        }
-        if (level.dimension() != Level.OVERWORLD) {
-            reject(player, "message.howlingwerewolf.trial.overworld_only");
-            return;
-        }
-        long time = Math.floorMod(level.getDayTime(), 24000L);
-        if (time < 13000L || time >= 23000L) {
-            reject(player, "message.howlingwerewolf.trial.night_only");
-            return;
-        }
-        if (!(level.getBlockEntity(center) instanceof RitualAltarBlockEntity central)
-                || !central.isCentral()) return;
-        if (central.isTrialActive() || central.isCompanionRitualActive()) {
-            reject(player, "message.howlingwerewolf.trial.already_active");
-            return;
-        }
+        RitualAltarBlockEntity central = validateSite(player, center);
+        if (central == null) return;
 
         WerewolfData data = WerewolfApi.get(player).orElse(null);
+        if (data != null && data.isWerewolf() && !data.hasClearedAllStageTrials() && !data.hasDefeatedAlpha()) {
+            reject(player, "message.howlingwerewolf.trial.alpha_prereq_required", data.getTrialStage());
+            return;
+        }
         if (data == null || !data.isWerewolf() || data.getLevel() < MIN_LEVEL) {
             reject(player, "message.howlingwerewolf.trial.level_required");
             return;
@@ -85,8 +75,8 @@ public final class AlphaTrialManager {
             return;
         }
 
-        List<RitualAltarBlockEntity> outerAltars = findValidOuterAltars(level, center);
-        if (!central.hasExpectedOffering() || outerAltars.size() != 4) {
+        List<RitualAltarBlockEntity> outerAltars = MoonOathRitual.findOuterAltars(level, center);
+        if (!central.hasExpectedOffering() || !MoonOathRitual.ALPHA_TRIAL.matchesOuterAltars(outerAltars)) {
             reject(player, "message.howlingwerewolf.trial.structure_invalid");
             return;
         }
@@ -94,12 +84,43 @@ public final class AlphaTrialManager {
         central.consumeOffering();
         outerAltars.forEach(RitualAltarBlockEntity::consumeOffering);
         central.startTrial(player.getUUID());
-        ACTIVE_TRIALS.put(player.getUUID(), new TrialLocation(level.dimension(), center.immutable()));
+        trackTrial(level, central);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.trial.begin")
                 .withStyle(ChatFormatting.DARK_PURPLE));
         level.playSound(null, center, SoundEvents.BEACON_ACTIVATE,
                 SoundSource.BLOCKS, 1.4F, 0.62F);
         showCue(level, central, TrialMoment.ACTIVATION, Vec3.atBottomCenterOf(center));
+    }
+
+    public static RitualAltarBlockEntity validateSite(ServerPlayer player, BlockPos center) {
+        ServerLevel level = player.serverLevel();
+        long time = Math.floorMod(level.getDayTime(), 24000L);
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+            reject(player, "message.howlingwerewolf.trial.peaceful");
+        } else if (level.dimension() != Level.OVERWORLD) {
+            reject(player, "message.howlingwerewolf.trial.overworld_only");
+        } else if (time < 13000L || time >= 23000L) {
+            reject(player, "message.howlingwerewolf.trial.night_only");
+        } else if (level.getBlockEntity(center) instanceof RitualAltarBlockEntity altar && altar.isCentral()) {
+            if (altar.isTrialActive() || altar.isCompanionRitualActive() || ACTIVE_TRIALS.containsKey(player.getUUID())) {
+                reject(player, "message.howlingwerewolf.trial.already_active");
+            } else {
+                return altar;
+            }
+        }
+        return null;
+    }
+
+    public static void trackTrial(ServerLevel level, RitualAltarBlockEntity altar) {
+        if (altar.getTrialOwner() != null) {
+            ACTIVE_TRIALS.put(altar.getTrialOwner(), new TrialLocation(level.dimension(), altar.getBlockPos()));
+        }
+    }
+
+    public static void stopTracking(ServerLevel level, RitualAltarBlockEntity altar) {
+        if (altar.getTrialOwner() != null) {
+            ACTIVE_TRIALS.remove(altar.getTrialOwner(), new TrialLocation(level.dimension(), altar.getBlockPos()));
+        }
     }
 
     public static void tick(RitualAltarBlockEntity altar) {
@@ -109,9 +130,7 @@ public final class AlphaTrialManager {
             return;
         }
         UUID ownerId = altar.getTrialOwner();
-        if (ownerId != null) {
-            ACTIVE_TRIALS.put(ownerId, new TrialLocation(level.dimension(), altar.getBlockPos().immutable()));
-        }
+        trackTrial(level, altar);
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
         if (owner == null || !owner.isAlive() || owner.serverLevel() != level) {
             fail(altar, FailureReason.OWNER_MISSING);
@@ -129,7 +148,9 @@ public final class AlphaTrialManager {
         }
 
         maintainBarrier(level, center, owner, altar);
-        if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
+        if (altar.getStageType() != null) {
+            StageTrialController.tick(level, altar, owner, altar.getStageType());
+        } else if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
             altar.advanceRitualTick();
             if (altar.getRitualTicks() >= ACTIVATION_TICKS) spawnHunters(altar, owner);
         } else if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_HUNTERS) {
@@ -150,18 +171,6 @@ public final class AlphaTrialManager {
         }
     }
 
-    private static List<RitualAltarBlockEntity> findValidOuterAltars(ServerLevel level, BlockPos center) {
-        List<RitualAltarBlockEntity> result = new ArrayList<>();
-        for (BlockPos offset : OUTER_OFFSETS) {
-            BlockPos pos = center.offset(offset);
-            if (!level.getBlockState(pos).is(ModBlocks.RITUAL_ALTAR.get())
-                    || !(level.getBlockEntity(pos) instanceof RitualAltarBlockEntity altar)
-                    || altar.isCentral() || !altar.hasExpectedOffering()) return List.of();
-            result.add(altar);
-        }
-        return result;
-    }
-
     private static boolean isStructureIntact(ServerLevel level, BlockPos center) {
         if (!level.getBlockState(center).is(ModBlocks.CENTRAL_RITUAL_ALTAR.get())) return false;
         for (BlockPos offset : OUTER_OFFSETS) {
@@ -172,7 +181,7 @@ public final class AlphaTrialManager {
         return true;
     }
 
-    private static boolean hasOtherPlayerInside(ServerLevel level, BlockPos center, ServerPlayer owner) {
+    public static boolean hasOtherPlayerInside(ServerLevel level, BlockPos center, ServerPlayer owner) {
         Vec3 middle = Vec3.atCenterOf(center);
         AABB arena = new AABB(center).inflate(BARRIER_RADIUS, 8.0D, BARRIER_RADIUS);
         return level.getEntitiesOfClass(ServerPlayer.class, arena, player -> player != owner
@@ -261,7 +270,7 @@ public final class AlphaTrialManager {
 
     private static boolean belongsToTrial(RitualAltarBlockEntity altar, LivingEntity entity) {
         UUID alphaId = altar.getAlphaId();
-        if (altar.getHunterIds().contains(entity.getUUID())) return true;
+        if (altar.tracksStageMob(entity.getUUID()) || altar.getHunterIds().contains(entity.getUUID())) return true;
         if (alphaId == null) return false;
         if (alphaId.equals(entity.getUUID())) return true;
         return entity instanceof AlphaMinionEntity minion && alphaId.equals(minion.getAlphaOwner())
@@ -284,7 +293,7 @@ public final class AlphaTrialManager {
 
     public static void showCue(ServerLevel level, RitualAltarBlockEntity altar, TrialMoment moment, Vec3 focus) {
         ModNetwork.showTrial(level, new TrialCue(moment, Vec3.atBottomCenterOf(altar.getBlockPos()),
-                focus, altar.getTrialPhase(), altar.isAlphaRevived()));
+                focus, altar.getTrialPhase(), altar.isAlphaRevived(), altar.getTrialKind()));
     }
 
     public static boolean onAlphaRevived(AlphaWerewolfEntity alpha) {
@@ -300,7 +309,11 @@ public final class AlphaTrialManager {
     public static void fail(RitualAltarBlockEntity altar, FailureReason reason) {
         if (!(altar.getLevel() instanceof ServerLevel level) || !altar.isTrialActive()) return;
         UUID ownerId = altar.getTrialOwner();
-        if (ownerId != null) ACTIVE_TRIALS.remove(ownerId);
+        if (altar.getStageType() != null) {
+            StageTrialController.fail(level, altar, reason);
+            return;
+        }
+        stopTracking(level, altar);
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
         if (owner != null) {
             owner.sendSystemMessage(Component.translatable(reason == FailureReason.SPAWN_REJECTED
@@ -340,7 +353,7 @@ public final class AlphaTrialManager {
                 || altar.getTrialPhase() != RitualAltarBlockEntity.PHASE_ALPHA
                 || !alpha.getUUID().equals(altar.getAlphaId())) return;
         UUID ownerId = altar.getTrialOwner();
-        if (ownerId != null) ACTIVE_TRIALS.remove(ownerId);
+        stopTracking(level, altar);
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
         if (owner == null || !owner.isAlive()) {
             fail(altar, FailureReason.OWNER_MISSING);
@@ -371,6 +384,7 @@ public final class AlphaTrialManager {
                             .withStyle(ChatFormatting.GOLD));
                 }
             }
+            WerewolfGuide.checkLastAlpha(owner, data);
             ModNetwork.sync(owner, data);
         });
         showCue(level, altar, TrialMoment.VICTORY, alpha.position());
@@ -389,8 +403,8 @@ public final class AlphaTrialManager {
         return Math.sqrt(x * x + z * z);
     }
 
-    private static void reject(ServerPlayer player, String key) {
-        player.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.RED));
+    public static void reject(ServerPlayer player, String key, Object... args) {
+        player.sendSystemMessage(Component.translatable(key, args).withStyle(ChatFormatting.RED));
     }
 
     /** Marks a running oath as failed before the owner leaves the server player list. */
@@ -405,13 +419,23 @@ public final class AlphaTrialManager {
             ACTIVE_TRIALS.remove(player.getUUID());
             return;
         }
-        player.getPersistentData().putBoolean(PENDING_FAILURE_TAG, true);
+        if (altar.getTrialKind() == 0) {
+            player.getPersistentData().putBoolean(PENDING_FAILURE_TAG, true);
+        } else {
+            player.getPersistentData().putByte(PENDING_STAGE_FAILURE_TAG, altar.getTrialKind());
+        }
         fail(altar, FailureReason.OWNER_MISSING);
     }
 
     /** A closed connection cannot display chat, so repeat the unified failure line on login. */
     public static void deliverPendingFailureMessage(ServerPlayer player) {
-        if (!player.getPersistentData().getBoolean(PENDING_FAILURE_TAG)) return;
+        var root = player.getPersistentData();
+        StageTrialType stage = StageTrialType.byNumber(root.getByte(PENDING_STAGE_FAILURE_TAG));
+        root.remove(PENDING_STAGE_FAILURE_TAG);
+        if (stage != null) {
+            player.sendSystemMessage(StageTrialController.failureMessage(stage, FailureReason.OWNER_MISSING));
+        }
+        if (!root.getBoolean(PENDING_FAILURE_TAG)) return;
         player.getPersistentData().remove(PENDING_FAILURE_TAG);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.trial.failed")
                 .withStyle(ChatFormatting.DARK_RED));

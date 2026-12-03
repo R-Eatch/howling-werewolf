@@ -31,7 +31,7 @@ import java.util.Map;
 /** Geometry and all 27 original PNGs are read directly from the three bundled bbmodel files. */
 public final class ModernModelResources extends SimplePreparableReloadListener<ModernModelResources.Prepared> {
     static final List<WerewolfForm> FORMS = List.of(WerewolfForm.WEREWOLF, WerewolfForm.QUADRUPED, WerewolfForm.BEAST);
-    private static final ResourceLocation PLAYER_GEOMETRY = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation PLAYER_GEOMETRY = new ResourceLocation(
             HowlingWerewolf.MOD_ID, "models/entity/modern/werewolf_player.bbmodel");
     private static Map<WerewolfForm, BlockbenchModel> models = Map.of();
     private static PlayerParts playerParts;
@@ -40,8 +40,15 @@ public final class ModernModelResources extends SimplePreparableReloadListener<M
     protected record Prepared(Map<WerewolfForm, BlockbenchModel> models, Map<ResourceLocation, byte[]> textures,
                               PlayerParts playerParts) {}
 
-    record PlayerParts(ModelPart head, ModelPart tail, ModelPart tailTip, ModelPart rightArm, ModelPart leftArm) {
+    record PlayerParts(ModelPart head, ModelPart tail, ModelPart tailTip, ModelPart rightArm, ModelPart leftArm,
+                       Map<String, ModelPart> bones) {
         ModelPart arm(HumanoidArm side) { return side == HumanoidArm.RIGHT ? rightArm : leftArm; }
+        void resetPose() {
+            for (ModelPart bone : bones.values()) {
+                bone.resetPose();
+                bone.xScale = bone.yScale = bone.zScale = 1.0F;
+            }
+        }
     }
 
     static ResourceLocation modelId(WerewolfForm form) {
@@ -104,7 +111,7 @@ public final class ModernModelResources extends SimplePreparableReloadListener<M
             // The parent PlayerModel supplies the animated head, arm and torso transforms.
             // Read the named subtrees directly at their Blockbench size, without the scaled root pose.
             var parts = new PlayerParts(atParentOrigin(bones.bone("head")), bones.bone("tail_main12"), bones.bone("tail_12"),
-                    atParentOrigin(bones.bone("rightArm")), atParentOrigin(bones.bone("leftArm")));
+                    atParentOrigin(bones.bone("rightArm")), atParentOrigin(bones.bone("leftArm")), bones.bones());
             return new Prepared(Map.copyOf(definitions), Map.copyOf(textures), parts);
         } catch (IOException error) {
             throw new UncheckedIOException("Unable to load Modern model " + PLAYER_GEOMETRY, error);

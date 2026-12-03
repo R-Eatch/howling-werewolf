@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/first_point",
+  "display": {
+    "icon": { "item": "howlingwerewolf:silver_ingot" },
+    "title": { "translate": "advancement.howlingwerewolf.trial_overworld.title" },
+    "description": { "translate": "advancement.howlingwerewolf.trial_overworld.desc" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

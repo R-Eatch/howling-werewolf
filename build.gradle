@@ -12,10 +12,8 @@ base {
     archivesName = mod_id
 }
 
-// Compile with the available JDK while keeping Minecraft 1.20.1-compatible Java 17 bytecode.
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 tasks.withType(JavaCompile).configureEach {
     options.release = 17
@@ -122,6 +120,10 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 repositories {
     mavenCentral()
     maven {
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
+    }
+    maven {
         name = 'MinecraftLibraries'
         url = 'https://libraries.minecraft.net/'
     }
@@ -140,7 +142,40 @@ dependencies {
     // The "userdev" classifier will be requested and setup by ForgeGradle.
     // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
+    def localJeiApi = providers.gradleProperty('werewolfJeiApi').orNull
+    if (localJeiApi != null) {
+        compileOnly files(localJeiApi)
+    } else {
+        compileOnly('mezz.jei:jei-1.20.1-common-api:15.20.0.106') { transitive = false }
+    }
+
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+// Use the existing offline runtime for the standalone regression checks.
+sourceSets.test {
+    compileClasspath += sourceSets.main.compileClasspath
+}
+def unitTestClasspath = sourceSets.test.output + sourceSets.test.compileClasspath
+def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks realm trials, save and packet compatibility, animations, and bilingual resources.'
+    dependsOn tasks.named('testClasses')
+    classpath = unitTestClasspath
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    workingDir = layout.buildDirectory.get().asFile
+    mainClass = 'com.howlingwerewolf.client.animation.WerewolfUnitTests'
+    def review = providers.gradleProperty('werewolfTextReview').orNull
+    if (review != null) {
+        def reviewFile = file(review)
+        inputs.file(reviewFile)
+        args reviewFile.absolutePath
+    }
+}
+tasks.named('test') {
+    dependsOn unitTests
+    classpath = unitTestClasspath
+    exclude '**/WerewolfUnitTests.class'
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

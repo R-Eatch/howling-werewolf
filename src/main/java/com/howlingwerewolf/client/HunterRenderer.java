@@ -4,8 +4,11 @@ import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.entity.HunterEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public final class HunterRenderer extends HumanoidMobRenderer<HunterEntity, HunterModel<HunterEntity>> {
@@ -24,6 +27,9 @@ public final class HunterRenderer extends HumanoidMobRenderer<HunterEntity, Hunt
         hunterModel = model;
         watcherModel = new HunterModel<>(HunterModelResources.bakeHunter(true));
         modelRevision = HunterModelResources.revision();
+        addLayer(new HumanoidArmorLayer<>(this,
+                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
     }
 
     @Override
@@ -43,6 +49,18 @@ public final class HunterRenderer extends HumanoidMobRenderer<HunterEntity, Hunt
         } finally {
             model = previous;
         }
+    }
+
+    @Override
+    protected boolean shouldShowName(HunterEntity entity) {
+        return entity.hasCustomName() && entity.isCustomNameVisible() || super.shouldShowName(entity);
+    }
+
+    @Override
+    protected void scale(HunterEntity entity, PoseStack pose, float partialTick) {
+        super.scale(entity, pose, partialTick);
+        float size = entity.getScale();
+        pose.scale(size, size, size);
     }
 
     @Override

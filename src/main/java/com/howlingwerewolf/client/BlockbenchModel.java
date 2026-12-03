@@ -67,6 +67,9 @@ final class BlockbenchModel {
         void transform(String name, PoseStack pose) {
             for (ModelPart part : paths.get(name)) part.translateAndRotate(pose);
         }
+        boolean drawable(String name) {
+            return paths.get(name).stream().allMatch(BlockbenchModel::hasRenderScale);
+        }
     }
 
     Baked bake(float height) {
@@ -209,7 +212,7 @@ final class BlockbenchModel {
      */
     static void render(ModelPart part, PoseStack pose, VertexConsumer buffer, int light, int overlay,
                        float red, float green, float blue, float alpha) {
-        if (!part.visible || part.cubes.isEmpty() && part.children.isEmpty()) return;
+        if (!part.visible || !hasRenderScale(part) || part.cubes.isEmpty() && part.children.isEmpty()) return;
         pose.pushPose();
         try {
             part.translateAndRotate(pose);
@@ -221,6 +224,12 @@ final class BlockbenchModel {
             pose.popPose();
         }
     }
+
+    static boolean hasRenderScale(ModelPart part) {
+        return validScale(part.xScale) && validScale(part.yScale) && validScale(part.zScale);
+    }
+
+    private static boolean validScale(float value) { return Float.isFinite(value) && Math.abs(value) >= 1e-4F; }
 
     static float[] bounds(ModelPart root) {
         float[] result = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,

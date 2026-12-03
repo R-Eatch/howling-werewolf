@@ -1,6 +1,8 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.companion.CompanionRitual;
+import com.howlingwerewolf.trial.stage.StageTrialController;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -57,8 +59,8 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        boolean validOffering = MoonOathRitual.ALPHA_TRIAL.matchesOffering(held, central)
-                || MoonOathRitual.SUMMON_BROTHER.matchesOffering(held, central);
+        boolean validOffering = !altar.isTrialActive() && !altar.isCompanionRitualActive()
+                && MoonOathRitual.acceptsOffering(held, central);
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
@@ -68,18 +70,28 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-
-        if (central && held.isEmpty() && altar.hasExpectedOffering()
-                && player instanceof ServerPlayer serverPlayer && !level.isClientSide) {
+        if (!central || !held.isEmpty() || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
+        if (altar.isTrialActive() || altar.isCompanionRitualActive()) {
+            AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.already_active");
+        } else if (altar.hasExpectedOffering()) {
             AlphaTrialManager.tryStart(serverPlayer, pos);
-            return InteractionResult.CONSUME;
+        } else if (MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) {
+            var outer = MoonOathRitual.findOuterAltars(serverPlayer.serverLevel(), pos);
+            if (MoonOathRitual.SUMMON_BROTHER.matchesOuterAltars(outer)) {
+                CompanionRitual.tryStart(serverPlayer, pos);
+            } else {
+                for (StageTrialType stage : StageTrialType.values()) {
+                    if (stage.ritual().matchesOuterAltars(outer)) {
+                        StageTrialController.tryStart(serverPlayer, pos, stage);
+                        return InteractionResult.CONSUME;
+                    }
+                }
+                AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.structure_invalid");
+            }
+        } else {
+            return InteractionResult.PASS;
         }
-        if (central && MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)
-                && player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
-            CompanionRitual.tryStart(serverPlayer, pos);
-            return InteractionResult.CONSUME;
-        }
-        return InteractionResult.PASS;
+        return InteractionResult.CONSUME;
     }
 
     @Override
@@ -89,6 +101,14 @@ public final class RitualAltarBlock extends BaseEntityBlock {
                 && level.getBlockEntity(pos) instanceof RitualAltarBlockEntity altar) {
             if (!level.isClientSide && altar.isTrialActive()) {
                 AlphaTrialManager.fail(altar, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
+            } else if (!level.isClientSide && !central) {
+                for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
+                    BlockPos center = pos.subtract(offset);
+                    if (level.hasChunkAt(center) && level.getBlockEntity(center) instanceof RitualAltarBlockEntity active
+                            && active.isTrialActive() && active.getStageType() != null) {
+                        AlphaTrialManager.fail(active, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
+                    }
+                }
             }
             altar.dropOffering();
             CompanionRitual.cancel(altar);

@@ -1,5 +1,5 @@
 {
-  "parent": "howlingwerewolf:guide/obtain_alpha_badge",
+  "parent": "howlingwerewolf:guide/trial_end",
   "display": {
     "icon": { "item": "howlingwerewolf:silver_sword" },
     "title": { "translate": "advancement.howlingwerewolf.defeat_alpha.title" },

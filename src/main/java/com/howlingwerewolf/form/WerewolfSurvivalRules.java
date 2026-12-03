@@ -143,6 +143,7 @@ public final class WerewolfSurvivalRules {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.level_up",
                         data.getLevel())
                         .withStyle(ChatFormatting.GOLD));
+                com.howlingwerewolf.event.WerewolfGuide.checkLastAlpha(player, data);
             }
             ModNetwork.sync(player, data);
         });
@@ -341,6 +342,7 @@ public final class WerewolfSurvivalRules {
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.level_up",
                     data.getLevel())
                     .withStyle(ChatFormatting.GOLD));
+            com.howlingwerewolf.event.WerewolfGuide.checkLastAlpha(player, data);
         }
         ModNetwork.sync(player, data);
     }

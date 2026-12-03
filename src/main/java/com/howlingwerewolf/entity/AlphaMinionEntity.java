@@ -1,6 +1,7 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -80,9 +81,14 @@ public final class AlphaMinionEntity extends Wolf implements WerewolfNpcAppearan
     }
 
     @Override
+    public boolean fireImmune() {
+        return StageTrialEncounters.isFireImmune(this) || super.fireImmune();
+    }
+
+    @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         boolean hurt = super.doHurtTarget(target);
-        if (hurt && target instanceof LivingEntity living) {
+        if (hurt && target instanceof LivingEntity living && !StageTrialEncounters.isTrialMob(this)) {
             living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 20 * 10, 0), this);
             living.addEffect(new MobEffectInstance(MobEffects.POISON, 20 * 10, 0), this);
         }

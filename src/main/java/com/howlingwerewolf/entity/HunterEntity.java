@@ -4,8 +4,13 @@ import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
@@ -52,6 +57,9 @@ public final class HunterEntity extends PathfinderMob {
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> TRIAL_HUNTER =
             net.minecraft.network.syncher.SynchedEntityData.defineId(HunterEntity.class,
                     net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> REALM_BOSS_STAGE =
+            SynchedEntityData.defineId(HunterEntity.class, EntityDataSerializers.BYTE);
+
     private boolean villagePatrol;
     private long villageKey;
     @Nullable private LivingEntity captainAttacker;
@@ -66,6 +74,22 @@ public final class HunterEntity extends PathfinderMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(TRIAL_HUNTER, false);
+        entityData.define(REALM_BOSS_STAGE, (byte) 0);
+    }
+
+    public void setRealmTrialBoss(@Nullable StageTrialType stage) {
+        entityData.set(REALM_BOSS_STAGE, (byte) (stage == null ? 0 : stage.stageNumber()));
+    }
+
+    @Override
+    public float getScale() {
+        return super.getScale() * StageTrialType.bossScale(entityData.get(REALM_BOSS_STAGE));
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (REALM_BOSS_STAGE.equals(key)) refreshDimensions();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -138,8 +162,10 @@ public final class HunterEntity extends PathfinderMob {
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        if (StageTrialEncounters.isWindingUp(this)) return false;
         boolean hurt = super.doHurtTarget(target);
-        if (hurt && target instanceof Player player && isWerewolfPlayer(player)) {
+        if (hurt && !StageTrialEncounters.isTrialMob(this)
+                && target instanceof Player player && isWerewolfPlayer(player)) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 10, 0), this);
             player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 20 * 10, 0), this);
         }
@@ -276,6 +302,7 @@ public final class HunterEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        setRealmTrialBoss(StageTrialEncounters.bossStage(this));
         entityData.set(TRIAL_HUNTER, tag.getBoolean("TrialHunter"));
         villagePatrol = tag.getBoolean("VillagePatrol");
         villageKey = tag.getLong("VillageKey");

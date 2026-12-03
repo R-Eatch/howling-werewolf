@@ -1,7 +1,14 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.ModernSkin;
+import com.howlingwerewolf.WerewolfSkin;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -43,9 +50,13 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     static final double FERAL_MAX_HEALTH = 40.0;
     private static final NpcAppearanceData.Keys APPEARANCE = new NpcAppearanceData.Keys(
             net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN),
-            net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT));
+            net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT),
+            net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.STRING));
     private static final int SUMMONED_EFFECT_DURATION = 20 * 60 * 10;
     private static final int SUMMONED_RESISTANCE_DURATION = 20 * 30;
+
+    private static final EntityDataAccessor<Byte> REALM_BOSS_STAGE =
+            SynchedEntityData.defineId(WerewolfEntity.class, EntityDataSerializers.BYTE);
 
     private boolean summonedByAlpha;
     private UUID alphaOwner;
@@ -59,11 +70,33 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         NpcAppearanceData.define(entityData, APPEARANCE);
+        entityData.define(REALM_BOSS_STAGE, (byte) 0);
     }
 
     @Override public com.howlingwerewolf.WerewolfModelSet getNpcModelSet() { return NpcAppearanceData.modelSet(entityData, APPEARANCE); }
     @Override public com.howlingwerewolf.ModernSkin getNpcCoat() { return NpcAppearanceData.coat(entityData, APPEARANCE); }
+    @Override public WerewolfSkin getNpcClassicCoat() { return NpcAppearanceData.classicCoat(entityData, APPEARANCE); }
     @Override public com.howlingwerewolf.WerewolfForm getNpcForm() { return com.howlingwerewolf.WerewolfForm.WEREWOLF; }
+
+    public void setTrialCoats(ModernSkin modern, WerewolfSkin classic) {
+        NpcAppearanceData.setCoat(entityData, APPEARANCE, modern);
+        NpcAppearanceData.setClassicCoat(entityData, APPEARANCE, classic);
+    }
+
+    public void setRealmTrialBoss(@Nullable StageTrialType stage) {
+        entityData.set(REALM_BOSS_STAGE, (byte) (stage == null ? 0 : stage.stageNumber()));
+    }
+
+    @Override
+    public float getScale() {
+        return super.getScale() * StageTrialType.bossScale(entityData.get(REALM_BOSS_STAGE));
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (REALM_BOSS_STAGE.equals(key)) refreshDimensions();
+    }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
@@ -154,12 +187,18 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (StageTrialEncounters.isWindingUp(this)) return false;
         boolean hurt = super.doHurtTarget(target);
         if (hurt && summonedByAlpha && target instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 20 * 15, 1), this);
             living.addEffect(new MobEffectInstance(MobEffects.POISON, 20 * 5, 1), this);
         }
         return hurt;
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return StageTrialEncounters.isFireImmune(this) || super.fireImmune();
     }
 
     @Override
@@ -212,6 +251,7 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        setRealmTrialBoss(StageTrialEncounters.bossStage(this));
         summonedByAlpha = tag.getBoolean("SummonedByAlpha");
         alphaOwner = tag.hasUUID("AlphaOwner") ? tag.getUUID("AlphaOwner") : null;
         xpReward = summonedByAlpha ? 0 : 10;

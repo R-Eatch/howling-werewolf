@@ -1,6 +1,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,18 +19,28 @@ public final class WerewolfFirstPersonClawRenderer {
     private static final ModelPart BEAST_ROOT = createBeastLayer().bakeRoot();
 
     public static void render(RenderArmEvent event, boolean beastMode) {
+        render(event, beastMode, 1, 0);
+    }
+
+    static void render(RenderArmEvent event, boolean beastMode, float growth, float flex) {
+        event.setCanceled(true);
+        if (!FirstPersonTransformAnimator.validScale(growth)) return;
         ModelPart modelRoot = beastMode ? BEAST_ROOT : ROOT;
-        ModelPart arm = modelRoot.getChild(event.getArm() == HumanoidArm.RIGHT ? "right_arm" : "left_arm");
+        boolean right = event.getArm() == HumanoidArm.RIGHT;
+        ModelPart arm = modelRoot.getChild(right ? "right_arm" : "left_arm");
         arm.resetPose();
+        arm.xScale = arm.yScale = arm.zScale = growth;
+        arm.zRot += (right ? -0.10F : 0.10F) * flex;
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         VertexConsumer consumer = event.getMultiBufferSource().getBuffer(
                 RenderType.entityCutoutNoCull(WerewolfSkinTextures.get(
                         WerewolfSkinRenderContext.getSkinId(event.getPlayer()),
                         beastMode ? WerewolfForm.BEAST : WerewolfForm.WEREWOLF)));
-        arm.render(pose, consumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        if (FirstPersonTransformAnimator.validScale(arm)) {
+            arm.render(pose, consumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        }
         pose.popPose();
-        event.setCanceled(true);
     }
 
     private static LayerDefinition createLayer() {

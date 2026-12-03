@@ -8,6 +8,8 @@
     "CompanionBedUseMixin",
     "CrossbowArrowMixin",
     "LocateWatchtowerMixin",
+    "TrialMobSunlightMixin",
+    "TrialMagmaCubeSplitMixin",
     "WolfSpiritMixin",
     "LivingEntityDamageMixin",
     "PlayerDamageMixin"
@@ -15,6 +17,7 @@
   "client": [
     "client.ScentEntityMixin",
     "client.ScentMinecraftMixin",
+    "client.ItemInHandRendererAccessor",
     "client.ModernPlayerArmMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",

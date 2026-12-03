@@ -201,7 +201,7 @@ final class ModernEquipmentLayer extends RenderLayer<AbstractClientPlayer, Moder
 
         @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
             for (Piece piece : pieces) {
-                if (piece.slot() != slot) continue;
+                if (piece.slot() != slot || !rig.rig.drawable(piece.bone())) continue;
                 pose.pushPose();
                 rig.rig.transform(piece.bone(), pose);
                 if (piece.block() != null) piece.block().translateAndRotate(pose);

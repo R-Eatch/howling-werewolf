@@ -3,6 +3,8 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
+import com.howlingwerewolf.client.animation.DynamicAnimationPlayer;
+import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.PlayerModel;
@@ -31,12 +33,12 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         var model = getParentModel();
         VertexConsumer coat = coatBuffer(player, buffers);
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
-        draw(model.head, parts.head(), pose, coat, light, overlay);
+        parts.resetPose();
         float tailStrength = player.isCrouching() ? 0.55F : 1.0F;
-        parts.tail().resetPose();
-        parts.tailTip().resetPose();
         ModernPlayerModel.swayTail(parts.tail(), 1, age, limbSwing, limbAmount, tailStrength);
         ModernPlayerModel.swayTail(parts.tailTip(), 2, age, limbSwing, limbAmount, tailStrength);
+        DynamicAnimationPlayer.apply(player, WerewolfForm.WEREWOLF, true, parts.bones(), partialTick);
+        draw(model.head, parts.head(), pose, coat, light, overlay);
         draw(model.body, parts.tail(), pose, coat, light, overlay);
         draw(model.rightArm, parts.rightArm(), pose, coat, light, overlay);
         draw(model.leftArm, parts.leftArm(), pose, coat, light, overlay);
@@ -45,8 +47,22 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
     public static void renderArm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                                  ModelPart arm, HumanoidArm side) {
         if (player.isInvisible() || !WerewolfSkinRenderContext.usesModernPlayerModel(player)) return;
+        renderArm(pose, buffers, light, player, arm, side, 1, 0);
+    }
+
+    static void renderArm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
+                          ModelPart arm, HumanoidArm side, float growth, float flex) {
+        if (!FirstPersonTransformAnimator.validScale(growth) || !FirstPersonTransformAnimator.validScale(arm)) return;
         var parts = ModernModelResources.playerParts();
-        if (parts != null) draw(arm, parts.arm(side), pose, coatBuffer(player, buffers), light, OverlayTexture.NO_OVERLAY);
+        if (parts == null) return;
+        parts.resetPose();
+        boolean right = side == HumanoidArm.RIGHT;
+        ModelPart armPart = parts.arm(side);
+        ModelPart claw = parts.bones().getOrDefault(right ? "bone" : "bone2", armPart);
+        claw.xScale = claw.yScale = claw.zScale = growth;
+        claw.xRot += 0.21F * flex;
+        claw.zRot += (right ? 0.14F : -0.14F) * flex;
+        draw(arm, armPart, pose, coatBuffer(player, buffers), light, OverlayTexture.NO_OVERLAY);
     }
 
     private static VertexConsumer coatBuffer(AbstractClientPlayer player, MultiBufferSource buffers) {
@@ -56,11 +72,11 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
     }
 
     private static void draw(ModelPart parent, ModelPart part, PoseStack pose, VertexConsumer coat, int light, int overlay) {
-        if (!parent.visible) return;
+        if (!parent.visible || !BlockbenchModel.hasRenderScale(parent)) return;
         pose.pushPose();
         try {
             parent.translateAndRotate(pose);
-            part.render(pose, coat, light, overlay);
+            BlockbenchModel.render(part, pose, coat, light, overlay, 1, 1, 1, 1);
         } finally {
             pose.popPose();
         }

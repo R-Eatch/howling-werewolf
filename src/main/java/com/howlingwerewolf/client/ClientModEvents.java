@@ -67,6 +67,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerSkinReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ModernModelResources());
+        event.registerReloadListener(new com.howlingwerewolf.client.animation.DynamicAnimationResources());
         event.registerReloadListener(new WerewolfSkinCatalog());
         event.registerReloadListener(new HunterModelResources());
     }

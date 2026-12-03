@@ -45,7 +45,7 @@ public final class WerewolfGameplayEvents {
             PounceAbility.tick(player, data);
             WerewolfSurvivalRules.processTotemExperience(player, data);
             WolfSpiritAbility.tick(player, data);
-            if (data.getLevel() >= WerewolfData.getMaxLevel() && player.tickCount % 20 == 0) {
+            if (data.hasDefeatedAlpha() && data.getLevel() >= 20 && player.tickCount % 20 == 0) {
                 WerewolfGuide.lastAlpha(player);
             }
             WerewolfSurvivalRules.trackSafeGround(player, data);

@@ -4,7 +4,8 @@ Copyright © 2026 R_Eatch.
 Howling Werewolf was independently designed and developed by R_Eatch.
 
 Classic models and artwork by R_Eatch.
-Modern models and nine embedded texture palettes by thewolfulti.
+特别感谢 Leo（thewolfulti） 为本 Mod 设计、制作并分享 Modern 系列的4个模型，以及每个模型的 9 套皮肤。
+特别感谢 PastaPangolin 为全部四套 Modern 模型制作并分享动态（Dynamic）变身动画
 
 Original source code is licensed under MPL-2.0 in LICENSE.md.
 Original art assets are licensed under CC-BY-SA-4.0 as defined in

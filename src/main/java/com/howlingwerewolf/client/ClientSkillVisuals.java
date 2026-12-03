@@ -99,7 +99,7 @@ public final class ClientSkillVisuals {
             if (WAVES.size() >= MAX_WAVES) WAVES.remove(WAVES.keySet().iterator().next());
             WAVES.put(packet.casterId(), new Wavefront(wave, Math.min(now, packet.gameTick())));
         } else if (effect instanceof Transform transform) {
-            if (duration > 0 && scene.getEntity(packet.casterId()) instanceof Player player) {
+            if (scene.getEntity(packet.casterId()) instanceof Player player) {
                 ClientFormPresentation.start(player, transform, now);
             }
         } else if (effect instanceof PounceLaunch launch) {
@@ -217,7 +217,13 @@ public final class ClientSkillVisuals {
                 } else if (effect instanceof PounceImpact impact) {
                     impact(layers, impact, age);
                 } else if (effect instanceof TrialCue trial) {
-                    ClientRitualVisuals.drawCue(layers, trial, age);
+                    if (trial.moment() != TrialMoment.REALM_WAVE
+                            || scene.getBlockEntity(net.minecraft.core.BlockPos.containing(trial.center()))
+                            instanceof com.howlingwerewolf.trial.RitualAltarBlockEntity altar
+                            && altar.isTrialActive() && altar.getTrialKind() == trial.trialKind()
+                            && cue.packet.gameTick() >= altar.getStageStartedAt()) {
+                        ClientRitualVisuals.drawCue(layers, trial, age);
+                    }
                 } else if (effect instanceof AlphaPackSummon summon) {
                     ClientRitualVisuals.drawPackSummon(layers, summon, age);
                 } else if (effect instanceof ClawStrike slash) {
