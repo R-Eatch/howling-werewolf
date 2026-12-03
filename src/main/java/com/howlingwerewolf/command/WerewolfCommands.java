@@ -7,6 +7,7 @@ import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
 import com.howlingwerewolf.form.WerewolfFormService;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -56,6 +57,9 @@ public final class WerewolfCommands {
                                 .then(Commands.argument("unlocked", BoolArgumentType.bool())
                                         .executes(ctx -> setAbility(ctx, player(ctx), StringArgumentType.getString(ctx, "ability"),
                                                 BoolArgumentType.getBool(ctx, "unlocked")))))))
+                .then(Commands.literal("settrial").then(Commands.argument("target", EntityArgument.player())
+                        .then(Commands.argument("stage", IntegerArgumentType.integer(0, StageTrialType.MAX_STAGE))
+                                .executes(ctx -> setTrial(ctx, player(ctx), IntegerArgumentType.getInteger(ctx, "stage"))))))
                 .then(Commands.literal("unlockalpha").then(Commands.argument("target", EntityArgument.player())
                         .executes(ctx -> unlockAlpha(ctx, player(ctx), true))
                         .then(Commands.argument("state", BoolArgumentType.bool())
@@ -139,6 +143,10 @@ public final class WerewolfCommands {
         return editProgression(ctx, player, false, data -> data.setAbility(ability, unlocked), ability.id() + "=" + unlocked);
     }
 
+    private static int setTrial(CommandContext<CommandSourceStack> ctx, ServerPlayer player, int stage) {
+        return editProgression(ctx, player, false, data -> data.setTrialStage(stage), "trialStage=" + stage);
+    }
+
     /** Grants the same permanent unlock as a first Alpha victory, without its badge or chat rewards. */
     private static int unlockAlpha(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean unlocked) {
         return editProgression(ctx, player, unlocked, data -> data.setAlphaDefeated(unlocked), "alphaDefeated=" + unlocked);
@@ -169,6 +177,7 @@ public final class WerewolfCommands {
                     "Werewolf " + player.getScoreboardName() + ": werewolf=" + data.isWerewolf()
                             + ", infected=" + data.isInfected() + ", form=" + data.getForm().id()
                             + ", alphaDefeated=" + data.hasDefeatedAlpha() + ", level=" + data.getLevel()
+                            + ", trialStage=" + data.getTrialStage() + ", title=" + data.getTitle()
                             + ", xp=" + data.getExperience() + "/" + WerewolfData.experienceForNextLevel(data.getLevel())
                             + ", skillPoints=" + data.getAvailableSkillPoints() + ", treePoints=" + data.getAvailableTreePoints()
                             + ", dimension=" + player.level().dimension().identifier()
@@ -179,7 +188,10 @@ public final class WerewolfCommands {
 
     private static int editProgression(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean grantBloodline,
                                        java.util.function.Consumer<WerewolfData> edit, String result) {
-        return mutate(ctx, player, data -> WerewolfFormService.editProgression(player, data, grantBloodline, edit), result);
+        return mutate(ctx, player, data -> {
+            WerewolfFormService.editProgression(player, data, grantBloodline, edit);
+            com.howlingwerewolf.event.WerewolfGuide.checkLastAlpha(player, data);
+        }, result);
     }
 
     private static int mutate(CommandContext<CommandSourceStack> ctx, ServerPlayer player,

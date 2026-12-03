@@ -113,6 +113,7 @@ public final class WerewolfCapabilityEvents {
             // mirror is only a recovery path for a genuinely fresh/default provider; never roll a
             // non-default live capability back to an older mirror on login, respawn or travel.
             WerewolfFormService.restoreAndSync(serverPlayer, data);
+            WerewolfGuide.checkLastAlpha(serverPlayer, data);
         });
     }
 

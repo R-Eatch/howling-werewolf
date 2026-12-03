@@ -52,10 +52,15 @@ public final class WerewolfResetConfirmScreen extends Screen {
             MoonUi.centered(graphics, font, Component.translatable("screen.howlingwerewolf.reset.warning"), center, y, theme.accent());
             MoonUi.centered(graphics, font, Component.translatable("screen.howlingwerewolf.reset.levels", data.getLevel(), newLevel), center, y + 20, theme.ink());
             MoonUi.centered(graphics, font, Component.translatable("screen.howlingwerewolf.reset.clears"), center, y + 38, theme.sub());
-            MoonUi.centered(graphics, font, Component.translatable("screen.howlingwerewolf.reset.experience"), center, y + 50, theme.sub());
+            var experience = Component.translatable("screen.howlingwerewolf.reset.experience");
+            int lineY = y + 50;
+            for (var line : font.split(experience, Math.max(1, width - 32))) {
+                graphics.text(font, line, center - font.width(line) / 2, lineY, theme.sub(), false);
+                lineY += font.lineHeight + 1;
+            }
             MoonUi.centered(graphics, font, Component.translatable("screen.howlingwerewolf.reset.points",
                     WerewolfData.skillPointsForLevel(newLevel, data.getEffectiveMaxLevel()),
-                    WerewolfData.treePointsForLevel(newLevel, data.getEffectiveMaxLevel())), center, y + 70, theme.ink());
+                    WerewolfData.treePointsForLevel(newLevel, data.getEffectiveMaxLevel())), center, Math.max(y + 70, lineY + 6), theme.ink());
         }
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }

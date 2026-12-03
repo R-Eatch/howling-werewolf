@@ -46,9 +46,18 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
 
     public record PounceLaunch(Vec3 feet, Vec3 direction, WerewolfForm form) implements Effect {}
     public record PounceImpact(Vec3 feet, WerewolfForm form, float radius) implements Effect {}
-    public enum TrialMoment { ACTIVATION, HUNTERS_ARRIVE, ALPHA_ARRIVES, ALPHA_REVIVES, VICTORY, BARRIER_IMPACT, BROTHER_COMPLETE }
-    public record TrialCue(TrialMoment moment, Vec3 center, Vec3 focus, int phase, boolean alphaRevived)
-            implements Effect {}
+    public enum TrialMoment { ACTIVATION, HUNTERS_ARRIVE, ALPHA_ARRIVES, ALPHA_REVIVES, VICTORY, BARRIER_IMPACT, BROTHER_COMPLETE, REALM_WAVE }
+    public record TrialCue(TrialMoment moment, Vec3 center, Vec3 focus, int phase, boolean alphaRevived, byte trialKind,
+                           List<Vec3> arrivals) implements Effect {
+        public TrialCue {
+            arrivals = List.copyOf(arrivals);
+            if (arrivals.size() > 8) throw new IllegalArgumentException("Too many realm trial arrivals");
+        }
+
+        public TrialCue(TrialMoment moment, Vec3 center, Vec3 focus, int phase, boolean alphaRevived, byte trialKind) {
+            this(moment, center, focus, phase, alphaRevived, trialKind, List.of());
+        }
+    }
     public record WoundMark(int remainingTicks, boolean poisoned) implements Effect {}
     public record SpiritTrail() implements Effect {}
     public record ClawStrike(int targetId, Vec3 center, float heading, WerewolfForm form, int flags) implements Effect {
@@ -142,6 +151,8 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
                 Vec3.STREAM_CODEC.encode(buf, trial.focus());
                 buf.writeVarInt(trial.phase());
                 buf.writeBoolean(trial.alphaRevived());
+                buf.writeByte(trial.trialKind());
+                buf.writeCollection(trial.arrivals(), Vec3.STREAM_CODEC);
             }
             case WoundMark wound -> {
                 buf.writeEnum(Kind.WOUND_MARK);
@@ -185,7 +196,8 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
             case POUNCE_LAUNCH -> new PounceLaunch(Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf), buf.readEnum(WerewolfForm.class));
             case POUNCE_IMPACT -> new PounceImpact(Vec3.STREAM_CODEC.decode(buf), buf.readEnum(WerewolfForm.class), buf.readFloat());
             case TRIAL_CUE -> new TrialCue(buf.readEnum(TrialMoment.class), Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf),
-                    buf.readVarInt(), buf.readBoolean());
+                    buf.readVarInt(), buf.readBoolean(), buf.readByte(),
+                    buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 8), Vec3.STREAM_CODEC));
             case WOUND_MARK -> new WoundMark(buf.readVarInt(), buf.readBoolean());
             case SPIRIT_TRAIL -> new SpiritTrail();
             case CLAW_STRIKE -> new ClawStrike(buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), buf.readFloat(),

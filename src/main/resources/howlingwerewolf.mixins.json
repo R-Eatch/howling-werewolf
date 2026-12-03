@@ -7,6 +7,7 @@
     "CompanionBedUseMixin",
     "EnchantmentHelperMixin",
     "LocateWatchtowerMixin",
+    "TrialMobSunlightMixin",
     "WolfSpiritMixin"
   ],
   "client": [
@@ -15,6 +16,7 @@
     "client.FormCameraMixin",
     "client.FormRenderMixin",
     "client.KeyCategoryMixin",
+    "client.ItemInHandRendererAccessor",
     "client.ParticleAlphaMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",

@@ -8,5 +8,9 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "stage_trial_howl": {
+    "subtitle": "subtitles.howlingwerewolf.stage_trial_howl",
+    "sounds": ["howlingwerewolf:stage_trial_howl"]
   }
 }

@@ -21,6 +21,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONBLOOD_HOWL = SOUNDS.register("moonblood_howl",
             () -> SoundEvent.createFixedRangeEvent(Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "moonblood_howl"), 64.0F));
 
+    public static final SoundEvent STAGE_TRIAL_HOWL =
+            SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "stage_trial_howl"));
+
     public static WolfSoundVariant.WolfSoundSet classicWolfSounds() {
         return SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds();
     }

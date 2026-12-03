@@ -35,7 +35,7 @@ final class ModernWingsLayer extends RenderLayer<AvatarRenderState, ModernPlayer
         if (!WerewolfRenderData.get(state).armoredInstinct() || !HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) return;
         var stack = state.chestEquipment;
         var equippable = stack.get(DataComponents.EQUIPPABLE);
-        if (equippable == null || equippable.assetId().isEmpty()) return;
+        if (equippable == null || equippable.assetId().isEmpty() || !getParentModel().rig.drawable("ribs")) return;
         Identifier texture = state.skin.elytra() != null ? state.skin.elytra().texturePath()
                 : state.skin.cape() != null && state.showCape ? state.skin.cape().texturePath() : null;
         pose.pushPose();

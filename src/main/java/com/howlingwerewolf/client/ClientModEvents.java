@@ -68,6 +68,8 @@ public final class ClientModEvents {
         Identifier hunters = Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "hunter_models");
         event.addListener(hunters, new HunterModelResources());
         event.addDependency(hunters, net.neoforged.neoforge.client.resources.VanillaClientListeners.ENTITY_RENDERER);
+        event.addListener(Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "dynamic_animations"),
+                new com.howlingwerewolf.client.animation.DynamicAnimationResources());
     }
 
     @SubscribeEvent

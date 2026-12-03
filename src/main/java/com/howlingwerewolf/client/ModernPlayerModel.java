@@ -109,7 +109,7 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
 
     @Override
     public void setupAnim(S state) {
-        resetPose();
+        resetRigPose();
         driver.setupAnim(state);
         for (Binding binding : bindings) {
             ModelPart source = binding.source();
@@ -145,6 +145,17 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
         var carriageData = WerewolfRenderData.get(state);
         layElbowFur(Math.max(carriageData.beastRunAmount(), carriageData.beastProwlAmount()));
         animateTail(state);
+        var animation = carriageData.dynamicAnimation();
+        if (animation != null && animation.matches(form, false)) {
+            animation.apply(rig.bones());
+            // Model.renderToBuffer calls vanilla ModelPart.render, which skips invisible subtrees.
+            for (ModelPart bone : rig.bones().values()) bone.visible = BlockbenchModel.hasRenderScale(bone);
+        }
+    }
+
+    void resetRigPose() {
+        resetPose();
+        for (ModelPart bone : rig.bones().values()) bone.visible = true;
     }
 
     private void applyNativeHands(S state) {

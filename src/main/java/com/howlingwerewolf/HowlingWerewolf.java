@@ -13,6 +13,7 @@ import com.howlingwerewolf.content.ModStructures;
 import com.howlingwerewolf.content.WerewolfPotionBrewingRecipe;
 import com.howlingwerewolf.content.WolfsbaneBrewingRecipe;
 import com.howlingwerewolf.capability.ModAttachments;
+import com.howlingwerewolf.trial.stage.StageTrialController;
 import com.howlingwerewolf.event.ModEntityEvents;
 import com.howlingwerewolf.network.ModNetwork;
 import com.mojang.logging.LogUtils;
@@ -81,6 +82,7 @@ public final class HowlingWerewolf {
         com.howlingwerewolf.content.DoubleLootCount.TYPES.register(modBus);
         ModBiomeModifiers.BIOME_MODIFIER_SERIALIZERS.register(modBus);
         ModAttachments.ATTACHMENT_TYPES.register(modBus);
+        StageTrialController.registerTickets(modBus);
         TABS.register(modBus);
         modBus.addListener(ModEntityEvents::registerSpawnPlacements);
         modBus.addListener(ModNetwork::register);

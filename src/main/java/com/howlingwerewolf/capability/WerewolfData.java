@@ -1,5 +1,8 @@
 package com.howlingwerewolf.capability;
 
+import com.howlingwerewolf.trial.WerewolfTitle;
+import com.howlingwerewolf.trial.stage.StageTrialType;
+
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
@@ -39,6 +42,7 @@ public final class WerewolfData implements ValueIOSerializable {
     private boolean modernPlayerModel;
     private boolean glowingEyes = true;
     private boolean alphaDefeated;
+    private int trialStage;
     private boolean nightVisionEnabled = true;
     private int level = 1;
     private int experience;
@@ -90,6 +94,11 @@ public final class WerewolfData implements ValueIOSerializable {
     public boolean isBeastMode() { return form == WerewolfForm.BEAST; }
     public boolean isQuadrupedMode() { return form == WerewolfForm.QUADRUPED; }
     public boolean hasDefeatedAlpha() { return alphaDefeated; }
+    public int getTrialStage() { return trialStage; }
+    public void setTrialStage(int stage) { trialStage = Math.clamp(stage, 0, StageTrialType.MAX_STAGE); }
+    public boolean hasClearedTrial(StageTrialType stage) { return trialStage >= stage.stageNumber(); }
+    public boolean hasClearedAllStageTrials() { return trialStage >= StageTrialType.MAX_STAGE; }
+    public WerewolfTitle getTitle() { return WerewolfTitle.resolve(trialStage, alphaDefeated); }
     public boolean isNightVisionEnabled() { return nightVisionEnabled; }
     public int getLevel() { return level; }
     public int getExperience() { return experience; }
@@ -312,6 +321,7 @@ public final class WerewolfData implements ValueIOSerializable {
         level -= 5;
         experience = 0;
         experienceGainRemainder = 0.0D;
+        trialStage = 0;
         bonusSkillPoints = 0;
         bonusTreePoints = 0;
         treeSkills.clear();
@@ -341,7 +351,7 @@ public final class WerewolfData implements ValueIOSerializable {
 
     /** Returns true only for a fully default state, including cosmetic preferences. */
     public boolean isDefaultState() {
-        return !werewolf && form == WerewolfForm.HUMAN && !infected && !moonForced && !alphaDefeated
+        return !werewolf && form == WerewolfForm.HUMAN && !infected && !moonForced && !alphaDefeated && trialStage == 0
                 && modelSet == WerewolfModelSet.MODERN && skinId.equals(WerewolfModelSet.MODERN.defaultSkinId()) && equipmentShown
                 && !modernPlayerModel && glowingEyes
                 && nightVisionEnabled && level == 1 && experience == 0
@@ -364,6 +374,7 @@ public final class WerewolfData implements ValueIOSerializable {
         moonForced = false;
         form = WerewolfForm.HUMAN;
         alphaDefeated = false;
+        trialStage = 0;
         nightVisionEnabled = true;
         level = 1;
         experience = 0;
@@ -403,6 +414,7 @@ public final class WerewolfData implements ValueIOSerializable {
         glowingEyes = other.glowingEyes;
         equipmentShown = other.equipmentShown;
         alphaDefeated = other.alphaDefeated;
+        trialStage = other.trialStage;
         nightVisionEnabled = other.nightVisionEnabled;
         level = other.level;
         experience = other.experience;
@@ -445,6 +457,7 @@ public final class WerewolfData implements ValueIOSerializable {
         tag.putBoolean("GlowingEyes", glowingEyes);
         tag.putBoolean("ShowEquipment", equipmentShown);
         tag.putBoolean("AlphaDefeated", alphaDefeated);
+        if (trialStage != 0) tag.putInt("TrialStage", trialStage);
         tag.putBoolean("NightVisionEnabled", nightVisionEnabled);
         tag.putInt("Level", level);
         tag.putInt("Experience", experience);
@@ -503,6 +516,7 @@ public final class WerewolfData implements ValueIOSerializable {
         modernPlayerModel = tag.getBooleanOr("ModernPlayerModel", false);
         equipmentShown = !tag.contains("ShowEquipment") || tag.getBooleanOr("ShowEquipment", true);
         alphaDefeated = tag.getBooleanOr("AlphaDefeated", false);
+        setTrialStage(tag.getIntOr("TrialStage", 0));
         nightVisionEnabled = !tag.contains("NightVisionEnabled") || tag.getBooleanOr("NightVisionEnabled", false);
         level = Math.max(1, Math.min(getEffectiveMaxLevel(), tag.getIntOr("Level", 0)));
         experience = Math.max(0, tag.getIntOr("Experience", 0));

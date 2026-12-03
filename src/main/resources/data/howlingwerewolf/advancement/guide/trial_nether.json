@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/trial_overworld",
+  "display": {
+    "icon": { "id": "minecraft:blaze_rod" },
+    "title": { "translate": "advancement.howlingwerewolf.trial_nether.title" },
+    "description": { "translate": "advancement.howlingwerewolf.trial_nether.desc" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}
