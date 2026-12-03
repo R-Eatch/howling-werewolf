@@ -1,6 +1,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.client.animation.DynamicAnimationResources;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.content.ModBlockEntities;
 import com.howlingwerewolf.trial.RitualAltarBlock;
@@ -79,6 +80,7 @@ public final class ClientModEvents {
         RitualAltarBlock.registerClientTicker(ClientRitualVisuals::trackAltar);
         var resources = ResourceManagerHelper.get(PackType.CLIENT_RESOURCES);
         resources.registerReloadListener(new ModernModelResources());
+        resources.registerReloadListener(new DynamicAnimationResources());
         resources.registerReloadListener(new WerewolfSkinCatalog());
         resources.registerReloadListener(new HunterModelResources());
     }

@@ -9,7 +9,6 @@ public final class ArmRenderContext {
     private final PoseStack pose;
     private final MultiBufferSource buffers;
     private final int light;
-    private boolean canceled;
     public ArmRenderContext(AbstractClientPlayer player,HumanoidArm arm,PoseStack pose,MultiBufferSource buffers,int light) {
         this.player=player;this.arm=arm;this.pose=pose;this.buffers=buffers;this.light=light;
     }
@@ -18,6 +17,4 @@ public final class ArmRenderContext {
     public PoseStack getPoseStack() { return pose; }
     public MultiBufferSource getMultiBufferSource() { return buffers; }
     public int getPackedLight() { return light; }
-    public void setCanceled(boolean value) { canceled=value; }
-    public boolean isCanceled() { return canceled; }
 }

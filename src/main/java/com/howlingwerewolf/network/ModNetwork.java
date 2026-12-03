@@ -1,10 +1,15 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
+import com.howlingwerewolf.content.ModRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.fabricmc.fabric.api.networking.v1.*;
@@ -16,7 +21,20 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
+    public static final String PROTOCOL = "32";
+    public static final ResourceLocation PROTOCOL_QUERY = ModRegistry.id("protocol");
+    public static final int PROTOCOL_NUMBER = Integer.parseInt(PROTOCOL);
+
     public static void register() {
+        ServerLoginConnectionEvents.QUERY_START.register((handler, server, sender, synchronizer) ->
+                sender.sendPacket(PROTOCOL_QUERY, PacketByteBufs.empty()));
+        ServerLoginNetworking.registerGlobalReceiver(PROTOCOL_QUERY, (server, handler, understood, buf, synchronizer, sender) -> {
+            if (understood && buf.readableBytes() == Integer.BYTES && buf.readInt() == PROTOCOL_NUMBER) return;
+            var metadata = FabricLoader.getInstance().getModContainer(HowlingWerewolf.MOD_ID).orElseThrow().getMetadata();
+            handler.disconnect(Component.translatable("multiplayer.disconnect.incompatible",
+                    metadata.getName() + " " + metadata.getVersion().getFriendlyString()));
+        });
+
         PayloadTypeRegistry.playS2C().register(SkillVisualPacket.TYPE, SkillVisualPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(PounceMotionPacket.TYPE, PounceMotionPacket.STREAM_CODEC);

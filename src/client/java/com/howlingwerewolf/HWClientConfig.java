@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.howlingwerewolf.client.ClientEffectStyle;
+import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
@@ -15,8 +16,10 @@ import java.nio.file.Path;
 /** Per-player interface preferences in config/howlingwerewolf-client.json; nothing here reaches the server. */
 public final class HWClientConfig {
     private static boolean loaded;
+    private static JsonObject config = new JsonObject();
     private static boolean nightfall;
     private static ClientEffectStyle visualStyle = ClientEffectStyle.ENHANCED;
+    private static TransformAnimationStyle transformAnimationStyle = TransformAnimationStyle.DYNAMIC;
     private static boolean skillScreenEffects = true;
 
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve(HowlingWerewolf.MOD_ID + "-client.json"); }
@@ -26,30 +29,34 @@ public final class HWClientConfig {
         try {
             Path path = path();
             if (!Files.exists(path)) { save(); return; }
-            JsonObject root = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
-            if (root.get("interface.progressionNightfall") instanceof JsonPrimitive value && value.isBoolean()) {
+            config = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+            if (config.get("interface.progressionNightfall") instanceof JsonPrimitive value && value.isBoolean()) {
                 nightfall = value.getAsBoolean();
             }
-            if (root.get("effects.visualStyle") instanceof JsonPrimitive value && value.isString()) {
+            if (config.get("effects.visualStyle") instanceof JsonPrimitive value && value.isString()) {
                 visualStyle = ClientEffectStyle.byId(value.getAsString());
             }
-            if (root.get("effects.skillScreenEffects") instanceof JsonPrimitive value && value.isBoolean()) {
+            if (config.get("effects.transformAnimationStyle") instanceof JsonPrimitive value && value.isString()) {
+                transformAnimationStyle = TransformAnimationStyle.byId(value.getAsString());
+            }
+            if (config.get("effects.skillScreenEffects") instanceof JsonPrimitive value && value.isBoolean()) {
                 skillScreenEffects = value.getAsBoolean();
             }
-            if (!root.has("effects.visualStyle") || !root.has("effects.skillScreenEffects")) save();
+            if (!config.has("effects.visualStyle") || !config.has("effects.transformAnimationStyle")
+                    || !config.has("effects.skillScreenEffects")) save();
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using defaults.", path(), error);
         }
     }
     private static void save() {
         try {
-            JsonObject root = new JsonObject();
-            root.addProperty("interface.progressionNightfall", nightfall);
-            root.addProperty("effects.visualStyle", visualStyle.id());
-            root.addProperty("effects.skillScreenEffects", skillScreenEffects);
+            config.addProperty("interface.progressionNightfall", nightfall);
+            config.addProperty("effects.visualStyle", visualStyle.id());
+            config.addProperty("effects.transformAnimationStyle", transformAnimationStyle.id());
+            config.addProperty("effects.skillScreenEffects", skillScreenEffects);
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             Files.createDirectories(path().getParent());
-            Files.writeString(path(), gson.toJson(root) + "\n");
+            Files.writeString(path(), gson.toJson(config) + "\n");
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to save {}.", path(), error);
         }
@@ -60,6 +67,7 @@ public final class HWClientConfig {
     public static void setNightfall(boolean value) { load(); nightfall = value; save(); }
 
     public static ClientEffectStyle visualStyle() { load(); return visualStyle; }
+    public static TransformAnimationStyle transformAnimationStyle() { load(); return transformAnimationStyle; }
     public static boolean skillScreenEffects() { load(); return skillScreenEffects; }
 
     private HWClientConfig() {}

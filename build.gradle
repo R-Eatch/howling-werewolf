@@ -32,6 +32,28 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.compilerArgs += ['-Xmaxerrs', '500']
 }
+
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks realm trials, transformation animations and bilingual resources.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir = layout.buildDirectory.get().asFile
+    mainClass = 'com.howlingwerewolf.client.animation.WerewolfUnitTests'
+    def reviewPath = providers.gradleProperty('werewolfTextReview')
+    if (reviewPath.isPresent()) {
+        def review = file(reviewPath.get())
+        inputs.file(review)
+        args review.absolutePath
+    }
+}
+tasks.named('check') { dependsOn unitTests }
+tasks.named('test') { exclude '**/WerewolfUnitTests.class' }
+
 processResources {
     def metadata = [
         version: project.version,

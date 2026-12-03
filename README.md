@@ -6,13 +6,20 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.6.0** |
+| Mod version | **1.6.3** |
 | Minecraft Java Edition | 1.21.1 |
 | Fabric Loader | 0.16.14 or later |
 | Fabric API | 0.116.4+1.21.1 or later |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.0-fabric-1.21.1.jar`. Install the same version on the server and on every client.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.3-fabric-1.21.1.jar`. Install the same version on the server and on every client (protocol 32).
+
+## v1.6.3
+
+- The three realm trials unlock at levels 5, 10, and 15. Start the rituals at night in the Overworld. A sky orb summons 4–7 foes at 10, 30, and 60 seconds, even if dawn breaks during the fight. The Timbergray Stalker, Blazefang Ravager, or Silver-Oath Moonwarden Captain joins the third wave. Nether and End foes have increased health, and Hunters can reinforce End waves. Companions can join. The trials are replayable, with +1/+1, +2/+1, and +3/+2 Skill Points and Skill-tree Points awarded on the first clears.
+- The K progression screen shows your title, and its interactive guide shows the trial order and altar offerings. Enhanced visuals give the Alpha Trial its own larger sky orb. The Alpha Trial requires level 15 and all three realm clears. Players with a previous Alpha victory keep the Alpha title and can replay the Alpha Trial at level 15.
+- All four Modern models use keyframed transformations loaded from `assets/howlingwerewolf/animations/dynamic/`. Resource-pack overrides reload with **F3+T**. Dynamic first-person transitions animate the growth and retraction of fur and claws. For third-person elastic scaling and instant first-person arm changes, set `effects.transformAnimationStyle` to `"classic"` in `config/howlingwerewolf-client.json`.
+- Each realm trial has an advancement. The Last Alpha requires defeating Alpha and reaching werewolf level 20.
 
 ## v1.6.0
 

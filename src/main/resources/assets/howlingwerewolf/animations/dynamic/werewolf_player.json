@@ -1,0 +1,76 @@
+{
+  "format_version": 1,
+  "length": 1.25,
+  "bones": {
+    "right_ear": {
+      "rotation": [
+        { "time": 0.6667, "value": [0, 0, 0] },
+        { "time": 0.7917, "value": [45, 0, 0] },
+        { "time": 0.875, "value": [-25, 0, 0] },
+        { "time": 1, "value": [0, 0, 0] }
+      ],
+      "scale": [
+        { "time": 0, "value": [0, 0, 0] },
+        { "time": 0.5, "value": [1, 1, 1] }
+      ]
+    },
+    "left_ear": {
+      "rotation": [
+        { "time": 0.6667, "value": [0, 0, 0] },
+        { "time": 0.7917, "value": [45, 0, 0] },
+        { "time": 0.875, "value": [-25, 0, 0] },
+        { "time": 1, "value": [0, 0, 0] }
+      ],
+      "scale": [
+        { "time": 0, "value": [0, 0, 0] },
+        { "time": 0.5, "value": [1, 1, 1] }
+      ]
+    },
+    "bone": {
+      "rotation": [
+        { "time": 0.625, "value": [0, 0, 0] },
+        { "time": 1, "value": [0, 0, 30] },
+        { "time": 1.25, "value": [0, 0, 0] }
+      ],
+      "scale": [
+        { "time": 0, "value": [0, 0, 0] },
+        { "time": 0.75, "value": [1, 1, 1] }
+      ]
+    },
+    "bone2": {
+      "rotation": [
+        { "time": 0.625, "value": [0, 0, 0] },
+        { "time": 1, "value": [0, 0, -30] },
+        { "time": 1.25, "value": [0, 0, 0] }
+      ],
+      "scale": [
+        { "time": 0, "value": [0, 0, 0] },
+        { "time": 0.75, "value": [1, 1, 1] }
+      ]
+    },
+    "tail_main12": {
+      "rotation": [
+        { "time": 0, "value": [0, 0, 0] },
+        { "time": 0.25, "value": [0, 60, 0] },
+        { "time": 0.5, "value": [0, -60, 0] },
+        { "time": 0.75, "value": [0, 0, 0] },
+        { "time": 0.875, "value": [0, 20, 0] },
+        { "time": 1, "value": [0, 0, 0] }
+      ],
+      "scale": [
+        { "time": 0, "value": [0, 0, 0] },
+        { "time": 0.75, "value": [1, 1, 1] }
+      ]
+    },
+    "tail_12": {
+      "rotation": [
+        { "time": 0.25, "value": [0, 0, 0] },
+        { "time": 0.3333, "value": [0, 25, 0] },
+        { "time": 0.5417, "value": [0, -25, 0] },
+        { "time": 0.9167, "value": [0, 25, 0] },
+        { "time": 1.0833, "value": [0, -10, 0] },
+        { "time": 1.25, "value": [0, 0, 0] }
+      ]
+    }
+  }
+}

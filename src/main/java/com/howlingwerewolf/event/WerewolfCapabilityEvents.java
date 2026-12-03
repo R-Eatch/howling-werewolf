@@ -30,7 +30,10 @@ public final class WerewolfCapabilityEvents {
     }
 
     public static void restoreAndSync(ServerPlayer player) {
-        WerewolfApi.get(player).ifPresent(data -> WerewolfFormService.restoreAndSync(player, data));
+        WerewolfApi.get(player).ifPresent(data -> {
+            WerewolfFormService.restoreAndSync(player, data);
+            WerewolfGuide.checkLastAlpha(player, data);
+        });
         BloodyBiteWound.trackWound(player, player);
         AlphaTrialManager.deliverPendingFailureMessage(player);
     }

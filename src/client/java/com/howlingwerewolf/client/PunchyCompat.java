@@ -2,10 +2,9 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.capability.WerewolfData;
+import com.howlingwerewolf.mixin.client.ItemInHandRendererAccessor;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.Minecraft;
 
 import java.lang.invoke.MethodHandleProxies;
 import java.lang.invoke.MethodHandles;
@@ -30,12 +29,13 @@ final class PunchyCompat {
     }
 
     private static boolean leaveHandToMinecraft(Object player, boolean mainHand) {
-        // Return the empty main hand to the vanilla renderer, which invokes the werewolf arm mixin.
-        return mainHand && player instanceof AbstractClientPlayer clientPlayer
-                && clientPlayer.getMainHandItem().isEmpty()
-                && !clientPlayer.isInvisible() && !clientPlayer.isScoping()
-                && !WerewolfSkinRenderContext.usesModernPlayerModel(clientPlayer)
-                && WerewolfApi.get(clientPlayer).map(WerewolfData::isTransformed).orElse(false);
+        Minecraft minecraft = Minecraft.getInstance();
+        var localPlayer = minecraft.player;
+        if (!mainHand || localPlayer == null || player != localPlayer) return false;
+        // Use the same rendered stack and frame time as the arm mixin during item swaps.
+        var renderer = (ItemInHandRendererAccessor) minecraft.gameRenderer.itemInHandRenderer;
+        return ClientEvents.emptyMainHandPresentation(localPlayer, renderer.howlingwerewolf$getRenderedMainHandItem(),
+                minecraft.getTimer().getGameTimeDeltaPartialTick(true)) != null;
     }
 
     private PunchyCompat() {}

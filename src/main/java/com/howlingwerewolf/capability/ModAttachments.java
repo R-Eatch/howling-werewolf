@@ -12,6 +12,8 @@ public final class ModAttachments {
         .initializer(CompoundTag::new).persistent(CompoundTag.CODEC).copyOnDeath());
     public static final AttachmentType<BloodyBiteWound> BLOODY_BITE_WOUND = AttachmentRegistry.create(
             ModRegistry.id("bloody_bite_wound"), builder -> builder.persistent(BloodyBiteWound.CODEC));
+    public static final AttachmentType<CompoundTag> REALM_TRIAL_MOB = AttachmentRegistry.create(
+            ModRegistry.id("realm_trial_mob"), builder -> builder.persistent(CompoundTag.CODEC));
     public static void initialize() { }
     private ModAttachments() { }
 }

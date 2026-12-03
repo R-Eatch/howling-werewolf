@@ -15,6 +15,13 @@
     "EnchantmentHelperMixin",
     "MobMixin",
     "LocateWatchtowerMixin",
+    "TrialMobSunlightMixin",
+    "TrialMobDimensionMixin",
+    "TrialCreeperMixin",
+    "TrialSlimeMixin",
+    "TrialShulkerMixin",
+    "TrialEndermanTakeBlockMixin",
+    "TrialEndermanLeaveBlockMixin",
     "WolfSpiritMixin"
   ],
   "injectors": {

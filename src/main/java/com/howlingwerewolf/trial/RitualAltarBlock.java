@@ -1,6 +1,8 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.companion.CompanionRitual;
+import com.howlingwerewolf.trial.stage.StageTrialController;
+import com.howlingwerewolf.trial.stage.StageTrialType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -69,8 +71,8 @@ public final class RitualAltarBlock extends BaseEntityBlock {
                     : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
 
-        boolean validOffering = MoonOathRitual.ALPHA_TRIAL.matchesOffering(held, central)
-                || MoonOathRitual.SUMMON_BROTHER.matchesOffering(held, central);
+        boolean validOffering = !altar.isTrialActive() && !altar.isCompanionRitualActive()
+                && MoonOathRitual.acceptsOffering(held, central);
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
@@ -98,17 +100,28 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             if (!level.isClientSide && !altar.isCompanionRitualActive()) altar.returnOffering(player);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (central && altar.hasExpectedOffering()
-                && player instanceof ServerPlayer serverPlayer && !level.isClientSide) {
+        if (!central || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
+        if (altar.isTrialActive() || altar.isCompanionRitualActive()) {
+            AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.already_active");
+        } else if (altar.hasExpectedOffering()) {
             AlphaTrialManager.tryStart(serverPlayer, pos);
-            return InteractionResult.CONSUME;
+        } else if (MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) {
+            var outer = MoonOathRitual.findOuterAltars(serverPlayer.serverLevel(), pos);
+            if (MoonOathRitual.SUMMON_BROTHER.matchesOuterAltars(outer)) {
+                CompanionRitual.tryStart(serverPlayer, pos);
+            } else {
+                for (StageTrialType stage : StageTrialType.values()) {
+                    if (stage.ritual().matchesOuterAltars(outer)) {
+                        StageTrialController.tryStart(serverPlayer, pos, stage);
+                        return InteractionResult.CONSUME;
+                    }
+                }
+                AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.structure_invalid");
+            }
+        } else {
+            return InteractionResult.PASS;
         }
-        if (central && MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)
-                && player instanceof ServerPlayer serverPlayer && !level.isClientSide()) {
-            CompanionRitual.tryStart(serverPlayer, pos);
-            return InteractionResult.CONSUME;
-        }
-        return InteractionResult.PASS;
+        return InteractionResult.CONSUME;
     }
 
     @Override
@@ -118,6 +131,14 @@ public final class RitualAltarBlock extends BaseEntityBlock {
                 && level.getBlockEntity(pos) instanceof RitualAltarBlockEntity altar) {
             if (!level.isClientSide && altar.isTrialActive()) {
                 AlphaTrialManager.fail(altar, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
+            } else if (!level.isClientSide && !central) {
+                for (BlockPos offset : MoonOathRitual.OUTER_OFFSETS) {
+                    BlockPos center = pos.subtract(offset);
+                    if (level.hasChunkAt(center) && level.getBlockEntity(center) instanceof RitualAltarBlockEntity active
+                            && active.isTrialActive() && active.getStageType() != null) {
+                        AlphaTrialManager.fail(active, AlphaTrialManager.FailureReason.ALTAR_BROKEN);
+                    }
+                }
             }
             altar.dropOffering();
             com.howlingwerewolf.companion.CompanionRitual.cancel(altar);

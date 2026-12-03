@@ -1,6 +1,9 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.ModernSkin;
+import com.howlingwerewolf.WerewolfSkin;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -43,7 +46,8 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     static final double FERAL_MAX_HEALTH = 40.0;
     private static final NpcAppearanceData.Keys APPEARANCE = new NpcAppearanceData.Keys(
             net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN),
-            net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT));
+            net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT),
+            net.minecraft.network.syncher.SynchedEntityData.defineId(WerewolfEntity.class, net.minecraft.network.syncher.EntityDataSerializers.STRING));
     private static final int SUMMONED_EFFECT_DURATION = 20 * 60 * 10;
     private static final int SUMMONED_RESISTANCE_DURATION = 20 * 30;
 
@@ -63,7 +67,13 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
 
     @Override public com.howlingwerewolf.WerewolfModelSet getNpcModelSet() { return NpcAppearanceData.modelSet(entityData, APPEARANCE); }
     @Override public com.howlingwerewolf.ModernSkin getNpcCoat() { return NpcAppearanceData.coat(entityData, APPEARANCE); }
+    @Override public WerewolfSkin getNpcClassicCoat() { return NpcAppearanceData.classicCoat(entityData, APPEARANCE); }
     @Override public com.howlingwerewolf.WerewolfForm getNpcForm() { return com.howlingwerewolf.WerewolfForm.WEREWOLF; }
+
+    public void setTrialCoats(ModernSkin modern, WerewolfSkin classic) {
+        NpcAppearanceData.setCoat(entityData, APPEARANCE, modern);
+        NpcAppearanceData.setClassicCoat(entityData, APPEARANCE, classic);
+    }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
@@ -154,12 +164,18 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (StageTrialEncounters.isWindingUp(this)) return false;
         boolean hurt = super.doHurtTarget(target);
         if (hurt && summonedByAlpha && target instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 20 * 15, 1), this);
             living.addEffect(new MobEffectInstance(MobEffects.POISON, 20 * 5, 1), this);
         }
         return hurt;
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return StageTrialEncounters.isFireImmune(this) || super.fireImmune();
     }
 
     @Override

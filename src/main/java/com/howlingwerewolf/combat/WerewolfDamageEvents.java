@@ -16,6 +16,7 @@ import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.form.WerewolfAttributeModifiers;
 import com.howlingwerewolf.form.WerewolfFormService;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -43,6 +44,7 @@ public final class WerewolfDamageEvents {
     public static boolean incoming(LivingEntity target, DamageSource source, float amount,
                                    Function<Float, Boolean> hurt) {
         if (target.level().isClientSide() || target.isInvulnerableTo(source)) return hurt.apply(amount);
+        if (StageTrialEncounters.isInfighting(target, source)) return false;
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getEntity() instanceof ServerPlayer attacker
                 && !ClawCombatEvents.isApplyingSplash(source, target) && !BloodyBiteAbility.isApplyingDamage(source, target)) {
             WerewolfData data = WerewolfApi.get(attacker).orElse(null);
@@ -124,11 +126,13 @@ public final class WerewolfDamageEvents {
             }
         }
         damage = PeltArmor.reduce(victim, source, damage);
+        damage = StageTrialEncounters.reduceBossDamage(victim, source, damage);
         return Math.max(0.0F, damage);
     }
 
     public static void afterDamage(LivingEntity victim, DamageSource source, float damage) {
         if (damage <= 0.0F || victim.level().isClientSide()) return;
+        StageTrialEncounters.retaliateAgainstCompanion(victim, source);
         HunterCrossbowItem.onDamage(victim, source);
         if (victim instanceof ServerPlayer player) SettlementCombat.defendPlayer(player, source.getEntity());
         ClawCombatEvents.afterDamage(victim, source, damage);

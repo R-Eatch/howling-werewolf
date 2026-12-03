@@ -5,6 +5,7 @@ import com.howlingwerewolf.combat.ClawCombatEvents;
 import com.howlingwerewolf.combat.WerewolfDamageEvents;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.form.WerewolfSurvivalRules;
+import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -13,6 +14,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
@@ -56,6 +58,24 @@ abstract class LivingEntityMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void howling$tickWound(CallbackInfo ci) {
         BloodyBiteWound.tick((LivingEntity) (Object) this);
+    }
+
+    @Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
+    private void howling$noTrialLoot(ServerLevel level, DamageSource source, CallbackInfo ci) {
+        if (StageTrialEncounters.isTrialMob((LivingEntity) (Object) this)) ci.cancel();
+    }
+
+    @Inject(method = "heal", at = @At("HEAD"), cancellable = true)
+    private void howling$noTrialBossHealing(float amount, CallbackInfo ci) {
+        if (StageTrialEncounters.isBoss((LivingEntity) (Object) this)) ci.cancel();
+    }
+
+    @Inject(method = "randomTeleport", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;teleportTo(DDD)V", ordinal = 0), cancellable = true)
+    private void howling$keepTrialTeleportInsideWard(double x, double y, double z, boolean particles,
+                                                    CallbackInfoReturnable<Boolean> cir, @Local(index = 14) double groundY) {
+        // Check the destination after vanilla searches downward for solid ground.
+        if (!StageTrialEncounters.allowsTeleport((LivingEntity) (Object) this, x, groundY, z)) cir.setReturnValue(false);
     }
 
     @Inject(method = "startUsingItem", at = @At("HEAD"), cancellable = true)

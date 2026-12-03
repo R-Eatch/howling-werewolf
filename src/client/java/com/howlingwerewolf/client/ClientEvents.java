@@ -5,6 +5,8 @@ import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.capability.WerewolfData;
+import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import com.howlingwerewolf.network.RequestWerewolfSyncPacket;
 import com.howlingwerewolf.network.TransformRequestPacket;
 import com.howlingwerewolf.network.ToggleBeastModePacket;
@@ -12,16 +14,22 @@ import com.howlingwerewolf.network.ToggleQuadrupedModePacket;
 import com.howlingwerewolf.network.ToggleNightVisionPacket;
 import com.howlingwerewolf.network.UseAbilityPacket;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import org.jetbrains.annotations.Nullable;
 
 public final class ClientEvents {
     private static EntityRendererProvider.Context rendererContext;
@@ -156,14 +164,82 @@ public final class ClientEvents {
         return true;
     }
 
-    public static void renderWerewolfArm(ArmRenderContext event) {
-        if (WerewolfSkinRenderContext.usesModernPlayerModel(event.getPlayer())) return;
-        WerewolfApi.get(event.getPlayer()).ifPresent(data -> {
-            if (!data.isTransformed()) return;
-            if (data.isQuadrupedMode()) event.setCanceled(true);
+    record MainHandPresentation(WerewolfData data, @Nullable FirstPersonTransformAnimator.Frame frame) {}
+
+    static @Nullable MainHandPresentation emptyMainHandPresentation(
+            AbstractClientPlayer player, ItemStack renderedStack, float partialTick) {
+        if (!renderedStack.isEmpty() || player.isInvisible() || player.isScoping()) return null;
+        WerewolfData data = WerewolfApi.get(player).orElse(null);
+        if (data == null) return null;
+        var frame = FirstPersonTransformAnimator.frame(player, partialTick);
+        if (frame == null && (!data.isTransformed() || WerewolfSkinRenderContext.usesModernPlayerModel(player))) return null;
+        return new MainHandPresentation(data, frame);
+    }
+
+    /** Draws the empty main hand with vanilla placement before other player renderers can replace it. */
+    public static boolean renderWerewolfHand(AbstractClientPlayer player, ItemStack renderedStack, float partialTick,
+                                             float swing, float equipProgress,
+                                             PoseStack pose, MultiBufferSource buffers, int light) {
+        var hand = emptyMainHandPresentation(player, renderedStack, partialTick);
+        if (hand == null) return false;
+        var frame = hand.frame();
+        var data = hand.data();
+        if (frame == null && data.isQuadrupedMode()) return true;
+        HumanoidArm arm = player.getMainArm();
+        float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+        float root = Mth.sqrt(swing);
+        pose.pushPose();
+        try {
+            if (frame != null) frame.moveHand(pose, arm);
+            // ItemInHandRenderer.renderPlayerArm placement, with the current swing and equip progress.
+            pose.translate(side * (-0.3F * Mth.sin(root * (float) Math.PI) + 0.64000005F),
+                    0.4F * Mth.sin(root * (float) Math.TAU) - 0.6F - equipProgress * 0.6F,
+                    -0.4F * Mth.sin(swing * (float) Math.PI) - 0.71999997F);
+            pose.mulPose(Axis.YP.rotationDegrees(side * 45.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(side * Mth.sin(root * (float) Math.PI) * 70.0F));
+            pose.mulPose(Axis.ZP.rotationDegrees(side * Mth.sin(swing * swing * (float) Math.PI) * -20.0F));
+            pose.translate(-side, 3.6F, 3.5F);
+            pose.mulPose(Axis.ZP.rotationDegrees(side * 120.0F));
+            pose.mulPose(Axis.XP.rotationDegrees(200.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(side * -135.0F));
+            pose.translate(side * 5.6F, 0.0F, 0.0F);
+            var event = new ArmRenderContext(player, arm, pose, buffers, light);
+            if (frame != null) renderTransformingHand(event, data, frame);
             else if (data.getModelSet() == WerewolfModelSet.MODERN) ModernFirstPersonClawRenderer.render(event, data);
             else WerewolfFirstPersonClawRenderer.render(event, data.isBeastMode());
-        });
+        } finally {
+            pose.popPose();
+        }
+        return true;
+    }
+
+    private static void renderTransformingHand(ArmRenderContext event, WerewolfData data,
+                                               FirstPersonTransformAnimator.Frame frame) {
+        WerewolfForm armForm = frame.to() == WerewolfForm.QUADRUPED ? frame.from() : frame.coatForm();
+        boolean overlay = usesPlayerOverlay(data, armForm);
+        boolean oldOverlay = frame.switching() && usesPlayerOverlay(data, frame.from());
+        float human = Math.max(frame.humanScale(overlay), oldOverlay ? frame.oldArmScale() : 0);
+        ModelPart anchor = FirstPersonTransformAnimator.drawSurface(event, frame, data.getModelSet(), data.getSkinId(), human);
+        if (frame.switching()) drawTransformArm(event, data, anchor, frame.from(), frame.oldArmScale(), -frame.flex());
+        drawTransformArm(event, data, anchor, armForm, frame.bodyArmScale(overlay), frame.flex());
+    }
+
+    private static boolean usesPlayerOverlay(WerewolfData data, WerewolfForm form) {
+        return form == WerewolfForm.WEREWOLF && data.getModelSet() == WerewolfModelSet.MODERN && data.prefersModernPlayerModel();
+    }
+
+    private static void drawTransformArm(ArmRenderContext event, WerewolfData data, ModelPart anchor,
+                                         WerewolfForm form, float scale, float flex) {
+        if ((form != WerewolfForm.WEREWOLF && form != WerewolfForm.BEAST)
+                || !FirstPersonTransformAnimator.validScale(scale)) return;
+        if (usesPlayerOverlay(data, form)) {
+            ModernPlayerOverlayLayer.renderArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
+                    event.getPlayer(), anchor, event.getArm(), scale, flex);
+        } else if (data.getModelSet() == WerewolfModelSet.MODERN) {
+            ModernFirstPersonClawRenderer.render(event, form, data.getSkinId(), scale, flex);
+        } else {
+            WerewolfFirstPersonClawRenderer.render(event, form == WerewolfForm.BEAST, scale, flex);
+        }
     }
 
     private ClientEvents() {}
