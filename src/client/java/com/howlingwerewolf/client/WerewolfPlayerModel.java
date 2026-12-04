@@ -32,6 +32,8 @@ public final class WerewolfPlayerModel<T extends LivingEntity> extends EntityMod
     private static final float DEG = Mth.DEG_TO_RAD;
 
     private final ModelPart root;
+
+    ModelPart root() { return root; }
     private final ModelPart torso;
     private final ModelPart chest;
     private final ModelPart head;

@@ -51,21 +51,27 @@ public final class FirstPersonTransformAnimator {
             reset();
             return null;
         }
-        return ClientFormPresentation.form(player) == to ? new Frame(from, to, progress, ticks / 20) : null;
+        return ClientFormPresentation.form(player) == to
+                ? new Frame(from, to, progress, FormTransitionTiming.authoredSeconds(ticks, to)) : null;
     }
 
     private static boolean enabled() {
         return HWClientConfig.transformAnimationStyle() == TransformAnimationStyle.DYNAMIC;
     }
 
-    static int duration(WerewolfForm from, WerewolfForm to) {
-        if (to == WerewolfForm.QUADRUPED) return 11;
-        if (to == WerewolfForm.HUMAN) return 17;
-        return from == WerewolfForm.HUMAN ? 27 : 19;
+    static float duration(WerewolfForm from, WerewolfForm to) {
+        float base = switch (to) {
+            case QUADRUPED -> 11;
+            case HUMAN -> 17;
+            default -> from == WerewolfForm.HUMAN ? 27 : 19;
+        };
+        return FormTransitionTiming.duration(base, to);
     }
 
     public record Frame(WerewolfForm from, WerewolfForm to, float progress, float seconds) {
-        public boolean switching() { return from != WerewolfForm.HUMAN && biped(to); }
+        public boolean switching() { return biped(from) && biped(to); }
+
+        public boolean drawsFurMesh() { return from != WerewolfForm.QUADRUPED; }
 
         public WerewolfForm coatForm() { return to == WerewolfForm.HUMAN ? from : to; }
 
@@ -75,6 +81,7 @@ public final class FirstPersonTransformAnimator {
             if (to == WerewolfForm.QUADRUPED) {
                 return overlay || !biped(from) ? 1 : smooth(0.05F, 0.38F, progress);
             }
+            if (from == WerewolfForm.QUADRUPED && biped(to)) return overlay ? 1 : 0;
             if (switching() && !overlay) return 0;
             return overlay ? (switching() ? smooth(0.12F, 0.56F, progress) : 1)
                     : 1 - smooth(0.52F, 0.78F, growth());
@@ -82,6 +89,10 @@ public final class FirstPersonTransformAnimator {
 
         public float bodyArmScale(boolean overlay) {
             if (to == WerewolfForm.QUADRUPED) return 1 - smooth(0.04F, 0.55F, progress);
+            if (from == WerewolfForm.QUADRUPED && biped(to)) {
+                return Mth.lerp(smooth(0, 0.55F, progress), 0.65F, 1)
+                        + 0.06F * crest(0.35F, 0.55F, 1, progress);
+            }
             float p = growth();
             float start = switching() ? 0.18F : overlay ? 0.28F : 0.52F;
             float end = overlay ? 0.76F : 0.78F;
@@ -182,7 +193,7 @@ public final class FirstPersonTransformAnimator {
                 drawHumanPart(sleeve, event, skin, humanSize);
             }
         }
-        if (!validScale(arm)) return arm;
+        if (!frame.drawsFurMesh() || !validScale(arm)) return arm;
         var coat = WerewolfSkinCatalog.texture(skinId, modelSet, frame.coatForm());
         pose.pushPose();
         try {

@@ -39,7 +39,7 @@ sourceSets.test {
 }
 def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
     group = 'verification'
-    description = 'Checks realm trials, transformation animations and bilingual resources.'
+    description = 'Checks realm trials, transformation poses, keyframes and bilingual resources.'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
     workingDir = layout.buildDirectory.get().asFile
@@ -51,8 +51,12 @@ def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
         args review.absolutePath
     }
 }
-tasks.named('check') { dependsOn unitTests }
-tasks.named('test') { exclude '**/WerewolfUnitTests.class' }
+tasks.named('test') {
+    dependsOn unitTests
+    // werewolfUnitTests runs the standalone test suite.
+    failOnNoDiscoveredTests = false
+    exclude '**/WerewolfUnitTests.class', '**/FormTransitionPoseTests.class'
+}
 
 processResources {
     def metadata = [

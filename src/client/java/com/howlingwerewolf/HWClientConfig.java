@@ -67,7 +67,14 @@ public final class HWClientConfig {
     public static void setNightfall(boolean value) { load(); nightfall = value; save(); }
 
     public static ClientEffectStyle visualStyle() { load(); return visualStyle; }
+
+    /**
+     * Dynamic uses Modern entrance clips, overlay reversal and rotation flourishes on Beast and Quadruped switches.
+     * Classic uses procedural third-person transitions and instant first-person arm changes.
+     */
     public static TransformAnimationStyle transformAnimationStyle() { load(); return transformAnimationStyle; }
+
+    /** Controls optional screen and camera effects. Form eye-height easing is always active. */
     public static boolean skillScreenEffects() { load(); return skillScreenEffects; }
 
     private HWClientConfig() {}

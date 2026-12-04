@@ -2,12 +2,14 @@
 package com.howlingwerewolf.client.animation;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.WerewolfForm;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.EnumMap;
@@ -29,7 +31,14 @@ public final class DynamicAnimationResources extends SimplePreparableReloadListe
 
     private static Map<Clip, DynamicAnimationClip> clips = Map.of();
 
-    static DynamicAnimationClip get(Clip clip) { return clips.get(clip); }
+    public static @Nullable DynamicAnimationClip forForm(WerewolfForm form, boolean overlay) {
+        return switch (form) {
+            case HUMAN -> null;
+            case WEREWOLF -> clips.get(overlay ? Clip.PLAYER_OVERLAY : Clip.WEREWOLF);
+            case QUADRUPED -> clips.get(Clip.QUADRUPED);
+            case BEAST -> clips.get(Clip.BEAST);
+        };
+    }
 
     @Override
     public ResourceLocation getFabricId() {
@@ -43,7 +52,7 @@ public final class DynamicAnimationResources extends SimplePreparableReloadListe
             try (var input = manager.openAsReader(clip.path())) {
                 prepared.put(clip, DynamicAnimationClip.parse(GsonHelper.parse(input)));
             } catch (IOException | RuntimeException error) {
-                HowlingWerewolf.LOGGER.warn("Using classic transformation because animation {} could not be loaded", clip.path(), error);
+                HowlingWerewolf.LOGGER.warn("Using a procedural transformation because animation {} could not be loaded", clip.path(), error);
             }
         }
         return Map.copyOf(prepared);
