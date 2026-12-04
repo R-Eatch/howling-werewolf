@@ -2,17 +2,21 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.ClientFormPresentation.ClipMode;
 import com.howlingwerewolf.client.ClientFormPresentation.Frame;
+import com.howlingwerewolf.client.animation.FormTransitionRoute;
 import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,6 +26,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 /** The two render passes of one player morph and the lifetime of their temporary poses. */
 public final class FormTransitionRender {
@@ -30,6 +36,7 @@ public final class FormTransitionRender {
 
     private record Pass(Frame frame, boolean outgoing) {
         boolean ownsLayers() { return frame.sharedBody() || outgoing != frame.targetEquipment(); }
+        boolean ownsHands() { return frame.sharedBody() || outgoing != frame.targetHands(); }
         boolean ownsHead() { return frame.sharedBody() || outgoing == (frame.outgoing(Part.HEAD) > 0.5F); }
 
         float opacity(Part part) {
@@ -107,7 +114,12 @@ public final class FormTransitionRender {
         if (layer instanceof ModernPlayerOverlayLayer) return true;
         Pass pass = pass(renderer, entity);
         if (pass == null) return true;
+        if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof QuadrupedHeldItemLayer) return pass.ownsHands();
         return layer instanceof WerewolfEyeGlowLayer<?, ?> ? pass.ownsHead() : pass.ownsLayers();
+    }
+
+    static boolean isTransitionPass(Object renderer, Entity entity) {
+        return pass(renderer, entity) != null;
     }
 
     static boolean drawsName(Object renderer, Entity entity) {
@@ -120,7 +132,7 @@ public final class FormTransitionRender {
         if (pass == null) return;
         Frame frame = pass.frame();
         if (!pass.outgoing() && frame.authoredBody() && model instanceof ModernPlayerModel<?> modern) {
-            if (frame.clipStarted()) frame.clip().apply(modern.rig.bones(), frame.clipTime());
+            if (frame.clipStarted()) applyClip(frame, modern, CURRENT.get().restores());
             return;
         }
 
@@ -129,7 +141,16 @@ public final class FormTransitionRender {
         if (frame.sharedBody()) weight *= frame.recover();
         var action = source ? frame.route().sourcePose() : frame.route().targetPose();
         Runnable restorePose = FormTransitionPose.apply(model, action, weight);
-        if (restorePose != null) CURRENT.get().restores().add(restorePose);
+        if (restorePose != null) {
+            CURRENT.get().restores().add(restorePose);
+            if (pass.outgoing() && frame.route() == FormTransitionRoute.HUMAN_TO_WEREWOLF
+                    && frame.authoredBody() && model instanceof HumanoidModel<?> human) {
+                flareHumanArms(human, frame.age());
+            }
+        }
+        if (!source && frame.plan().mode() == ClipMode.MOTION && model instanceof ModernPlayerModel<?> modern) {
+            applyClip(frame, modern, CURRENT.get().restores());
+        }
 
         if (pass.outgoing() && frame.route().matchesStandingHeight()) {
             float scale = Mth.lerp(weight, 1F, height(frame, frame.to()) / height(frame, frame.from()));
@@ -140,6 +161,63 @@ public final class FormTransitionRender {
             float spring = 0.12F * weight * (1 - weight);
             scaleAtFeet(pose, 1 - spring * 0.5F, 1 + spring);
         }
+    }
+
+    private static void flareHumanArms(HumanoidModel<?> human, float age) {
+        float flare = FormTransitionRoute.smooth((age - 12.0F) / 10.0F);
+        if (flare <= 0) return;
+        human.rightArm.zRot += 0.72F * flare;
+        human.leftArm.zRot -= 0.72F * flare;
+        human.rightArm.xRot += 0.28F * flare;
+        human.leftArm.xRot += 0.28F * flare;
+        if (human instanceof PlayerModel<?> player) {
+            player.rightSleeve.setRotation(human.rightArm.xRot, human.rightArm.yRot, human.rightArm.zRot);
+            player.leftSleeve.setRotation(human.leftArm.xRot, human.leftArm.yRot, human.leftArm.zRot);
+        }
+    }
+
+    static void applyClip(Frame frame, ModernPlayerModel<?> model, List<Runnable> restores) {
+        boolean motion = frame.plan().mode() == ClipMode.MOTION;
+        float weight = motion ? frame.motionWeight() : 1;
+        if (weight <= 0) return;
+        var clip = frame.clip();
+        var bones = model.rig.bones();
+        boolean shoulderRotation = frame.to() == WerewolfForm.BEAST
+                || (frame.to() == WerewolfForm.WEREWOLF && !frame.vanilla(frame.to()));
+        Function<String, @Nullable ModelPart> rotationTarget = shoulderRotation
+                ? bone -> shoulderRotationTarget(bones, bone) : bones::get;
+        for (var entry : clip.bones().entrySet()) {
+            String bone = entry.getKey();
+            var track = entry.getValue();
+            ModelPart rotationPart = rotationTarget.apply(bone);
+            if (rotationPart != null && !track.rotation().isEmpty()) {
+                float x = rotationPart.xRot, y = rotationPart.yRot, z = rotationPart.zRot;
+                restores.add(() -> rotationPart.setRotation(x, y, z));
+            }
+            if (motion || track.position().isEmpty() && track.scale().isEmpty()) continue;
+            ModelPart part = bones.get(bone);
+            if (part != null) {
+                float x = part.x, y = part.y, z = part.z;
+                float xScale = part.xScale, yScale = part.yScale, zScale = part.zScale;
+                restores.add(() -> {
+                    part.setPos(x, y, z);
+                    part.xScale = xScale;
+                    part.yScale = yScale;
+                    part.zScale = zScale;
+                });
+            }
+        }
+        if (motion) clip.applyMotion(rotationTarget, frame.clipTime(), weight);
+        else clip.apply(bones, rotationTarget, frame.clipTime());
+    }
+
+    private static @Nullable ModelPart shoulderRotationTarget(Map<String, ModelPart> bones, String bone) {
+        // The outer arm bones pivot away from the torso. Swing both arms at the shoulder sockets.
+        return switch (bone) {
+            case "rightArmRotation" -> bones.getOrDefault("rightArm", bones.get(bone));
+            case "leftArmRotation" -> bones.getOrDefault("leftArm", bones.get(bone));
+            default -> bones.get(bone);
+        };
     }
 
     private static float height(Frame frame, WerewolfForm form) {
@@ -240,7 +318,7 @@ public final class FormTransitionRender {
         Frame frame = frame(player);
         if (frame == null) return WerewolfSkinRenderContext.usesModernPlayerModel(player) ? 1 : 0;
         if (frame.overlay(frame.to())) return frame.sharedBody() ? 1 : 1 - frame.outgoing(part);
-        return frame.overlay(frame.from()) ? frame.outgoing(part) : 0;
+        return frame.overlay(frame.from()) ? (frame.authoredOverlay() ? 1 : frame.outgoing(part)) : 0;
     }
 
     static int withOpacity(int color, float alpha) {

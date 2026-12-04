@@ -1,7 +1,6 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
@@ -190,6 +189,7 @@ public final class ClientForgeEvents {
             beastRenderer = new BeastPlayerRenderer(context);
             quadrupedRenderer = new QuadrupedWerewolfRenderer(context);
             equipmentRenderer = new WerewolfEquipmentRenderer(context);
+            renderer.addTransitionEquipment(equipmentRenderer);
         }
 
         PoseStack poseStack = event.getPoseStack();
@@ -208,13 +208,10 @@ public final class ClientForgeEvents {
                     case QUADRUPED -> quadrupedRenderer;
                     default -> renderer;
                 }, outgoing);
-                if (form == WerewolfForm.WEREWOLF && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
-                    boolean armoredInstinct = WerewolfSkinRenderContext.isPreview(player) || WerewolfApi.get(player)
-                            .map(data -> data.hasAbility(WerewolfAbility.ARMORED_INSTINCT) && data.showsEquipment()).orElse(false);
-                    if (armoredInstinct) {
-                        equipmentRenderer.prepare(player, event.getRenderer(), event.getPartialTick());
-                        renderWithPass(event, player, equipmentRenderer, outgoing);
-                    }
+                if (form == WerewolfForm.WEREWOLF && FormTransitionRender.frame(player) == null
+                        && WerewolfEquipmentRenderer.showsEquipment(player)) {
+                    equipmentRenderer.prepare(player, event.getRenderer(), event.getPartialTick());
+                    renderWithPass(event, player, equipmentRenderer, outgoing);
                 }
             }
         } finally {
@@ -301,7 +298,8 @@ public final class ClientForgeEvents {
         boolean overlay = usesPlayerOverlay(data, armForm);
         boolean oldOverlay = frame.switching() && usesPlayerOverlay(data, frame.from());
         float human = Math.max(frame.humanScale(overlay), oldOverlay ? frame.oldArmScale() : 0);
-        ModelPart anchor = FirstPersonTransformAnimator.drawSurface(event, frame, data.getModelSet(), data.getSkinId(), human);
+        ModelPart anchor = FirstPersonTransformAnimator.drawSurface(event, frame, data.getModelSet(),
+                data.getSkinId(), human);
         if (frame.switching()) drawTransformArm(event, data, anchor, frame.from(), frame.oldArmScale(), -frame.flex());
         drawTransformArm(event, data, anchor, armForm, frame.bodyArmScale(overlay), frame.flex());
     }

@@ -137,6 +137,8 @@ def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
 }
 tasks.named('test') {
     dependsOn unitTests
+    // werewolfUnitTests runs the standalone test suite.
+    failOnNoDiscoveredTests = false
     exclude '**/WerewolfUnitTests.class', '**/FormTransitionPoseTests.class'
 }
 

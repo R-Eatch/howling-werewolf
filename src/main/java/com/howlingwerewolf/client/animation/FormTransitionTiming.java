@@ -9,9 +9,10 @@ import java.util.List;
 
 /** Playback time in ticks, with the authored motion sampled in seconds. */
 public final class FormTransitionTiming {
-    public static final float ELASTIC_TICKS = 16;
-    static final float FADE_TICKS = 5;
+    public static final float ELASTIC_TICKS = 24.0F;
+    public static final float FADE_TICKS = 5.0F;
     private static final float READY_SCALE = 0.65F;
+    private static final float LIMB_READY_SCALE = 0.15F;
 
     public enum Part {
         BODY(0.22F), HEAD(0.34F), RIGHT_ARM(0.48F), LEFT_ARM(0.48F),
@@ -25,6 +26,23 @@ public final class FormTransitionTiming {
 
     public static float duration(float baseTicks, WerewolfForm target) {
         return baseTicks * multiplier(target);
+    }
+
+    public static int eyeHeightTicks(WerewolfForm from, WerewolfForm to) {
+        return switch (to) {
+            case BEAST -> 28;
+            case QUADRUPED -> 20;
+            default -> 22;
+        };
+    }
+
+    public static int worldEffectTicks(WerewolfForm from, WerewolfForm to) {
+        return switch (to) {
+            case BEAST -> 52;
+            case QUADRUPED -> 38;
+            case WEREWOLF -> from == WerewolfForm.HUMAN ? 46 : 34;
+            case HUMAN -> 34;
+        };
     }
 
     public static float authoredSeconds(float elapsedTicks, WerewolfForm target) {
@@ -44,14 +62,14 @@ public final class FormTransitionTiming {
         private final float sourceReady;
         private final @Nullable float[] starts;
 
-        public Handoff(float duration, FormTransitionRoute route, @Nullable DynamicAnimationClip clip, boolean overlay) {
+        public Handoff(float duration, WerewolfForm target, @Nullable DynamicAnimationClip clip,
+                       float clipStart, float sourceReady, boolean overlay) {
             this.duration = duration;
-            sourceReady = route.handoffTick(duration);
+            this.sourceReady = sourceReady;
             starts = clip == null ? null : new float[PARTS.length];
             if (starts == null) return;
-            float clipStart = route.clipStart(duration);
             for (Part part : PARTS) {
-                float sample = readiness(clip, route.to(), part, overlay);
+                float sample = readiness(clip, target, part, overlay);
                 float progress = sample < 0 ? part.fallback : sample / clip.lengthSeconds();
                 starts[part.ordinal()] = Math.max(clipStart, Mth.lerp(progress, clipStart, duration));
             }
@@ -79,32 +97,37 @@ public final class FormTransitionTiming {
         return switch (part) {
             case BODY -> Math.max(readyAt(clip, "ribs"), readyAt(clip, "body_lower_bone"));
             case HEAD -> readyAt(clip, "head");
-            case RIGHT_ARM -> readyAt(clip, quadruped ? "front_RightLeg" : "rightArm");
-            case LEFT_ARM -> readyAt(clip, quadruped ? "front_LeftLeg" : "leftArm");
-            case RIGHT_LEG -> readyAt(clip, "rightLeg");
-            case LEFT_LEG -> readyAt(clip, "leftLeg");
+            case RIGHT_ARM -> readyAt(clip, quadruped ? "front_RightLeg" : "rightArm", LIMB_READY_SCALE);
+            case LEFT_ARM -> readyAt(clip, quadruped ? "front_LeftLeg" : "leftArm", LIMB_READY_SCALE);
+            case RIGHT_LEG -> readyAt(clip, "rightLeg", LIMB_READY_SCALE);
+            case LEFT_LEG -> readyAt(clip, "leftLeg", LIMB_READY_SCALE);
             case TAIL -> readyAt(clip, "tail");
         };
     }
 
     private static float readyAt(DynamicAnimationClip clip, String bone) {
+        return readyAt(clip, bone, READY_SCALE);
+    }
+
+    private static float readyAt(DynamicAnimationClip clip, String bone, float threshold) {
         var track = clip.bones().get(bone);
         if (track == null || track.scale().isEmpty()) return -1;
         List<DynamicAnimationClip.Keyframe> frames = track.scale();
-        if (minimumScale(frames.getFirst().value()) >= READY_SCALE) return 0;
+        if (minimumScale(frames.getFirst().value()) >= threshold) return 0;
         for (int i = 1; i < frames.size(); i++) {
             var from = frames.get(i - 1);
             var to = frames.get(i);
-            if (minimumScale(to.value()) < READY_SCALE) continue;
-            float crossing = Math.max(crossing(from.value().x(), to.value().x()),
-                    Math.max(crossing(from.value().y(), to.value().y()), crossing(from.value().z(), to.value().z())));
+            if (minimumScale(to.value()) < threshold) continue;
+            float crossing = Math.max(crossing(from.value().x(), to.value().x(), threshold),
+                    Math.max(crossing(from.value().y(), to.value().y(), threshold),
+                            crossing(from.value().z(), to.value().z(), threshold)));
             return Mth.lerp(crossing, from.time(), to.time());
         }
         return clip.lengthSeconds();
     }
 
-    private static float crossing(float from, float to) {
-        return from >= READY_SCALE ? 0 : (READY_SCALE - from) / (to - from);
+    private static float crossing(float from, float to, float threshold) {
+        return from >= threshold ? 0 : (threshold - from) / (to - from);
     }
 
     private static float minimumScale(DynamicAnimationClip.Value value) {

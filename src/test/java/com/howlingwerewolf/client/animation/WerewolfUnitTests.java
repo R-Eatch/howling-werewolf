@@ -5,6 +5,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.WerewolfModelSet;
+import com.howlingwerewolf.client.ClientFormPresentation;
+import com.howlingwerewolf.client.ClientFormPresentation.ClipMode;
+import com.howlingwerewolf.client.ClientFormPresentation.TransitionPlan;
 import com.howlingwerewolf.client.FormTransitionPoseTests;
 import com.howlingwerewolf.trial.WerewolfTitle;
 import com.howlingwerewolf.trial.stage.StageTrialType;
@@ -40,12 +44,14 @@ final class WerewolfUnitTests {
         clipParsingAndSampling();
         bundledSymmetry();
         quadrupedClip();
+        motionClip();
         firstPersonCurves();
         thirdPersonHandoff();
         directedTransitions();
+        presentationTiming();
         FormTransitionPoseTests.run();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
-        System.out.println("11 werewolf unit checks passed");
+        System.out.println("13 werewolf unit checks passed");
     }
 
     private static void offeringsAndRewards() {
@@ -177,6 +183,63 @@ final class WerewolfUnitTests {
         equal(clip.bones().get("right_foot_lower2"), clip.bones().get("left_foot_lower2"), "Front feet");
     }
 
+    private static void motionClip() throws Exception {
+        var beast = bundledClip("beast");
+        var quadruped = bundledClip("quadruped");
+        equal(0.5F, beast.motionStartSeconds(), "Beast motion starts after the opening growth");
+        equal(0.625F, quadruped.motionStartSeconds(), "Quadruped motion starts at the first head departure");
+        var immediate = DynamicAnimationClip.parse(JsonParser.parseString("""
+                {"format_version":1,"length":1,"bones":{
+                  "head":{"rotation":[{"time":0,"value":[0,0,12]}]},
+                  "tail":{"rotation":[{"time":0.25,"value":[0,0,0]},{"time":0.5,"value":[0,0,0]}]},
+                  "body":{"position":[{"time":0.5,"value":[2,4,-3]}]}
+                }}
+                """).getAsJsonObject());
+        equal(0.0F, immediate.motionStartSeconds(), "Time-zero motion and inactive channels");
+
+        var head = new ModelPart(List.of(), Map.of());
+        var ribs = new ModelPart(List.of(), Map.of());
+        var model = Map.of("head", head, "ribs", ribs);
+        head.setPos(1, 2, 3);
+        ribs.setPos(-1, -2, -3);
+        for (var part : model.values()) {
+            part.xScale = 0.8F;
+            part.yScale = 1.2F;
+            part.zScale = 1.4F;
+        }
+        head.setRotation(0.1F, 0.2F, 0.3F);
+        beast.applyMotion(model, 0.9167F, 0);
+        equal(List.of(0.1F, 0.2F, 0.3F), List.of(head.xRot, head.yRot, head.zRot), "Zero motion weight is a no-op");
+        beast.applyMotion(model, 0.25F, 1);
+        beast.applyMotion(model, 0.9167F, 0.5F);
+        close(0.1F + Math.toRadians(-8.75), head.xRot, "Half-weight Beast head pitch adds to live pitch");
+        close(0.3F + Math.toRadians(-17.5), head.zRot, "Half-weight Beast head roll adds to live roll");
+        beast.applyMotion(model, 1.375F, 1);
+        close(0.2F + Math.toRadians(30), head.yRot, "Beast head yaw adds to live yaw");
+        beast.applyMotion(model, 1.0833F, 1);
+        close(Math.toRadians(7.5), ribs.zRot, "Beast ribs still rotate");
+        equal(List.of(1.0F, 2.0F, 3.0F), List.of(head.x, head.y, head.z), "Motion preserves Beast head position");
+        equal(List.of(-1.0F, -2.0F, -3.0F), List.of(ribs.x, ribs.y, ribs.z), "Motion preserves Beast ribs position");
+        for (var entry : model.entrySet()) {
+            var part = entry.getValue();
+            equal(List.of(0.8F, 1.2F, 1.4F), List.of(part.xScale, part.yScale, part.zScale),
+                    "Motion preserves Beast " + entry.getKey() + " scale");
+        }
+
+        var leg = new ModelPart(List.of(), Map.of());
+        var legModel = Map.of("front_RightLeg", leg);
+        float[] times = {0.625F, 0.95F, 1.0625F, 1.125F, 1.25F, 1.50F};
+        double[] angles = {0, 0, -52.5 * 0.15625, -26.25, -52.5, 0};
+        for (int i = 0; i < times.length; i++) {
+            leg.xRot = 0;
+            quadruped.applyMotion(legModel, times[i], 1);
+            close(Math.toRadians(angles[i]), leg.xRot, "Quadruped right foreleg at " + times[i]);
+        }
+        var foot = new ModelPart(List.of(), Map.of());
+        quadruped.applyMotion(Map.of("right_foot_lower2", foot), 1.1667F, 1);
+        close(Math.toRadians(20), foot.xRot, "Quadruped forefoot ramps into its own first keyframe");
+    }
+
     private static void firstPersonCurves() {
         close(40.5, FirstPersonTransformAnimator.duration(HUMAN, WEREWOLF), "Forward duration");
         close(47.25, FirstPersonTransformAnimator.duration(HUMAN, BEAST), "Human to beast duration");
@@ -204,7 +267,25 @@ final class WerewolfUnitTests {
         close(1, frame(BEAST, HUMAN, 0).bodyArmScale(false), "Reverse starts with the Beast arm");
         close(1, frame(BEAST, HUMAN, 1).humanScale(false), "Reverse reveals the human arm");
         close(1, frame(WEREWOLF, QUADRUPED, 1).drop(), "Quadruped arm lowers out of view");
+        equal(true, frame(BEAST, WEREWOLF, 0.5F).switching(), "Beast to werewolf swaps biped arms");
         close(0, frame(BEAST, WEREWOLF, 1).oldArmScale(), "Previous form disappears");
+        equal(true, start.drawsFurMesh(), "The human entrance draws the growing fur");
+        for (WerewolfForm target : List.of(WEREWOLF, BEAST)) {
+            var rising = frame(QUADRUPED, target, 0);
+            equal(false, rising.switching(), "No old arm on the quadruped");
+            equal(false, rising.drawsFurMesh(), "No floating fur on the quadruped");
+            close(0, rising.humanScale(false), "Full model hides the human arm");
+            close(1, rising.humanScale(true), "Overlay keeps the human arm");
+            close(1, rising.drop(), "Incoming arm starts lowered");
+            close(0.65, rising.bodyArmScale(false), "Incoming arm starts at visible scale");
+            close(0.65, rising.bodyArmScale(true), "Overlay claws start growing immediately");
+            var earlyRise = frame(QUADRUPED, target, 0.25F);
+            equal(true, earlyRise.bodyArmScale(false) > 0.65F, "The arm grows before the halfway point");
+            equal(true, earlyRise.drop() < 1, "The arm rises during growth");
+            close(1.06, frame(QUADRUPED, target, 0.55F).bodyArmScale(false), "Small rise overshoot");
+            close(1, frame(QUADRUPED, target, 1).bodyArmScale(false), "The arm settles at full size");
+            close(0, frame(QUADRUPED, target, 1).drop(), "The arm finishes raised");
+        }
         for (float value : new float[] {0, 0.000099F, -1, Float.NaN, Float.POSITIVE_INFINITY}) {
             equal(false, FirstPersonTransformAnimator.validScale(value), "Unsafe scale " + value);
         }
@@ -218,34 +299,62 @@ final class WerewolfUnitTests {
     private static void thirdPersonHandoff() throws Exception {
         var body = FormTransitionTiming.Part.BODY;
         var head = FormTransitionTiming.Part.HEAD;
-        var foreleg = FormTransitionTiming.Part.RIGHT_ARM;
-        var hindleg = FormTransitionTiming.Part.RIGHT_LEG;
-        close(52.5, FormTransitionTiming.duration(35, WEREWOLF), "Full wolf ticks");
-        close(37.5, FormTransitionTiming.duration(25, WEREWOLF), "Player Overlay ticks");
-        close(61.25, FormTransitionTiming.duration(35, BEAST), "Beast ticks");
-        close(39.375, FormTransitionTiming.duration(35, QUADRUPED), "Quadruped ticks");
-        close(24, FormTransitionTiming.duration(FormTransitionTiming.ELASTIC_TICKS, HUMAN), "Elastic return ticks");
+        var limbs = List.of(FormTransitionTiming.Part.RIGHT_ARM, FormTransitionTiming.Part.LEFT_ARM,
+                FormTransitionTiming.Part.RIGHT_LEG, FormTransitionTiming.Part.LEFT_LEG);
         close(0.5, FormTransitionTiming.authoredSeconds(17.5F, BEAST), "Beast authored keyframe time");
 
-        float duration = 39.375F;
-        var route = FormTransitionRoute.HUMAN_TO_QUADRUPED;
-        float plant = route.clipStart(duration);
-        float torso = plant + (duration - plant) * 0.325F / 1.75F;
-        float paws = plant + (duration - plant) * 1.075F / 1.75F;
-        var wolf = new FormTransitionTiming.Handoff(duration, route, bundledClip("quadruped"), false);
-        close(1, wolf.outgoing(body, 0), "Outgoing body opens fully visible");
-        close(1, wolf.outgoing(body, plant), "The source is fully visible through the plant");
-        close(0.5, wolf.outgoing(body, torso + 2.5F), "Five tick torso fade");
-        close(0, wolf.outgoing(body, torso + 5.1F), "Torso hands off before the head");
-        close(1, wolf.outgoing(head, torso + 5.1F), "Old head remains until the new head grows");
-        close(1, wolf.outgoing(foreleg, paws - 0.25F), "Old arms remain while front legs grow");
-        close(1, wolf.outgoing(hindleg, paws - 0.25F), "Old legs remain while hind legs grow");
-        close(0, wolf.outgoing(foreleg, paws + 5.1F), "Foreleg handoff completes");
-        close(0, wolf.outgoing(hindleg, paws + 5.1F), "Hindleg handoff completes");
+        DynamicAnimationClip quadruped = bundledClip("quadruped");
+        var plan = ClientFormPresentation.plan(FormTransitionRoute.HUMAN_TO_QUADRUPED, WerewolfModelSet.MODERN,
+                false, TransformAnimationStyle.DYNAMIC, (form, overlay) -> quadruped);
+        float plant = plan.clipStart();
+        float torso = plant + 0.325F * 20;
+        float paws = plant + 0.825F * 20;
+        var quadrupedHandoff = plan.createHandoff();
+        for (var part : FormTransitionTiming.Part.values()) {
+            close(1, quadrupedHandoff.outgoing(part, 0), "Outgoing body opens fully visible");
+            close(1, quadrupedHandoff.outgoing(part, plant), "Every part stays opaque through the plant");
+        }
+        close(0.5, plan.prepare(4), "Plant preparation is smooth");
+        close(1, plan.prepare(plant), "Plant is complete when the clip starts");
+        close(0.325, plan.clipTime(torso), "Torso plays at natural speed");
+        close(0.825, plan.clipTime(paws), "Paws play at natural speed");
+        close(0.5, quadrupedHandoff.outgoing(body, torso + 2.5F), "Five tick torso fade");
+        close(0, quadrupedHandoff.outgoing(body, torso + 5.1F), "Torso hands off before the head");
+        close(1, quadrupedHandoff.outgoing(head, torso + 5.1F), "Old head remains until the new head grows");
+        for (var part : limbs) {
+            close(1, quadrupedHandoff.outgoing(part, paws), "Quadruped " + part + " fade starts at 24.5 ticks");
+            close(0.5, quadrupedHandoff.outgoing(part, paws + 2.5F), "Quadruped " + part + " fade midpoint");
+            close(0, quadrupedHandoff.outgoing(part, paws + 5.1F), "Quadruped " + part + " handoff completes");
+        }
 
-        var fallback = new FormTransitionTiming.Handoff(24, FormTransitionRoute.BEAST_TO_HUMAN, null, false);
+        DynamicAnimationClip werewolf = bundledClip("werewolf");
+        var wolfPlan = ClientFormPresentation.plan(FormTransitionRoute.HUMAN_TO_WEREWOLF, WerewolfModelSet.MODERN,
+                false, TransformAnimationStyle.DYNAMIC, (form, overlay) -> werewolf);
+        close(52.5, wolfPlan.duration(), "Full werewolf transition duration");
+        var wolfHandoff = wolfPlan.createHandoff();
+        close(1, wolfHandoff.outgoing(body, 9.75F), "Werewolf torso fade starts at 9.75 ticks");
+        close(0.5, wolfHandoff.outgoing(body, 12.25F), "Werewolf torso fade midpoint");
+        close(0, wolfHandoff.outgoing(body, 14.75F), "Werewolf torso fade ends at 14.75 ticks");
+        for (var part : limbs) {
+            close(1, wolfHandoff.outgoing(part, 19.5F), "Werewolf " + part + " fade starts at 19.5 ticks");
+            close(0.5, wolfHandoff.outgoing(part, 22.0F), "Werewolf " + part + " fade midpoint");
+            close(0, wolfHandoff.outgoing(part, 24.6F), "Werewolf " + part + " finishes by 24.6 ticks");
+        }
+        float headStart = 22.56285F;
+        close(1, wolfHandoff.outgoing(head, headStart), "Werewolf head waits for the authored scale");
+        close(0.5, wolfHandoff.outgoing(head, headStart + 2.5F), "Werewolf head fade midpoint");
+        close(0, wolfHandoff.outgoing(head, headStart + 5.0F), "Werewolf head fade ends after five ticks");
+
+        DynamicAnimationClip player = bundledClip("werewolf_player");
+        var overlayHandoff = ClientFormPresentation.plan(FormTransitionRoute.HUMAN_TO_WEREWOLF, WerewolfModelSet.MODERN,
+                true, TransformAnimationStyle.DYNAMIC, (form, overlay) -> player).createHandoff();
+        close(0.5, overlayHandoff.outgoing(FormTransitionTiming.Part.RIGHT_ARM, 17.125F),
+                "Player overlay arm fade still starts at 65 percent scale");
+
+        var fallback = ClientFormPresentation.plan(FormTransitionRoute.BEAST_TO_HUMAN, WerewolfModelSet.MODERN,
+                false, TransformAnimationStyle.CLASSIC, (form, overlay) -> null).createHandoff();
         close(1, fallback.outgoing(head, 0), "Fallback opens with the source body");
-        close(0, fallback.outgoing(hindleg, 24), "Fallback completes at its endpoint");
+        close(0, fallback.outgoing(FormTransitionTiming.Part.RIGHT_LEG, 36), "Fallback completes at its endpoint");
     }
 
     private static void directedTransitions() {
@@ -261,16 +370,15 @@ final class WerewolfUnitTests {
                 equal(true, routes.add(route), "Each directed pair has its own route");
                 equal(from, route.from(), "Source form");
                 equal(to, route.to(), "Target form");
-                equal(from == HUMAN, route.usesAuthoredClip(), "Authored entrance selection");
                 if (to == QUADRUPED) equal(FormTransitionRoute.Pose.PLANT, route.sourcePose(), "Hands plant before a four-legged handoff");
                 if (from == QUADRUPED) equal(FormTransitionRoute.Pose.REAR, route.sourcePose(), "Wolf rises on the rear legs");
                 float duration = FormTransitionTiming.duration(FormTransitionTiming.ELASTIC_TICKS, to);
                 float handoff = route.handoffTick(duration);
-                close(0, route.prepare(0, duration), "First frame starts in the live pose");
-                close(1, route.prepare(handoff, duration), "Source pose finishes before handoff");
+                close(0, route.prepare(0, duration, false), "First frame starts in the live pose");
+                close(1, route.prepare(handoff, duration, false), "Source pose finishes before handoff");
                 close(1, route.recover(handoff, duration), "Target pose matches through the handoff");
                 close(0, route.recover(duration, duration), "Returns to the live pose");
-                var blend = new FormTransitionTiming.Handoff(duration, route, null, false);
+                var blend = new FormTransitionTiming.Handoff(duration, to, null, 0, handoff, false);
                 for (var part : FormTransitionTiming.Part.values()) {
                     close(1, blend.outgoing(part, handoff), "Opaque source during preparation");
                     close(0.5, blend.outgoing(part, handoff + 2.5F), "Both models at midpoint");
@@ -281,7 +389,146 @@ final class WerewolfUnitTests {
         equal(12, routes.size(), "All twelve directed routes");
         equal(true, FormTransitionRoute.WEREWOLF_TO_BEAST.matchesStandingHeight(), "Grow the outgoing werewolf");
         equal(true, FormTransitionRoute.BEAST_TO_WEREWOLF.matchesStandingHeight(), "Shrink the outgoing Beast");
+        equal(true, FormTransitionRoute.WEREWOLF_TO_HUMAN.matchesStandingHeight(), "Shrink the outgoing werewolf");
+        equal(true, FormTransitionRoute.BEAST_TO_HUMAN.matchesStandingHeight(), "Shrink the Beast to human height");
         equal(false, FormTransitionRoute.BEAST_TO_QUADRUPED.matchesStandingHeight(), "Plant before turning quadruped");
+    }
+
+    private static void presentationTiming() throws Exception {
+        var wolf = bundledClip("werewolf");
+        var player = bundledClip("werewolf_player");
+        var beast = bundledClip("beast");
+        var quad = bundledClip("quadruped");
+        for (var route : FormTransitionRoute.values()) {
+            float procedural = switch (route.to()) {
+                case QUADRUPED -> 27;
+                case BEAST -> 42;
+                default -> 36;
+            };
+            int eye = switch (route.to()) {
+                case BEAST -> 28;
+                case QUADRUPED -> 20;
+                default -> 22;
+            };
+            int world = switch (route) {
+                case HUMAN_TO_BEAST, WEREWOLF_TO_BEAST, QUADRUPED_TO_BEAST -> 52;
+                case HUMAN_TO_WEREWOLF -> 46;
+                case HUMAN_TO_QUADRUPED, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> 38;
+                default -> 34;
+            };
+            equal(eye, FormTransitionTiming.eyeHeightTicks(route.from(), route.to()), route + " eye height");
+            equal(world, FormTransitionTiming.worldEffectTicks(route.from(), route.to()), route + " world effect");
+            for (var modelSet : WerewolfModelSet.values()) {
+                for (boolean overlay : List.of(false, true)) {
+                    for (var style : TransformAnimationStyle.values()) {
+                        String label = route + " " + modelSet + " " + overlay + " " + style;
+                        boolean dynamic = modelSet == WerewolfModelSet.MODERN && style == TransformAnimationStyle.DYNAMIC;
+                        var expectedClip = !dynamic ? null : switch (route) {
+                            case HUMAN_TO_WEREWOLF -> overlay ? player : wolf;
+                            case WEREWOLF_TO_HUMAN -> overlay ? player : null;
+                            case HUMAN_TO_BEAST, WEREWOLF_TO_BEAST, QUADRUPED_TO_BEAST -> beast;
+                            case HUMAN_TO_QUADRUPED, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> quad;
+                            default -> null;
+                        };
+                        var mode = !dynamic ? ClipMode.NONE : switch (route) {
+                            case HUMAN_TO_WEREWOLF, HUMAN_TO_BEAST, HUMAN_TO_QUADRUPED -> ClipMode.FULL;
+                            case WEREWOLF_TO_HUMAN -> overlay ? ClipMode.REVERSE : ClipMode.NONE;
+                            case WEREWOLF_TO_BEAST, QUADRUPED_TO_BEAST, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> ClipMode.MOTION;
+                            default -> ClipMode.NONE;
+                        };
+                        var plan = ClientFormPresentation.plan(route, modelSet, overlay, style,
+                                (form, playerOverlay) -> switch (form) {
+                                    case HUMAN -> null;
+                                    case WEREWOLF -> playerOverlay ? player : wolf;
+                                    case BEAST -> beast;
+                                    case QUADRUPED -> quad;
+                                });
+                        float expectedDuration = switch (mode) {
+                            case NONE -> procedural;
+                            case REVERSE -> 37.5F;
+                            case FULL -> switch (route.to()) {
+                                case WEREWOLF -> overlay ? 37.5F : 52.5F;
+                                case BEAST -> 61.25F;
+                                case QUADRUPED -> 43.0F;
+                                default -> throw new AssertionError(label);
+                            };
+                            case MOTION -> switch (route) {
+                                case WEREWOLF_TO_BEAST -> 57.75F;
+                                case QUADRUPED_TO_BEAST -> 55.75F;
+                                case WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> 35.3125F;
+                                default -> throw new AssertionError(label);
+                            };
+                        };
+                        float start = switch (mode) {
+                            case FULL -> route.to() == QUADRUPED ? 8 : 0;
+                            case MOTION -> switch (route) {
+                                case WEREWOLF_TO_BEAST -> 14;
+                                case QUADRUPED_TO_BEAST -> 12;
+                                case WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> 10;
+                                default -> throw new AssertionError(label);
+                            };
+                            default -> 0;
+                        };
+                        equal(true, plan.clip() == expectedClip, label + " loaded clip");
+                        equal(modelSet == WerewolfModelSet.MODERN && overlay, plan.playerOverlay(), label + " player overlay");
+                        equal(mode, plan.mode(), label + " clip mode");
+                        close(start, plan.clipStart(), label + " start tick");
+                        close(expectedDuration, plan.duration(), label + " duration");
+                        if (expectedClip != null) {
+                            float first = switch (mode) {
+                                case REVERSE -> expectedClip.lengthSeconds();
+                                case MOTION -> route.to() == BEAST ? 0.5F : 0.625F;
+                                default -> 0;
+                            };
+                            float last = mode == ClipMode.REVERSE ? 0 : expectedClip.lengthSeconds();
+                            close(first, plan.clipTime(start), label + " first keyframe");
+                            close((first + last) / 2, plan.clipTime((start + expectedDuration) / 2), label + " midpoint");
+                            close(last, plan.clipTime(expectedDuration), label + " last keyframe");
+                        }
+                        if (mode == ClipMode.MOTION) motionHandoff(plan, start, label);
+                        var missing = ClientFormPresentation.plan(route, modelSet, overlay, style, (form, playerOverlay) -> null);
+                        equal(null, missing.clip(), label + " missing clip");
+                        equal(ClipMode.NONE, missing.mode(), label + " missing clip falls back to procedural");
+                        close(0, missing.clipStart(), label + " fallback starts immediately");
+                        close(procedural, missing.duration(), label + " fallback duration");
+                    }
+                }
+            }
+        }
+
+        var replacement = new DynamicAnimationClip(2.5F, quad.bones());
+        var custom = ClientFormPresentation.plan(FormTransitionRoute.WEREWOLF_TO_QUADRUPED, WerewolfModelSet.MODERN,
+                true, TransformAnimationStyle.DYNAMIC, (form, overlay) -> form == QUADRUPED && !overlay ? replacement : null);
+        equal(ClipMode.MOTION, custom.mode(), "Motion requests a full target rig even when the source prefers overlay");
+        close(52.1875, custom.duration(), "Replacement clip duration uses its own motion window");
+        close(1.375, custom.clipTime(26.875F), "Replacement motion uses the target's playback multiplier");
+    }
+
+    private static void motionHandoff(TransitionPlan plan, float start, String label) {
+        close(start, plan.handoffTick(), label + " handoff tick");
+        close(0, plan.prepare(0), label + " starts in the live pose");
+        close(0.5, plan.prepare(start / 2), label + " preparation midpoint");
+        close(1, plan.prepare(start), label + " preparation complete at handoff");
+        close(0, plan.motionWeight(start - 0.25F), label + " motion waits for handoff");
+        close(0, plan.motionWeight(start), label + " starts with zero clip weight");
+        close(0.15625, plan.motionWeight(start + 1.25F), label + " motion weight eases in");
+        close(0.5, plan.motionWeight(start + 2.5F), label + " motion weight midpoint");
+        close(1, plan.motionWeight(start + 5), label + " clip at full weight after fade");
+        close(1, plan.motionWeight(plan.duration()), label + " clip stays at full weight");
+        close(1, plan.recover(start + 5), label + " recovery waits for the fade");
+        close(0.5, plan.recover(start + 14), label + " recovery midpoint");
+        close(0, plan.recover(start + 23), label + " recovery completes within 18 ticks");
+
+        var handoff = plan.createHandoff();
+        for (var part : FormTransitionTiming.Part.values()) {
+            String region = label + " " + part;
+            close(1, handoff.outgoing(part, start - 0.25F), region + " fully opaque before handoff");
+            close(1, handoff.outgoing(part, start), region + " starts fully opaque");
+            close(0.84375, handoff.outgoing(part, start + 1.25F), region + " eases out together");
+            close(0.5, handoff.outgoing(part, start + 2.5F), region + " fade midpoint");
+            close(0, handoff.outgoing(part, start + 5), region + " hidden at fade end");
+            close(0, handoff.outgoing(part, plan.duration() - 0.25F), region + " stays hidden");
+        }
     }
 
     private static FirstPersonTransformAnimator.Frame frame(WerewolfForm from, WerewolfForm to, float progress) {
@@ -299,7 +546,8 @@ final class WerewolfUnitTests {
                 "entity.howlingwerewolf.trial_nether_hound", "entity.howlingwerewolf.trial_end_shadow",
                 "entity.howlingwerewolf.trial_end_boss", "screen.howlingwerewolf.guide.trial.stages",
                 "screen.howlingwerewolf.guide.trial.step.overworld_sub", "screen.howlingwerewolf.guide.trial.step.nether_sub",
-                "screen.howlingwerewolf.guide.trial.step.end_sub", "screen.howlingwerewolf.guide.trial.step.alpha_sub")) {
+                "screen.howlingwerewolf.guide.trial.step.end_sub", "screen.howlingwerewolf.guide.trial.step.alpha_sub",
+                "screen.howlingwerewolf.guide.growth.first_skill", "screen.howlingwerewolf.guide.growth.moonblood")) {
             equal(false, en.has(key), "Removed key " + key);
         }
         if (review != null) verifyReviewedText(review, zh, en);

@@ -7,19 +7,25 @@ import com.google.gson.JsonParseException;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 public record DynamicAnimationClip(float lengthSeconds, Map<String, BoneTrack> bones) {
+    private static final float MOTION_LEAD_IN_SECONDS = 0.25F;
+
     public DynamicAnimationClip {
         bones = Map.copyOf(bones);
     }
 
     public record Value(float x, float y, float z) {
+        boolean isZero() { return x == 0 && y == 0 && z == 0; }
+
         Value lerp(Value end, float amount) {
             return new Value((float) Mth.lerp((double) amount, x, end.x),
                     (float) Mth.lerp((double) amount, y, end.y), (float) Mth.lerp((double) amount, z, end.z));
@@ -35,13 +41,14 @@ public record DynamicAnimationClip(float lengthSeconds, Map<String, BoneTrack> b
             scale = List.copyOf(scale);
         }
 
-        void apply(ModelPart part, float seconds) {
-            if (!rotation.isEmpty()) {
+        void apply(@Nullable ModelPart part, @Nullable ModelPart rotationPart, float seconds) {
+            if (rotationPart != null && !rotation.isEmpty()) {
                 Value value = sample(rotation, seconds);
-                part.xRot += value.x * Mth.DEG_TO_RAD;
-                part.yRot += value.y * Mth.DEG_TO_RAD;
-                part.zRot += value.z * Mth.DEG_TO_RAD;
+                rotationPart.xRot += value.x * Mth.DEG_TO_RAD;
+                rotationPart.yRot += value.y * Mth.DEG_TO_RAD;
+                rotationPart.zRot += value.z * Mth.DEG_TO_RAD;
             }
+            if (part == null) return;
             if (!position.isEmpty()) {
                 Value value = sample(position, seconds);
                 part.x += value.x;
@@ -116,9 +123,54 @@ public record DynamicAnimationClip(float lengthSeconds, Map<String, BoneTrack> b
     }
 
     public void apply(Map<String, ModelPart> model, float seconds) {
+        apply(model, model::get, seconds);
+    }
+
+    public void apply(Map<String, ModelPart> model, Function<String, @Nullable ModelPart> rotationTarget, float seconds) {
         for (var entry : bones.entrySet()) {
-            ModelPart part = model.get(entry.getKey());
-            if (part != null) entry.getValue().apply(part, seconds);
+            String bone = entry.getKey();
+            entry.getValue().apply(model.get(bone), rotationTarget.apply(bone), seconds);
+        }
+    }
+
+    public float motionStartSeconds() {
+        float earliest = Float.POSITIVE_INFINITY;
+        for (BoneTrack track : bones.values()) {
+            List<Keyframe> rotation = track.rotation();
+            for (int i = 0; i < rotation.size(); i++) {
+                if (rotation.get(i).value.isZero()) continue;
+                float departure = rotation.get(Math.max(0, i - 1)).time;
+                if (departure > 0) earliest = Math.min(earliest, departure);
+                break;
+            }
+        }
+        return Float.isFinite(earliest) ? earliest : 0;
+    }
+
+    public void applyMotion(Map<String, ModelPart> model, float seconds, float weight) {
+        applyMotion(model::get, seconds, weight);
+    }
+
+    public void applyMotion(Function<String, @Nullable ModelPart> rotationTarget, float seconds, float weight) {
+        if (weight <= 0) return;
+        for (var entry : bones.entrySet()) {
+            ModelPart part = rotationTarget.apply(entry.getKey());
+            List<Keyframe> rotation = entry.getValue().rotation();
+            if (part == null || rotation.isEmpty()) continue;
+
+            Keyframe first = rotation.getFirst();
+            Value value;
+            float boneWeight = weight;
+            if (seconds < first.time && !first.value.isZero()) {
+                float leadInStart = first.time - MOTION_LEAD_IN_SECONDS;
+                boneWeight *= FormTransitionRoute.smooth((seconds - leadInStart) / MOTION_LEAD_IN_SECONDS);
+                value = first.value;
+            } else {
+                value = sample(rotation, seconds);
+            }
+            part.xRot += value.x * boneWeight * Mth.DEG_TO_RAD;
+            part.yRot += value.y * boneWeight * Mth.DEG_TO_RAD;
+            part.zRot += value.z * boneWeight * Mth.DEG_TO_RAD;
         }
     }
 }

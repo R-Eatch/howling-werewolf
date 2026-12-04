@@ -25,6 +25,7 @@ public enum FormTransitionRoute {
     public enum Pose { CURL, BRACE, CROUCH, PLANT, REAR }
 
     private static final WerewolfForm[] FORMS = WerewolfForm.values();
+    private static final float PLANT_TICKS = 8.0F;
     private static final FormTransitionRoute[][] ROUTES = new FormTransitionRoute[FORMS.length][FORMS.length];
 
     static {
@@ -54,20 +55,27 @@ public enum FormTransitionRoute {
     public Pose sourcePose() { return sourcePose; }
     public Pose targetPose() { return targetPose; }
 
-    public boolean usesAuthoredClip() { return from == HUMAN; }
+    public float motionHandoffTick() {
+        return switch (this) {
+            case WEREWOLF_TO_BEAST -> 14.0F;
+            case QUADRUPED_TO_BEAST -> 12.0F;
+            case WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> 10.0F;
+            default -> 0;
+        };
+    }
 
     public boolean matchesStandingHeight() {
-        return !usesAuthoredClip() && from != QUADRUPED && to != QUADRUPED;
+        return from != HUMAN && from != QUADRUPED && to != QUADRUPED;
     }
 
     public float handoffTick(float duration) { return preparation * duration; }
 
-    public float clipStart(float duration) {
-        return this == HUMAN_TO_QUADRUPED ? handoffTick(duration) : 0;
-    }
+    public float fullClipStart() { return to == QUADRUPED ? PLANT_TICKS : 0; }
 
-    public float prepare(float age, float duration) {
-        return smooth(age / handoffTick(duration));
+    public float prepare(float age, float duration, boolean authored) {
+        float ready = handoffTick(duration);
+        if (authored && to == QUADRUPED) ready = PLANT_TICKS;
+        return smooth(age / ready);
     }
 
     public float recover(float age, float duration) {
@@ -75,7 +83,7 @@ public enum FormTransitionRoute {
         return 1 - smooth((age - start) / (duration - start));
     }
 
-    static float smooth(float progress) {
+    public static float smooth(float progress) {
         float t = Mth.clamp(progress, 0, 1);
         return t * t * (3 - 2 * t);
     }

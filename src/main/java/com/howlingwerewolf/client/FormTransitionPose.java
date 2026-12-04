@@ -238,29 +238,67 @@ final class FormTransitionPose {
                 case CURL -> new Stance(0.30F, 0.38F, -0.53F, 0.38F, 0.04F);
                 case BRACE -> new Stance(0.20F, 0.23F, -0.30F, 0.28F, 0.16F);
                 case CROUCH -> new Stance(0.52F, 0.60F, -0.38F, 0.40F, 0.10F);
-                case PLANT -> new Stance(0.76F, 1.24F, -0.10F, 0.12F, 0.12F);
+                case PLANT -> new Stance(0.76F, 1.45F, -0.10F, 0.12F, 0.12F);
                 case REAR -> throw new IllegalArgumentException("Rearing needs a quadruped");
             };
+            if (pose == Pose.PLANT) plant(stance, hipY, hipZ);
+            else {
+                poseHind(stance.knee());
+                poseUpper(stance, hipY, hipZ, stance.lean(), hipY() - hipY);
+            }
+        }
+
+        private void poseHind(float knee) {
             for (Limb leg : hind) {
-                leg.joint().xRot -= stance.knee();
-                leg.bend(stance.knee() * 1.55F);
+                leg.joint().xRot -= knee;
+                leg.bend(knee * 1.55F);
                 leg.ground(leg.bounds().bottom);
             }
-            rotateUpper(hipY, hipZ, stance.lean(), hipY() - hipY);
-            head.xRot -= stance.lean() * 0.79F;
+        }
+
+        private void poseUpper(Stance stance, float hipY, float hipZ, float lean, float hipDrop) {
+            rotateUpper(hipY, hipZ, lean, hipDrop);
+            head.xRot -= lean * 0.79F;
             for (int i = 0; i < fore.size(); i++) {
                 Limb arm = fore.get(i);
                 arm.bend(stance.elbow());
                 arm.joint().zRot += (i == 0 ? 1 : -1) * stance.spread();
                 arm.aim(stance.arm());
             }
-            if (pose == Pose.PLANT) {
-                float handLevel = (fore.get(0).bounds().bottom + fore.get(1).bounds().bottom) * 0.5F;
-                float scale = hind.getFirst().parentMatrix().m11();
-                float drop = Float.isFinite(handLevel) ? Mth.clamp((FLOOR - handLevel) * 16, -3, 3) / scale : 0;
-                for (ModelPart joint : upper) joint.y += drop;
-                for (Limb arm : fore) arm.ground(arm.bounds().bottom);
+        }
+
+        private void plant(Stance stance, float hipY, float hipZ) {
+            var rest = joints.stream().map(JointPose::new).toList();
+            poseHind(stance.knee());
+            var grounded = joints.stream().map(JointPose::new).toList();
+            float hipDrop = hipY() - hipY;
+            float low = 0.35F, high = stance.lean();
+            poseUpper(stance, hipY, hipZ, high, hipDrop);
+            if (handLevel() < FLOOR - 0.002F) {
+                // Short arms can reach the floor with a slightly deeper crouch.
+                rest.forEach(JointPose::restore);
+                poseHind(stance.knee() + 0.16F);
+                grounded = joints.stream().map(JointPose::new).toList();
+                hipDrop = hipY() - hipY;
             }
+            // Trial poses share the grounded hip position. Only the lean changes the upper body's reach.
+            for (int i = 0; i < 14; i++) {
+                float lean = (low + high) * 0.5F;
+                grounded.forEach(JointPose::restore);
+                poseUpper(stance, hipY, hipZ, lean, hipDrop);
+                if (handLevel() < FLOOR) low = lean;
+                else high = lean;
+            }
+            grounded.forEach(JointPose::restore);
+            poseUpper(stance, hipY, hipZ, (low + high) * 0.5F, hipDrop);
+            for (Limb arm : fore) {
+                float bottom = arm.bounds().bottom;
+                if (Math.abs(FLOOR - bottom) > 0.002F) arm.ground(bottom);
+            }
+        }
+
+        private float handLevel() {
+            return (fore.get(0).bounds().bottom + fore.get(1).bounds().bottom) * 0.5F;
         }
 
         private void rear() {

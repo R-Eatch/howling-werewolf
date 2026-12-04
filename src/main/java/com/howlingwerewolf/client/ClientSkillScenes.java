@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.FormTransitionTiming;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -266,7 +267,8 @@ final class ClientSkillScenes {
         Vec3 ground = feet.add(0, 0.07, 0);
         WerewolfForm form = transform.to();
         int color = formColor(form), light = formLight(form);
-        double fade = fade(age, 24), growth = ease((age + 1) / 6);
+        double total = FormTransitionTiming.worldEffectTicks(transform.from(), transform.to());
+        double fade = fade(age, total), growth = ease((age + 1) / 6);
         if (transform.cause() == TransformCause.FULL_MOON) {
             moonPhase(layers, ground, 4.9 * growth, age * 0.062, 0x667BE8, 0xFFE0EC, fade);
             orb(layers, ground.add(0, 5, 0), 1.85 * growth, age, 0xAA88C8, 0xFDE4F0, fade, 0);
@@ -294,8 +296,8 @@ final class ClientSkillScenes {
             }
             case BEAST -> {
                 groundGouges(layers, ground, heading, 3, 5.1 * growth, 0.69 * growth, color, light, fade);
-                column(layers, ground, 12, 0.82, age * 1.4, color, light, fade(age, 20), firstPerson);
-                dome(layers, ground, 5.5 * growth, 1.50 * growth, color, light, fade(age, 17));
+                column(layers, ground, 12, 0.82, age * 1.4, color, light, fade(age, total * 0.85), firstPerson);
+                dome(layers, ground, 5.5 * growth, 1.50 * growth, color, light, fade(age, total * 0.75));
             }
             case HUMAN -> {
                 ring(layers.aura(), ground.add(0, 1.24 * growth, 0), 0.19 + 2.4 * fade,

@@ -37,15 +37,16 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         if (parts == null) return;
         var model = getParentModel();
         var frame = FormTransitionRender.frame(player);
-        VertexConsumer coat = frame == null ? coatBuffer(player, buffers)
-                : buffers.getBuffer(RenderType.entityTranslucent(WerewolfSkinCatalog.texture(
-                        WerewolfSkinRenderContext.getSkinId(player), WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF)));
+        boolean translucent = isPartial(head) || isPartial(tail) || isPartial(right) || isPartial(left);
+        VertexConsumer coat = translucent ? buffers.getBuffer(RenderType.entityTranslucent(WerewolfSkinCatalog.texture(
+                WerewolfSkinRenderContext.getSkinId(player), WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF)))
+                : coatBuffer(player, buffers);
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
         parts.resetPose();
         float tailStrength = player.isCrouching() ? 0.55F : 1.0F;
         ModernPlayerModel.swayTail(parts.tail(), 1, age, limbSwing, limbAmount, tailStrength);
         ModernPlayerModel.swayTail(parts.tailTip(), 2, age, limbSwing, limbAmount, tailStrength);
-        if (frame != null && frame.overlay(frame.to()) && frame.clip() != null) {
+        if (frame != null && frame.authoredOverlay()) {
             frame.clip().apply(parts.bones(), frame.clipTime());
         }
         draw(model.head, parts.head(), pose, coat, light, overlay, head);
@@ -80,6 +81,8 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
                 WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF);
         return buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
     }
+
+    private static boolean isPartial(float opacity) { return opacity > 0 && opacity < 1; }
 
     private static void draw(ModelPart parent, ModelPart part, PoseStack pose, VertexConsumer coat,
                              int light, int overlay, float opacity) {

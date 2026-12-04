@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,7 +23,7 @@ final class ModernPlayerRenderer extends LivingEntityRenderer<AbstractClientPlay
         super(context, new ModernPlayerModel<>(form), form == WerewolfForm.BEAST ? 0.85F : 0.5F);
         this.form = form;
         if (form == WerewolfForm.QUADRUPED) {
-            addLayer(new RenderLayer<>(this) {
+            addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()) {
                 @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                                              float limb, float speed, float partial, float age, float yaw, float pitch) {
                     if (player.getMainHandItem().isEmpty()) return;

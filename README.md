@@ -15,8 +15,9 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.5-neofo
 
 ## v1.6.5
 
-- Third-person transformations have dedicated animations for all 12 directions between Human, Werewolf, Beast, and Wolf. Werewolf and Beast resize before swapping models. Biped forms plant their hands before becoming Wolf, and Wolf pushes up on its hind legs before returning to a biped form.
-- The bundled Modern Beast transformation takes about 3.06 seconds, down from about 3.94 seconds in v1.6.4.
+- Third-person transformations have dedicated animations for all 12 directions between Human, Werewolf, Beast, and Wolf. Entering Modern Beast or Wolf from a wolf form performs a clean pose handoff followed by the authored rotation flourish, and exiting Modern Player Overlay plays the overlay clip in reverse.
+- Camera eye-height easing, world transformation visuals, armor/held-item handoffs, and first-person quadruped rises now stay synchronized with the transition timing. Procedural form switches take 1.35 s–2.10 s, and Beast transitions take about 2.79 s–2.89 s.
+- Fixed arm shoulder alignment, biped-to-quadruped waist grounding, Player Overlay claw pivots during morphs, and streamlined the in-game growth guide text.
 
 ## v1.6.4
 
