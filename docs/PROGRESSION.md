@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.6.3 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
+These values apply to Howling Werewolf 1.6.5 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
 
 ## Experience sources
 

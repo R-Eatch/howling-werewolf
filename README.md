@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.3-blue?style=flat-square" alt="Latest source: 1.6.3"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.5-blue?style=flat-square" alt="Latest source: 1.6.5"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="Published GitHub release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge downloads"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth downloads"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README-zh.md">简体中文</a></p>
 
-> This page serves as the project's public documentation and wiki, updated for **v1.6.3** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
+> This page serves as the project's public documentation and wiki, updated for **v1.6.5** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
 
 > A werewolf transformation and progression Mod for Minecraft Java Edition, centered on infection, lunar transformations, two progression systems, three werewolf forms, Hunters and Silver, Wolfsbane, and the Alpha Trial.
 
@@ -39,6 +39,15 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 2. **Level up and develop your skills.** Press `K` to open the Werewolf Progression screen, where you can view your level, skill tree, learnable skills, form descriptions, and the Moon-Oath ritual.
 3. **Learn to control the transformation.** When the current rules allow it, press `J` to transform or return to human form. Under a full moon, your werewolf blood will leave you unable to control your form.
 4. **Challenge the Alpha of old.** Build the Moon-Oath ritual shown in the progression screen, defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, and finally awaken Beast Form.
+
+## What's new in v1.6.5 (since v1.6.3)
+
+- **Directed Third-Person Morph Transitions (12 Routes) & Option A-Motion**:
+  - Every directed transition among Human, Werewolf, Beast, and Quadruped Wolf now has dedicated preparation, handoff, and recovery poses (human arm flare into Modern Werewolf, foot-anchored resizing between Werewolf and Beast, geometry-solved four-point hand planting before Quadruped, and hind-leg rearing when returning upright).
+  - Entering Modern Beast or Quadruped Wolf from another wolf form completes a clean full-size 5-tick crossfade and seamlessly plays the authored JSON rotation flourish without zero-scale model clipping; exiting Modern Player Overlay plays `werewolf_player.json` in reverse.
+- **Synchronized Camera, VFX, Equipment & Rig Polish**:
+  - Camera eye-height easing, world transformation visuals, armor/held-item handoffs (including Classic werewolf transition armor alignment), and first-person quadruped rises now stay synchronized with transition timing (procedural form switches take 1.35 s–2.10 s; Modern Beast switches take ~2.79 s–2.89 s).
+  - Retargeted Modern Beast and Werewolf arm-spread rotations onto their shoulder sockets, locked waist-to-hip alignment during four-point planting, anchored Modern Player Overlay claws to the knuckle base, and streamlined the in-game Growth & Progression guide text.
 
 ## What's new in v1.6.3 (since v1.6.0)
 
@@ -351,7 +360,7 @@ When reporting an issue, provide:
 
 ## Source and building
 
-The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.3**, network protocol `32`). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
+The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.5**, network protocol `32`). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
 
 [GitHub project and latest news](https://github.com/R-Eatch/howling-werewolf) · [Release notes and available files](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [Report an issue](https://github.com/R-Eatch/howling-werewolf/issues)
 

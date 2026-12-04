@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.3-blue?style=flat-square" alt="最新源码： 1.6.3"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.5-blue?style=flat-square" alt="最新源码： 1.6.5"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="已发布的 GitHub Release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge 下载量"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth 下载量"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
-> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.3**（`main` 分支源码基线采用 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
+> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.5**（`main` 分支源码基线采用 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
 
 > 一款面向 Minecraft Java 版的狼人变身与成长 Mod，围绕感染、月相变身、两套成长体系、三种狼人形态、猎人与银、狼毒花以及 Alpha 试炼展开。
 
@@ -39,6 +39,15 @@
 2. **升级与技能成长路线** 按 `K` 打开狼人进阶界面，在这里查看等级、技能树、可学习技能、形态说明和月誓仪式。
 3. **学会控制变身。** 当前规则允许时，按 `J` 可以变身或恢复人形；月圆高悬，狼人的血脉让你无法控制自己的形态。
 4. **向旧日 Alpha 发起挑战。** 按进阶界面中的说明构筑月誓仪式，击败守夜人与月冠 Alpha，最终唤醒野兽形态。
+
+## v1.6.5 更新摘要（自 v1.6.3 以来）
+
+- **12 条有向第三人称变身路线与动作演出（Option A-Motion）**：
+  - 人类、狼人、野兽与四足狼的 12 种形态切换均具备专属准备、交接与复位姿势（人类转 Modern 狼人双臂顺势外展与提前退场、狼人与野兽脚底锚定缩放、双足转四足二分求解四点撑地、四足转双足后肢抬身）。
+  - 由狼形切入 Modern 野兽或四足狼时，先完成准备姿态与 5 刻全尺寸整身交接，再无缝衔接原稿 JSON 的旋转演出，彻底消除双模型从 0 缩放穿模；Modern 玩家叠层变回人类支持倒放 `werewolf_player.json` 退毛收爪。
+- **镜头、特效、装备与骨架细节打磨**：
+  - 镜头眼高缓动、世界变身特效、Modern/Classic 护甲与手持物交接及第一人称四足起身均与变身时长同步（程序化互切 1.35–2.10 秒，Modern 野兽切换约 2.79–2.89 秒）。
+  - Modern 野兽与狼人展臂旋转重映射到真肩窝，四点撑地锁定腰-髋连接不脱节，Modern 玩家叠层爪子枢轴重锚定至指根防漂移，并精简了游戏内成长指南文本。
 
 ## v1.6.3 更新摘要（自 v1.6.0 以来）
 
@@ -351,7 +360,7 @@ Alpha 试炼在狼人 **15 级**且通过三场界域前置试炼后开放（旧
 
 ## 源码与构建
 
-项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.3**，网络协议 `32`）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
+项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.5**，网络协议 `32`）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
 
 [GitHub 项目与最新动态](https://github.com/R-Eatch/howling-werewolf) · [版本说明与已发布文件](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [反馈问题](https://github.com/R-Eatch/howling-werewolf/issues)
 

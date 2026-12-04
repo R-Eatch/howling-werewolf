@@ -11,6 +11,7 @@
     "WolfSpiritMixin"
   ],
   "client": [
+    "client.FormBodyRenderMixin",
     "client.FormCameraMixin",
     "client.FormRenderMixin",
     "client.ItemInHandRendererAccessor",

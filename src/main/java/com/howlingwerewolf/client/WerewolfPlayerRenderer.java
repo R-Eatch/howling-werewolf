@@ -20,6 +20,10 @@ public final class WerewolfPlayerRenderer
                         com.howlingwerewolf.WerewolfModelSet.CLASSIC, WerewolfForm.WEREWOLF)));
     }
 
+    void addTransitionEquipment(WerewolfEquipmentRenderer equipment) {
+        addLayer(equipment.transitionLayer(this));
+    }
+
     @Override
     protected void setupRotations(AbstractClientPlayer player, PoseStack poseStack, float ageInTicks,
                                   float rotationYaw, float partialTick, float scale) {

@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.6.3 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.6.5 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
@@ -68,6 +68,6 @@ Choose a style in the `[effects]` section of your local `config/howlingwerewolf-
 |---|---|---|
 | `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals, sky orbs and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
 | `skillScreenEffects` | `true` | In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
-| `transformAnimationStyle` | `"dynamic"` | Accepts `"dynamic"` (default) or `"classic"`. Dynamic plays keyframed transformation clips for all four Modern forms (reloaded from `assets/howlingwerewolf/animations/dynamic/` with **F3+T**) and first-person fur-growth and claw-morph transitions on an empty main hand. Classic uses third-person elastic scaling and instant first-person arm switching. |
+| `transformAnimationStyle` | `"dynamic"` | Accepts `"dynamic"` (default) or `"classic"`. Dynamic plays hot-reloadable keyframed clips and rotation flourishes for all four Modern forms (from `assets/howlingwerewolf/animations/dynamic/`, reloaded with **F3+T**), reverse-plays the Modern Player Overlay exit, and animates first-person fur-growth and claw-morph transitions on an empty main hand. Classic uses procedural third-person pose transitions and instant first-person arm switching. |
 
 When upgrading from 1.5.6, `visualStyle` replaces `skillVisualEffects`. The new release reads `visualStyle` and defaults to Enhanced. If you previously disabled enhanced world effects, set `visualStyle = "classic"` explicitly. [Combat and progression](PROGRESSION.md)

@@ -123,7 +123,7 @@ sourceSets.test {
 }
 def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
     group = 'verification'
-    description = 'Checks realm trial progression, keyframes and bilingual resources.'
+    description = 'Checks realm trial progression, transformation poses, keyframes and bilingual resources.'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
     workingDir = layout.buildDirectory.get().asFile
@@ -137,7 +137,9 @@ def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
 }
 tasks.named('test') {
     dependsOn unitTests
-    exclude '**/WerewolfUnitTests.class'
+    // werewolfUnitTests runs the standalone test suite.
+    failOnNoDiscoveredTests = false
+    exclude '**/WerewolfUnitTests.class', '**/FormTransitionPoseTests.class'
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -183,6 +185,9 @@ tasks.named('jar', Jar).configure {
     // Keep the loader before the release channel: howlingwerewolf-1.0.6-neoforge-beta.jar.
     archiveFileName = neoForgeArchiveName
 
+    from('CREDITS.txt') {
+        into 'META-INF'
+    }
     from('LICENSE.md') {
         into 'META-INF'
         rename { "LICENSE_${packagedModId}.md" }
