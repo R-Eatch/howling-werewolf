@@ -6,7 +6,6 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfSkinIds;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.client.animation.DynamicAnimationPlayer;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -19,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 record WerewolfRenderData(WerewolfForm form, WerewolfModelSet modelSet, String skinId, boolean preview,
                           boolean modernPlayerModel, boolean glowingEyes, boolean moonbloodEyes, boolean armoredInstinct, boolean sprinting, float beastRunAmount, float beastProwlAmount,
                           float beastLeapAmount, ItemStackRenderState mouthItem, ClientPouncePose.Sample pounce,
-                          @Nullable DynamicAnimationPlayer.Frame dynamicAnimation) {
+                          @Nullable ClientFormPresentation.Frame transition) {
     static final ContextKey<WerewolfRenderData> KEY = new ContextKey<>(
             Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_render"));
     private static final WerewolfRenderData EMPTY = new WerewolfRenderData(WerewolfForm.HUMAN,
@@ -49,7 +48,7 @@ record WerewolfRenderData(WerewolfForm form, WerewolfModelSet modelSet, String s
                     preview || WerewolfApi.get(player).map(data -> data.hasAbility(WerewolfAbility.ARMORED_INSTINCT) && data.showsEquipment()).orElse(false),
                     player.isSprinting(), motion.run(), motion.prowl(), motion.leap(), new ItemStackRenderState(),
                     preview ? null : ClientPouncePose.sample(player, partialTick),
-                    preview ? null : DynamicAnimationPlayer.sample(player, partialTick));
+                    preview ? null : ClientFormPresentation.frame(player, partialTick));
         }
         return new WerewolfRenderData(WerewolfForm.HUMAN, WerewolfModelSet.CLASSIC, WerewolfSkinIds.DEFAULT_ID,
                 false, false, false, false, false, entity.isSprinting(), 0, 0, 0, new ItemStackRenderState(), null, null);

@@ -16,6 +16,10 @@ public final class WerewolfPlayerRenderer extends WerewolfLivingRenderer<Abstrac
         addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfForm.WEREWOLF));
     }
 
+    void addTransitionEquipment(WerewolfEquipmentRenderer equipment) {
+        addLayer(equipment.transitionLayer(this));
+    }
+
     @Override protected void setupRotations(AvatarRenderState state, PoseStack pose, float bodyRot, float scale) {
         super.setupRotations(state, pose, bodyRot, scale);
         WerewolfRenderTransforms.applyPlayerTravelPose(state, pose);

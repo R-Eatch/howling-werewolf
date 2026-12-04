@@ -107,16 +107,51 @@ public final class ModernModelResources extends SimplePreparableReloadListener<M
         }
         try {
             var geometry = new BlockbenchModel(readGeometry(manager, PLAYER_GEOMETRY));
-            var bones = geometry.bake(ModernPlayerModel.height(WerewolfForm.WEREWOLF));
-            // The parent PlayerModel supplies the animated head, arm and torso transforms.
-            // Read the named subtrees directly at their Blockbench size, without the scaled root pose.
-            var parts = new PlayerParts(atParentOrigin(bones.bone("head")), bones.bone("tail_main12"), bones.bone("tail_12"),
-                    atParentOrigin(bones.bone("rightArm")), atParentOrigin(bones.bone("leftArm")), bones.bones());
-            return new Prepared(Map.copyOf(definitions), Map.copyOf(textures), parts);
+            return new Prepared(Map.copyOf(definitions), Map.copyOf(textures), preparePlayerParts(geometry));
         } catch (IOException error) {
             throw new UncheckedIOException("Unable to load Modern model " + PLAYER_GEOMETRY, error);
         } catch (RuntimeException error) {
             throw new IllegalArgumentException("Invalid Modern model " + PLAYER_GEOMETRY, error);
+        }
+    }
+
+    static PlayerParts preparePlayerParts(BlockbenchModel geometry) {
+        var bones = geometry.bake(ModernPlayerModel.height(WerewolfForm.WEREWOLF));
+        // The parent PlayerModel supplies the animated head, arm and torso transforms.
+        // Read the named subtrees directly at their Blockbench size, without the scaled root pose.
+        recenterClawPivot(bones.bones().get("bone"));
+        recenterClawPivot(bones.bones().get("bone2"));
+        return new PlayerParts(atParentOrigin(bones.bone("head")), bones.bone("tail_main12"), bones.bone("tail_12"),
+                atParentOrigin(bones.bone("rightArm")), atParentOrigin(bones.bone("leftArm")), bones.bones());
+    }
+
+    /** Moves a claw group's pivot onto its own knuckle base so scaling grows out of the hand. */
+    private static void recenterClawPivot(ModelPart claw) {
+        if (claw == null || !claw.cubes.isEmpty() || claw.children.isEmpty()
+                || claw.xRot != 0 || claw.yRot != 0 || claw.zRot != 0) {
+            return;
+        }
+        PartPose saved = claw.getInitialPose();
+        claw.setInitialPose(PartPose.ZERO);
+        claw.loadPose(PartPose.ZERO);
+        float[] local = BlockbenchModel.bounds(claw);
+        if (!Float.isFinite(local[0]) || !Float.isFinite(local[1]) || !Float.isFinite(local[2])) {
+            claw.setInitialPose(saved);
+            claw.loadPose(saved);
+            return;
+        }
+        float dx = (local[0] + local[3]) * 0.5F;
+        float dy = local[1];
+        float dz = (local[2] + local[5]) * 0.5F;
+        PartPose anchored = PartPose.offsetAndRotation(saved.x() + dx, saved.y() + dy, saved.z() + dz,
+                saved.xRot(), saved.yRot(), saved.zRot());
+        claw.setInitialPose(anchored);
+        claw.loadPose(anchored);
+        for (ModelPart child : claw.children.values()) {
+            PartPose c = child.getInitialPose();
+            PartPose shifted = PartPose.offsetAndRotation(c.x() - dx, c.y() - dy, c.z() - dz, c.xRot(), c.yRot(), c.zRot());
+            child.setInitialPose(shifted);
+            child.loadPose(shifted);
         }
     }
 

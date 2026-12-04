@@ -15,6 +15,7 @@
     "client.ScentMinecraftMixin",
     "client.FormCameraMixin",
     "client.FormRenderMixin",
+    "client.FormBodyRenderMixin",
     "client.KeyCategoryMixin",
     "client.ItemInHandRendererAccessor",
     "client.ParticleAlphaMixin",

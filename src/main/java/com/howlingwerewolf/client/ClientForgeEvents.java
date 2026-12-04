@@ -1,7 +1,6 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
@@ -19,6 +18,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +30,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
@@ -167,6 +169,7 @@ public final class ClientForgeEvents {
         beastRenderer = new BeastPlayerRenderer(context);
         quadrupedRenderer = new QuadrupedWerewolfRenderer(context);
         equipmentRenderer = new WerewolfEquipmentRenderer(context);
+        renderer.addTransitionEquipment(equipmentRenderer);
         for (WerewolfForm form : ModernModelResources.FORMS) modernRenderers.put(form, new ModernPlayerRenderer(context, form));
         itemModelResolver = context.getItemModelResolver();
     }
@@ -179,30 +182,45 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void renderWerewolfPlayer(RenderPlayerEvent.Pre<?> event) {
+        if (renderer == null) return;
         var state = event.getRenderState();
         var data = WerewolfRenderData.get(state);
+        var frame = FormTransitionRender.frame(state);
+        if (frame != null) {
+            if (!frame.vanilla(frame.to()) && frame.drawsCustom(false)) renderFormBody(event, frame.to(), frame, false);
+            if (!frame.vanilla(frame.from()) && frame.drawsCustom(true)) renderFormBody(event, frame.from(), frame, true);
+            if (!frame.vanilla(frame.from()) && !frame.vanilla(frame.to())) event.setCanceled(true);
+            return;
+        }
         WerewolfForm form = data.form();
-        if (form == WerewolfForm.HUMAN || data.modernPlayerModel() || renderer == null) return;
+        if (form == WerewolfForm.HUMAN || data.modernPlayerModel()) return;
         event.setCanceled(true);
         // Another mod is drawing our body in first person: a werewolf body would fill the camera.
         if (FirstPersonBodyCompat.active(state)) return;
-        var camera = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
-        if (camera == null) camera = new net.minecraft.client.renderer.state.level.CameraRenderState();
+        renderFormBody(event, form, null, false);
+    }
+
+    private static void renderFormBody(RenderPlayerEvent.Pre<?> event, WerewolfForm form,
+                                       @Nullable ClientFormPresentation.Frame frame, boolean outgoing) {
+        AvatarRenderState state = event.getRenderState();
+        var data = WerewolfRenderData.get(state);
+        var view = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
+        CameraRenderState camera = view == null ? new CameraRenderState() : view;
+        var collector = event.getSubmitNodeCollector();
+        var body = data.modelSet() == WerewolfModelSet.MODERN ? modernRenderers.get(form) : switch (form) {
+            case BEAST -> beastRenderer;
+            case QUADRUPED -> quadrupedRenderer;
+            default -> renderer;
+        };
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         try {
-            if (data.modelSet() == WerewolfModelSet.MODERN) {
-                modernRenderers.get(form).submit(state, pose, event.getSubmitNodeCollector(), camera);
-                return;
-            }
-            switch (form) {
-                case BEAST -> beastRenderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                case QUADRUPED -> quadrupedRenderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                default -> {
-                    renderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                    if (data.armoredInstinct() && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
-                        equipmentRenderer.submit(state, pose, event.getSubmitNodeCollector(), camera);
-                    }
+            if (frame != null) {
+                FormTransitionRender.withPass(body, state, frame, outgoing, () -> body.submit(state, pose, collector, camera));
+            } else {
+                body.submit(state, pose, collector, camera);
+                if (body == renderer && WerewolfEquipmentRenderer.showsEquipment(state)) {
+                    equipmentRenderer.submit(state, pose, collector, camera);
                 }
             }
         } finally {
@@ -210,6 +228,12 @@ public final class ClientForgeEvents {
         }
     }
 
+    @SubscribeEvent
+    public static void suppressDuplicateName(RenderNameTagEvent.DoRender event) {
+        if (!FormTransitionRender.drawsName(event.getEntityRenderer(), event.getEntityRenderState())) {
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     public static void renderWerewolfArm(RenderArmEvent event) {
@@ -271,7 +295,8 @@ public final class ClientForgeEvents {
         boolean overlay = usesPlayerOverlay(data, armForm);
         boolean oldOverlay = frame.switching() && usesPlayerOverlay(data, frame.from());
         float human = Math.max(frame.humanScale(overlay), oldOverlay ? frame.oldArmScale() : 0);
-        ModelPart anchor = FirstPersonTransformAnimator.drawSurface(event, frame, data.getModelSet(), data.getSkinId(), human);
+        ModelPart anchor = FirstPersonTransformAnimator.drawSurface(event, frame, data.getModelSet(),
+                data.getSkinId(), human);
         if (frame.switching()) drawTransformArm(event, data, anchor, frame.from(), frame.oldArmScale(), -frame.flex());
         drawTransformArm(event, data, anchor, armForm, frame.bodyArmScale(overlay), frame.flex());
     }
