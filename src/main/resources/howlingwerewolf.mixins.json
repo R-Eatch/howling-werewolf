@@ -23,6 +23,7 @@
     "client.PounceMovementMixin",
     "client.FormCameraMixin",
     "client.FormRenderMixin",
+    "client.FormBodyRenderMixin",
     "client.ParticleAlphaMixin"
   ],
   "injectors": {

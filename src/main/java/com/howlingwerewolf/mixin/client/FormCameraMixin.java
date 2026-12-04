@@ -3,6 +3,7 @@ package com.howlingwerewolf.mixin.client;
 
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.ClientFormPresentation;
+import com.howlingwerewolf.client.animation.FormTransitionTiming;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -24,6 +25,7 @@ abstract class FormCameraMixin {
     @Unique private Player howling$player;
     @Unique private WerewolfForm howling$form;
     @Unique private float howling$startHeight;
+    @Unique private int howling$duration;
     @Unique private int howling$elapsed;
     @Unique private boolean howling$easing;
 
@@ -43,15 +45,17 @@ abstract class FormCameraMixin {
             return;
         }
         if (howling$form != form) {
+            WerewolfForm previous = howling$form;
             howling$form = form;
+            howling$duration = FormTransitionTiming.eyeHeightTicks(previous, form);
             howling$startHeight = howling$previousEyeHeight();
             howling$elapsed = 0;
             howling$easing = true;
         }
         if (!howling$easing) return;
-        float progress = ++howling$elapsed / 12.0F;
+        float progress = ++howling$elapsed / (float) howling$duration;
         howling$setEyeHeight(Mth.lerp(progress * progress * (3 - 2 * progress), howling$startHeight, player.getEyeHeight()));
-        if (howling$elapsed >= 12) howling$easing = false;
+        if (howling$elapsed >= howling$duration) howling$easing = false;
     }
 
     @ModifyArg(method = "setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",

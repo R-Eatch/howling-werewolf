@@ -159,7 +159,7 @@ sourceSets.test {
 def unitTestClasspath = sourceSets.test.output + sourceSets.test.compileClasspath
 def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
     group = 'verification'
-    description = 'Checks realm trials, save and packet compatibility, animations, and bilingual resources.'
+    description = 'Checks realm trials, save and packet compatibility, transformation poses, keyframes, and bilingual resources.'
     dependsOn tasks.named('testClasses')
     classpath = unitTestClasspath
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
@@ -175,7 +175,8 @@ def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
 tasks.named('test') {
     dependsOn unitTests
     classpath = unitTestClasspath
-    exclude '**/WerewolfUnitTests.class'
+    // werewolfUnitTests runs the standalone suite, including the geometry checks.
+    exclude '**/WerewolfUnitTests*.class', '**/FormTransitionPoseTests*.class'
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

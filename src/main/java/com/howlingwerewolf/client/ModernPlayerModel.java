@@ -164,10 +164,6 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
         }
         layElbowFur();
         animateTail(state);
-        if (entity instanceof net.minecraft.client.player.AbstractClientPlayer player) {
-            com.howlingwerewolf.client.animation.DynamicAnimationPlayer.apply(player, form, false, rig.bones(),
-                    state.partialTick);
-        }
     }
 
     private void applyNativeHands(ModernRenderState state) {

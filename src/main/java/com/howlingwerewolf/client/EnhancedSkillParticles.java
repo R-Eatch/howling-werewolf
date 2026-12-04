@@ -3,6 +3,7 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.ability.BloodyBiteWound;
+import com.howlingwerewolf.client.animation.FormTransitionTiming;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,7 +49,7 @@ final class EnhancedSkillParticles {
             return 10; // The bite lands when the jaws close on tick three.
         } else if (effect instanceof Transform change) {
             transformation(level, change);
-            return 24;
+            return FormTransitionTiming.worldEffectTicks(change.from(), change.to());
         } else if (effect instanceof WolfSpiritSummon summon) {
             fogRing(level, summon.feet(), 25, 1.1, SOUL_MIST, 1.0F, 0.10, 0.12);
             scatter(level, ParticleTypes.SOUL, summon.feet().add(0, 0.75, 0), 15, 0.63, 0.5, 0.13);

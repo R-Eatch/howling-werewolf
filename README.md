@@ -6,14 +6,25 @@ This is the source of Howling Werewolf for **Minecraft 1.20.1**, branch `1.20.1-
 
 | | |
 |---|---|
-| Mod version | **1.6.3** |
+| Mod version | **1.6.5** |
 | Minecraft Java Edition | 1.20.1 |
 | Forge | 47.4.16 or later |
 | Java | 17 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.3-forge.jar`. Install the same version on the server and on every client (network protocol 32).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.5-forge.jar`. Install the same version on the server and on every client (network protocol 32).
 
 JEI integration is optional at runtime. Offline builds can pass a local Forge 1.20.1 JEI JAR via `-PwerewolfJeiApi=/path/to/jei.jar` instead of resolving the compile API.
+
+## v1.6.5
+
+- Third-person transformations have dedicated animations for all 12 directions between Human, Werewolf, Beast, and Wolf. Entering Modern Beast or Wolf from a wolf form performs a clean pose handoff followed by the authored rotation flourish, and exiting Modern Player Overlay plays the overlay clip in reverse.
+- Camera eye-height easing, world transformation visuals, armor/held-item handoffs, and first-person quadruped rises now stay synchronized with the transition timing. Procedural form switches take 1.35 s–2.10 s, and Beast transitions take about 2.79 s–2.89 s.
+- Fixed arm shoulder alignment, biped-to-quadruped waist grounding, Player Overlay claw pivots during morphs, and streamlined the in-game growth guide text.
+
+## v1.6.4
+
+- Transformation duration now varies by target form. Compared with v1.6.3, most forms take 1.5× as long, Beast takes 2.25×, and the quadruped Wolf takes 1.125×.
+- During third-person transformations, the starting model stays visible as the new form appears. Body parts hand off individually in the dynamic animation.
 
 ## v1.6.3
 
