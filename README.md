@@ -6,12 +6,17 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.6.3** |
+| Mod version | **1.6.4** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.3-neoforge.jar`. Install the same version on the server and on every client (network protocol 32). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.4-neoforge.jar`. Install the same version on the server and on every client (network protocol 32). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## v1.6.4
+
+- Transformation duration now varies by target form. Compared with v1.6.3, most forms take 1.5× as long, Beast takes 2.25×, and the quadruped Wolf takes 1.125×.
+- During third-person transformations, the starting model stays visible as the new form appears. Body parts hand off individually in the dynamic animation.
 
 ## v1.6.3
 

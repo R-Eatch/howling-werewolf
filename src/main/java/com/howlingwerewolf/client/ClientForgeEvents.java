@@ -160,12 +160,24 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void renderWerewolfPlayer(RenderPlayerEvent.Pre event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
+        var frame = FormTransitionRender.frame(player);
+        if (frame != null) {
+            if (!frame.vanilla(frame.to())) renderFormBody(event, player, frame.to(), false);
+            if (!frame.vanilla(frame.from())) renderFormBody(event, player, frame.from(), true);
+            if (!frame.vanilla(frame.from()) && !frame.vanilla(frame.to())) event.setCanceled(true);
+            return;
+        }
         WerewolfForm form = WerewolfSkinRenderContext.getForm(player);
         if (form == WerewolfForm.HUMAN || WerewolfSkinRenderContext.usesModernPlayerModel(player)) return;
 
         event.setCanceled(true);
         // Another mod is drawing our body in first person: a werewolf body would fill the camera.
         if (FirstPersonBodyCompat.active(null)) return;
+        renderFormBody(event, player, form, false);
+    }
+
+    private static void renderFormBody(RenderPlayerEvent.Pre event, AbstractClientPlayer player,
+                                       WerewolfForm form, boolean outgoing) {
         if (renderer == null || beastRenderer == null || quadrupedRenderer == null
                 || equipmentRenderer == null) {
             Minecraft minecraft = Minecraft.getInstance();
@@ -183,31 +195,26 @@ public final class ClientForgeEvents {
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
         try {
-            if (WerewolfSkinRenderContext.getModelSet(player) == com.howlingwerewolf.WerewolfModelSet.MODERN) {
+            if (WerewolfSkinRenderContext.getModelSet(player) == WerewolfModelSet.MODERN) {
                 if (modernRevision != ModernModelResources.revision()) {
                     MODERN.clear();
                     modernRevision = ModernModelResources.revision();
                 }
-                MODERN.computeIfAbsent(form, selected -> new ModernPlayerRenderer(rendererContext, selected))
-                        .render(player, player.getYRot(), event.getPartialTick(), poseStack,
-                                event.getMultiBufferSource(), event.getPackedLight());
-                return;
-            }
-            if (form == WerewolfForm.BEAST) {
-                beastRenderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
-                        event.getMultiBufferSource(), event.getPackedLight());
-            } else if (form == WerewolfForm.QUADRUPED) {
-                quadrupedRenderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
-                        event.getMultiBufferSource(), event.getPackedLight());
+                var modern = MODERN.computeIfAbsent(form, selected -> new ModernPlayerRenderer(rendererContext, selected));
+                renderWithPass(event, player, modern, outgoing);
             } else {
-                renderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
-                        event.getMultiBufferSource(), event.getPackedLight());
-                boolean armoredInstinct = WerewolfSkinRenderContext.isPreview(player) || WerewolfApi.get(player)
-                        .map(data -> data.hasAbility(WerewolfAbility.ARMORED_INSTINCT) && data.showsEquipment()).orElse(false);
-                if (armoredInstinct && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
-                    equipmentRenderer.prepare(player, event.getRenderer(), event.getPartialTick());
-                    equipmentRenderer.render(player, player.getYRot(), event.getPartialTick(), poseStack,
-                            event.getMultiBufferSource(), event.getPackedLight());
+                renderWithPass(event, player, switch (form) {
+                    case BEAST -> beastRenderer;
+                    case QUADRUPED -> quadrupedRenderer;
+                    default -> renderer;
+                }, outgoing);
+                if (form == WerewolfForm.WEREWOLF && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
+                    boolean armoredInstinct = WerewolfSkinRenderContext.isPreview(player) || WerewolfApi.get(player)
+                            .map(data -> data.hasAbility(WerewolfAbility.ARMORED_INSTINCT) && data.showsEquipment()).orElse(false);
+                    if (armoredInstinct) {
+                        equipmentRenderer.prepare(player, event.getRenderer(), event.getPartialTick());
+                        renderWithPass(event, player, equipmentRenderer, outgoing);
+                    }
                 }
             }
         } finally {
@@ -215,10 +222,19 @@ public final class ClientForgeEvents {
         }
     }
 
+    private static void renderWithPass(RenderPlayerEvent.Pre event, AbstractClientPlayer player,
+                                       net.minecraft.client.renderer.entity.EntityRenderer<AbstractClientPlayer> body,
+                                       boolean outgoing) {
+        FormTransitionRender.withCustomPass(player, body, outgoing,
+                () -> body.render(player, player.getYRot(), event.getPartialTick(), event.getPoseStack(),
+                        event.getMultiBufferSource(), event.getPackedLight()));
+    }
+
     @SubscribeEvent
-    public static void hideModernPlayerPreviewName(RenderNameTagEvent event) {
-        if (event.getEntity() instanceof AbstractClientPlayer player && WerewolfSkinRenderContext.isPreview(player)
-                && WerewolfSkinRenderContext.usesModernPlayerModel(player)) {
+    public static void suppressDuplicateName(RenderNameTagEvent event) {
+        if (event.getEntity() instanceof AbstractClientPlayer player
+                && (!FormTransitionRender.drawsName(event.getEntityRenderer(), player)
+                || WerewolfSkinRenderContext.isPreview(player) && WerewolfSkinRenderContext.usesModernPlayerModel(player))) {
             event.setCanRender(TriState.FALSE);
         }
     }

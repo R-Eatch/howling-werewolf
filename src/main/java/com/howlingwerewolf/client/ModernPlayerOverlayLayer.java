@@ -5,6 +5,7 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.client.animation.DynamicAnimationPlayer;
 import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
+import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.PlayerModel;
@@ -27,21 +28,28 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                        float limbSwing, float limbAmount, float partialTick, float age, float yaw, float pitch) {
-        if (player.isInvisible() || !WerewolfSkinRenderContext.usesModernPlayerModel(player)) return;
+        if (player.isInvisible()) return;
+        float head = FormTransitionRender.overlayOpacity(player, Part.HEAD);
+        float tail = FormTransitionRender.overlayOpacity(player, Part.TAIL);
+        float right = FormTransitionRender.overlayOpacity(player, Part.RIGHT_ARM);
+        float left = FormTransitionRender.overlayOpacity(player, Part.LEFT_ARM);
+        if (Math.max(Math.max(head, tail), Math.max(right, left)) <= 0) return;
         var parts = ModernModelResources.playerParts();
         if (parts == null) return;
         var model = getParentModel();
-        VertexConsumer coat = coatBuffer(player, buffers);
+        VertexConsumer coat = FormTransitionRender.frame(player) == null ? coatBuffer(player, buffers)
+                : buffers.getBuffer(RenderType.entityTranslucent(WerewolfSkinCatalog.texture(
+                        WerewolfSkinRenderContext.getSkinId(player), WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF)));
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
         parts.resetPose();
         float tailStrength = player.isCrouching() ? 0.55F : 1.0F;
         ModernPlayerModel.swayTail(parts.tail(), 1, age, limbSwing, limbAmount, tailStrength);
         ModernPlayerModel.swayTail(parts.tailTip(), 2, age, limbSwing, limbAmount, tailStrength);
         DynamicAnimationPlayer.apply(player, WerewolfForm.WEREWOLF, true, parts.bones(), partialTick);
-        draw(model.head, parts.head(), pose, coat, light, overlay);
-        draw(model.body, parts.tail(), pose, coat, light, overlay);
-        draw(model.rightArm, parts.rightArm(), pose, coat, light, overlay);
-        draw(model.leftArm, parts.leftArm(), pose, coat, light, overlay);
+        draw(model.head, parts.head(), pose, coat, light, overlay, head);
+        draw(model.body, parts.tail(), pose, coat, light, overlay, tail);
+        draw(model.rightArm, parts.rightArm(), pose, coat, light, overlay, right);
+        draw(model.leftArm, parts.leftArm(), pose, coat, light, overlay, left);
     }
 
     public static void renderArm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
@@ -62,7 +70,7 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         claw.xScale = claw.yScale = claw.zScale = growth;
         claw.xRot += 0.21F * flex;
         claw.zRot += (right ? 0.14F : -0.14F) * flex;
-        draw(arm, armPart, pose, coatBuffer(player, buffers), light, OverlayTexture.NO_OVERLAY);
+        draw(arm, armPart, pose, coatBuffer(player, buffers), light, OverlayTexture.NO_OVERLAY, 1);
     }
 
     private static VertexConsumer coatBuffer(AbstractClientPlayer player, MultiBufferSource buffers) {
@@ -71,12 +79,13 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         return buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
     }
 
-    private static void draw(ModelPart parent, ModelPart part, PoseStack pose, VertexConsumer coat, int light, int overlay) {
-        if (!parent.visible || !BlockbenchModel.hasRenderScale(parent)) return;
+    private static void draw(ModelPart parent, ModelPart part, PoseStack pose, VertexConsumer coat,
+                             int light, int overlay, float opacity) {
+        if (opacity <= 0 || !parent.visible || !BlockbenchModel.hasRenderScale(parent)) return;
         pose.pushPose();
         try {
             parent.translateAndRotate(pose);
-            BlockbenchModel.render(part, pose, coat, light, overlay, -1);
+            BlockbenchModel.render(part, pose, coat, light, overlay, FormTransitionRender.withOpacity(-1, opacity));
         } finally {
             pose.popPose();
         }

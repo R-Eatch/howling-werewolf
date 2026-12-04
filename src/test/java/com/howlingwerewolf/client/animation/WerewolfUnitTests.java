@@ -39,8 +39,9 @@ final class WerewolfUnitTests {
         bundledSymmetry();
         quadrupedClip();
         firstPersonCurves();
+        thirdPersonHandoff();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
-        System.out.println("8 werewolf unit checks passed");
+        System.out.println("9 werewolf unit checks passed");
     }
 
     private static void offeringsAndRewards() {
@@ -173,12 +174,12 @@ final class WerewolfUnitTests {
     }
 
     private static void firstPersonCurves() {
-        equal(27, FirstPersonTransformAnimator.duration(HUMAN, WEREWOLF), "Forward duration");
-        equal(27, FirstPersonTransformAnimator.duration(HUMAN, BEAST), "Beast duration");
-        equal(17, FirstPersonTransformAnimator.duration(BEAST, HUMAN), "Reverse duration");
-        equal(11, FirstPersonTransformAnimator.duration(HUMAN, QUADRUPED), "Quadruped duration");
-        equal(11, FirstPersonTransformAnimator.duration(BEAST, QUADRUPED), "Beast to quadruped duration");
-        equal(19, FirstPersonTransformAnimator.duration(WEREWOLF, BEAST), "Form switch duration");
+        close(40.5, FirstPersonTransformAnimator.duration(HUMAN, WEREWOLF), "Forward duration");
+        close(60.75, FirstPersonTransformAnimator.duration(HUMAN, BEAST), "Human to beast duration");
+        close(25.5, FirstPersonTransformAnimator.duration(BEAST, HUMAN), "Reverse duration");
+        close(12.375, FirstPersonTransformAnimator.duration(HUMAN, QUADRUPED), "Quadruped duration");
+        close(12.375, FirstPersonTransformAnimator.duration(BEAST, QUADRUPED), "Beast to quadruped duration");
+        close(42.75, FirstPersonTransformAnimator.duration(WEREWOLF, BEAST), "Form switch duration");
         var start = frame(HUMAN, WEREWOLF, 0);
         close(1, start.humanScale(false), "Initial human arm");
         close(0, start.bodyArmScale(false), "Hidden wolf arm");
@@ -208,6 +209,33 @@ final class WerewolfUnitTests {
         equal(true, FirstPersonTransformAnimator.validScale(part), "Unit part scale");
         part.yScale = 0;
         equal(false, FirstPersonTransformAnimator.validScale(part), "Collapsed part is not drawn");
+    }
+
+    private static void thirdPersonHandoff() throws Exception {
+        var body = FormTransitionTiming.Part.BODY;
+        var head = FormTransitionTiming.Part.HEAD;
+        var foreleg = FormTransitionTiming.Part.RIGHT_ARM;
+        var hindleg = FormTransitionTiming.Part.RIGHT_LEG;
+        close(52.5, FormTransitionTiming.duration(35, WEREWOLF), "Full wolf ticks");
+        close(37.5, FormTransitionTiming.duration(25, WEREWOLF), "Player Overlay ticks");
+        close(78.75, FormTransitionTiming.duration(35, BEAST), "Beast ticks");
+        close(39.375, FormTransitionTiming.duration(35, QUADRUPED), "Quadruped ticks");
+        close(24, FormTransitionTiming.duration(FormTransitionTiming.ELASTIC_TICKS, HUMAN), "Elastic return ticks");
+        close(0.5, FormTransitionTiming.authoredSeconds(22.5F, BEAST), "Beast authored keyframe time");
+
+        var wolf = new FormTransitionTiming.Handoff(39.375F, QUADRUPED, bundledClip("quadruped"));
+        close(1, wolf.outgoing(body, 0), "Outgoing body opens fully visible");
+        close(0.5, wolf.outgoing(body, 0.325F * 22.5F + 2.5F), "Five tick torso fade");
+        close(0, wolf.outgoing(body, 14), "Torso hands off before the head");
+        close(1, wolf.outgoing(head, 14), "Old head remains until the new head grows");
+        close(1, wolf.outgoing(foreleg, 20), "Old arms remain while front legs grow");
+        close(1, wolf.outgoing(hindleg, 20), "Old legs remain while hind legs grow");
+        close(0, wolf.outgoing(foreleg, 32), "Foreleg handoff completes");
+        close(0, wolf.outgoing(hindleg, 32), "Hindleg handoff completes");
+
+        var fallback = new FormTransitionTiming.Handoff(24, HUMAN, null);
+        close(1, fallback.outgoing(head, 0), "Fallback opens with the source body");
+        close(0, fallback.outgoing(hindleg, 24), "Fallback completes at its endpoint");
     }
 
     private static FirstPersonTransformAnimator.Frame frame(WerewolfForm from, WerewolfForm to, float progress) {

@@ -51,17 +51,21 @@ public final class FirstPersonTransformAnimator {
             reset();
             return null;
         }
-        return ClientFormPresentation.form(player) == to ? new Frame(from, to, progress, ticks / 20) : null;
+        return ClientFormPresentation.form(player) == to
+                ? new Frame(from, to, progress, FormTransitionTiming.authoredSeconds(ticks, to)) : null;
     }
 
     private static boolean enabled() {
         return HWClientConfig.transformAnimationStyle() == TransformAnimationStyle.DYNAMIC;
     }
 
-    static int duration(WerewolfForm from, WerewolfForm to) {
-        if (to == WerewolfForm.QUADRUPED) return 11;
-        if (to == WerewolfForm.HUMAN) return 17;
-        return from == WerewolfForm.HUMAN ? 27 : 19;
+    static float duration(WerewolfForm from, WerewolfForm to) {
+        float base = switch (to) {
+            case QUADRUPED -> 11;
+            case HUMAN -> 17;
+            default -> from == WerewolfForm.HUMAN ? 27 : 19;
+        };
+        return FormTransitionTiming.duration(base, to);
     }
 
     public record Frame(WerewolfForm from, WerewolfForm to, float progress, float seconds) {

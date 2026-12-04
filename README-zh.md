@@ -6,12 +6,17 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.6.3** |
+| Mod 版本 | **1.6.4** |
 | Minecraft Java 版 | 1.21.1 |
 | NeoForge | 21.1.248 或更新的 21.1.x |
 | Java | 21 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.3-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 32）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.4-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 32）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+
+## v1.6.4
+
+- 变身时长随目标形态调整。相比 v1.6.3，多数形态的时长为 1.5 倍，野兽为 2.25 倍，四足狼为 1.125 倍。
+- 第三人称变身时，来源模型会在新形态出现的过程中保持可见。动态动画按身体部位分别交接。
 
 ## v1.6.3
 

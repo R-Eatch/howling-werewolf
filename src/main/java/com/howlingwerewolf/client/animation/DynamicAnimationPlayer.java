@@ -17,7 +17,8 @@ import java.util.WeakHashMap;
 public final class DynamicAnimationPlayer {
     private record Playback(WerewolfForm target, long startTick) {
         float seconds(AbstractClientPlayer player, float partialTick) {
-            return Math.max(0, player.level().getGameTime() - startTick + partialTick) / 20.0F;
+            return FormTransitionTiming.authoredSeconds(
+                    Math.max(0, player.level().getGameTime() - startTick + partialTick), target);
         }
     }
 
@@ -28,6 +29,11 @@ public final class DynamicAnimationPlayer {
     }
 
     public static void reset() { ACTIVE.clear(); }
+
+    public static @Nullable DynamicAnimationClip clip(AbstractClientPlayer player) {
+        Clip kind = select(player, ACTIVE.get(player));
+        return kind == null ? null : DynamicAnimationResources.get(kind);
+    }
 
     public static boolean isPlayingDynamic(AbstractClientPlayer player) {
         return isPlayingDynamic(player, 0);

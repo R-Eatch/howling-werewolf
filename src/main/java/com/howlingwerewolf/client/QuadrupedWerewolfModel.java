@@ -19,6 +19,8 @@ import net.minecraft.util.Mth;
  */
 public final class QuadrupedWerewolfModel<T extends LivingEntity> extends EntityModel<T> {
     private final ModelPart root;
+
+    ModelPart root() { return root; }
     private final ModelPart head;
     private final ModelPart realHead;
     private final ModelPart body;
