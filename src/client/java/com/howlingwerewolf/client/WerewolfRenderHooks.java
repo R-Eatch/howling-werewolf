@@ -13,6 +13,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
@@ -128,12 +129,15 @@ public final class WerewolfRenderHooks {
         beast = new BeastPlayerRenderer(context);
         quadruped = new QuadrupedWerewolfRenderer(context);
         equipment = new WerewolfEquipmentRenderer(context);
+        werewolf.addLayer(equipment.transitionLayer(werewolf));
         MODERN.clear();
     }
 
     public static void extract(AbstractClientPlayer player, AvatarRenderState state, float partialTick) {
         var data = WerewolfRenderData.forEntity(player, partialTick);
-        if (data.form() == WerewolfForm.QUADRUPED && rendererContext != null) {
+        var frame = FormTransitionRender.extract(player, state, partialTick);
+        if (rendererContext != null && (data.form() == WerewolfForm.QUADRUPED
+                || frame != null && frame.from() == WerewolfForm.QUADRUPED)) {
             rendererContext.getItemModelResolver().updateForLiving(data.mouthItem(), player.getMainHandItem(),
                     ItemDisplayContext.GROUND, player);
         }
@@ -144,37 +148,63 @@ public final class WerewolfRenderHooks {
         }
     }
 
-    /** Returns whether this avatar's vanilla submission has been replaced. */
-    public static boolean submit(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+    /** Returns whether the hook handled this avatar's submission. */
+    public static boolean submit(AvatarRenderer<?> vanilla, AvatarRenderState state, PoseStack pose,
+                                 SubmitNodeCollector collector, CameraRenderState camera, Runnable submitVanilla) {
+        if (rendererContext == null) return false;
         var data = WerewolfRenderData.get(state);
-        var form = data.form();
-        if (form == WerewolfForm.HUMAN || data.modernPlayerModel() || rendererContext == null) return false;
-        if (FirstPersonBodyCompat.active(state)) return true;
+        boolean vanillaBody = data.form() == WerewolfForm.HUMAN || data.modernPlayerModel();
+        var frame = FormTransitionRender.frame(state);
+        if (frame == null && vanillaBody) return false;
+        if (FirstPersonBodyCompat.active(state)) return !vanillaBody;
+
+        if (frame != null) {
+            if (!frame.vanilla(frame.to()) && frame.drawsCustom(false)) {
+                submitForm(state, pose, collector, camera, data, frame.to(), frame, false);
+            }
+            if (!frame.vanilla(frame.from()) && frame.drawsCustom(true)) {
+                submitForm(state, pose, collector, camera, data, frame.from(), frame, true);
+            }
+            if (frame.vanilla(frame.from()) || frame.vanilla(frame.to())) {
+                FormTransitionRender.withPass(vanilla, state, frame, !frame.vanilla(frame.to()), submitVanilla);
+            }
+        } else {
+            submitForm(state, pose, collector, camera, data, data.form(), null, false);
+        }
+        return true;
+    }
+
+    private static void submitForm(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector,
+                                   CameraRenderState camera, WerewolfRenderData data, WerewolfForm form,
+                                   @Nullable ClientFormPresentation.Frame frame, boolean outgoing) {
+        WerewolfLivingRenderer<AbstractClientPlayer, AvatarRenderState, ?> renderer;
+        if (data.modelSet() == WerewolfModelSet.MODERN) {
+            if (modernRevision != ModernModelResources.revision()) {
+                MODERN.clear();
+                modernRevision = ModernModelResources.revision();
+            }
+            renderer = MODERN.computeIfAbsent(form, selected -> new ModernPlayerRenderer(rendererContext, selected));
+        } else {
+            renderer = switch (form) {
+                case BEAST -> beast;
+                case QUADRUPED -> quadruped;
+                default -> werewolf;
+            };
+        }
         pose.pushPose();
         try {
-            if (data.modelSet() == WerewolfModelSet.MODERN) {
-                if (modernRevision != ModernModelResources.revision()) {
-                    MODERN.clear();
-                    modernRevision = ModernModelResources.revision();
-                }
-                MODERN.computeIfAbsent(form, selected -> new ModernPlayerRenderer(rendererContext, selected))
-                        .submit(state, pose, collector, camera);
+            if (frame != null) {
+                FormTransitionRender.withPass(renderer, state, frame, outgoing,
+                        () -> renderer.submit(state, pose, collector, camera));
             } else {
-                switch (form) {
-                    case BEAST -> beast.submit(state, pose, collector, camera);
-                    case QUADRUPED -> quadruped.submit(state, pose, collector, camera);
-                    default -> {
-                        werewolf.submit(state, pose, collector, camera);
-                        if (data.armoredInstinct() && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
-                            equipment.submit(state, pose, collector, camera);
-                        }
-                    }
+                renderer.submit(state, pose, collector, camera);
+                if (renderer == werewolf && data.armoredInstinct() && HWConfig.SHOW_WEREWOLF_EQUIPMENT.get()) {
+                    equipment.submit(state, pose, collector, camera);
                 }
             }
         } finally {
             pose.popPose();
         }
-        return true;
     }
 
     public static void renderArm(ArmRenderContext context, AvatarRenderState state) {

@@ -7,6 +7,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.Direction;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
@@ -256,6 +258,31 @@ final class BlockbenchModel {
         snapshot.zScale = part.zScale;
         snapshot.skipDraw = part.skipDraw;
         return snapshot;
+    }
+
+    static void submitPosedPart(ModelPart part, PoseStack pose, OrderedSubmitNodeCollector collector,
+                               RenderType type, int light, int overlay, int color) {
+        ModelPart posed = snapshot(part);
+        if (posed == null) return;
+        collector.submitCustomGeometry(pose, type, (transform, buffer) -> {
+            PoseStack draw = new PoseStack();
+            draw.last().set(transform);
+            render(posed, draw, buffer, light, overlay, color);
+        });
+    }
+
+    private static void render(ModelPart part, PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
+        // submitPosedPart has already pruned invisible and collapsed subtrees.
+        pose.pushPose();
+        try {
+            part.translateAndRotate(pose);
+            if (!part.skipDraw) {
+                for (ModelPart.Cube cube : part.cubes) cube.compile(pose.last(), buffer, light, overlay, color);
+            }
+            for (ModelPart child : part.children.values()) render(child, pose, buffer, light, overlay, color);
+        } finally {
+            pose.popPose();
+        }
     }
 
     static boolean hasRenderScale(ModelPart part) {

@@ -5,12 +5,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.howlingwerewolf.network.*;
 public final class HowlingWerewolfClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        ClientConfigurationNetworking.registerGlobalReceiver(ModNetwork.Protocol.TYPE, (packet, context) -> {});
         ClientModEvents.initialize();
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> PunchyCompat.register());
         ClientTickEvents.END_CLIENT_TICK.register(ClientEvents::clientTick);

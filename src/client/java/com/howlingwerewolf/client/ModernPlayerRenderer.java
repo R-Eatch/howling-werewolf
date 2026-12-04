@@ -25,19 +25,7 @@ final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPl
         super(context, new ModernPlayerModel<>(form), form == WerewolfForm.BEAST ? 0.85F : 0.5F, AvatarRenderState::new);
         this.form = form;
         if (form == WerewolfForm.QUADRUPED) {
-            addLayer(new RenderLayer<>(this) {
-                @Override public void submit(PoseStack pose, SubmitNodeCollector collector, int light,
-                                             AvatarRenderState state, float yRot, float xRot) {
-                    var item = WerewolfRenderData.get(state).mouthItem();
-                    if (item.isEmpty() || !getParentModel().rig.drawable("muzzle")) return;
-                    pose.pushPose();
-                    getParentModel().translateToMouth(pose);
-                    pose.rotate(Axis.XP.rotationDegrees(90));
-                    pose.scale(0.72F, 0.72F, 0.72F);
-                    item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
-                    pose.popPose();
-                }
-            });
+            addLayer(new MouthItemLayer(this));
         } else {
             addLayer(new ItemInHandLayer<>(this) {
                 @Override protected void submitArmWithItem(AvatarRenderState state, ItemStackRenderState item,
@@ -54,6 +42,25 @@ final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPl
             }
         }
         addLayer(new WerewolfEyeGlowLayer<>(this, form));
+    }
+
+    static final class MouthItemLayer extends RenderLayer<AvatarRenderState, ModernPlayerModel<AvatarRenderState>> {
+        MouthItemLayer(ModernPlayerRenderer parent) { super(parent); }
+
+        @Override public void submit(PoseStack pose, SubmitNodeCollector collector, int light,
+                                     AvatarRenderState state, float yRot, float xRot) {
+            var item = WerewolfRenderData.get(state).mouthItem();
+            if (item.isEmpty() || !getParentModel().rig.drawable("muzzle")) return;
+            pose.pushPose();
+            try {
+                getParentModel().translateToMouth(pose);
+                pose.rotate(Axis.XP.rotationDegrees(90));
+                pose.scale(0.72F, 0.72F, 0.72F);
+                item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            } finally {
+                pose.popPose();
+            }
+        }
     }
 
     @Override protected void setupRotations(AvatarRenderState state, PoseStack pose, float bodyRot, float scale) {

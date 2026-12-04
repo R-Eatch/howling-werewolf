@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.FormTransitionTiming;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
@@ -50,7 +51,7 @@ final class EnhancedSkillParticles {
             case BloodyBite ignored -> 10; // The bite lands when the jaws close on tick three.
             case Transform change -> {
                 transformation(level, change);
-                yield 24;
+                yield FormTransitionTiming.worldEffectTicks(change.from(), change.to());
             }
             case WolfSpiritSummon summon -> {
                 fogRing(level, summon.feet(), 25, 1.1, SOUL_MIST, 1.0F, 0.10, 0.12);

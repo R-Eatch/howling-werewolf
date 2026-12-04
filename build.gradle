@@ -56,7 +56,7 @@ sourceSets.test {
 }
 def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
     group = 'verification'
-    description = 'Checks realm trial progression, keyframes and bilingual resources.'
+    description = 'Checks realm trials, transformation timing and model geometry, and bilingual resources.'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
@@ -70,5 +70,7 @@ def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
 }
 tasks.named('test') {
     dependsOn unitTests
-    exclude '**/WerewolfUnitTests.class'
+    // werewolfUnitTests runs the standalone test suite.
+    failOnNoDiscoveredTests = false
+    exclude '**/WerewolfUnitTests.class', '**/FormTransitionPoseTests.class'
 }
