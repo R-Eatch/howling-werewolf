@@ -10,7 +10,7 @@ import java.util.List;
 /** Playback time in ticks, with the authored motion sampled in seconds. */
 public final class FormTransitionTiming {
     public static final float ELASTIC_TICKS = 16;
-    private static final float FADE_TICKS = 5;
+    static final float FADE_TICKS = 5;
     private static final float READY_SCALE = 0.65F;
 
     public enum Part {
@@ -33,7 +33,7 @@ public final class FormTransitionTiming {
 
     private static float multiplier(WerewolfForm target) {
         return switch (target) {
-            case BEAST -> 2.25F;
+            case BEAST -> 1.75F;
             case QUADRUPED -> 1.125F;
             default -> 1.5F;
         };
@@ -41,27 +41,40 @@ public final class FormTransitionTiming {
 
     public static final class Handoff {
         private final float duration;
-        private final float[] starts = new float[PARTS.length];
+        private final float sourceReady;
+        private final @Nullable float[] starts;
 
-        public Handoff(float duration, WerewolfForm target, @Nullable DynamicAnimationClip fullBodyClip) {
+        public Handoff(float duration, FormTransitionRoute route, @Nullable DynamicAnimationClip clip, boolean overlay) {
             this.duration = duration;
+            sourceReady = route.handoffTick(duration);
+            starts = clip == null ? null : new float[PARTS.length];
+            if (starts == null) return;
+            float clipStart = route.clipStart(duration);
             for (Part part : PARTS) {
-                float sample = fullBodyClip == null ? -1 : readiness(fullBodyClip, target, part);
-                starts[part.ordinal()] = sample < 0 ? part.fallback * duration
-                        : Math.min(duration, duration(20 * sample, target));
+                float sample = readiness(clip, route.to(), part, overlay);
+                float progress = sample < 0 ? part.fallback : sample / clip.lengthSeconds();
+                starts[part.ordinal()] = Math.max(clipStart, Mth.lerp(progress, clipStart, duration));
             }
         }
 
         public float outgoing(Part part, float elapsed) {
             if (elapsed >= duration) return 0;
-            float start = starts[part.ordinal()];
+            float start = starts == null ? sourceReady : starts[part.ordinal()];
             if (elapsed <= start) return 1;
-            float progress = Mth.clamp((elapsed - start) / Math.min(FADE_TICKS, duration - start), 0, 1);
-            return 1 - progress * progress * (3 - 2 * progress);
+            return 1 - FormTransitionRoute.smooth((elapsed - start) / Math.min(FADE_TICKS, duration - start));
         }
     }
 
-    private static float readiness(DynamicAnimationClip clip, WerewolfForm target, Part part) {
+    private static float readiness(DynamicAnimationClip clip, WerewolfForm target, Part part, boolean overlay) {
+        if (overlay) {
+            return switch (part) {
+                case HEAD -> Math.max(readyAt(clip, "right_ear"), readyAt(clip, "left_ear"));
+                case RIGHT_ARM -> readyAt(clip, "bone");
+                case LEFT_ARM -> readyAt(clip, "bone2");
+                case TAIL -> readyAt(clip, "tail_main12");
+                default -> -1;
+            };
+        }
         boolean quadruped = target == WerewolfForm.QUADRUPED;
         return switch (part) {
             case BODY -> Math.max(readyAt(clip, "ribs"), readyAt(clip, "body_lower_bone"));

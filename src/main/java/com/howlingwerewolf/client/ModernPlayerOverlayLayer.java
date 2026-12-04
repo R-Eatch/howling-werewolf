@@ -3,7 +3,6 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
-import com.howlingwerewolf.client.animation.DynamicAnimationPlayer;
 import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,7 +36,8 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         var parts = ModernModelResources.playerParts();
         if (parts == null) return;
         var model = getParentModel();
-        VertexConsumer coat = FormTransitionRender.frame(player) == null ? coatBuffer(player, buffers)
+        var frame = FormTransitionRender.frame(player);
+        VertexConsumer coat = frame == null ? coatBuffer(player, buffers)
                 : buffers.getBuffer(RenderType.entityTranslucent(WerewolfSkinCatalog.texture(
                         WerewolfSkinRenderContext.getSkinId(player), WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF)));
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
@@ -45,7 +45,9 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         float tailStrength = player.isCrouching() ? 0.55F : 1.0F;
         ModernPlayerModel.swayTail(parts.tail(), 1, age, limbSwing, limbAmount, tailStrength);
         ModernPlayerModel.swayTail(parts.tailTip(), 2, age, limbSwing, limbAmount, tailStrength);
-        DynamicAnimationPlayer.apply(player, WerewolfForm.WEREWOLF, true, parts.bones(), partialTick);
+        if (frame != null && frame.overlay(frame.to()) && frame.clip() != null) {
+            frame.clip().apply(parts.bones(), frame.clipTime());
+        }
         draw(model.head, parts.head(), pose, coat, light, overlay, head);
         draw(model.body, parts.tail(), pose, coat, light, overlay, tail);
         draw(model.rightArm, parts.rightArm(), pose, coat, light, overlay, right);

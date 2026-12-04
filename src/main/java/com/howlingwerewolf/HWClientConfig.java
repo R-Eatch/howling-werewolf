@@ -24,7 +24,7 @@ public final class HWClientConfig {
                 .define("visualStyle", ClientEffectStyle.ENHANCED.id(),
                         value -> value instanceof String name && ClientEffectStyle.isValid(name));
         TRANSFORM_ANIMATION_STYLE = builder.comment(
-                        "Transformation animation style: dynamic (keyframed Modern animations with classic fallback) or classic (elastic scale transition). Default is dynamic.")
+                        "Transformation animation style: dynamic (Modern keyframes for human entrances) or classic (procedural transitions and instant first-person arm changes). Default is dynamic.")
                 .define("transformAnimationStyle", TransformAnimationStyle.DYNAMIC.id(),
                         value -> value instanceof String name && TransformAnimationStyle.isValid(name));
         SKILL_SCREEN_EFFECTS = builder.comment("In enhanced style, show screen-edge effects, FOV pulses, camera motion and third-person framing. Form eye-height easing is always active.")

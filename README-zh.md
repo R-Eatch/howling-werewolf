@@ -6,12 +6,17 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.6.4** |
+| Mod 版本 | **1.6.5** |
 | Minecraft Java 版 | 1.21.1 |
 | NeoForge | 21.1.248 或更新的 21.1.x |
 | Java | 21 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.4-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 32）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.5-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 32）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+
+## v1.6.5
+
+- 人类、狼人、野兽与四足狼的 12 种第三人称形态切换均有对应动画。狼人和野兽先调整体型再换模型，双足形态转四足时先撑地，四足转双足时先用后腿撑起前躯。
+- 内置 Modern 野兽变身从 v1.6.4 的约 3.94 秒缩短至约 3.06 秒。
 
 ## v1.6.4
 

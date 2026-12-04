@@ -162,8 +162,8 @@ public final class ClientForgeEvents {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
         var frame = FormTransitionRender.frame(player);
         if (frame != null) {
-            if (!frame.vanilla(frame.to())) renderFormBody(event, player, frame.to(), false);
-            if (!frame.vanilla(frame.from())) renderFormBody(event, player, frame.from(), true);
+            if (!frame.vanilla(frame.to()) && frame.drawsCustom(false)) renderFormBody(event, player, frame.to(), false);
+            if (!frame.vanilla(frame.from()) && frame.drawsCustom(true)) renderFormBody(event, player, frame.from(), true);
             if (!frame.vanilla(frame.from()) && !frame.vanilla(frame.to())) event.setCanceled(true);
             return;
         }

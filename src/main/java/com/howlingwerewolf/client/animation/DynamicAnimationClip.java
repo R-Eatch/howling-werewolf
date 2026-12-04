@@ -115,7 +115,7 @@ public record DynamicAnimationClip(float lengthSeconds, Map<String, BoneTrack> b
         return from.value.lerp(to.value, (seconds - from.time) / (to.time - from.time));
     }
 
-    void apply(Map<String, ModelPart> model, float seconds) {
+    public void apply(Map<String, ModelPart> model, float seconds) {
         for (var entry : bones.entrySet()) {
             ModelPart part = model.get(entry.getKey());
             if (part != null) entry.getValue().apply(part, seconds);

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.FormTransitionPoseTests;
 import com.howlingwerewolf.trial.WerewolfTitle;
 import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,6 +15,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,8 +42,10 @@ final class WerewolfUnitTests {
         quadrupedClip();
         firstPersonCurves();
         thirdPersonHandoff();
+        directedTransitions();
+        FormTransitionPoseTests.run();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
-        System.out.println("9 werewolf unit checks passed");
+        System.out.println("11 werewolf unit checks passed");
     }
 
     private static void offeringsAndRewards() {
@@ -175,11 +179,11 @@ final class WerewolfUnitTests {
 
     private static void firstPersonCurves() {
         close(40.5, FirstPersonTransformAnimator.duration(HUMAN, WEREWOLF), "Forward duration");
-        close(60.75, FirstPersonTransformAnimator.duration(HUMAN, BEAST), "Human to beast duration");
+        close(47.25, FirstPersonTransformAnimator.duration(HUMAN, BEAST), "Human to beast duration");
         close(25.5, FirstPersonTransformAnimator.duration(BEAST, HUMAN), "Reverse duration");
         close(12.375, FirstPersonTransformAnimator.duration(HUMAN, QUADRUPED), "Quadruped duration");
         close(12.375, FirstPersonTransformAnimator.duration(BEAST, QUADRUPED), "Beast to quadruped duration");
-        close(42.75, FirstPersonTransformAnimator.duration(WEREWOLF, BEAST), "Form switch duration");
+        close(33.25, FirstPersonTransformAnimator.duration(WEREWOLF, BEAST), "Form switch duration");
         var start = frame(HUMAN, WEREWOLF, 0);
         close(1, start.humanScale(false), "Initial human arm");
         close(0, start.bodyArmScale(false), "Hidden wolf arm");
@@ -218,24 +222,66 @@ final class WerewolfUnitTests {
         var hindleg = FormTransitionTiming.Part.RIGHT_LEG;
         close(52.5, FormTransitionTiming.duration(35, WEREWOLF), "Full wolf ticks");
         close(37.5, FormTransitionTiming.duration(25, WEREWOLF), "Player Overlay ticks");
-        close(78.75, FormTransitionTiming.duration(35, BEAST), "Beast ticks");
+        close(61.25, FormTransitionTiming.duration(35, BEAST), "Beast ticks");
         close(39.375, FormTransitionTiming.duration(35, QUADRUPED), "Quadruped ticks");
         close(24, FormTransitionTiming.duration(FormTransitionTiming.ELASTIC_TICKS, HUMAN), "Elastic return ticks");
-        close(0.5, FormTransitionTiming.authoredSeconds(22.5F, BEAST), "Beast authored keyframe time");
+        close(0.5, FormTransitionTiming.authoredSeconds(17.5F, BEAST), "Beast authored keyframe time");
 
-        var wolf = new FormTransitionTiming.Handoff(39.375F, QUADRUPED, bundledClip("quadruped"));
+        float duration = 39.375F;
+        var route = FormTransitionRoute.HUMAN_TO_QUADRUPED;
+        float plant = route.clipStart(duration);
+        float torso = plant + (duration - plant) * 0.325F / 1.75F;
+        float paws = plant + (duration - plant) * 1.075F / 1.75F;
+        var wolf = new FormTransitionTiming.Handoff(duration, route, bundledClip("quadruped"), false);
         close(1, wolf.outgoing(body, 0), "Outgoing body opens fully visible");
-        close(0.5, wolf.outgoing(body, 0.325F * 22.5F + 2.5F), "Five tick torso fade");
-        close(0, wolf.outgoing(body, 14), "Torso hands off before the head");
-        close(1, wolf.outgoing(head, 14), "Old head remains until the new head grows");
-        close(1, wolf.outgoing(foreleg, 20), "Old arms remain while front legs grow");
-        close(1, wolf.outgoing(hindleg, 20), "Old legs remain while hind legs grow");
-        close(0, wolf.outgoing(foreleg, 32), "Foreleg handoff completes");
-        close(0, wolf.outgoing(hindleg, 32), "Hindleg handoff completes");
+        close(1, wolf.outgoing(body, plant), "The source is fully visible through the plant");
+        close(0.5, wolf.outgoing(body, torso + 2.5F), "Five tick torso fade");
+        close(0, wolf.outgoing(body, torso + 5.1F), "Torso hands off before the head");
+        close(1, wolf.outgoing(head, torso + 5.1F), "Old head remains until the new head grows");
+        close(1, wolf.outgoing(foreleg, paws - 0.25F), "Old arms remain while front legs grow");
+        close(1, wolf.outgoing(hindleg, paws - 0.25F), "Old legs remain while hind legs grow");
+        close(0, wolf.outgoing(foreleg, paws + 5.1F), "Foreleg handoff completes");
+        close(0, wolf.outgoing(hindleg, paws + 5.1F), "Hindleg handoff completes");
 
-        var fallback = new FormTransitionTiming.Handoff(24, HUMAN, null);
+        var fallback = new FormTransitionTiming.Handoff(24, FormTransitionRoute.BEAST_TO_HUMAN, null, false);
         close(1, fallback.outgoing(head, 0), "Fallback opens with the source body");
         close(0, fallback.outgoing(hindleg, 24), "Fallback completes at its endpoint");
+    }
+
+    private static void directedTransitions() {
+        var routes = EnumSet.noneOf(FormTransitionRoute.class);
+        for (WerewolfForm from : WerewolfForm.values()) {
+            for (WerewolfForm to : WerewolfForm.values()) {
+                FormTransitionRoute route = FormTransitionRoute.between(from, to);
+                if (from == to) {
+                    equal(null, route, "No transition for the same form");
+                    continue;
+                }
+                Objects.requireNonNull(route, from + " to " + to);
+                equal(true, routes.add(route), "Each directed pair has its own route");
+                equal(from, route.from(), "Source form");
+                equal(to, route.to(), "Target form");
+                equal(from == HUMAN, route.usesAuthoredClip(), "Authored entrance selection");
+                if (to == QUADRUPED) equal(FormTransitionRoute.Pose.PLANT, route.sourcePose(), "Hands plant before a four-legged handoff");
+                if (from == QUADRUPED) equal(FormTransitionRoute.Pose.REAR, route.sourcePose(), "Wolf rises on the rear legs");
+                float duration = FormTransitionTiming.duration(FormTransitionTiming.ELASTIC_TICKS, to);
+                float handoff = route.handoffTick(duration);
+                close(0, route.prepare(0, duration), "First frame starts in the live pose");
+                close(1, route.prepare(handoff, duration), "Source pose finishes before handoff");
+                close(1, route.recover(handoff, duration), "Target pose matches through the handoff");
+                close(0, route.recover(duration, duration), "Returns to the live pose");
+                var blend = new FormTransitionTiming.Handoff(duration, route, null, false);
+                for (var part : FormTransitionTiming.Part.values()) {
+                    close(1, blend.outgoing(part, handoff), "Opaque source during preparation");
+                    close(0.5, blend.outgoing(part, handoff + 2.5F), "Both models at midpoint");
+                    close(0, blend.outgoing(part, handoff + 5.1F), "Opaque target after handoff");
+                }
+            }
+        }
+        equal(12, routes.size(), "All twelve directed routes");
+        equal(true, FormTransitionRoute.WEREWOLF_TO_BEAST.matchesStandingHeight(), "Grow the outgoing werewolf");
+        equal(true, FormTransitionRoute.BEAST_TO_WEREWOLF.matchesStandingHeight(), "Shrink the outgoing Beast");
+        equal(false, FormTransitionRoute.BEAST_TO_QUADRUPED.matchesStandingHeight(), "Plant before turning quadruped");
     }
 
     private static FirstPersonTransformAnimator.Frame frame(WerewolfForm from, WerewolfForm to, float progress) {

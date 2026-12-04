@@ -16,16 +16,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LivingEntityRenderer.class)
 abstract class FormBodyRenderMixin {
-    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
-    private void howling$poseMorph(LivingEntity entity, float yaw, float partialTick, PoseStack pose,
-                                   MultiBufferSource buffers, int light, CallbackInfo ci) {
-        FormTransitionRender.pose(this, entity, pose);
+    private void howling$poseMorph(EntityModel<?> model, Entity entity, float limb, float speed, float age,
+                                  float yaw, float pitch, Operation<Void> original, @Local(argsOnly = true) PoseStack pose) {
+        original.call(model, entity, limb, speed, age, yaw, pitch);
+        FormTransitionRender.pose(this, entity, model, pose);
     }
 
     @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

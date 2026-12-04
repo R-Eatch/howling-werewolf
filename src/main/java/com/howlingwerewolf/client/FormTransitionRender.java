@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.ClientFormPresentation.Frame;
 import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -20,8 +20,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
-/** The two render passes of one player morph. No entity or shared ModelPart state is changed. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** The two render passes of one player morph and the lifetime of their temporary poses. */
 public final class FormTransitionRender {
+    private static final Part[] PARTS = Part.values();
+    private static final float FEET_ORIGIN = 1.501F;
+
     private record Pass(Frame frame, boolean outgoing) {
         boolean ownsLayers() { return frame.sharedBody() || outgoing != frame.targetEquipment(); }
         boolean ownsHead() { return frame.sharedBody() || outgoing == (frame.outgoing(Part.HEAD) > 0.5F); }
@@ -33,7 +39,14 @@ public final class FormTransitionRender {
     }
 
     private record Scope(AbstractClientPlayer player, PlayerRenderer vanilla, Frame frame,
-                         @Nullable EntityRenderer<?> custom, boolean outgoing) {}
+                         @Nullable EntityRenderer<?> custom, boolean outgoing, List<Runnable> restores) {
+        Scope(AbstractClientPlayer player, PlayerRenderer vanilla, Frame frame, @Nullable EntityRenderer<?> custom,
+              boolean outgoing) {
+            this(player, vanilla, frame, custom, outgoing, new ArrayList<>());
+        }
+
+        void restorePoses() { restores.reversed().forEach(Runnable::run); }
+    }
     private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
 
     public static void withPlayerFrame(PlayerRenderer vanilla, AbstractClientPlayer player, float partialTick, Runnable render) {
@@ -43,13 +56,8 @@ public final class FormTransitionRender {
             render.run();
             return;
         }
-        try {
-            if (frame == null) CURRENT.remove();
-            else CURRENT.set(new Scope(player, vanilla, frame, null, false));
-            render.run();
-        } finally {
-            restore(previous);
-        }
+        Scope scope = frame == null ? null : new Scope(player, vanilla, frame, null, false);
+        withScope(scope, previous, render);
     }
 
     static void withCustomPass(AbstractClientPlayer player, EntityRenderer<?> renderer, boolean outgoing, Runnable render) {
@@ -58,11 +66,19 @@ public final class FormTransitionRender {
             render.run();
             return;
         }
-        CURRENT.set(new Scope(player, scope.vanilla(), scope.frame(), renderer, outgoing));
+        withScope(new Scope(player, scope.vanilla(), scope.frame(), renderer, outgoing), scope, render);
+    }
+
+    private static void withScope(@Nullable Scope scope, @Nullable Scope previous, Runnable render) {
+        restore(scope);
         try {
             render.run();
         } finally {
-            restore(scope);
+            try {
+                if (scope != null) scope.restorePoses();
+            } finally {
+                restore(previous);
+            }
         }
     }
 
@@ -99,35 +115,60 @@ public final class FormTransitionRender {
         return pass == null || pass.ownsHead();
     }
 
-    public static void pose(Object renderer, Entity entity, PoseStack pose) {
+    public static void pose(Object renderer, Entity entity, EntityModel<?> model, PoseStack pose) {
         Pass pass = pass(renderer, entity);
         if (pass == null) return;
         Frame frame = pass.frame();
-        boolean oldBody = pass.outgoing() || frame.sharedBody();
-        if (!oldBody && frame.clip() != null) return;
-
-        // LivingEntityRenderer has already flipped the model axes and moved the origin to its head.
-        pose.translate(0, 1.501F, 0);
-        if (oldBody) {
-            float phase = Math.min(1, frame.progress() / 0.72F);
-            float weight = Math.max(0, Mth.sin(phase * Mth.PI));
-            float lean = switch (frame.to()) {
-                case QUADRUPED -> 16;
-                case BEAST -> 11;
-                default -> 6;
-            };
-            pose.mulPose(Axis.XP.rotationDegrees(lean * weight));
-            pose.scale(1, 1 - 0.045F * weight, 1);
-        } else {
-            ClientFormPresentation.scaleTarget(frame, pose);
+        if (!pass.outgoing() && frame.authoredBody() && model instanceof ModernPlayerModel<?> modern) {
+            if (frame.clipStarted()) frame.clip().apply(modern.rig.bones(), frame.clipTime());
+            return;
         }
-        pose.translate(0, -1.501F, 0);
+
+        boolean source = pass.outgoing() || frame.sharedBody();
+        float weight = source ? frame.prepare() : frame.recover();
+        if (frame.sharedBody()) weight *= frame.recover();
+        var action = source ? frame.route().sourcePose() : frame.route().targetPose();
+        Runnable restorePose = FormTransitionPose.apply(model, action, weight);
+        if (restorePose != null) CURRENT.get().restores().add(restorePose);
+
+        if (pass.outgoing() && frame.route().matchesStandingHeight()) {
+            float scale = Mth.lerp(weight, 1F, height(frame, frame.to()) / height(frame, frame.from()));
+            scaleAtFeet(pose, scale, scale);
+        } else if (!source && frame.to() == WerewolfForm.QUADRUPED) {
+            scaleAtFeet(pose, 1 + 0.035F * weight, 1 - 0.07F * weight);
+        } else if (!source && frame.clip() == null) {
+            float spring = 0.12F * weight * (1 - weight);
+            scaleAtFeet(pose, 1 - spring * 0.5F, 1 + spring);
+        }
+    }
+
+    private static float height(Frame frame, WerewolfForm form) {
+        if (frame.vanilla(form)) return 1.875F;
+        if (frame.modern()) return ModernPlayerModel.height(form);
+        return form == WerewolfForm.BEAST ? 2.64F : 2.10F;
+    }
+
+    private static void scaleAtFeet(PoseStack pose, float width, float height) {
+        // LivingEntityRenderer has moved the model origin up from the foot plane.
+        pose.translate(0, FEET_ORIGIN, 0);
+        pose.scale(width, height, width);
+        pose.translate(0, -FEET_ORIGIN, 0);
     }
 
     public static boolean drawBody(EntityRenderer<LivingEntity> renderer, LivingEntity entity, EntityModel<?> model,
                                    PoseStack pose, MultiBufferSource buffers, int light, int overlay, int color) {
         Pass pass = pass(renderer, entity);
-        if (pass == null || pass.frame().sharedBody() || !pass.outgoing() && pass.frame().authoredBody()) return false;
+        if (pass == null || pass.frame().sharedBody()) return false;
+        if (!pass.outgoing() && pass.frame().authoredBody()) return !pass.frame().clipStarted();
+
+        boolean visible = false, fading = false;
+        for (Part part : PARTS) {
+            float opacity = pass.opacity(part);
+            visible |= opacity > 0;
+            fading |= opacity < 1;
+        }
+        if (!visible) return true;
+        if (!fading) return false;
 
         var texture = renderer.getTextureLocation(entity);
         if (model instanceof PlayerModel<?> player) {
@@ -150,8 +191,8 @@ public final class FormTransitionRender {
         };
         if (root == null) return false;
         VertexConsumer output = buffers.getBuffer(RenderType.entityTranslucent(texture));
-        var alphas = new int[Part.values().length];
-        for (Part part : Part.values()) alphas[part.ordinal()] = withOpacity(color, pass.opacity(part));
+        var alphas = new int[PARTS.length];
+        for (Part part : PARTS) alphas[part.ordinal()] = withOpacity(color, pass.opacity(part));
         drawParts(root, Part.BODY, alphas, pose, output, light, overlay);
         return true;
     }

@@ -6,12 +6,17 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.6.4** |
+| Mod version | **1.6.5** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.4-neoforge.jar`. Install the same version on the server and on every client (network protocol 32). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.5-neoforge.jar`. Install the same version on the server and on every client (network protocol 32). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## v1.6.5
+
+- Third-person transformations have dedicated animations for all 12 directions between Human, Werewolf, Beast, and Wolf. Werewolf and Beast resize before swapping models. Biped forms plant their hands before becoming Wolf, and Wolf pushes up on its hind legs before returning to a biped form.
+- The bundled Modern Beast transformation takes about 3.06 seconds, down from about 3.94 seconds in v1.6.4.
 
 ## v1.6.4
 
