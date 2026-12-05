@@ -42,12 +42,9 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 
 ## What's new in v1.6.5 (since v1.6.0)
 
-- **Directed Third-Person Morph Transitions (12 Routes) & Dynamic Animations**:
-  - Added client setting `effects.transformAnimationStyle` (`"dynamic"` default, `"classic"` fallback). All four Modern forms (`werewolf_player.json`, `werewolf.json`, `quadruped.json`, `beast.json`) load keyframed clips from `assets/howlingwerewolf/animations/dynamic/` and hot-reload with **F3 + T**.
-  - Every directed transition among Human, Werewolf, Beast, and Quadruped Wolf has dedicated preparation, handoff, and recovery poses (human arm flare into Modern Werewolf, foot-anchored resizing between Werewolf and Beast, geometry-solved four-point hand planting before Quadruped, and hind-leg rearing when returning upright).
-  - Entering Modern Beast or Quadruped Wolf from another wolf form completes a clean full-size 5-tick crossfade and seamlessly plays the authored JSON rotation flourish without zero-scale model clipping; exiting Modern Player Overlay plays `werewolf_player.json` in reverse.
-  - Camera eye-height easing, world transformation visuals, armor/held-item handoffs (including Classic werewolf transition armor alignment), empty-hand first-person fur/claw morphing (with unified Punchy empty-hand handoff), and first-person quadruped rises all stay synchronized with transition timing (procedural switches take 1.35 s–2.10 s; Modern Beast switches take ~2.79 s–2.89 s).
-  - Retargeted Modern Beast and Werewolf arm-spread rotations onto their shoulder sockets, locked waist-to-hip alignment during four-point planting, and anchored Modern Player Overlay claws to the knuckle base.
+- **Dynamic Form-Switching Animation Suite & Client Config**:
+  - Added client setting `effects.transformAnimationStyle` (`"dynamic"` by default; set to `"classic"` in your client config to switch back to the original concise transform style).
+  - Added the full Dynamic form-switching animation suite across Human, Werewolf, Quadruped Wolf, and Beast forms—complete with synchronized third-person and first-person transitions, camera eye-height easing, transformation visuals, and armor/held-item handoffs. The Modern dynamic animations also support resource-pack overrides and **F3 + T** hot-reloading.
 - **Three-Realm Pre-Alpha Trials (`Forest Hunt` → `Cinder Blood` → `Silver Eclipse`) & Titles**:
   - Three linear realm trials unlock at werewolf levels **5, 10, and 15** at the five Moon-Oath altars (Overworld night, non-Peaceful, any transformed form, companions allowed; once started, trials advance by game ticks even if dawn breaks).
   - A hovering sky orb summons **4–7** glowing, loot-free, XP-free foes strictly at **10 s, 30 s, and 60 s**, culminating in a Wave 3 boss with no health regeneration and a permanent colored nametag: **Timbergray Stalker** (15% natural DR), **Blazefang Ravager** (30% natural DR, 1.25× Nether wave HP), and **Silver-Oath Moonwarden Captain** (25% natural DR, 1.50× End wave HP + Hunter reinforcements).
