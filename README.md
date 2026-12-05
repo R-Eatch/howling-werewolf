@@ -16,6 +16,8 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.5-fabri
 
 ## v1.6.5
 
+- Fixed a startup conflict with GeckoLib 4 on Fabric 1.21.1. Move resource-pack animation overrides to `assets/howlingwerewolf/werewolf_animations/dynamic/` and reload with **F3+T**.
+
 - Third-person transformations have dedicated animations for all 12 directions between Human, Werewolf, Beast, and Wolf. Entering Modern Beast or Wolf from a wolf form performs a clean pose handoff followed by the authored rotation flourish, and exiting Modern Player Overlay plays the overlay clip in reverse.
 - Camera eye-height easing, world transformation visuals, armor/held-item handoffs, and first-person quadruped rises now stay synchronized with the transition timing. Procedural form switches take 1.35 s–2.10 s, and Beast transitions take about 2.79 s–2.89 s.
 - Fixed arm shoulder alignment, biped-to-quadruped waist grounding, Player Overlay claw pivots during morphs, and streamlined the in-game growth guide text.
@@ -29,7 +31,7 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.5-fabri
 
 - The three realm trials unlock at levels 5, 10, and 15. Start the rituals at night in the Overworld. A sky orb summons 4–7 foes at 10, 30, and 60 seconds, even if dawn breaks during the fight. The Timbergray Stalker, Blazefang Ravager, or Silver-Oath Moonwarden Captain joins the third wave. Nether and End foes have increased health, and Hunters can reinforce End waves. Companions can join. The trials are replayable, with +1/+1, +2/+1, and +3/+2 Skill Points and Skill-tree Points awarded on the first clears.
 - The K progression screen shows your title, and its interactive guide shows the trial order and altar offerings. Enhanced visuals give the Alpha Trial its own larger sky orb. The Alpha Trial requires level 15 and all three realm clears. Players with a previous Alpha victory keep the Alpha title and can replay the Alpha Trial at level 15.
-- All four Modern models use keyframed transformations loaded from `assets/howlingwerewolf/animations/dynamic/`. Resource-pack overrides reload with **F3+T**. Dynamic first-person transitions animate the growth and retraction of fur and claws. For procedural third-person transitions and instant first-person arm changes, set `effects.transformAnimationStyle` to `"classic"` in `config/howlingwerewolf-client.json`.
+- All four Modern models use keyframed transformations. Resource-pack overrides reload with **F3+T**. Dynamic first-person transitions animate the growth and retraction of fur and claws. For procedural third-person transitions and instant first-person arm changes, set `effects.transformAnimationStyle` to `"classic"` in `config/howlingwerewolf-client.json`.
 - Each realm trial has an advancement. The Last Alpha requires defeating Alpha and reaching werewolf level 20.
 
 ## v1.6.0
