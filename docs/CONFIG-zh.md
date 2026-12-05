@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.6.0（Minecraft 26.1.2 / NeoForge）。
+本页适用于月厄狼人 1.6.5（Minecraft 26.1.2 / NeoForge）。
 
 ## 文件位置
 
@@ -66,5 +66,6 @@
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
-| `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式和结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
+| `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式、天球与结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
 | `skillScreenEffects` | `true` | 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
+| `transformAnimationStyle` | `"dynamic"` | 仅接受 `"dynamic"`（默认）或 `"classic"`。动态模式为四套现代模型播放可热重载的关键帧变身与动作演出（位于 `assets/howlingwerewolf/animations/dynamic/`，按 **F3+T** 重载）、Modern 玩家叠层变回人类倒放，以及空主手第一人称狼毛生长与利爪变形；经典模式切回第三人称程序化姿态过渡与第一人称手臂即时切换。 |

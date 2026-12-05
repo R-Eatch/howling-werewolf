@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.6.0 for Minecraft 26.1.2 / NeoForge.
+This guide covers Howling Werewolf 1.6.5 for Minecraft 26.1.2 / NeoForge.
 
 ## Where the files are
 
@@ -66,5 +66,6 @@ Choose a style in the `[effects]` section of your local `config/howlingwerewolf-
 
 | Key | Default | What it does |
 |---|---|---|
-| `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
+| `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals, sky orbs and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
 | `skillScreenEffects` | `true` | In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
+| `transformAnimationStyle` | `"dynamic"` | Accepts `"dynamic"` (default) or `"classic"`. Dynamic plays hot-reloadable keyframed clips and rotation flourishes for all four Modern forms (from `assets/howlingwerewolf/animations/dynamic/`, reloaded with **F3+T**), reverse-plays the Modern Player Overlay exit, and animates first-person fur-growth and claw-morph transitions on an empty main hand. Classic uses procedural third-person pose transitions and instant first-person arm switching. |
