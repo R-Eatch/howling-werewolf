@@ -42,6 +42,7 @@ final class WerewolfUnitTests {
         combatScaling();
         titles();
         clipParsingAndSampling();
+        animationResourcePaths();
         bundledSymmetry();
         quadrupedClip();
         motionClip();
@@ -51,7 +52,7 @@ final class WerewolfUnitTests {
         presentationTiming();
         FormTransitionPoseTests.run();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
-        System.out.println("13 werewolf unit checks passed");
+        System.out.println("14 werewolf unit checks passed");
     }
 
     private static void offeringsAndRewards() {
@@ -132,6 +133,16 @@ final class WerewolfUnitTests {
             throw new AssertionError("Duplicate frame times were accepted");
         } catch (JsonParseException expected) {
             // A malformed clip triggers classic fallback at reload.
+        }
+    }
+
+    private static void animationResourcePaths() {
+        for (var clip : DynamicAnimationResources.Clip.values()) {
+            String path = clip.path().getPath();
+            equal(true, path.startsWith("werewolf_animations/dynamic/"), "Clip uses the private animation directory");
+            Objects.requireNonNull(WerewolfUnitTests.class.getResource(ASSETS + path), path);
+            String oldPath = ASSETS + "animations/dynamic/" + path.substring(path.lastIndexOf('/') + 1);
+            equal(null, WerewolfUnitTests.class.getResource(oldPath), "Legacy clip would be scanned by GeckoLib");
         }
     }
 
@@ -583,7 +594,7 @@ final class WerewolfUnitTests {
     }
 
     private static DynamicAnimationClip bundledClip(String name) throws Exception {
-        return DynamicAnimationClip.parse(json("animations/dynamic/" + name + ".json"));
+        return DynamicAnimationClip.parse(json("werewolf_animations/dynamic/" + name + ".json"));
     }
 
     private static JsonObject json(String path) throws Exception {
