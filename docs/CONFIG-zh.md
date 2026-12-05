@@ -68,6 +68,6 @@
 |---|---|---|
 | `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式、天球与结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
 | `skillScreenEffects` | `true` | 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
-| `transformAnimationStyle` | `"dynamic"` | 仅接受 `"dynamic"`（默认）或 `"classic"`。动态模式为四套现代模型播放可热重载的关键帧变身与动作演出（位于 `assets/howlingwerewolf/animations/dynamic/`，按 **F3+T** 重载）、Modern 玩家叠层变回人类倒放，以及空主手第一人称狼毛生长与利爪变形；经典模式切回第三人称程序化姿态过渡与第一人称手臂即时切换。 |
+| `transformAnimationStyle` | `"dynamic"` | 仅接受 `"dynamic"`（默认）或 `"classic"`。动态模式为四套现代模型播放可热重载的关键帧变身与动作演出（位于 `assets/howlingwerewolf/werewolf_animations/dynamic/`，按 **F3+T** 重载）、Modern 玩家叠层变回人类倒放，以及空主手第一人称狼毛生长与利爪变形；经典模式切回第三人称程序化姿态过渡与第一人称手臂即时切换。 |
 
 从 1.5.6 升级时，`visualStyle` 取代旧的 `skillVisualEffects`。新版读取 `visualStyle` 并默认使用增强风格。如果旧配置曾关闭增强世界特效，请手动指定 `visualStyle = "classic"`。 [进阶与伤害](PROGRESSION-zh.md)

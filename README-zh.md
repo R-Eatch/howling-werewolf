@@ -42,6 +42,8 @@
 
 ## v1.6.5 更新摘要（自 v1.6.0 以来）
 
+- 修复 Forge 1.20.1、NeoForge 1.21.1 与 Fabric 1.21.1 与 GeckoLib 4 共装时的启动崩溃。覆盖变身动画的资源包请把文件移至 `assets/howlingwerewolf/werewolf_animations/dynamic/`，再按 **F3+T** 重载。
+
 - **动态（Dynamic）全套形态切换动画与客户端配置**：
   - 新增客户端配置 `effects.transformAnimationStyle`（默认 `"dynamic"`，可在客户端配置中设为 `"classic"` 切回原有的简洁变身风格）。
   - 新增人类、狼人、四足狼与野兽之间的全套动态形态切换动画，包含同步的第三人称与第一人称过渡、镜头眼高缓动、变身特效及护甲／手持物衔接，且 Modern 模型的动态动画支持资源包自定义与 **F3 + T** 热重载。

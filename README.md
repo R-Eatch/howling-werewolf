@@ -42,6 +42,8 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 
 ## What's new in v1.6.5 (since v1.6.0)
 
+- Fixed a startup conflict with GeckoLib 4 on Forge 1.20.1 and NeoForge/Fabric 1.21.1. Move resource-pack animation overrides to `assets/howlingwerewolf/werewolf_animations/dynamic/` and reload with **F3+T**.
+
 - **Dynamic Form-Switching Animation Suite & Client Config**:
   - Added client setting `effects.transformAnimationStyle` (`"dynamic"` by default; set to `"classic"` in your client config to switch back to the original concise transform style).
   - Added the full Dynamic form-switching animation suite across Human, Werewolf, Quadruped Wolf, and Beast forms—complete with synchronized third-person and first-person transitions, camera eye-height easing, transformation visuals, and armor/held-item handoffs. The Modern dynamic animations also support resource-pack overrides and **F3 + T** hot-reloading.
