@@ -331,11 +331,11 @@ Alpha 试炼在狼人 **15 级**且通过三场界域前置试炼后开放（旧
 
 ## 致谢 / Credits
 
-特别感谢 **Leo（thewolfulti）** 为本 Mod 设计、制作并分享 Modern 系列的4个模型，以及每个模型的 9 套皮肤。
+特别感谢 [**Leo（thewolfulti）**](https://www.curseforge.com/members/thewolfulti/projects) 为本 Mod 设计、制作并分享 Modern 系列的4个模型，以及每个模型的 9 套皮肤。
 
 特别感谢 [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) 为全部四套 Modern 模型制作并分享动态（Dynamic）动画系列的第三人称动画。
 
-上述模型、皮肤与动画均遵循本项目现有的美术资源协议 **CC BY-SA 4.0**。分享或改编时，请分别为 Modern 模型／皮肤保留 **Leo（thewolfulti）** 的署名、为动态动画系列的第三人称动画保留 [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) 的署名，注明修改并遵守相同方式共享要求。除非特别声明，包括 Classic 模型、美术及其他动画资源均由 **R_Eatch** 制作。详细授权见 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)。
+上述模型、皮肤与动画均遵循本项目现有的美术资源协议 **CC BY-SA 4.0**。分享或改编时，请分别为 Modern 模型／皮肤保留 [**Leo（thewolfulti）**](https://www.curseforge.com/members/thewolfulti/projects) 的署名、为动态动画系列的第三人称动画保留 [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) 的署名，注明修改并遵守相同方式共享要求。除非特别声明，包括 Classic 模型、美术及其他动画资源均由 **R_Eatch** 制作。详细授权见 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)。
 
 ## 许可与版权
 

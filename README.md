@@ -331,11 +331,11 @@ Changelogs for each version are on the [releases page](https://github.com/R-Eatc
 
 ## Credits
 
-Special thanks to **Leo (thewolfulti)** for designing, creating, and sharing all four Modern models and nine skins for each model.
+Special thanks to [**Leo (thewolfulti)**](https://www.curseforge.com/members/thewolfulti/projects) for designing, creating, and sharing all four Modern models and nine skins for each model.
 
 Special thanks to [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for creating and sharing the third-person animations of the Dynamic animation series for all four Modern models.
 
-These models, skins, and animations follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit **Leo (thewolfulti)** for the Modern models and skins and [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for the third-person animations of the Dynamic animation series, identify your changes, and follow the ShareAlike requirements. Unless otherwise stated, all other assets—including the Classic models, artwork, and other animations—are by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for the terms.
+These models, skins, and animations follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit [**Leo (thewolfulti)**](https://www.curseforge.com/members/thewolfulti/projects) for the Modern models and skins and [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for the third-person animations of the Dynamic animation series, identify your changes, and follow the ShareAlike requirements. Unless otherwise stated, all other assets—including the Classic models, artwork, and other animations—are by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for the terms.
 
 ## License and copyright
 
