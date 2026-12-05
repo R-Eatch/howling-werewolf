@@ -182,7 +182,7 @@ public final class FormTransitionPoseTests {
     }
 
     private static void shoulderSpread(WerewolfForm form, List<FormTransitionRoute> routes) throws Exception {
-        String asset = "/assets/howlingwerewolf/animations/dynamic/" + form.id() + ".json";
+        String asset = "/assets/howlingwerewolf/werewolf_animations/dynamic/" + form.id() + ".json";
         DynamicAnimationClip clip;
         try (var reader = new InputStreamReader(Objects.requireNonNull(FormTransitionPoseTests.class.getResourceAsStream(asset)),
                 StandardCharsets.UTF_8)) {

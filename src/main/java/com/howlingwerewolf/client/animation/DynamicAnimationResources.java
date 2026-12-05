@@ -21,7 +21,8 @@ public final class DynamicAnimationResources extends SimplePreparableReloadListe
         private final ResourceLocation path;
 
         Clip(String file) {
-            path = new ResourceLocation(HowlingWerewolf.MOD_ID, "animations/dynamic/" + file + ".json");
+            // GeckoLib 4 scans the generic animations directory across mod namespaces.
+            path = new ResourceLocation(HowlingWerewolf.MOD_ID, "werewolf_animations/dynamic/" + file + ".json");
         }
 
         ResourceLocation path() { return path; }
