@@ -4,7 +4,7 @@ Copyright © 2026 R_Eatch.
 Howling Werewolf was independently designed and developed by R_Eatch.
 
 Unless otherwise stated, all assets—including Classic models, artwork, and other animations—are by R_Eatch.
-Special thanks to Leo (thewolfulti) for designing, creating, and sharing all four Modern models and nine skins for each model.
+Special thanks to Leo (thewolfulti) (https://www.curseforge.com/members/thewolfulti/projects) for designing, creating, and sharing all four Modern models and nine skins for each model.
 Special thanks to PastaPangolin (https://www.curseforge.com/members/pastapangolin) for creating and sharing the third-person animations of the Dynamic animation series for all four Modern models.
 
 Original source code is licensed under MPL-2.0 in LICENSE.md.
