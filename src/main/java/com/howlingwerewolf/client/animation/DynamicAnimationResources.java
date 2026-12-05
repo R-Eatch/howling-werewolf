@@ -21,7 +21,7 @@ public final class DynamicAnimationResources extends SimplePreparableReloadListe
         private final Identifier path;
 
         Clip(String file) {
-            path = Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "animations/dynamic/" + file + ".json");
+            path = Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_animations/dynamic/" + file + ".json");
         }
 
         Identifier path() { return path; }
