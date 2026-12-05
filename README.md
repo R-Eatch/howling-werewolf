@@ -35,22 +35,19 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 
 ## How the journey begins
 
-1. **Let the werewolf bloodline take hold.** Become infected when attacked by a Feral Werewolf or a wolf in the forest, then wait for a later night to awaken. Alternatively, use a Werewolf Potion to begin immediately.
-2. **Level up and develop your skills.** Press `K` to open the Werewolf Progression screen, where you can view your level, skill tree, learnable skills, form descriptions, and the Moon-Oath ritual.
-3. **Learn to control the transformation.** When the current rules allow it, press `J` to transform or return to human form. Under a full moon, your werewolf blood will leave you unable to control your form.
-4. **Challenge the Alpha of old.** Build the Moon-Oath ritual shown in the progression screen, defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, and finally awaken Beast Form.
+1. **Awaken the werewolf bloodline.** Become infected after being attacked by a wild wolf or Feral Werewolf in the forest and wait for a later night to awaken—or drink a Werewolf Potion to begin right away.
+2. **Press `K` anytime for in-game guides and progression.** Most of the Mod's gameplay content and tutorials—including form mechanics, levels, the skill tree, learnable abilities, item recipes, and every Moon-Oath ritual—can be viewed directly by pressing `K` to open the Werewolf Progression screen.
+3. **Master your shift and the full moon.** Press `J` to shift between Human and Werewolf form whenever the rules allow it; under a full moon, however, your bloodline will force the beast out.
+4. **Conquer the realm trials and challenge the Alpha.** Follow the trial flowchart in the progression screen to clear the three realm trials, then build the Moon-Oath altar to defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, awakening Beast Form.
 
-## What's new in v1.6.5 (since v1.6.3)
+## What's new in v1.6.5 (since v1.6.0)
 
-- **Directed Third-Person Morph Transitions (12 Routes) & Option A-Motion**:
-  - Every directed transition among Human, Werewolf, Beast, and Quadruped Wolf now has dedicated preparation, handoff, and recovery poses (human arm flare into Modern Werewolf, foot-anchored resizing between Werewolf and Beast, geometry-solved four-point hand planting before Quadruped, and hind-leg rearing when returning upright).
+- **Directed Third-Person Morph Transitions (12 Routes) & Dynamic Animations**:
+  - Added client setting `effects.transformAnimationStyle` (`"dynamic"` default, `"classic"` fallback). All four Modern forms (`werewolf_player.json`, `werewolf.json`, `quadruped.json`, `beast.json`) load keyframed clips from `assets/howlingwerewolf/animations/dynamic/` and hot-reload with **F3 + T**.
+  - Every directed transition among Human, Werewolf, Beast, and Quadruped Wolf has dedicated preparation, handoff, and recovery poses (human arm flare into Modern Werewolf, foot-anchored resizing between Werewolf and Beast, geometry-solved four-point hand planting before Quadruped, and hind-leg rearing when returning upright).
   - Entering Modern Beast or Quadruped Wolf from another wolf form completes a clean full-size 5-tick crossfade and seamlessly plays the authored JSON rotation flourish without zero-scale model clipping; exiting Modern Player Overlay plays `werewolf_player.json` in reverse.
-- **Synchronized Camera, VFX, Equipment & Rig Polish**:
-  - Camera eye-height easing, world transformation visuals, armor/held-item handoffs (including Classic werewolf transition armor alignment), and first-person quadruped rises now stay synchronized with transition timing (procedural form switches take 1.35 s–2.10 s; Modern Beast switches take ~2.79 s–2.89 s).
-  - Retargeted Modern Beast and Werewolf arm-spread rotations onto their shoulder sockets, locked waist-to-hip alignment during four-point planting, anchored Modern Player Overlay claws to the knuckle base, and streamlined the in-game Growth & Progression guide text.
-
-## What's new in v1.6.3 (since v1.6.0)
-
+  - Camera eye-height easing, world transformation visuals, armor/held-item handoffs (including Classic werewolf transition armor alignment), empty-hand first-person fur/claw morphing (with unified Punchy empty-hand handoff), and first-person quadruped rises all stay synchronized with transition timing (procedural switches take 1.35 s–2.10 s; Modern Beast switches take ~2.79 s–2.89 s).
+  - Retargeted Modern Beast and Werewolf arm-spread rotations onto their shoulder sockets, locked waist-to-hip alignment during four-point planting, and anchored Modern Player Overlay claws to the knuckle base.
 - **Three-Realm Pre-Alpha Trials (`Forest Hunt` → `Cinder Blood` → `Silver Eclipse`) & Titles**:
   - Three linear realm trials unlock at werewolf levels **5, 10, and 15** at the five Moon-Oath altars (Overworld night, non-Peaceful, any transformed form, companions allowed; once started, trials advance by game ticks even if dawn breaks).
   - A hovering sky orb summons **4–7** glowing, loot-free, XP-free foes strictly at **10 s, 30 s, and 60 s**, culminating in a Wave 3 boss with no health regeneration and a permanent colored nametag: **Timbergray Stalker** (15% natural DR), **Blazefang Ravager** (30% natural DR, 1.25× Nether wave HP), and **Silver-Oath Moonwarden Captain** (25% natural DR, 1.50× End wave HP + Hunter reinforcements).
@@ -58,61 +55,8 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
   - The Alpha Trial now requires **level 15 and all three realm clears** (legacy Alpha winners keep the **Alpha** title and can replay at level 15), and gains its own larger, brighter sky orb in Enhanced visuals.
 - **Interactive Trial Guide, Header & Advancements**:
   - The `K` progression screen displays a clean two-line header (`Level · Points` and `Title: <Rank>`) and a clickable single-row trial flowchart (`Forest Hunt → Cinder Blood → Silver Eclipse → Alpha Trial`) that previews each trial's 5 offerings, level requirement, and concise rules.
-  - Cleaned up the Growth & Progression guide chapter and added a tip for the server `gameplay.werewolfExperienceGainMultiplier` setting.
+  - Streamlined the in-game Growth & Progression guide text and added a tip for the server `gameplay.werewolfExperienceGainMultiplier` setting.
   - Added three realm-trial advancements chaining into Alpha, updated **The Last Alpha** to trigger immediately upon reaching level 20 after defeating Alpha, updated JEI for all five Moon-Oath rituals, and added `/werewolf settrial`.
-- **Dynamic Transformation Animations & First-Person Fur/Claw Morph**:
-  - Added client setting `effects.transformAnimationStyle` (`"dynamic"` default, `"classic"` fallback).
-  - All four Modern forms load keyframed transformation clips from `assets/howlingwerewolf/animations/dynamic/` (`werewolf_player.json`, `werewolf.json`, `quadruped.json`, `beast.json`), hot-reloadable with **F3 + T**.
-  - In Dynamic mode, empty-hand first-person transitions animate fur spreading across the player's arm and curved claws erupting (with unified Punchy empty-hand handoff).
-
-## What's new in v1.6.0 (since v1.5.0)
-
-- **New Skill: Scent Tracking (`X` / `Shift+X`, 2 Skill Points)**: Sweeps an unhurried terrain-hugging scent wave outward that reveals creatures with sudden particle bursts, glowing outlines, and fading pawprints. Supports **Wild Winds** (32-block faction-colored detection) and **Marked Quarry** (64-block tracked species), with +25% range in Quadruped Wolf form, +20% on full-moon nights, and -25% in rain (12s duration, 40s cooldown).
-- **Wolf & Lunar Dual Visual Styles, Bare-Hand Claw Slashes & Transformation Polish**:
-  - Added client `[effects]` settings: `visualStyle` (`"enhanced"` default, or `"classic"` to restore classic particle effects) and `skillScreenEffects` (independently toggling first-person crimson heartbeat / frosty exhaustion vignettes, FOV pulses, camera tremor, and third-person pullback).
-  - Enhanced visuals bring wolf- and lunar-themed 3D skills, alternating bare-hand claw slash arcs, adaptive multi-arc Feral Leap targeting with 3D landing reticle / trajectory preview / rolling landing dust, 12-tick eased eye height on transformation, Moon-Oath ritual convergence, an 18-block three-phase Alpha Trial ward (turning **pale moonfire white** on revival), and vertical summoning columns for Alpha pack reinforcements.
-- **Combat Scaling, Spell Mod Compatibility & Config Additions**:
-  - Added server config `gameplay.werewolfClawDamageMultiplier` (default `1.0`, range `0.1–10.0`) scaling empty-hand claws, Long Claws splash, Bloody Bite, and damaging Feral Leap landings once, while keeping held weapons and Moonrend's max-health percentage independent.
-  - Reworked damage pipeline priorities so natural reduction, fire/silver vulnerability, Silver-Oath Crossbow bonuses, and Silverhide mitigation resolve cleanly after third-party projectile/spell rewrites (such as Iron's Spells 'n Spellbooks + `aces_spell_utils`), with 100% immunity and rank-2 Landing Control canceling damage at entry.
-  - The Moon-Crowned Alpha Werewolf now uses the standard entity hurt sound instead of a wolf whimper; Moonblood Surge plays one loud 64-block eye-height howl.
-- **Appearance, Diet, Companions & Worldgen Upgrades**:
-  - Added **glowing werewolf eyes** (toggleable in Skins, `npcGlowingEyes` for NPCs, with custom `*_eye.png` resource-pack support); Hunters, Silver-Oath Watchers, and Silver-Oath Moonwardens now load from `models/entity/hunter.bbmodel` with per-variant overrides and `F3 + T` hot reload.
-  - Added configurable meat-diet matching (`additionalWerewolfMeatEntries`, defaulting to `*meat*` and fish tags); resting companions now seek nearby beds at night or during thunderstorms and yield immediately on first player click.
-  - Hunter Watchtowers skip abandoned villages, support per-biome `/locate`, and have worldgen toggles alongside tribes and village hunter patrols; naturally spawned and spawn-egg Hunters now properly roll Silver-Oath Crossbows; werewolf NPCs use vanilla wolf sounds with cleaner trade confirmation audio.
-- **Explorer Maps, New Advancements & Mod Compatibility**:
-  - Tribe Chieftains, Silver-Oath Moonwardens, and summoned Werewolf Brothers sell explorer maps pointing to the opposing faction's settlements (14 Emeralds + 1 Compass).
-  - Added 6 new guide advancements (including **Howling Werewolf** with the Alpha Badge icon), recipe book unlock for the Silver-Oath Crossbow, and renamed the first-companion advancement to **Werewolves**.
-  - Added **Curios** (Forge / NeoForge) and **Trinkets** (Fabric 1.21.1) accessory-slot support for the Alpha Werewolf Badge, plus **JEI** ritual/brewing/badge integration on NeoForge 1.21.1.
-- **Architecture Refactor & Stability Fixes**:
-  - Split gameplay internals into focused `ability/`, `combat/`, `form/`, and slim `event/` packages with one unified server-side form-transition pipeline while keeping full compatibility with existing worlds, NBT, and attribute modifiers; fixed Alpha Trial offering refunds on failed spawns, cross-chunk wolf spirit expiration, and reserved empty-claw-slot pickup guards.
-
-## What the bloodline brings
-
-- Infection, delayed awakening, voluntary transformation, and forced full-moon transformations.
-- Human form, normal Werewolf form, Quadruped Wolf form, and Alpha-unlocked Beast Form.
-- A Werewolf Progression screen that serves as both a character sheet and an in-game guide.
-- A skill tree, active and passive skills, form-unlock requirements, and Moon-Oath ritual guidance.
-- Empty-hand claw combat, with damage and natural damage reduction that grow as you progress.
-- Lifesteal, Long Claws, Fire Claws, Tool Claws, Bloody Bite, Moonblood Surge, and Feral Leap.
-- Werewolf merchants and companions: summoning, trading, recruiting, following, guarding, sorting, hunting, tiers and revival.
-- Werewolf Tribes, Hunter Watchtowers, wild Feral Werewolves, village patrols, Silver-Oath Moonwardens, Werewolf Chieftains, Silver Swords, Silver-Oath Crossbows, Silverhide armor, Wolfsbane, and two opposing potions.
-- A complete single-player Alpha Trial: altar construction, a Hunter phase, a multi-stage boss fight, repeat rewards, and permanent Beast Form progression.
-- Built-in Classic / Modern werewolf skins (including Modern Player Overlay), in-game previews, and resource-pack custom skins with drawing templates.
-- Dedicated spawn egg icons for Werewolves, Hunters, the Moon-Crowned Alpha, Tribe Werewolves, Werewolf Chieftains, and Silver-Oath Moonwardens.
-- Complete English and Simplified Chinese localization.
-- Configurable infection chance, experience multiplier, maximum level, and many other gameplay values.
-
-## Werewolf skins and custom skins
-
-Press **K** → **Skins**, switch **Classic / Modern** in the upper-right corner, choose a coat, and select **Apply** to save it. Classic retains the original brown **Adrian**, amber-eyed gray **Ashen**, gold-eyed black **Onyx**, and red-eyed white **Ivory**. Modern offers nine palettes covering Werewolf, Quadruped Wolf, and Beast, and bipedal Modern werewolves can also toggle between **Full Model** and **Player Overlay** (keeping your vanilla skin with wolf ears, claws, and a swaying tail).
-
-New players default to **Modern / Ashen**. Existing Classic choices and legacy saves without a model field remain Classic. Preview with mouse tracking, drag rotation, scroll zoom, and equipment visibility; previewing does not unlock or switch your actual form. Each player's model and coat are saved independently across death, dimension travel, level resets, and curing followed by reawakening. Third-person rendering, inventory previews, and first-person claws use the matching appearance.
-
-Choose **Create Template** to export PNGs, Blockbench drawing templates, and resource-pack instructions for the selected model set. Modern templates use the selected built-in coat, or Ashen when exporting from a custom coat. Export your own PNGs, enable the pack, and press **F3 + T** to reload resources. Your work can then be selected in Skins.
-
-Multiplayer synchronizes each player's model set and skin ID without uploading images. Built-in coats need no extra pack. Custom coats require the same pack on observing clients; missing resources fall back to Classic Adrian or Modern Ashen while preserving the saved selection. Resource-pack formats differ between Minecraft editions, so use templates from the matching branch.
-
-See the [custom-skin guide](docs/CUSTOM_SKINS.md), also available in [Simplified Chinese](docs/CUSTOM_SKINS-zh.md).
 
 ## Installation
 
@@ -121,6 +65,13 @@ See the [custom-skin guide](docs/CUSTOM_SKINS.md), also available in [Simplified
 3. Start the game. Clients and servers should use the same Mod version for their Minecraft edition.
 
 Back up important worlds before adding or updating any Mod.
+
+## What the bloodline brings
+
+- **Transformations & Three Forms**: Infection, delayed awakening, voluntary shifting, and forced full-moon transformations across Werewolf, Quadruped Wolf, and Beast Form.
+- **Progression & Built-in Guide**: A skill tree, active and passive abilities, and empty-hand claw combat—with an in-game guide always one `K` press away.
+- **Trials, Factions & Companions**: Three realm trials and the single-player Alpha Trial, Werewolf Tribes vs. Hunter Watchtowers, Silver gear and Wolfsbane, plus recruitable werewolf companions.
+- **Dual Model Sets & Customizability**: Built-in Classic and Modern coats with custom resource-pack templates, full English/Simplified Chinese localization, and extensive gameplay configs.
 
 ## Your first nights
 
@@ -149,6 +100,18 @@ Wolfsbane represents the path opposed to the werewolf bloodline. A Wolfsbane Pot
 Transformed werewolves cannot wear armor or elytra by default. **Armored Instinct** allows equipment only in normal Werewolf form. Equipped items are shown by default; the Equipment switch on the Skins page changes this, is applied with your coat and is seen by other players. Setting `showWerewolfEquipment=false` hides every werewolf's equipment on that computer.
 
 Only equipment with a positive armor value weakens the natural damage reduction and movement bonuses provided by this ability. Zero-armor equipment such as elytra does not trigger this penalty.
+
+## Werewolf skins and custom skins
+
+Press **K** → **Skins**, switch **Classic / Modern** in the upper-right corner, choose a coat, and select **Apply** to save it. Classic retains the original brown **Adrian**, amber-eyed gray **Ashen**, gold-eyed black **Onyx**, and red-eyed white **Ivory**. Modern offers nine palettes covering Werewolf, Quadruped Wolf, and Beast, and bipedal Modern werewolves can also toggle between **Full Model** and **Player Overlay** (keeping your vanilla skin with wolf ears, claws, and a swaying tail).
+
+New players default to **Modern / Ashen**. Existing Classic choices and legacy saves without a model field remain Classic. Preview with mouse tracking, drag rotation, scroll zoom, and equipment visibility; previewing does not unlock or switch your actual form. Each player's model and coat are saved independently across death, dimension travel, level resets, and curing followed by reawakening. Third-person rendering, inventory previews, and first-person claws use the matching appearance.
+
+Choose **Create Template** to export PNGs, Blockbench drawing templates, and resource-pack instructions for the selected model set. Modern templates use the selected built-in coat, or Ashen when exporting from a custom coat. Export your own PNGs, enable the pack, and press **F3 + T** to reload resources. Your work can then be selected in Skins.
+
+Multiplayer synchronizes each player's model set and skin ID without uploading images. Built-in coats need no extra pack. Custom coats require the same pack on observing clients; missing resources fall back to Classic Adrian or Modern Ashen while preserving the saved selection. Resource-pack formats differ between Minecraft editions, so use templates from the matching branch.
+
+See the [custom-skin guide](docs/CUSTOM_SKINS.md), also available in [Simplified Chinese](docs/CUSTOM_SKINS-zh.md).
 
 ## Levels, skill tree, and skills
 
@@ -347,7 +310,7 @@ Want to preview all forms, skills, and structures right away in a test world?
 
 ## Testing and compatibility
 
-Version 1.1.3 completed a full in-game playthrough, from a new survival world to defeating the Ender Dragon and obtaining elytra. Please report bugs through [GitHub Issues](https://github.com/R-Eatch/howling-werewolf/issues).
+Current playable versions have completed a full in-game playthrough, from a new survival world to defeating the Ender Dragon and obtaining elytra. Please report bugs through [GitHub Issues](https://github.com/R-Eatch/howling-werewolf/issues).
 
 When reporting an issue, provide:
 
@@ -370,9 +333,9 @@ Changelogs for each version are on the [releases page](https://github.com/R-Eatc
 
 Special thanks to **Leo (thewolfulti)** for designing, creating, and sharing all four Modern models and nine skins for each model.
 
-Special thanks to **PastaPangolin** for creating and sharing the Dynamic transformation animations for all four Modern models.
+Special thanks to [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for creating and sharing the third-person animations of the Dynamic animation series for all four Modern models.
 
-These models, skins, and animations follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit **Leo (thewolfulti)** for the Modern models and skins and **PastaPangolin** for the Dynamic transformation animations, identify your changes, and follow the ShareAlike requirements. Classic models and artwork are by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for the terms.
+These models, skins, and animations follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit **Leo (thewolfulti)** for the Modern models and skins and [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for the third-person animations of the Dynamic animation series, identify your changes, and follow the ShareAlike requirements. Unless otherwise stated, all other assets—including the Classic models, artwork, and other animations—are by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for the terms.
 
 ## License and copyright
 
