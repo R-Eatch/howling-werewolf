@@ -5,13 +5,15 @@ import com.howlingwerewolf.client.ClientEffectStyle;
 import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Per-player interface preferences; nothing here reaches the server. */
+/** Per-player client preferences. */
 public final class HWClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue NIGHTFALL;
     private static final ModConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ModConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
     private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
+    private static final ModConfigSpec.BooleanValue PLAY_TRIAL_MUSIC;
+    private static final ModConfigSpec.BooleanValue INSTINCT_VISUALS, INSTINCT_AUDIO;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -29,6 +31,14 @@ public final class HWClientConfig {
                         value -> value instanceof String name && TransformAnimationStyle.isValid(name));
         SKILL_SCREEN_EFFECTS = builder.comment("In enhanced style, show screen-edge effects, FOV pulses, camera motion and third-person framing. Form eye-height easing is always active.")
                 .define("skillScreenEffects", true);
+        INSTINCT_VISUALS = builder.comment("Show the Instinct claw, screen edges and stage warnings.")
+                .define("instinctVisuals", true);
+        builder.pop();
+        builder.push("audio");
+        INSTINCT_AUDIO = builder.comment("Play Instinct growls, breathing, heartbeat and entry howl.")
+                .define("instinctAudio", true);
+        PLAY_TRIAL_MUSIC = builder.comment("Play background music during the Alpha Trial and Realm Trials. Requires a trial music resource pack.")
+                .define("playTrialMusic", true);
         builder.pop();
         SPEC = builder.build();
     }
@@ -41,6 +51,9 @@ public final class HWClientConfig {
         return SPEC.isLoaded() ? TransformAnimationStyle.byId(TRANSFORM_ANIMATION_STYLE.get()) : TransformAnimationStyle.DYNAMIC;
     }
     public static boolean skillScreenEffects() { return !SPEC.isLoaded() || SKILL_SCREEN_EFFECTS.get(); }
+    public static boolean instinctVisuals() { return !SPEC.isLoaded() || INSTINCT_VISUALS.get(); }
+    public static boolean instinctAudio() { return !SPEC.isLoaded() || INSTINCT_AUDIO.get(); }
+    public static boolean playTrialMusic() { return !SPEC.isLoaded() || PLAY_TRIAL_MUSIC.get(); }
     public static void setNightfall(boolean value) {
         if (!SPEC.isLoaded()) return;
         NIGHTFALL.set(value);

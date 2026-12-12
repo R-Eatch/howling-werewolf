@@ -88,6 +88,7 @@ public final class HowlingWerewolf {
         NeoForge.EVENT_BUS.addListener(ModEntityEvents::filterPotentialSpawns);
         NeoForge.EVENT_BUS.addListener(HowlingWerewolf::registerBrewingRecipes);
         modContainer.registerConfig(ModConfig.Type.COMMON, HWConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, HWServerConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, HWClientConfig.SPEC, MOD_ID + "-client.toml");
     }
 

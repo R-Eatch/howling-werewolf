@@ -1,14 +1,18 @@
 package com.howlingwerewolf.content;
 
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.server.level.ServerPlayer;
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.client.music.TrialMusicTrack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, HowlingWerewolf.MOD_ID);
@@ -16,6 +20,17 @@ public final class ModSounds {
     /** A solitary wolf's long howl for Moonblood Surge, carried farther than the default sixteen blocks. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONBLOOD_HOWL = SOUNDS.register("moonblood_howl",
             () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "moonblood_howl"), 64.0F));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FERAL_HOWL = SOUNDS.register("feral_howl",
+            SoundEvent::createVariableRangeEvent);
+    private static final Map<TrialMusicTrack, DeferredHolder<SoundEvent, SoundEvent>> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
+
+    static {
+        for (TrialMusicTrack track : TrialMusicTrack.values()) {
+            TRIAL_MUSIC.put(track, SOUNDS.register(track.soundEventPath(), SoundEvent::createVariableRangeEvent));
+        }
+    }
+
+    public static SoundEvent trialMusic(TrialMusicTrack track) { return TRIAL_MUSIC.get(track).get(); }
 
     public static void playTradeConfirmation(ServerPlayer player, boolean warden) {
         SoundEvent sound = warden ? SoundEvents.WOODEN_BUTTON_CLICK_ON : SoundEvents.BUNDLE_INSERT;

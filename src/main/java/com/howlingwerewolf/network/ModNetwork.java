@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "32";
+    private static final String PROTOCOL = "34";
 
     /** Registers all gameplay payloads; handlers run on the main game thread by default. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -28,6 +28,8 @@ public final class ModNetwork {
         registrar.playToClient(CompanionViewPacket.TYPE, CompanionViewPacket.STREAM_CODEC, CompanionViewPacket::handle);
         registrar.playToClient(SyncWerewolfDataPacket.TYPE, SyncWerewolfDataPacket.STREAM_CODEC,
                 SyncWerewolfDataPacket::handle);
+        registrar.playToClient(FeralPursuitPacket.TYPE, FeralPursuitPacket.STREAM_CODEC, FeralPursuitPacket::handle);
+        registrar.playToClient(InstinctSyncPacket.TYPE, InstinctSyncPacket.STREAM_CODEC, InstinctSyncPacket::handle);
         registrar.playToClient(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC,
                 BadgeActivationPacket::handle);
         registrar.playToClient(PounceMotionPacket.TYPE, PounceMotionPacket.STREAM_CODEC, PounceMotionPacket::handle);

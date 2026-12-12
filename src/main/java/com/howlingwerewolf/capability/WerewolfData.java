@@ -31,6 +31,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public static final int LEVEL_ONE_SKILL_POINTS = 2;
     public static final int LEVEL_ONE_TREE_POINTS = 5;
 
+    private final InstinctState instinct = new InstinctState();
     private boolean werewolf;
     private boolean infected;
     private boolean moonForced;
@@ -73,6 +74,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     private boolean spiritRegistryInitialized;
     private final List<UUID> spiritWolfIds = new ArrayList<>();
 
+    public InstinctState instinct() { return instinct; }
     public boolean isWerewolf() { return werewolf; }
     public boolean isTransformed() { return form != WerewolfForm.HUMAN; }
     public boolean isInfected() { return infected; }
@@ -126,7 +128,14 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         return 1.0D + getTreeSkillRank(WerewolfTreeSkill.DAMAGE) * 0.30D;
     }
 
-    public void setWerewolf(boolean value) { werewolf = value; if (!value) { form = WerewolfForm.HUMAN; scentTrackingExpireTime = 0L; } }
+    public void setWerewolf(boolean value) {
+        werewolf = value;
+        if (!value) {
+            form = WerewolfForm.HUMAN;
+            scentTrackingExpireTime = 0L;
+            instinct.clear();
+        }
+    }
     public void setTransformed(boolean value) {
         if (!value || !werewolf) { form = WerewolfForm.HUMAN; scentTrackingExpireTime = 0L; }
         else if (form == WerewolfForm.HUMAN) form = WerewolfForm.WEREWOLF;
@@ -292,9 +301,13 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
 
     /** Applies the server growth-rate setting while preserving fractional XP between awards. */
     public int addScaledExperience(int amount) {
+        return addScaledExperience(amount, 1.0);
+    }
+
+    public int addScaledExperience(int amount, double bonus) {
         int maxLevel = getMaxLevel();
         if (!werewolf || level >= maxLevel || amount <= 0) return 0;
-        double multiplier = HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get();
+        double multiplier = HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
         if (multiplier <= 0.0D) {
             experienceGainRemainder = 0.0D;
             return 0;
@@ -316,6 +329,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public boolean canResetProgression() { return werewolf && level > 5; }
     public boolean resetProgressionWithLevelCost() {
         if (!canResetProgression()) return false;
+        instinct.clear();
         level -= 5;
         experience = 0;
         experienceGainRemainder = 0.0D;
@@ -340,6 +354,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         return true;
     }
     public void prepareAfterDeath() {
+        instinct.clear();
         form = WerewolfForm.HUMAN;
         moonForced = false;
         moonbloodCrashTime = 0L;
@@ -349,7 +364,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
 
     /** Returns true only for a fully default state, including cosmetic preferences. */
     public boolean isDefaultState() {
-        return !werewolf && form == WerewolfForm.HUMAN && !infected && !moonForced && !alphaDefeated && trialStage == 0
+        return instinct.empty() && !werewolf && form == WerewolfForm.HUMAN && !infected && !moonForced && !alphaDefeated && trialStage == 0
                 && modelSet == WerewolfModelSet.MODERN && skinId.equals(WerewolfModelSet.MODERN.defaultSkinId()) && equipmentShown
                 && !modernPlayerModel && glowingEyes
                 && nightVisionEnabled && level == 1 && experience == 0
@@ -366,6 +381,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     }
 
     public void reset() {
+        instinct.clear();
         // The chosen coat is a player preference; curing and reawakening preserve it.
         werewolf = false;
         infected = false;
@@ -402,6 +418,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     }
 
     public void copyFrom(WerewolfData other) {
+        instinct.copyFrom(other.instinct);
         werewolf = other.werewolf;
         infected = other.infected;
         moonForced = other.moonForced;
@@ -446,6 +463,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         CompoundTag tag = new CompoundTag();
         tag.putInt("DataVersion", CURRENT_DATA_VERSION);
         tag.putBoolean("Werewolf", werewolf);
+        if (!instinct.empty()) tag.put("Instinct", instinct.save());
         tag.putBoolean("Infected", infected);
         tag.putBoolean("MoonForced", moonForced);
         tag.putString("Form", form.id());
@@ -505,6 +523,8 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         syncedMaxLevel = tag.contains("NetworkMaxLevel", Tag.TAG_INT)
                 ? Math.max(1, Math.min(MAX_LEVEL_LIMIT, tag.getInt("NetworkMaxLevel"))) : 0;
         werewolf = tag.getBoolean("Werewolf");
+        if (werewolf) instinct.load(tag.getCompound("Instinct"));
+        else instinct.clear();
         infected = tag.getBoolean("Infected");
         moonForced = tag.getBoolean("MoonForced");
         form = WerewolfForm.byName(tag.getString("Form"));

@@ -1,6 +1,7 @@
 package com.howlingwerewolf.form;
 
 import com.howlingwerewolf.HWConfig;
+import com.howlingwerewolf.capability.InstinctState;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
@@ -17,6 +18,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public final class WerewolfAttributeModifiers {
+    private static final ResourceLocation MOON_DAMAGE = modifierId("full_moon_damage");
+    private static final ResourceLocation MOON_SPEED = modifierId("full_moon_speed");
+    private static final ResourceLocation INSTINCT_DAMAGE = modifierId("instinct_damage");
+    private static final ResourceLocation INSTINCT_SPEED = modifierId("instinct_speed");
     private static final ResourceLocation CLAW_DAMAGE_ID = modifierId("claw_damage");
     private static final ResourceLocation WEREWOLF_SPEED_ID = modifierId("werewolf_speed");
     private static final ResourceLocation AUTO_STEP_ID = modifierId("auto_step");
@@ -37,6 +42,7 @@ public final class WerewolfAttributeModifiers {
             removeAll(player);
             return;
         }
+        refreshBonuses(player, data);
         double mobilityFactor = armorMobilityFactor(player, data);
         refreshAutoStep(player, data);
         setTransientModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), WEREWOLF_SPEED_ID,
@@ -59,6 +65,18 @@ public final class WerewolfAttributeModifiers {
         refreshClawDamage(player, data);
     }
 
+    public static void refreshBonuses(ServerPlayer player, WerewolfData data) {
+        var moon = FullMoonService.combatBonuses(player, data);
+        var stage = data.isTransformed() ? InstinctRules.stage(player, data) : InstinctState.Stage.COMPOSED;
+        var multiply = AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+        var damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        setTransientModifier(damage, MOON_DAMAGE, moon.damage(), multiply);
+        setTransientModifier(speed, MOON_SPEED, moon.speed(), multiply);
+        setTransientModifier(damage, INSTINCT_DAMAGE, stage.damageBonus(), multiply);
+        setTransientModifier(speed, INSTINCT_SPEED, stage.speedBonus(), multiply);
+    }
+
     public static void refreshClawDamage(ServerPlayer player, WerewolfData data) {
         if (!data.isTransformed() || !player.getMainHandItem().isEmpty()) {
             removeModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), CLAW_DAMAGE_ID);
@@ -70,6 +88,10 @@ public final class WerewolfAttributeModifiers {
     }
 
     private static void removeAll(ServerPlayer player) {
+        removeModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MOON_DAMAGE);
+        removeModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MOON_SPEED);
+        removeModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), INSTINCT_DAMAGE);
+        removeModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), INSTINCT_SPEED);
         removeModifier(player.getAttribute(Attributes.STEP_HEIGHT), AUTO_STEP_ID);
         removeModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), WEREWOLF_SPEED_ID);
         removeModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), BEAST_SPEED_ID);
