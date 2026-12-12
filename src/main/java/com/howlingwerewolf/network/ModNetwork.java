@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "32";
+    private static final String PROTOCOL = "34";
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(HowlingWerewolf.MOD_ID, "main"))
             .networkProtocolVersion(() -> PROTOCOL)
@@ -95,6 +95,12 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SkillVisualPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SkillVisualPacket::encode).decoder(SkillVisualPacket::decode)
                 .consumerMainThread(SkillVisualPacket::handle).add();
+        CHANNEL.messageBuilder(FeralPursuitPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FeralPursuitPacket::encode).decoder(FeralPursuitPacket::decode)
+                .consumerMainThread(FeralPursuitPacket::handle).add();
+        CHANNEL.messageBuilder(InstinctSyncPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(InstinctSyncPacket::encode).decoder(InstinctSyncPacket::decode)
+                .consumerMainThread(InstinctSyncPacket::handle).add();
     }
 
     public static void syncToSelf(ServerPlayer player, WerewolfData data) {

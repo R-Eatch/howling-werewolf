@@ -87,6 +87,7 @@ public final class HowlingWerewolf {
         modBus.addListener(this::commonSetup);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, HWConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HWClientConfig.SPEC, MOD_ID + "-client.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, HWServerConfig.SPEC);
         MinecraftForge.EVENT_BUS.addListener(ModEntityEvents::filterPotentialSpawns);
         MinecraftForge.EVENT_BUS.register(this);
     }

@@ -47,6 +47,10 @@ public final class WolfSpiritRegistry extends SavedData {
 
     private WolfSpiritRegistry(Map<String, Long> expiries) { this.expiries = new HashMap<>(expiries); }
 
+    public boolean contains(Wolf wolf) {
+        return expiries.containsKey(wolf.getStringUUID());
+    }
+
     public void remember(UUID id, long expiry) {
         if (expiries.putIfAbsent(id.toString(), expiry) == null) setDirty();
     }

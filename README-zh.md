@@ -6,12 +6,22 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.6.5** |
+| Mod 版本 | **1.6.7** |
 | Minecraft Java 版 | 1.20.1 |
 | Forge | 47.4.16 或更新版本 |
 | Java | 17 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.5-forge.jar`。服务端和客户端需安装同一版本（网络协议 32）。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.6.7-forge.jar`。服务端和客户端需安装同一版本（网络协议 34）。
+
+## v1.6.7
+
+- 用 `/werewolf status` 查看野性值。野性值蓄满时，双足狼人和四足狼会失控 15 秒。没有目标时会四处奔窜，发现 24 格内可见的敌人或猎物后，会锁定并追到近身出爪。每次击杀恢复 1 点饱食度和 2 点生命值。**快捷栏全满时会丢出第 2 格的整组物品。** 野兽形态会触发原始狂怒，仍能自由行动。
+- 主世界满月夜，「满月赐福」生效时会短暂显示文字提示。按 **K** 打开「变身与满月」查看加成，在「狼人特性」了解失控规则。详见[配置指南](docs/CONFIG-zh.md#野性值与满月)。
+- 修正 Modern 野兽奔跑时的髋部连接，以及从人形变为狼人时的手臂衔接。
+- 试炼音乐需单独安装并启用「月厄狼人 · 试炼音乐」资源包。缺少对应曲目时，原版音乐照常播放。
+- Alpha 试炼在仪式激活、猎人波次、Alpha 初战和 Alpha 复起四个阶段之间交叉淡入淡出。主世界、下界和末地三场试炼各自循环一首曲目，从点燃仪式连续播放至三波结束。播放试炼音乐时会停止原版背景音乐。
+- 在 `config/howlingwerewolf-client.toml` 中将 `audio.playTrialMusic` 设为 `false` 可关闭试炼音乐，默认开启。
+- 资源包可逐首替换 `assets/howlingwerewolf/sounds/music/trial/` 下的曲目，也可覆盖 `sounds.json` 中的对应条目。游戏中按 **F3+T** 重载。 [试炼音乐配置](docs/CONFIG-zh.md#试炼音乐)
 
 运行时 JEI 为可选组件。离线构建可通过 `-PwerewolfJeiApi=/path/to/jei.jar` 使用本地 Forge 1.20.1 JEI JAR。
 

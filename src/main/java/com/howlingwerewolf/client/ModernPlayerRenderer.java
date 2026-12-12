@@ -11,10 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 
 final class ModernPlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, ModernPlayerModel<AbstractClientPlayer>> {
     private final WerewolfForm form;
@@ -36,16 +33,7 @@ final class ModernPlayerRenderer extends LivingEntityRenderer<AbstractClientPlay
                 }
             });
         } else {
-            addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()) {
-                @Override protected void renderArmWithItem(LivingEntity player,
-                        ItemStack stack, ItemDisplayContext display, HumanoidArm arm,
-                        PoseStack pose, MultiBufferSource buffers, int light) {
-                    String paw = arm == HumanoidArm.RIGHT ? "right_paw" : "left_paw";
-                    if (getParentModel().rig.drawable(paw)) {
-                        super.renderArmWithItem(player, stack, display, arm, pose, buffers, light);
-                    }
-                }
-            });
+            addLayer(new WerewolfHeldItemLayer<>(this, context.getItemInHandRenderer()));
             if (form == WerewolfForm.WEREWOLF) {
                 addLayer(new ModernEquipmentLayer(this, context));
                 addLayer(new ModernWingsLayer(this, context));

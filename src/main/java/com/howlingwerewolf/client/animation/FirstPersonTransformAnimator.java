@@ -82,6 +82,9 @@ public final class FirstPersonTransformAnimator {
             }
             if (from == WerewolfForm.QUADRUPED && biped(to)) return overlay ? 1 : 0;
             if (switching() && !overlay) return 0;
+            // Keep the wrist visible until the growing wolf forearm can cover it.
+            if (from == WerewolfForm.HUMAN && to == WerewolfForm.WEREWOLF && !overlay)
+                return 1 - smooth(0.64F, 0.80F, progress);
             return overlay ? (switching() ? smooth(0.12F, 0.56F, progress) : 1)
                     : 1 - smooth(0.52F, 0.78F, growth());
         }
@@ -93,7 +96,8 @@ public final class FirstPersonTransformAnimator {
                         + 0.06F * crest(0.35F, 0.55F, 1, progress);
             }
             float p = growth();
-            float start = switching() ? 0.18F : overlay ? 0.28F : 0.52F;
+            float start = switching() ? 0.18F : overlay ? 0.28F
+                    : from == WerewolfForm.HUMAN && to == WerewolfForm.WEREWOLF ? 0.42F : 0.52F;
             float end = overlay ? 0.76F : 0.78F;
             float growth = smooth(start, end, p);
             float overshoot = overlay ? 0.10F : coatForm() == WerewolfForm.BEAST ? 0.22F : 0.08F;

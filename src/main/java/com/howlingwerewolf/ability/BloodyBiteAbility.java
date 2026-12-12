@@ -1,5 +1,7 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.form.InstinctService;
+import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -41,6 +43,7 @@ public final class BloodyBiteAbility {
     public static void cast(ServerPlayer player, int targetId) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.BLOODY_BITE)) return;
+            if (InstinctService.rejectSkill(player, data)) return;
             if (!player.getMainHandItem().isEmpty()) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.bloody_bite_requires_claws")
                         .withStyle(ChatFormatting.GRAY));
@@ -91,7 +94,7 @@ public final class BloodyBiteAbility {
             if (!hurt) return;
 
             BloodyBiteWound.apply(target, player, BLOODY_BITE_EFFECT_TICKS);
-            data.setBloodyBiteCooldownEnd(gameTime + BLOODY_BITE_COOLDOWN_TICKS);
+            data.setBloodyBiteCooldownEnd(gameTime + FullMoonService.cooldown(player, data, BLOODY_BITE_COOLDOWN_TICKS));
             player.swing(InteractionHand.MAIN_HAND, true);
             ServerLevel level = player.serverLevel();
             Vec3 strike = target.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);

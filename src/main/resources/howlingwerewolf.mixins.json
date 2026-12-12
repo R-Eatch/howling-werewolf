@@ -19,11 +19,14 @@
     "client.ScentMinecraftMixin",
     "client.ItemInHandRendererAccessor",
     "client.ModernPlayerArmMixin",
+    "client.OptionalTrialMusicMixin",
+    "client.TrialMusicManagerMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",
     "client.FormCameraMixin",
     "client.FormRenderMixin",
     "client.FormBodyRenderMixin",
+    "client.EpicFightRenderMixin",
     "client.ParticleAlphaMixin"
   ],
   "injectors": {

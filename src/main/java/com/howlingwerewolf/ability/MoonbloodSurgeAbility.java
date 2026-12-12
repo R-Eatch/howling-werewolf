@@ -1,5 +1,6 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfTreeSkill;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -7,6 +8,7 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.event.WerewolfGuide;
+import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.network.SkillVisualPacket;
@@ -36,6 +38,7 @@ public final class MoonbloodSurgeAbility {
     public static void cast(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.MOONBLOOD_SURGE)) return;
+            if (InstinctService.rejectSkill(player, data)) return;
             long gameTime = player.serverLevel().getGameTime();
             if (gameTime < data.getMoonbloodSurgeCooldownEnd()) {
                 long seconds = (data.getMoonbloodSurgeCooldownEnd() - gameTime + 19L) / 20L;
@@ -48,7 +51,7 @@ public final class MoonbloodSurgeAbility {
             applySurge(player, 0);
             data.setMoonbloodCrashVisualEnd(0L);
             data.setMoonbloodCrashTime(gameTime + MOONBLOOD_SURGE_TICKS);
-            data.setMoonbloodSurgeCooldownEnd(gameTime + MOONBLOOD_COOLDOWN_TICKS);
+            data.setMoonbloodSurgeCooldownEnd(gameTime + FullMoonService.cooldown(player, data, MOONBLOOD_COOLDOWN_TICKS));
             ServerLevel level = player.serverLevel();
             ModNetwork.showSkill(player, new SkillVisualPacket.MoonbloodBurst(player.position()));
             // The surge also reaches the caster's own recruited companions nearby, crash included.

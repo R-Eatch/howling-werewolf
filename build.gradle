@@ -156,8 +156,20 @@ dependencies {
 sourceSets.test {
     compileClasspath += sourceSets.main.compileClasspath
 }
+// The music is a separate download. Neither the pack nor its catalog is a main resource.
+def musicPack = layout.projectDirectory.dir('resourcepacks/trial-music')
+tasks.register('trialMusicPack', Zip) {
+    group = 'distribution'
+    from musicPack
+    destinationDirectory = layout.projectDirectory.dir("../release-drafts/${mod_version}")
+    archiveFileName = "howlingwerewolf-trial-music-${mod_version}.zip"
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 def unitTestClasspath = sourceSets.test.output + sourceSets.test.compileClasspath
 def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
+    systemProperty 'trialMusicPack', musicPack.asFile.absolutePath
     group = 'verification'
     description = 'Checks realm trials, save and packet compatibility, transformation poses, keyframes, and bilingual resources.'
     dependsOn tasks.named('testClasses')
@@ -206,6 +218,9 @@ tasks.named('processResources', ProcessResources).configure {
 tasks.named('jar', Jar).configure {
     // Keep Forge artifacts distinguishable from the NeoForge distribution.
     archiveClassifier = 'forge'
+    // Never ship stale trial music from a previous development build.
+    exclude 'assets/howlingwerewolf/sounds/music/trial/**'
+    includeEmptyDirs = false
 
     from('LICENSE.md') {
         into 'META-INF'

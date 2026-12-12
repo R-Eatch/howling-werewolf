@@ -1,6 +1,7 @@
 package com.howlingwerewolf.form;
 
 import com.howlingwerewolf.HWConfig;
+import com.howlingwerewolf.HWServerConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
@@ -125,7 +126,7 @@ public final class WerewolfSurvivalRules {
         });
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void livingDeathExperience(LivingDeathEvent event) {
         ServerPlayer player = event.getSource().getEntity() instanceof ServerPlayer directPlayer
                 ? directPlayer
@@ -134,11 +135,17 @@ public final class WerewolfSurvivalRules {
                 || event.getEntity() instanceof ArmorStand) return;
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isWerewolf() || !data.isTransformed()) return;
+            // Share hunting XP's kill attribution, including claw splash, without triggering a meat-use event.
+            if (player.isAlive() && !player.isSpectator() && HWServerConfig.ENABLE_INSTINCT.get()
+                    && data.instinct().feralAt(player.level().getGameTime())) {
+                player.getFoodData().eat(1, 0.0F);
+                player.heal(2.0F);
+            }
             LivingEntity target = event.getEntity();
             int mastery = data.getTreeSkillRank(WerewolfTreeSkill.HUNTING_MASTERY);
             float multiplier = mastery >= 2 ? 0.75F : mastery == 1 ? 0.60F : 0.50F;
             int amount = Math.max(1, (int)Math.ceil(target.getMaxHealth() * multiplier));
-            int levels = data.addScaledExperience(amount);
+            int levels = data.addScaledExperience(amount, FullMoonService.huntingXpMultiplier(player, data));
             if (levels > 0) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.level_up",
                         data.getLevel())

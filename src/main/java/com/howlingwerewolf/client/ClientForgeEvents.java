@@ -38,6 +38,8 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import org.jetbrains.annotations.Nullable;
 
 @Mod.EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -54,6 +56,16 @@ public final class ClientForgeEvents {
     private static int secondDimensionResyncTicks = -1;
 
     @SubscribeEvent
+    public static void movementInput(MovementInputUpdateEvent event) {
+        ClientFeralMovement.move(Minecraft.getInstance(), event.getInput());
+    }
+
+    @SubscribeEvent
+    public static void trackFeralTarget(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.START) ClientFeralMovement.track(Minecraft.getInstance(), event.renderTickTime);
+    }
+
+    @SubscribeEvent
     public static void clientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
@@ -61,6 +73,7 @@ public final class ClientForgeEvents {
         ClientSkillVisuals.tick();
         ClientScentTracking.tick();
         ClientSkillScreenEffects.tick(minecraft);
+        ClientInstinct.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
@@ -128,6 +141,13 @@ public final class ClientForgeEvents {
             ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
             ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick());
         }
+    }
+
+    @SubscribeEvent
+    public static void renderSkillHud(RenderGuiEvent.Post event) {
+        float partialTick = event.getPartialTick();
+        ClientSkillScreenEffects.draw(event.getGuiGraphics(), partialTick);
+        ClientInstinct.draw(event.getGuiGraphics(), partialTick);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -307,7 +327,7 @@ public final class ClientForgeEvents {
             ModernPlayerOverlayLayer.renderArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
                     event.getPlayer(), anchor, event.getArm(), scale, flex);
         } else if (data.getModelSet() == WerewolfModelSet.MODERN) {
-            ModernFirstPersonClawRenderer.render(event, form, data.getSkinId(), scale, flex);
+            ModernFirstPersonClawRenderer.render(event, form, data.getSkinId(), scale, flex, anchor);
         } else {
             WerewolfFirstPersonClawRenderer.render(event, form == WerewolfForm.BEAST, scale, flex);
         }

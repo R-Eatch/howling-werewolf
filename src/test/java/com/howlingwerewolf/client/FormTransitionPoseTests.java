@@ -46,6 +46,7 @@ public final class FormTransitionPoseTests {
             plant("Modern " + form, model, rig.bone("waist"), rig.paths().get("right_paw"), rig.paths().get("left_paw"),
                     rig.paths().get("right_foot_lower"), rig.paths().get("left_foot_lower"));
         }
+        beastStride();
         shoulderSpread(WerewolfForm.BEAST, List.of(FormTransitionRoute.HUMAN_TO_BEAST, FormTransitionRoute.WEREWOLF_TO_BEAST));
         shoulderSpread(WerewolfForm.WEREWOLF, List.of(FormTransitionRoute.HUMAN_TO_WEREWOLF));
         overlayClawPivots();
@@ -181,6 +182,55 @@ public final class FormTransitionPoseTests {
         return pose.last().pose().getTranslation(new Vector3f());
     }
 
+    private static void beastStride() throws Exception {
+        var rig = baked(WerewolfForm.BEAST);
+        var rest = bounds(rig.paths().get("right_leg_upper"), false);
+        var model = new ModernPlayerModel<>(WerewolfForm.BEAST, rig);
+        close(0, rest.min().distance(bounds(rig.paths().get("right_leg_upper"), false).min()),
+                "Hip rebase preserves the authored rest geometry");
+        float minOverlap = Float.POSITIVE_INFINITY;
+        int samples = 0;
+        for (int phase = 0; phase < 16; phase++) {
+            for (int mode = 0; mode < 4; mode++) {
+                for (int step = 0; step <= 5; step++) {
+                    model.resetPose();
+                    var state = new ModernRenderState();
+                    state.walkAnimationPos = Mth.TWO_PI * phase / (16 * BeastGait.GALLOP_RATE);
+                    state.walkAnimationSpeed = 1;
+                    state.beastRunAmount = mode < 2 ? step / 5F : 0;
+                    state.beastLeapAmount = mode == 1 ? 1 : 0;
+                    state.isCrouching = mode == 2;
+                    state.beastProwlAmount = mode == 2 ? step / 5F : 0;
+                    rig.bone("body").xRot = 18 * Mth.DEG_TO_RAD;
+                    rig.bone("body").yRot = 0.1F;
+                    float swing = Mth.cos(state.walkAnimationPos * 0.58F) * 1.2075F;
+                    rig.bone("rightLeg").xRot = swing;
+                    rig.bone("leftLeg").xRot = -swing;
+                    model.poseBeast(state, mode == 3);
+                    close(0, waistHipDistance(rig), "Pelvis stays centered throughout a stride");
+                    Bounds pelvis = bounds(rig.paths().get("body_lower_bone"), false);
+                    for (String side : List.of("right", "left")) {
+                        PoseStack pose = new PoseStack();
+                        rig.transform("body", pose);
+                        String leg = side + "Leg";
+                        float x = rig.bone(leg).getInitialPose().x - rig.bone("waist").getInitialPose().x;
+                        Vector3f socket = pose.last().pose().transformPosition(x / 16, 0, 0, new Vector3f());
+                        close(0, pivot(rig, leg).distance(socket), "Thigh follows the rolled hip socket");
+                        Bounds thigh = bounds(rig.paths().get(side + "_leg_upper"), false);
+                        for (int axis = 0; axis < 3; axis++) {
+                            float overlap = Math.min(pelvis.max().get(axis), thigh.max().get(axis))
+                                    - Math.max(pelvis.min().get(axis), thigh.min().get(axis));
+                            if (!(overlap > 0.01F)) throw new AssertionError(side + " thigh detached at phase " + phase);
+                            minOverlap = Math.min(minOverlap, overlap);
+                        }
+                    }
+                    samples++;
+                }
+            }
+        }
+        System.out.printf("Beast stride: %d poses, minimum thigh/pelvis bounds overlap %.6f blocks%n", samples, minOverlap);
+    }
+
     private static void shoulderSpread(WerewolfForm form, List<FormTransitionRoute> routes) throws Exception {
         String asset = "/assets/howlingwerewolf/werewolf_animations/dynamic/" + form.id() + ".json";
         DynamicAnimationClip clip;
@@ -195,12 +245,16 @@ public final class FormTransitionPoseTests {
                     TransformAnimationStyle.DYNAMIC, (target, overlay) -> clip);
             float phase = (1 - plan.motionStartSeconds()) / (clip.lengthSeconds() - plan.motionStartSeconds());
             float age = Mth.lerp(phase, plan.clipStart(), plan.duration());
+            if (form == WerewolfForm.WEREWOLF) {
+                armHandoff(plan, model);
+                legHandoff(plan, model);
+            }
             var frame = new ClientFormPresentation.Frame(plan, true, age, plan.createHandoff());
             var restores = new ArrayList<Runnable>();
             FormTransitionRender.applyClip(frame, model, restores);
             try {
                 close(1, frame.clipTime(), "Sample the peak arm spread");
-                float scale = plan.mode() == ClientFormPresentation.ClipMode.FULL ? 0.5F : 1;
+                float scale = form == WerewolfForm.BEAST && plan.mode() == ClientFormPresentation.ClipMode.FULL ? 0.5F : 1;
                 verifySpreadArm(rig, "rightArm", 1, scale);
                 verifySpreadArm(rig, "leftArm", -1, scale);
                 Bounds ribs = bounds(rig.paths().get("ribs"), false);
@@ -225,6 +279,79 @@ public final class FormTransitionPoseTests {
             }
             verifySpreadArm(rig, "rightArm", 0, 1);
             verifySpreadArm(rig, "leftArm", 0, 1);
+        }
+    }
+
+    private static void legHandoff(ClientFormPresentation.TransitionPlan plan, ModernPlayerModel<?> model) {
+        var rig = model.rig;
+        var handoff = plan.createHandoff();
+        float minOverlap = Float.POSITIVE_INFINITY;
+        for (float age = 19.5F; age <= plan.duration(); age += 0.5F) {
+            var frame = new ClientFormPresentation.Frame(plan, true, age, handoff);
+            var restores = new ArrayList<Runnable>();
+            FormTransitionRender.applyClip(frame, model, restores);
+            try {
+                Bounds waist = bounds(rig.paths().get("body_lower_bone"), false);
+                for (String side : List.of("right", "left")) {
+                    Bounds thigh = bounds(rig.paths().get(side + "_leg_upper"), false);
+                    float overlap = Math.min(waist.max().y, thigh.max().y) - Math.max(waist.min().y, thigh.min().y);
+                    if (overlap <= 0 || rig.bone(side + "Leg").yScale < 0.649F) {
+                        throw new AssertionError(side + " thigh disconnected at tick " + age + ", overlap=" + overlap);
+                    }
+                    minOverlap = Math.min(minOverlap, overlap);
+                }
+            } finally {
+                for (int i = restores.size() - 1; i >= 0; i--) restores.get(i).run();
+            }
+        }
+        System.out.printf("Werewolf transformation: minimum waist-thigh overlap %.6f blocks%n", minOverlap);
+    }
+
+    private static void armHandoff(ClientFormPresentation.TransitionPlan plan, ModernPlayerModel<?> model) {
+        var rig = model.rig;
+        for (boolean slim : new boolean[]{false, true}) {
+            var human = new PlayerModel<>(LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, slim),
+                    64, 64).bakeRoot(), slim);
+            for (float age = 19.5F; age <= 24.5F; age += 0.5F) {
+                var frame = new ClientFormPresentation.Frame(plan, true, age, plan.createHandoff());
+                var restores = new ArrayList<Runnable>();
+                var wolfPose = new PoseStack();
+                wolfPose.translate(0.5, 0.4, -1.3);
+                var humanPose = new PoseStack();
+                humanPose.translate(0.5, 0.4, -1.3);
+                humanPose.scale(0.9375F, 0.9375F, 0.9375F);
+                var arms = new FormTransitionRender.ArmHandoff();
+                FormTransitionRender.applyClip(frame, model, restores);
+                Runnable restore = Objects.requireNonNull(FormTransitionPose.apply(human, Pose.CURL, frame.prepare()));
+                try {
+                    arms.capture(rig, wolfPose);
+                    arms.align(human, humanPose);
+                    for (boolean right : new boolean[]{true, false}) {
+                        String name = right ? "rightArm" : "leftArm";
+                        var arm = right ? human.rightArm : human.leftArm;
+                        var sleeve = right ? human.rightSleeve : human.leftSleeve;
+                        float scale = rig.bone(name).yScale;
+                        if (scale < 0.649F) throw new AssertionError("Human arm faded before the fur covered it");
+                        humanPose.pushPose();
+                        wolfPose.pushPose();
+                        arm.translateAndRotate(humanPose);
+                        rig.transform(name + "Rotation", wolfPose);
+                        var out = humanPose.last().pose();
+                        var in = wolfPose.last().pose();
+                        close(0, out.getTranslation(new Vector3f()).distance(in.getTranslation(new Vector3f())),
+                                "Shoulders share a pivot through the crossfade");
+                        close(0, out.transformDirection(new Vector3f(0, 1, 0)).normalize()
+                                .distance(in.transformDirection(new Vector3f(0, 1, 0)).normalize()), "Upper arms agree");
+                        close(arm.zRot, sleeve.zRot, "Sleeve roll");
+                        close(arm.z, sleeve.z, "Sleeve offset");
+                        humanPose.popPose();
+                        wolfPose.popPose();
+                    }
+                } finally {
+                    restore.run();
+                    for (int i = restores.size() - 1; i >= 0; i--) restores.get(i).run();
+                }
+            }
         }
     }
 

@@ -94,13 +94,15 @@ public final class FormTransitionTiming {
             };
         }
         boolean quadruped = target == WerewolfForm.QUADRUPED;
+        // Keep human limbs visible until the growing wolf limbs reach the shoulder and hip sockets.
+        float limbReady = target == WerewolfForm.WEREWOLF ? READY_SCALE : LIMB_READY_SCALE;
         return switch (part) {
             case BODY -> Math.max(readyAt(clip, "ribs"), readyAt(clip, "body_lower_bone"));
             case HEAD -> readyAt(clip, "head");
-            case RIGHT_ARM -> readyAt(clip, quadruped ? "front_RightLeg" : "rightArm", LIMB_READY_SCALE);
-            case LEFT_ARM -> readyAt(clip, quadruped ? "front_LeftLeg" : "leftArm", LIMB_READY_SCALE);
-            case RIGHT_LEG -> readyAt(clip, "rightLeg", LIMB_READY_SCALE);
-            case LEFT_LEG -> readyAt(clip, "leftLeg", LIMB_READY_SCALE);
+            case RIGHT_ARM -> readyAt(clip, quadruped ? "front_RightLeg" : "rightArm", limbReady);
+            case LEFT_ARM -> readyAt(clip, quadruped ? "front_LeftLeg" : "leftArm", limbReady);
+            case RIGHT_LEG -> readyAt(clip, "rightLeg", limbReady);
+            case LEFT_LEG -> readyAt(clip, "leftLeg", limbReady);
             case TAIL -> readyAt(clip, "tail");
         };
     }
