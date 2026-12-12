@@ -165,7 +165,11 @@ final class WerewolfUnitTests {
         // A public checkout has no optional music pack. Still reject a partial local pack.
         if (Files.notExists(pack)) return;
         JsonObject metadata = JsonParser.parseString(Files.readString(pack.resolve("pack.mcmeta"))).getAsJsonObject();
-        equal(34, metadata.getAsJsonObject("pack").get("pack_format").getAsInt(), "1.21.1 resource format");
+        var formats = metadata.getAsJsonObject("pack");
+        equal(15, formats.get("pack_format").getAsInt(), "Legacy 1.20.1 format");
+        equal("[15,97]", formats.get("supported_formats").toString(), "1.21.1 format range");
+        equal("[15,0]", formats.get("min_format").toString(), "Minimum pack version");
+        equal("[97,1]", formats.get("max_format").toString(), "Maximum pack version");
         JsonObject catalog = JsonParser.parseString(Files.readString(pack.resolve("assets/howlingwerewolf/sounds.json"))).getAsJsonObject();
         equal(TrialMusicTrack.values().length, catalog.size(), "Pack only contains trial events");
         for (TrialMusicTrack track : TrialMusicTrack.values()) {

@@ -1,5 +1,6 @@
 package com.howlingwerewolf.form;
 
+import com.howlingwerewolf.HWServerConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
@@ -115,9 +116,23 @@ public final class WerewolfFormService {
         });
     }
 
+    private static boolean enforceBeastSetting(ServerPlayer player, WerewolfData data) {
+        if (!data.isBeastMode() || HWServerConfig.ENABLE_BEAST_FORM.get()) return false;
+        data.setBeastMode(false);
+        data.instinct().finishIfNeeded(player.level().getGameTime(), false);
+        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.beast_disabled")
+                .withStyle(ChatFormatting.GRAY));
+        return true;
+    }
+
     public static void toggleBeastMode(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isWerewolf() || !data.isTransformed()) return;
+            if (!data.isBeastMode() && !HWServerConfig.ENABLE_BEAST_FORM.get()) {
+                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.beast_disabled")
+                        .withStyle(ChatFormatting.RED));
+                return;
+            }
             if (!data.hasDefeatedAlpha()) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.beast_locked").withStyle(ChatFormatting.DARK_RED));
                 return;
@@ -159,6 +174,9 @@ public final class WerewolfFormService {
     }
 
     public static void processAwakeningAndMoon(ServerPlayer player, WerewolfData data) {
+        if (enforceBeastSetting(player, data)) {
+            completeTransition(player, data, WerewolfForm.BEAST, Presentation.VISUAL, null);
+        }
         ServerLevel overworld = player.getServer().overworld();
         long absoluteDayTime = overworld.getDayTime();
         boolean night = FullMoonService.night(absoluteDayTime);
@@ -314,6 +332,7 @@ public final class WerewolfFormService {
 
     public static void restoreAndSync(ServerPlayer player, WerewolfData data) {
         WerewolfPersistence.recoverIfFresh(player, data);
+        enforceBeastSetting(player, data);
         if (player.serverLevel().dimension() != Level.OVERWORLD) data.setMoonForced(false);
         refreshFormState(player, data, true);
         ModNetwork.sync(player, data);

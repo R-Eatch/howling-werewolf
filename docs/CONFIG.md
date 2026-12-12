@@ -49,6 +49,10 @@ The game creates these files with default values. The common file has `[gameplay
 | `feralWerewolfSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | Multiplier on the Feral Werewolf's natural spawn weight (200 by default); 0 turns natural spawning off. The full-moon, night and light rules still apply. Rejoin the world after changing it. |
 | `wolfsbaneGenerationWeight` | `100` | 0–200 | How often Wolfsbane generates. 0 turns it off; 100 is the default rate (about one attempt per 8 taiga chunks or 22 forest chunks); 200 doubles it. |
 
+## Beast Form
+
+The server setting `forms.enableBeastForm` defaults to `true`. Players must still defeat the Alpha to unlock Beast Form. Setting it to `false` returns active Beasts to bipedal Werewolf Form and ends Primal Fury. Titles and trial progress stay intact, so players do not need to repeat the trial when the setting is enabled again.
+
 ## Instinct and the full moon
 
 The server has two `[instinct]` settings. `enableInstinct` defaults to `true`. Turning it off clears Instinct and ends any active frenzy. `gainMultiplier` defaults to `1.0` and accepts 0–100. Set it to `2.0` to double gains or `0` to stop natural gains. Other Instinct settings from earlier test builds are ignored.

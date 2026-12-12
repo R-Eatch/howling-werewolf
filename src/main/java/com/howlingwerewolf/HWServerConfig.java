@@ -8,12 +8,17 @@ import net.neoforged.neoforge.common.ModConfigSpec.DoubleValue;
 /** World settings synchronized by NeoForge. */
 public final class HWServerConfig {
     public static final ModConfigSpec SPEC;
-    public static final BooleanValue ENABLE_INSTINCT, ENABLE_FULL_MOON_BUFF;
+    public static final BooleanValue ENABLE_INSTINCT, ENABLE_FULL_MOON_BUFF, ENABLE_BEAST_FORM;
     public static final DoubleValue GAIN;
     public static final DoubleValue MOON_DAMAGE, MOON_SPEED, MOON_HEALING, MOON_XP, MOON_COOLDOWN;
 
     static {
         var builder = new ModConfigSpec.Builder();
+        builder.push("forms");
+        ENABLE_BEAST_FORM = builder.comment("Allow Beast Form after the Alpha Trial. Disabling returns active Beasts to Werewolf Form.")
+                .define("enableBeastForm", true);
+        builder.pop();
+
         builder.push("instinct");
         ENABLE_INSTINCT = builder.comment("Enable Instinct. Disabling clears accumulated Instinct and its timers.")
                 .define("enableInstinct", true);
