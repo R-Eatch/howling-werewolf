@@ -66,6 +66,22 @@ public final class WerewolfData {
     private int totemExperienceTicks;
     /** Server maximum carried only by S2C snapshots; zero means use this side's loaded config. */
     private int syncedMaxLevel;
+
+    // Client-side only. Never write server settings to a save or to the client's common config.
+    private Boolean syncedInstinct, syncedMoonBlessing;
+
+    public void setSyncedRules(boolean instinct, boolean moonBlessing) {
+        syncedInstinct = instinct;
+        syncedMoonBlessing = moonBlessing;
+    }
+
+    public boolean instinctEnabled() {
+        return syncedInstinct != null ? syncedInstinct : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_INSTINCT.get();
+    }
+
+    public boolean moonBlessingEnabled() {
+        return syncedMoonBlessing != null ? syncedMoonBlessing : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_FULL_MOON_BUFF.get();
+    }
     private final EnumMap<WerewolfTreeSkill, Integer> treeSkills = new EnumMap<>(WerewolfTreeSkill.class);
     private final EnumSet<WerewolfAbility> abilities = EnumSet.noneOf(WerewolfAbility.class);
     /** Learned switchable abilities the player has turned off; everything else stays on. */

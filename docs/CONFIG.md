@@ -2,17 +2,18 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.6.7 for Minecraft 1.20.1 / Forge.
+This guide covers Howling Werewolf 1.6.8 for Minecraft 1.20.1 / Forge.
 
 ## Where the files are
 
 | File | Who controls it |
 |---|---|
-| `config/howlingwerewolf-common.toml` | Server for gameplay and world generation. Local client copy for NPC eyes and equipment rendering. |
-| `<world>/serverconfig/howlingwerewolf-server.toml` | Per-world server settings for Instinct and Full Moon's Might. Supply defaults for new worlds in `defaultconfigs/howlingwerewolf-server.toml`. |
+| `config/howlingwerewolf-common.toml` | Server for gameplay, world generation, Beast Form, Instinct and Full Moon's Might. Local client copy for NPC eyes and equipment rendering. |
 | `config/howlingwerewolf-client.toml` | Each player's own client. |
 
-The game creates these files with default values. The common file has `[gameplay]` and `[worldGeneration]` sections. The client file has `[interface]`, `[effects]` and `[audio]` sections.
+The game creates these files with default values. The common file has `[gameplay]`, `[worldGeneration]`, `[forms]`, `[instinct]` and `[fullMoon]` sections. The client file has `[interface]`, `[effects]` and `[audio]` sections.
+
+All worlds share the global configuration. World-specific settings from earlier test builds are ignored. To keep custom values, copy them into the global common file.
 
 ## Gameplay (gameplay)
 
@@ -150,6 +151,5 @@ Choose a style in the `[effects]` section of your local `config/howlingwerewolf-
 | `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals, sky orbs and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
 | `transformAnimationStyle` | `"dynamic"` | Accepts the lowercase values `"dynamic"` and `"classic"`. Dynamic uses keyframed Modern entrances, Player Overlay reversal, rotation flourishes on Beast and Quadruped switches, and animated first-person fur/claw transitions (loaded from `assets/howlingwerewolf/werewolf_animations/dynamic/`, reloadable with **F3+T**). Classic uses procedural third-person transitions and instant first-person arm changes. |
 | `skillScreenEffects` | `true` | In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
-| `transformAnimationStyle` | `"dynamic"` | Accepts `"dynamic"` (default) or `"classic"`. Dynamic plays hot-reloadable keyframed clips and rotation flourishes for all four Modern forms (from `assets/howlingwerewolf/werewolf_animations/dynamic/`, reloaded with **F3+T**), reverse-plays the Modern Player Overlay exit, and animates first-person fur-growth and claw-morph transitions on an empty main hand. Classic uses procedural third-person pose transitions and instant first-person arm switching. |
 
 When upgrading from 1.5.6, `visualStyle` replaces `skillVisualEffects`. The new release reads `visualStyle` and defaults to Enhanced. If you previously disabled enhanced world effects, set `visualStyle = "classic"` explicitly. [Combat and progression](PROGRESSION.md)

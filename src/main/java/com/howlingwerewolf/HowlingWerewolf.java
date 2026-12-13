@@ -85,9 +85,20 @@ public final class HowlingWerewolf {
         ModBiomeModifiers.BIOME_MODIFIER_SERIALIZERS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(this::commonSetup);
+        modBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Reloading event) -> {
+            if (event.getConfig().getSpec() != HWConfig.SPEC) return;
+            var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return;
+            // File watchers may reload off-thread. Refresh the clients watching each player, too.
+            server.execute(() -> {
+                for (var player : server.getPlayerList().getPlayers()) {
+                    com.howlingwerewolf.capability.WerewolfApi.get(player)
+                            .ifPresent(data -> ModNetwork.sync(player, data));
+                }
+            });
+        });
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, HWConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HWClientConfig.SPEC, MOD_ID + "-client.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, HWServerConfig.SPEC);
         MinecraftForge.EVENT_BUS.addListener(ModEntityEvents::filterPotentialSpawns);
         MinecraftForge.EVENT_BUS.register(this);
     }

@@ -1,5 +1,12 @@
 {
   "mappings": {
+    "com/howlingwerewolf/mixin/client/TrialMusicManagerMixin": {
+      "tick": "Lnet/minecraft/client/sounds/MusicManager;m_120183_()V"
+    },
+    "com/howlingwerewolf/mixin/client/OptionalTrialMusicMixin": {
+      "reload": "Lnet/minecraft/client/sounds/SoundEngine;m_120239_()V",
+      "Lnet/minecraft/client/sounds/SoundManager;getSoundEvent(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/sounds/WeighedSoundEvents;": "Lnet/minecraft/client/sounds/SoundManager;m_120384_(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/sounds/WeighedSoundEvents;"
+    },
     "com/howlingwerewolf/mixin/TrialMobSunlightMixin": {
       "isSunBurnTick": "Lnet/minecraft/world/entity/Mob;m_21527_()Z"
     },
@@ -74,6 +81,13 @@
   },
   "data": {
     "searge": {
+      "com/howlingwerewolf/mixin/client/TrialMusicManagerMixin": {
+        "tick": "Lnet/minecraft/client/sounds/MusicManager;m_120183_()V"
+      },
+      "com/howlingwerewolf/mixin/client/OptionalTrialMusicMixin": {
+        "reload": "Lnet/minecraft/client/sounds/SoundEngine;m_120239_()V",
+        "Lnet/minecraft/client/sounds/SoundManager;getSoundEvent(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/sounds/WeighedSoundEvents;": "Lnet/minecraft/client/sounds/SoundManager;m_120384_(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/sounds/WeighedSoundEvents;"
+      },
       "com/howlingwerewolf/mixin/TrialMobSunlightMixin": {
         "isSunBurnTick": "Lnet/minecraft/world/entity/Mob;m_21527_()Z"
       },

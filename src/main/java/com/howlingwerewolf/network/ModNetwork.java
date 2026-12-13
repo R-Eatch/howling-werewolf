@@ -117,6 +117,8 @@ public final class ModNetwork {
     public static SyncWerewolfDataPacket createSyncPacket(int entityId, WerewolfData data) {
         CompoundTag syncData = data.serializeNBT();
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
+        syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
+        syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
         return new SyncWerewolfDataPacket(entityId, syncData);
     }
 

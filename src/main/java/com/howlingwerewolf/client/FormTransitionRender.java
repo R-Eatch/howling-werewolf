@@ -113,18 +113,11 @@ public final class FormTransitionRender {
         return new Pass(frame, !frame.vanilla(frame.to()));
     }
 
-    /** Epic Fight's player armature can only replace the vanilla renderer, not our custom rigs. */
-    public static boolean isWerewolfRenderer(Object renderer) {
-        return renderer instanceof ModernPlayerRenderer || renderer instanceof WerewolfPlayerRenderer
-                || renderer instanceof BeastPlayerRenderer || renderer instanceof QuadrupedWerewolfRenderer
-                || renderer instanceof WerewolfEquipmentRenderer;
-    }
-
     public static boolean drawsLayer(Object renderer, Entity entity, RenderLayer<?, ?> layer) {
         if (layer instanceof ModernPlayerOverlayLayer) return true;
         Pass pass = pass(renderer, entity);
         if (pass == null) return true;
-        if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof QuadrupedHeldItemLayer) return pass.ownsHands();
+        if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof WerewolfHeldItemLayer<?>) return pass.ownsHands();
         return layer instanceof WerewolfEyeGlowLayer<?, ?> ? pass.ownsHead() : pass.ownsLayers();
     }
 

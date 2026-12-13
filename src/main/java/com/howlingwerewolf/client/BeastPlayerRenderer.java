@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class BeastPlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, BeastPlayerModel<AbstractClientPlayer>> {
     public BeastPlayerRenderer(EntityRendererProvider.Context context) {
         super(context, new BeastPlayerModel<>(BeastPlayerModel.createBodyLayer().bakeRoot()), 0.85F);
-        addLayer(new WerewolfHeldItemLayer<>(this, context.getItemInHandRenderer()));
+        addLayer(WerewolfHeldItemLayer.hands(this, context.getItemInHandRenderer(), (model, arm) -> true));
         addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfSkinRenderContext::glowsEyes,
                 player -> WerewolfEyeTextures.resolve(WerewolfSkinRenderContext.getSkinId(player),
                         com.howlingwerewolf.WerewolfModelSet.CLASSIC, WerewolfForm.BEAST)));

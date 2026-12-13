@@ -2,17 +2,18 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.6.7（Minecraft 1.20.1 / Forge）。
+本页适用于月厄狼人 1.6.8（Minecraft 1.20.1 / Forge）。
 
 ## 文件位置
 
 | 文件 | 由谁决定 |
 |---|---|
-| `config/howlingwerewolf-common.toml` | 玩法和世界生成由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
-| `<存档>/serverconfig/howlingwerewolf-server.toml` | 当前存档的野性值和满月赐福规则。可用 `defaultconfigs/howlingwerewolf-server.toml` 为新存档提供默认设置。 |
+| `config/howlingwerewolf-common.toml` | 玩法、世界生成、野兽形态、野性值和满月赐福由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
 | `config/howlingwerewolf-client.toml` | 每位玩家自己的客户端。 |
 
-游戏会自动生成配置文件并填入默认值。通用文件分为 `[gameplay]` 和 `[worldGeneration]`，客户端文件分为 `[interface]`、`[effects]` 和 `[audio]`。
+游戏会自动生成配置文件并填入默认值。通用文件分为 `[gameplay]`、`[worldGeneration]`、`[forms]`、`[instinct]` 和 `[fullMoon]`，客户端文件分为 `[interface]`、`[effects]` 和 `[audio]`。
+
+所有存档共用全局配置。旧测试版存档里的服务端配置不再读取。若要保留自定义数值，请将相应设置复制到全局通用文件中。
 
 ## 玩法（gameplay）
 
@@ -150,6 +151,5 @@ cooldownMultiplier = 0.8
 | `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式、天球与结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
 | `transformAnimationStyle` | `"dynamic"` | 仅接受小写 `"dynamic"` 或 `"classic"`。动态模式使用现代模型关键帧变身、玩家叠层倒放退毛收爪、野兽与四足切换的旋转演出，以及第一人称手臂的狼毛与利爪过渡（从 `assets/howlingwerewolf/werewolf_animations/dynamic/` 载入，支持资源包覆盖并按 **F3+T** 重载）。经典模式使用第三人称程序化过渡与第一人称手臂即时切换。 |
 | `skillScreenEffects` | `true` | 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
-| `transformAnimationStyle` | `"dynamic"` | 仅接受 `"dynamic"`（默认）或 `"classic"`。动态模式为四套现代模型播放可热重载的关键帧变身与动作演出（位于 `assets/howlingwerewolf/werewolf_animations/dynamic/`，按 **F3+T** 重载）、Modern 玩家叠层变回人类倒放，以及空主手第一人称狼毛生长与利爪变形；经典模式切回第三人称程序化姿态过渡与第一人称手臂即时切换。 |
 
 从 1.5.6 升级时，`visualStyle` 取代旧的 `skillVisualEffects`。新版读取 `visualStyle` 并默认使用增强风格。如果旧配置曾关闭增强世界特效，请手动指定 `visualStyle = "classic"`。 [进阶与伤害](PROGRESSION-zh.md)

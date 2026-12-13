@@ -32,6 +32,15 @@ public final class HWConfig {
     public static final ForgeConfigSpec.ConfigValue<String> NPC_MODEL_SET;
     public static final ForgeConfigSpec.BooleanValue NPC_GLOWING_EYES;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ADDITIONAL_WEREWOLF_MEAT_ENTRIES;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_BEAST_FORM;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_INSTINCT;
+    public static final ForgeConfigSpec.DoubleValue GAIN;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_FULL_MOON_BUFF;
+    public static final ForgeConfigSpec.DoubleValue MOON_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue MOON_SPEED;
+    public static final ForgeConfigSpec.DoubleValue MOON_HEALING;
+    public static final ForgeConfigSpec.DoubleValue MOON_XP;
+    public static final ForgeConfigSpec.DoubleValue MOON_COOLDOWN;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -124,6 +133,25 @@ public final class HWConfig {
         WOLFSBANE_GENERATION_WEIGHT = builder.comment(
                         "Wolfsbane generation weight relative to the 1.0.5 rate. 0 disables generation, 100 preserves the old rate (1 attempt per 8 taiga chunks or 22 forest chunks), and 200 doubles those attempt rates. Default is 100.")
                 .defineInRange("wolfsbaneGenerationWeight", 100, 0, 200);
+        builder.pop();
+        builder.push("forms");
+        ENABLE_BEAST_FORM = builder.comment("Allow Beast Form after the Alpha Trial. Disabling returns active Beasts to Werewolf Form.")
+                .define("enableBeastForm", true);
+        builder.pop();
+        builder.push("instinct");
+        ENABLE_INSTINCT = builder.comment("Enable Instinct. Disabling clears accumulated Instinct and its timers.")
+                .define("enableInstinct", true);
+        GAIN = builder.comment("Scales all Instinct gains. Recovery and the 15-second duration stay fixed.")
+                .defineInRange("gainMultiplier", 1.0, 0.0, 100.0);
+        builder.pop();
+        builder.push("fullMoon");
+        ENABLE_FULL_MOON_BUFF = builder.define("enableFullMoonBuff", true);
+        MOON_DAMAGE = builder.defineInRange("damageMultiplier", 1.15, 1.0, 10.0);
+        MOON_SPEED = builder.defineInRange("speedMultiplier", 1.08, 1.0, 3.0);
+        MOON_HEALING = builder.comment("Additional health points every 50 ticks, including at Regeneration rank zero.")
+                .defineInRange("extraHealing", 0.5, 0.0, 100.0);
+        MOON_XP = builder.defineInRange("huntingXpMultiplier", 1.5, 0.0, 100.0);
+        MOON_COOLDOWN = builder.defineInRange("cooldownMultiplier", 0.8, 0.0, 1.0);
         builder.pop();
         SPEC = builder.build();
     }

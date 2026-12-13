@@ -3,15 +3,11 @@ package com.howlingwerewolf.client;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemDisplayContext;
 
 final class ModernPlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, ModernPlayerModel<AbstractClientPlayer>> {
     private final WerewolfForm form;
@@ -20,20 +16,9 @@ final class ModernPlayerRenderer extends LivingEntityRenderer<AbstractClientPlay
         super(context, new ModernPlayerModel<>(form), form == WerewolfForm.BEAST ? 0.85F : 0.5F);
         this.form = form;
         if (form == WerewolfForm.QUADRUPED) {
-            addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()) {
-                @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
-                                             float limb, float speed, float partial, float age, float yaw, float pitch) {
-                    if (player.getMainHandItem().isEmpty()) return;
-                    pose.pushPose();
-                    getParentModel().translateToMouth(pose);
-                    pose.mulPose(Axis.XP.rotationDegrees(90));
-                    pose.scale(0.72F, 0.72F, 0.72F);
-                    context.getItemInHandRenderer().renderItem(player, player.getMainHandItem(), ItemDisplayContext.GROUND, false, pose, buffers, light);
-                    pose.popPose();
-                }
-            });
+            addLayer(new WerewolfHeldItemLayer<>(this, context.getItemInHandRenderer(), ModernPlayerModel::translateToMouth));
         } else {
-            addLayer(new WerewolfHeldItemLayer<>(this, context.getItemInHandRenderer()));
+            addLayer(WerewolfHeldItemLayer.hands(this, context.getItemInHandRenderer(), ModernPlayerModel::showsHeldItem));
             if (form == WerewolfForm.WEREWOLF) {
                 addLayer(new ModernEquipmentLayer(this, context));
                 addLayer(new ModernWingsLayer(this, context));

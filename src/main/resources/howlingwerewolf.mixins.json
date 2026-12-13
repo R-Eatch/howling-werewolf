@@ -26,7 +26,6 @@
     "client.FormCameraMixin",
     "client.FormRenderMixin",
     "client.FormBodyRenderMixin",
-    "client.EpicFightRenderMixin",
     "client.ParticleAlphaMixin"
   ],
   "injectors": {

@@ -588,6 +588,10 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
         return new Vector3f((box[0] + box[3]) / 32, (box[1] + box[4]) / 32, (box[2] + box[5]) / 32);
     }
 
+    boolean showsHeldItem(HumanoidArm arm) {
+        return rig.drawable(arm == HumanoidArm.RIGHT ? "right_paw" : "left_paw");
+    }
+
     void translateToMouth(PoseStack pose) {
         rig.transform("muzzle", pose);
         pose.translate(0, 0.03F, -0.3F);

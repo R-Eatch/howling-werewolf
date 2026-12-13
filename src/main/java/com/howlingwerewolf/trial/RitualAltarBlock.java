@@ -70,12 +70,21 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!central || !held.isEmpty() || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
-        if (altar.isTrialActive() || altar.isCompanionRitualActive()) {
+        // Forge 1.20.1 retries PASS with the offhand. Claim an empty main-hand ritual click
+        // on both sides, while leaving offhand offerings and unrelated item use available.
+        if (!central || hand != InteractionHand.MAIN_HAND || !held.isEmpty()) return InteractionResult.PASS;
+        boolean occupied = altar.isTrialActive() || altar.isCompanionRitualActive();
+        boolean alpha = altar.hasExpectedOffering();
+        if (!occupied && !alpha && !MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
+        if (occupied) {
             AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.already_active");
-        } else if (altar.hasExpectedOffering()) {
+        } else if (alpha) {
             AlphaTrialManager.tryStart(serverPlayer, pos);
-        } else if (MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) {
+        } else {
             var outer = MoonOathRitual.findOuterAltars(serverPlayer.serverLevel(), pos);
             if (MoonOathRitual.SUMMON_BROTHER.matchesOuterAltars(outer)) {
                 CompanionRitual.tryStart(serverPlayer, pos);
@@ -88,8 +97,6 @@ public final class RitualAltarBlock extends BaseEntityBlock {
                 }
                 AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.structure_invalid");
             }
-        } else {
-            return InteractionResult.PASS;
         }
         return InteractionResult.CONSUME;
     }
