@@ -87,6 +87,18 @@ public final class HowlingWerewolf {
         modBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(ModEntityEvents::filterPotentialSpawns);
         NeoForge.EVENT_BUS.addListener(HowlingWerewolf::registerBrewingRecipes);
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) -> {
+            if (event.getConfig().getSpec() != HWConfig.SPEC) return;
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return;
+            // File watchers may reload off-thread. Refresh the clients watching each player, too.
+            server.execute(() -> {
+                for (var player : server.getPlayerList().getPlayers()) {
+                    com.howlingwerewolf.capability.WerewolfApi.get(player)
+                            .ifPresent(data -> ModNetwork.sync(player, data));
+                }
+            });
+        });
         modContainer.registerConfig(ModConfig.Type.COMMON, HWConfig.SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, HWClientConfig.SPEC, MOD_ID + "-client.toml");
     }

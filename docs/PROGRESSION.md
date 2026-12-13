@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.6.5 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
+These values apply to Howling Werewolf 1.6.8 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it.
 
 ## Experience sources
 
@@ -111,3 +111,7 @@ You need an empty main hand to use claws in Werewolf, Quadruped Wolf or Beast fo
 | Moonrend Claws | An additional `0.6% × rank` of the primary target's maximum health, calculated independently of the server claw multiplier. |
 
 Holding a weapon removes the claw attribute modifier so weapons are unaffected. In Enhanced visual style, empty-hand claw hits leave alternating curved claw arcs scaled by form, Long Claws, Fire Claws, Moonblood Surge, and critical hits. [Client effect settings](CONFIG.md#skill-effects-effects)
+
+## Instinct and Full Moon’s Might
+
+Transformed hunger consumption starts at 1.5× and returns to normal at maximum Satiety. Leveling up and defeating the Alpha slow Instinct gain. Feral and Primal Fury last 15 seconds at every level. [Stages, multipliers and moon bonuses](CONFIG.md#instinct-and-the-full-moon)

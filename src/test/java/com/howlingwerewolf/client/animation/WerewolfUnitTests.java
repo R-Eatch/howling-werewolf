@@ -4,15 +4,25 @@ package com.howlingwerewolf.client.animation;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.client.ClientFormPresentation;
 import com.howlingwerewolf.client.ClientFormPresentation.ClipMode;
 import com.howlingwerewolf.client.ClientFormPresentation.TransitionPlan;
 import com.howlingwerewolf.client.FormTransitionPoseTests;
+import com.howlingwerewolf.client.FeralWanderTests;
+import com.howlingwerewolf.combat.InstinctTests;
+import com.howlingwerewolf.form.FullMoonTests;
+import com.howlingwerewolf.client.music.TrialMusicFade;
+import com.howlingwerewolf.client.music.TrialMusicTrack;
 import com.howlingwerewolf.trial.WerewolfTitle;
 import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 
 import java.io.InputStreamReader;
@@ -30,6 +40,10 @@ import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
 
 import static com.howlingwerewolf.WerewolfForm.*;
+import static com.howlingwerewolf.trial.RitualAltarBlockEntity.PHASE_ACTIVATION;
+import static com.howlingwerewolf.trial.RitualAltarBlockEntity.PHASE_ALPHA;
+import static com.howlingwerewolf.trial.RitualAltarBlockEntity.PHASE_HUNTERS;
+import static com.howlingwerewolf.trial.RitualAltarBlockEntity.PHASE_IDLE;
 
 final class WerewolfUnitTests {
     private static final String ASSETS = "/assets/howlingwerewolf/";
@@ -39,10 +53,10 @@ final class WerewolfUnitTests {
 
     public static void main(String[] args) throws Exception {
         offeringsAndRewards();
+        chiefHouseOfferings();
         combatScaling();
         titles();
         clipParsingAndSampling();
-        animationResourcePaths();
         bundledSymmetry();
         quadrupedClip();
         motionClip();
@@ -52,7 +66,172 @@ final class WerewolfUnitTests {
         presentationTiming();
         FormTransitionPoseTests.run();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
-        System.out.println("14 werewolf unit checks passed");
+        trialMusicSelection();
+        trialMusicFades();
+        trialMusicAssets();
+        InstinctTests.rates();
+        InstinctTests.control();
+        InstinctTests.expiry();
+        InstinctTests.debugControl();
+        InstinctTests.persistence();
+        InstinctTests.reach();
+        InstinctTests.hotbar();
+        FeralWanderTests.run();
+        FullMoonTests.run();
+        animationResourcePaths();
+        System.out.println("27 werewolf unit checks passed");
+    }
+
+    private static void trialMusicSelection() {
+        equal(TrialMusicTrack.ALPHA_ACTIVATION, TrialMusicTrack.resolve(true, 0, PHASE_ACTIVATION, false), "Alpha activation");
+        equal(TrialMusicTrack.ALPHA_HUNTERS, TrialMusicTrack.resolve(true, 0, PHASE_HUNTERS, false), "Alpha hunter wave");
+        equal(TrialMusicTrack.ALPHA_PHASE1, TrialMusicTrack.resolve(true, 0, PHASE_ALPHA, false), "Alpha first phase");
+        equal(TrialMusicTrack.ALPHA_PHASE2, TrialMusicTrack.resolve(true, 0, PHASE_ALPHA, true), "Revived Alpha phase");
+        equal(null, TrialMusicTrack.resolve(false, 0, PHASE_IDLE, false), "Idle altar");
+        equal(null, TrialMusicTrack.resolve(false, 0, PHASE_ACTIVATION, false), "Companion ritual without an active trial");
+        equal(null, TrialMusicTrack.resolve(false, 1, PHASE_HUNTERS, false), "Inactive Realm Trial");
+        equal(null, TrialMusicTrack.resolve(true, 4, PHASE_ACTIVATION, false), "Unknown trial kind");
+        equal(null, TrialMusicTrack.resolve(true, 0, PHASE_IDLE, false), "Unknown active trial phase");
+
+        Map<StageTrialType, TrialMusicTrack> realmTracks = Map.of(
+                StageTrialType.OVERWORLD, TrialMusicTrack.STAGE_OVERWORLD,
+                StageTrialType.NETHER, TrialMusicTrack.STAGE_NETHER,
+                StageTrialType.END, TrialMusicTrack.STAGE_END);
+        for (var realm : realmTracks.entrySet()) {
+            int kind = realm.getKey().stageNumber();
+            equal(realm.getValue(), TrialMusicTrack.resolve(true, kind, PHASE_ACTIVATION, false), realm.getKey() + " ignition");
+            for (int wave = 1; wave <= StageTrialType.WAVES; wave++) {
+                int phase = wave == StageTrialType.WAVES ? PHASE_ALPHA : PHASE_HUNTERS;
+                equal(realm.getValue(), TrialMusicTrack.resolve(true, kind, phase, false), realm.getKey() + " wave " + wave);
+            }
+        }
+        for (TrialMusicTrack track : TrialMusicTrack.values()) {
+            equal(track != TrialMusicTrack.ALPHA_ACTIVATION, track.looping(), track + " looping");
+        }
+    }
+
+    private static void trialMusicFades() {
+        equal(20, TrialMusicFade.FADE_IN_TICKS, "Trial music fade-in length");
+        equal(30, TrialMusicFade.CROSSFADE_TICKS, "Trial music crossfade length");
+        equal(35, TrialMusicFade.FADE_OUT_TICKS, "Trial music end fade length");
+
+        TrialMusicFade outgoing = new TrialMusicFade();
+        float startingVolume = outgoing.volume();
+        close(0.0001, startingVolume, "Trial music starts near silence");
+        for (int tick = 1; tick <= 20; tick++) {
+            close(startingVolume + (1.0 - startingVolume) * tick / 20, outgoing.tick(), "Linear fade-in at tick " + tick);
+        }
+
+        TrialMusicFade incoming = new TrialMusicFade();
+        outgoing.fadeOut(TrialMusicFade.CROSSFADE_TICKS);
+        for (int tick = 1; tick <= 30; tick++) {
+            close(1.0 - tick / 30.0, outgoing.tick(), "Crossfade outgoing volume at tick " + tick);
+            close(startingVolume + (1.0 - startingVolume) * Math.min(tick, 20) / 20,
+                    incoming.tick(), "Crossfade incoming volume at tick " + tick);
+            equal(tick == 30, outgoing.isSilent(), "Crossfade stop at tick " + tick);
+        }
+
+        incoming.fadeOut(TrialMusicFade.FADE_OUT_TICKS);
+        for (int tick = 1; tick <= 14; tick++) incoming.tick();
+        close(0.6, incoming.volume(), "Volume during end fade");
+        incoming.fadeIn();
+        close(0.6, incoming.volume(), "Reversing a fade keeps the current volume");
+        close(0.62, incoming.tick(), "Fade back in from current volume");
+        incoming.fadeOut(TrialMusicFade.FADE_OUT_TICKS);
+        for (int tick = 1; tick <= 35; tick++) {
+            close(0.62 * (1.0 - tick / 35.0), incoming.tick(), "End fade at tick " + tick);
+            equal(tick == 35, incoming.isSilent(), "End fade stop at tick " + tick);
+        }
+    }
+
+    private static void trialMusicAssets() throws Exception {
+        JsonObject bundled = json("sounds.json");
+        equal(Set.of("moonblood_howl", "feral_howl"), bundled.keySet(), "Both howls ship with the mod");
+        for (String id : bundled.keySet()) {
+            var event = bundled.getAsJsonObject(id);
+            equal("subtitles.howlingwerewolf." + id, event.get("subtitle").getAsString(), id + " subtitle");
+            equal("howlingwerewolf:" + id, event.getAsJsonArray("sounds").get(0).getAsJsonObject()
+                    .get("name").getAsString(), id + " sound");
+            Objects.requireNonNull(WerewolfUnitTests.class.getResource(ASSETS + "sounds/" + id + ".ogg"), id);
+        }
+        Path pack = Path.of(System.getProperty("trialMusicPack"));
+        equal(false, TrialMusicTrack.optional(ResourceLocation.parse("howlingwerewolf:moonblood_howl")), "Howl is required");
+        equal(false, TrialMusicTrack.optional(ResourceLocation.parse("other:music.trial.stage_end")), "Other mods unaffected");
+        for (TrialMusicTrack track : TrialMusicTrack.values()) {
+            String assetPath = ASSETS + "sounds/" + track.soundFilePath() + ".ogg";
+            equal(true, TrialMusicTrack.optional(ResourceLocation.parse("howlingwerewolf:" + track.soundEventPath())), "Optional trial event");
+            equal(null, WerewolfUnitTests.class.getResource(assetPath), "No bundled " + assetPath);
+        }
+        // A public checkout has no optional music pack. Still reject a partial local pack.
+        if (Files.notExists(pack)) return;
+        JsonObject metadata = JsonParser.parseString(Files.readString(pack.resolve("pack.mcmeta"))).getAsJsonObject();
+        var formats = metadata.getAsJsonObject("pack");
+        equal(15, formats.get("pack_format").getAsInt(), "Legacy 1.20.1 format");
+        equal("[15,97]", formats.get("supported_formats").toString(), "1.21.1 format range");
+        equal("[15,0]", formats.get("min_format").toString(), "Minimum pack version");
+        equal("[97,1]", formats.get("max_format").toString(), "Maximum pack version");
+        JsonObject catalog = JsonParser.parseString(Files.readString(pack.resolve("assets/howlingwerewolf/sounds.json"))).getAsJsonObject();
+        equal(TrialMusicTrack.values().length, catalog.size(), "Pack only contains trial events");
+        for (TrialMusicTrack track : TrialMusicTrack.values()) {
+            String eventId = track.soundEventPath();
+            JsonObject event = Objects.requireNonNull(catalog.getAsJsonObject(eventId), eventId);
+            equal(false, event.has("replace"), eventId + " merges with other packs");
+            equal(false, event.has("subtitle"), eventId + " has no subtitle");
+            var sounds = event.getAsJsonArray("sounds");
+            equal(1, sounds.size(), eventId + " track count");
+            var sound = sounds.get(0).getAsJsonObject();
+            equal("howlingwerewolf:" + track.soundFilePath(), sound.get("name").getAsString(), eventId + " sound path");
+            equal(new JsonPrimitive(true), sound.get("stream"), eventId + " streams audio");
+
+            String assetPath = ASSETS + "sounds/" + track.soundFilePath() + ".ogg";
+            try (var stream = Files.newInputStream(pack.resolve(assetPath.substring(1)))) {
+                equal("OggS", new String(stream.readNBytes(4), StandardCharsets.US_ASCII), assetPath + " Ogg header");
+            }
+        }
+    }
+
+    private static void chiefHouseOfferings() throws Exception {
+        String root = "/data/howlingwerewolf/";
+        String table = "chests/tribe_house/longhouse_upper_barrel";
+        var loot = resourceJson(root + "loot_table/" + table + ".json");
+        var pools = loot.getAsJsonArray("pools");
+        equal(2, pools.size(), "Chief's stash has two independent rolls");
+        var names = new java.util.HashSet<String>();
+        for (var element : pools) {
+            var pool = element.getAsJsonObject();
+            equal(Set.of("entries", "rolls"), pool.keySet(), "Guaranteed pool");
+            equal(1, pool.get("rolls").getAsInt(), "Roll once");
+            var entries = pool.getAsJsonArray("entries");
+            equal(1, entries.size(), "No competing entries");
+            var item = entries.get(0).getAsJsonObject();
+            equal(Set.of("name", "type"), item.keySet(), "Single item with default count");
+            equal("minecraft:item", item.get("type").getAsString(), "Single item");
+            names.add(item.get("name").getAsString());
+        }
+        equal(Set.of("minecraft:end_stone", "minecraft:chorus_fruit"), names, "End Trial materials");
+        for (String biome : List.of("birch", "forest", "plains", "savanna", "taiga")) {
+            String path = root + "structure/tribe/" + biome + "/longhouse.nbt";
+            try (var stream = Objects.requireNonNull(WerewolfUnitTests.class.getResourceAsStream(path), path)) {
+                var house = NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
+                var palette = house.getList("palette", Tag.TAG_COMPOUND);
+                int barrels = 0, stashes = 0;
+                for (var entry : house.getList("blocks", Tag.TAG_COMPOUND)) {
+                    var block = (CompoundTag) entry;
+                    var pos = block.getList("pos", Tag.TAG_INT);
+                    String name = palette.getCompound(block.getInt("state")).getString("Name");
+                    if (pos.getInt(1) < 10 || !name.equals("minecraft:barrel")) continue;
+                    barrels++;
+                    var nbt = block.getCompound("nbt");
+                    equal(false, nbt.contains("Items"), biome + " upper barrel inventory");
+                    if (!nbt.contains("LootTable")) continue;
+                    stashes++;
+                    equal(List.of(6, 10, 3), List.of(pos.getInt(0), pos.getInt(1), pos.getInt(2)), biome + " stash");
+                    equal("howlingwerewolf:" + table, nbt.getString("LootTable"), biome + " loot table");
+                }
+                equal(8, barrels, biome + " upper barrels");
+                equal(1, stashes, biome + " single stash");
+            }
+        }
     }
 
     private static void offeringsAndRewards() {
@@ -133,16 +312,6 @@ final class WerewolfUnitTests {
             throw new AssertionError("Duplicate frame times were accepted");
         } catch (JsonParseException expected) {
             // A malformed clip triggers classic fallback at reload.
-        }
-    }
-
-    private static void animationResourcePaths() {
-        for (var clip : DynamicAnimationResources.Clip.values()) {
-            String path = clip.path().getPath();
-            equal(true, path.startsWith("werewolf_animations/dynamic/"), "Clip uses the private animation directory");
-            Objects.requireNonNull(WerewolfUnitTests.class.getResource(ASSETS + path), path);
-            String oldPath = ASSETS + "animations/dynamic/" + path.substring(path.lastIndexOf('/') + 1);
-            equal(null, WerewolfUnitTests.class.getResource(oldPath), "Legacy clip would be scanned by GeckoLib");
         }
     }
 
@@ -260,6 +429,11 @@ final class WerewolfUnitTests {
         close(33.25, FirstPersonTransformAnimator.duration(WEREWOLF, BEAST), "Form switch duration");
         var start = frame(HUMAN, WEREWOLF, 0);
         close(1, start.humanScale(false), "Initial human arm");
+        for (int i = 0; i <= 100; i++) {
+            var sample = frame(HUMAN, WEREWOLF, i / 100F);
+            if (Math.max(sample.humanScale(false), sample.bodyArmScale(false)) < 0.80F)
+                throw new AssertionError("Both wrists shrank during the handoff at " + i);
+        }
         close(0, start.bodyArmScale(false), "Hidden wolf arm");
         var middle = frame(HUMAN, WEREWOLF, 0.39F);
         equal(true, middle.band(0) > middle.band(1) && middle.band(1) > middle.band(2), "Creeping fur order");
@@ -597,7 +771,11 @@ final class WerewolfUnitTests {
     }
 
     private static JsonObject json(String path) throws Exception {
-        try (var stream = Objects.requireNonNull(WerewolfUnitTests.class.getResourceAsStream(ASSETS + path), path);
+        return resourceJson(ASSETS + path);
+    }
+
+    private static JsonObject resourceJson(String path) throws Exception {
+        try (var stream = Objects.requireNonNull(WerewolfUnitTests.class.getResourceAsStream(path), path);
              var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         }
@@ -611,5 +789,15 @@ final class WerewolfUnitTests {
 
     private static void equal(Object expected, Object actual, String name) {
         if (!Objects.equals(expected, actual)) throw new AssertionError(name + " expected " + expected + ", got " + actual);
+    }
+
+    private static void animationResourcePaths() {
+        for (var clip : DynamicAnimationResources.Clip.values()) {
+            String path = clip.path().getPath();
+            equal(true, path.startsWith("werewolf_animations/dynamic/"), "Clip uses the private animation directory");
+            Objects.requireNonNull(WerewolfUnitTests.class.getResource(ASSETS + path), path);
+            String oldPath = ASSETS + "animations/dynamic/" + path.substring(path.lastIndexOf('/') + 1);
+            equal(null, WerewolfUnitTests.class.getResource(oldPath), "Legacy clip would be scanned by GeckoLib");
+        }
     }
 }

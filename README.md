@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.5-blue?style=flat-square" alt="Latest source: 1.6.5"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.8-blue?style=flat-square" alt="Latest source: 1.6.8"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="Published GitHub release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge downloads"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth downloads"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README-zh.md">简体中文</a></p>
 
-> This page serves as the project's public documentation and wiki, updated for **v1.6.5** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
+> This page serves as the project's public documentation and wiki, updated for **v1.6.8** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
 
 > A werewolf transformation and progression Mod for Minecraft Java Edition, centered on infection, lunar transformations, two progression systems, three werewolf forms, Hunters and Silver, Wolfsbane, and the Alpha Trial.
 
@@ -40,22 +40,15 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 3. **Master your shift and the full moon.** Press `J` to shift between Human and Werewolf form whenever the rules allow it; under a full moon, however, your bloodline will force the beast out.
 4. **Conquer the realm trials and challenge the Alpha.** Follow the trial flowchart in the progression screen to clear the three realm trials, then build the Moon-Oath altar to defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, awakening Beast Form.
 
-## What's new in v1.6.5 (since v1.6.0)
+## What's new in v1.6.8 (since v1.6.5)
 
-- Fixed a startup conflict with GeckoLib 4 on Forge 1.20.1 and NeoForge/Fabric 1.21.1. Move resource-pack animation overrides to `assets/howlingwerewolf/werewolf_animations/dynamic/` and reload with **F3+T**.
+**Update server and clients together for network protocol 34.**
 
-- **Dynamic Form-Switching Animation Suite & Client Config**:
-  - Added client setting `effects.transformAnimationStyle` (`"dynamic"` by default; set to `"classic"` in your client config to switch back to the original concise transform style).
-  - Added the full Dynamic form-switching animation suite across Human, Werewolf, Quadruped Wolf, and Beast forms—complete with synchronized third-person and first-person transitions, camera eye-height easing, transformation visuals, and armor/held-item handoffs. The Modern dynamic animations also support resource-pack overrides and **F3 + T** hot-reloading.
-- **Three-Realm Pre-Alpha Trials (`Forest Hunt` → `Cinder Blood` → `Silver Eclipse`) & Titles**:
-  - Three linear realm trials unlock at werewolf levels **5, 10, and 15** at the five Moon-Oath altars (Overworld night, non-Peaceful, any transformed form, companions allowed; once started, trials advance by game ticks even if dawn breaks).
-  - A hovering sky orb summons **4–7** glowing, loot-free, XP-free foes strictly at **10 s, 30 s, and 60 s**, culminating in a Wave 3 boss with no health regeneration and a permanent colored nametag: **Timbergray Stalker** (15% natural DR), **Blazefang Ravager** (30% natural DR, 1.25× Nether wave HP), and **Silver-Oath Moonwarden Captain** (25% natural DR, 1.50× End wave HP + Hunter reinforcements).
-  - First clears award **`+1/+1`**, **`+2/+1`**, and **`+3/+2`** Skill Points / Skill-tree Points and advance your rank title (**Omega → Gamma → Beta → Prime → Alpha**); cleared realm trials can be replayed with no extra point rewards.
-  - The Alpha Trial now requires **level 15 and all three realm clears** (legacy Alpha winners keep the **Alpha** title and can replay at level 15), and gains its own larger, brighter sky orb in Enhanced visuals.
-- **Interactive Trial Guide, Header & Advancements**:
-  - The `K` progression screen displays a clean two-line header (`Level · Points` and `Title: <Rank>`) and a clickable single-row trial flowchart (`Forest Hunt → Cinder Blood → Silver Eclipse → Alpha Trial`) that previews each trial's 5 offerings, level requirement, and concise rules.
-  - Streamlined the in-game Growth & Progression guide text and added a tip for the server `gameplay.werewolfExperienceGainMultiplier` setting.
-  - Added three realm-trial advancements chaining into Alpha, updated **The Last Alpha** to trigger immediately upon reaching level 20 after defeating Alpha, updated JEI for all five Moon-Oath rituals, and added `/werewolf settrial`.
+- Hunger, low health and incoming attacks build Instinct while transformed. At 40 you become Restless. Bloodlust starts at 70. At 100, bipedal werewolves and Quadruped Wolves go Feral for 15 seconds. Beast Form grants Primal Fury and leaves you in control. Use `/werewolf status` to check your stage.
+- **Keep a hotbar slot free.** With a full hotbar, a Feral attack drops the entire stack in slot 2. You pursue visible targets within 24 blocks. Each qualifying kill restores 1 food point and 2 health points. [Instinct and the full moon](docs/CONFIG.md#instinct-and-the-full-moon)
+- Full Moon's Might displays a short message and boosts melee damage, movement, healing and hunting XP while reducing skill cooldowns. Press **K** for the transformation chapter.
+- Servers can disable Beast Form independently. Classic and Modern models share a dedicated held-item layer, resolving a transformation crash with Scorched Guns on Forge 1.20.1. Beast hip alignment and the human-to-werewolf arm transition have been corrected.
+- Look upstairs in new chiefs' houses for a clue to the third trial. All five editions use the same optional [trial music resource pack](docs/CONFIG.md#trial-music-audio), installed separately.
 
 ## Installation
 
@@ -322,7 +315,7 @@ When reporting an issue, provide:
 
 ## Source and building
 
-The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.5**, network protocol `32`). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
+The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.8**, network protocol `34`). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
 
 [GitHub project and latest news](https://github.com/R-Eatch/howling-werewolf) · [Release notes and available files](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [Report an issue](https://github.com/R-Eatch/howling-werewolf/issues)
 

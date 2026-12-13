@@ -1,6 +1,10 @@
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.content.ModSounds;
+import com.howlingwerewolf.network.InstinctSyncPacket;
+import net.minecraft.sounds.SoundSource;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.network.SyncWerewolfDataPacket;
 import net.minecraft.client.Minecraft;
@@ -35,6 +39,23 @@ public final class ClientPacketHandlers {
         PENDING_SYNCS.put(entityId, new PendingSync(packet.data().copy(), clientTick + PENDING_TICKS));
     }
 
+    public static void pursue(int targetId) {
+        ClientFeralMovement.pursue(Minecraft.getInstance(), targetId);
+    }
+
+    public static void applyInstinct(InstinctSyncPacket packet) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        Entity entity = packet.playerId() == mc.player.getId() ? mc.player : mc.level.getEntity(packet.playerId());
+        if (!(entity instanceof Player player)) return;
+        WerewolfApi.get(player).ifPresent(data -> data.instinct().applySnapshot(
+                packet.value(), packet.end(), packet.protection(), packet.fury()));
+        if (packet.howl() && HWClientConfig.instinctAudio()) {
+            mc.level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(),
+                    ModSounds.FERAL_HOWL.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
+        }
+    }
+
     public static void clearPendingSyncs() {
         PENDING_SYNCS.clear();
     }
@@ -59,6 +80,9 @@ public final class ClientPacketHandlers {
         final boolean[] applied = {false};
         WerewolfApi.get(player).ifPresent(data -> {
             data.deserializeNBT(tag);
+            if (tag.contains("NetworkInstinct") && tag.contains("NetworkMoonBlessing")) {
+                data.setSyncedRules(tag.getBoolean("NetworkInstinct"), tag.getBoolean("NetworkMoonBlessing"));
+            }
             player.refreshDimensions();
             applied[0] = true;
         });

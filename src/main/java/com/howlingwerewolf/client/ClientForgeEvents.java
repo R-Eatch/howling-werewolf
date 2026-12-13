@@ -27,12 +27,14 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -55,12 +57,23 @@ public final class ClientForgeEvents {
     private static int secondDimensionResyncTicks = -1;
 
     @SubscribeEvent
+    public static void movementInput(MovementInputUpdateEvent event) {
+        ClientFeralMovement.move(Minecraft.getInstance(), event.getInput());
+    }
+
+    @SubscribeEvent
+    public static void trackFeralTarget(RenderFrameEvent.Pre event) {
+        ClientFeralMovement.track(Minecraft.getInstance(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    @SubscribeEvent
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPounceTarget.tick();
         ClientSkillVisuals.tick();
         ClientScentTracking.tick();
         ClientSkillScreenEffects.tick(minecraft);
+        ClientInstinct.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
@@ -131,7 +144,9 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void renderSkillHud(RenderGuiEvent.Post event) {
-        ClientSkillScreenEffects.draw(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        ClientSkillScreenEffects.draw(event.getGuiGraphics(), partialTick);
+        ClientInstinct.draw(event.getGuiGraphics(), partialTick);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -316,7 +331,7 @@ public final class ClientForgeEvents {
             ModernPlayerOverlayLayer.renderArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
                     event.getPlayer(), anchor, event.getArm(), scale, flex);
         } else if (data.getModelSet() == WerewolfModelSet.MODERN) {
-            ModernFirstPersonClawRenderer.render(event, form, data.getSkinId(), scale, flex);
+            ModernFirstPersonClawRenderer.render(event, form, data.getSkinId(), scale, flex, anchor);
         } else {
             WerewolfFirstPersonClawRenderer.render(event, form == WerewolfForm.BEAST, scale, flex);
         }

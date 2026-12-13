@@ -1,16 +1,22 @@
 package com.howlingwerewolf.command;
 
+import com.howlingwerewolf.HWServerConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfTreeSkill;
+import com.howlingwerewolf.capability.InstinctState;
+import com.howlingwerewolf.capability.InstinctState.Stage;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
+import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.trial.stage.StageTrialType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -22,27 +28,29 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
+import java.util.Locale;
+
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WerewolfCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("werewolf").requires(source -> source.hasPermission(2))
-                .then(Commands.literal("infect").then(target(ctx -> infect(ctx, player(ctx)))))
-                .then(Commands.literal("awaken").then(target(ctx -> awaken(ctx, player(ctx)))))
-                .then(Commands.literal("cure").then(target(ctx -> cure(ctx, player(ctx)))))
-                .then(Commands.literal("transform").then(Commands.argument("target", EntityArgument.player())
+        event.getDispatcher().register(Commands.literal("werewolf")
+                .then(admin("infect").then(target(ctx -> infect(ctx, player(ctx)))))
+                .then(admin("awaken").then(target(ctx -> awaken(ctx, player(ctx)))))
+                .then(admin("cure").then(target(ctx -> cure(ctx, player(ctx)))))
+                .then(admin("transform").then(Commands.argument("target", EntityArgument.player())
                         .executes(ctx -> transform(ctx, player(ctx), null))
                         .then(Commands.argument("state", BoolArgumentType.bool())
                                 .executes(ctx -> transform(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
-                .then(Commands.literal("setlevel").then(Commands.argument("target", EntityArgument.player())
+                .then(admin("setlevel").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("level", IntegerArgumentType.integer(1, WerewolfData.MAX_LEVEL_LIMIT))
                                 .executes(ctx -> setLevel(ctx, player(ctx), IntegerArgumentType.getInteger(ctx, "level"))))))
-                .then(Commands.literal("addxp").then(Commands.argument("target", EntityArgument.player())
+                .then(admin("addxp").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000))
                                 .executes(ctx -> addExperience(ctx, player(ctx), IntegerArgumentType.getInteger(ctx, "amount"))))))
-                .then(Commands.literal("setskillpoints").then(pointsArgument(false)))
-                .then(Commands.literal("settreepoints").then(pointsArgument(true)))
-                .then(Commands.literal("settree").then(Commands.argument("target", EntityArgument.player())
+                .then(admin("setskillpoints").then(pointsArgument(false)))
+                .then(admin("settreepoints").then(pointsArgument(true)))
+                .then(admin("settree").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("skill", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                         java.util.Arrays.stream(WerewolfTreeSkill.values()).map(WerewolfTreeSkill::id), builder))
@@ -50,30 +58,38 @@ public final class WerewolfCommands {
                                                 WerewolfTreeSkill.maximumRank()))
                                         .executes(ctx -> setTree(ctx, player(ctx), StringArgumentType.getString(ctx, "skill"),
                                                 IntegerArgumentType.getInteger(ctx, "rank")))))))
-                .then(Commands.literal("setability").then(Commands.argument("target", EntityArgument.player())
+                .then(admin("setability").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("ability", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                         java.util.Arrays.stream(WerewolfAbility.values()).map(WerewolfAbility::id), builder))
                                 .then(Commands.argument("unlocked", BoolArgumentType.bool())
                                         .executes(ctx -> setAbility(ctx, player(ctx), StringArgumentType.getString(ctx, "ability"),
                                                 BoolArgumentType.getBool(ctx, "unlocked")))))))
-                .then(Commands.literal("settrial").then(Commands.argument("target", EntityArgument.player())
+                .then(admin("settrial").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("stage", IntegerArgumentType.integer(0, StageTrialType.MAX_STAGE))
                                 .executes(ctx -> setTrial(ctx, player(ctx), IntegerArgumentType.getInteger(ctx, "stage"))))))
-                .then(Commands.literal("unlockalpha").then(Commands.argument("target", EntityArgument.player())
+                .then(admin("unlockalpha").then(Commands.argument("target", EntityArgument.player())
                         .executes(ctx -> unlockAlpha(ctx, player(ctx), true))
                         .then(Commands.argument("state", BoolArgumentType.bool())
                                 .executes(ctx -> unlockAlpha(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
-                .then(Commands.literal("resettree").then(target(ctx ->
+                .then(admin("resettree").then(target(ctx ->
                         editProgression(ctx, player(ctx), false, WerewolfData::resetTreeSkills, "tree reset"))))
-                .then(Commands.literal("resetabilities").then(target(ctx ->
+                .then(admin("resetabilities").then(target(ctx ->
                         editProgression(ctx, player(ctx), false, WerewolfData::resetAbilities, "abilities reset"))))
-                .then(Commands.literal("reset").then(target(ctx -> reset(ctx, player(ctx)))))
-                .then(Commands.literal("forcemoon").then(Commands.argument("target", EntityArgument.player())
+                .then(admin("reset").then(target(ctx -> reset(ctx, player(ctx)))))
+                .then(admin("forcemoon").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("state", BoolArgumentType.bool())
                                 .executes(ctx -> forceMoon(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
+                .then(admin("setinstinct").then(Commands.argument("target", EntityArgument.player())
+                        .then(Commands.argument("value", DoubleArgumentType.doubleArg(0, 100))
+                                .executes(ctx -> setInstinct(ctx, player(ctx), DoubleArgumentType.getDouble(ctx, "value"))))))
                 .then(Commands.literal("status").executes(ctx -> status(ctx, ctx.getSource().getPlayerOrException()))
-                        .then(Commands.argument("target", EntityArgument.player()).executes(ctx -> status(ctx, player(ctx))))));
+                        .then(Commands.argument("target", EntityArgument.player()).requires(source -> source.hasPermission(2))
+                                .executes(ctx -> status(ctx, player(ctx))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> admin(String name) {
+        return Commands.literal(name).requires(source -> source.hasPermission(2));
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, ?> target(
@@ -160,6 +176,42 @@ public final class WerewolfCommands {
         return mutate(ctx, player, data -> WerewolfFormService.setMoonForced(player, data, state), "moonForced=" + state);
     }
 
+    private static int setInstinct(CommandContext<CommandSourceStack> ctx, ServerPlayer player, double value) {
+        var data = WerewolfApi.get(player).orElse(null);
+        if (!HWServerConfig.ENABLE_INSTINCT.get()) {
+            ctx.getSource().sendFailure(Component.translatable("command.howlingwerewolf.instinct.disabled"));
+            return 0;
+        }
+        if (data == null || !data.isWerewolf() || !player.isAlive() || player.isSpectator()
+                || (value == 100 && !data.isTransformed())) {
+            ctx.getSource().sendFailure(Component.translatable("command.howlingwerewolf.instinct.requires_wolf"));
+            return 0;
+        }
+        InstinctService.setForTesting(player, data, value);
+        ctx.getSource().sendSuccess(() -> Component.literal(player.getGameProfile().getName() + ": ")
+                .append(instinctStatus(player, data)), true);
+        return 1;
+    }
+
+    private static Component instinctStatus(ServerPlayer player, WerewolfData data) {
+        // Keep diagnostic output in English regardless of the command sender's language.
+        if (!HWServerConfig.ENABLE_INSTINCT.get()) return Component.literal("Instinct is disabled on this server.");
+        var state = data.instinct();
+        long now = player.level().getGameTime();
+        String timer = "";
+        Stage stage = state.stageAt(now);
+        if (stage.timed()) {
+            timer = ", remaining=" + Math.max(0, state.end() - now) / 20.0 + "s";
+        } else if (state.protectionEndAt(now) > now) {
+            timer = ", protected=" + (state.protectionEndAt(now) - now) / 20.0 + "s";
+        }
+        boolean beast = stage.timed() ? stage == Stage.PRIMAL_FURY : data.isBeastMode();
+        return Component.literal(String.format(Locale.ROOT,
+                "Instinct=%.2f/100, stage=%s%s\ngain=%.0f%%, %s=%ds", state.valueAt(now), stage, timer,
+                InstinctService.gainMultiplier(player, data) * 100,
+                beast ? "primalFuryDuration" : "feralDuration", InstinctState.DURATION_TICKS / 20));
+    }
+
     private static int status(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
         java.util.Optional<WerewolfData> optional = WerewolfApi.get(player);
         if (!optional.isPresent()) {
@@ -170,8 +222,11 @@ public final class WerewolfCommands {
         optional.ifPresent(data -> {
             net.minecraft.nbt.CompoundTag mirror = WerewolfPersistence.readSnapshot(player);
             net.minecraft.nbt.CompoundTag liveForCompare = data.serializeNBT();
-            if (mirror != null) mirror.remove("TotemExperienceTicks");
-            liveForCompare.remove("TotemExperienceTicks");
+            // Both fields advance between persistence checkpoints.
+            for (String key : new String[]{"TotemExperienceTicks", "Instinct"}) {
+                if (mirror != null) mirror.remove(key);
+                liveForCompare.remove(key);
+            }
             boolean mirrorMatches = mirror != null && mirror.equals(liveForCompare);
             ctx.getSource().sendSuccess(() -> Component.literal(
                     "Werewolf " + player.getGameProfile().getName() + ": werewolf=" + data.isWerewolf()
@@ -182,6 +237,7 @@ public final class WerewolfCommands {
                             + ", skillPoints=" + data.getAvailableSkillPoints() + ", treePoints=" + data.getAvailableTreePoints()
                             + ", dimension=" + player.level().dimension().location()
                             + ", persistedMirror=" + (mirror == null ? "missing" : mirrorMatches ? "match" : "DIFF")), false);
+            if (data.isWerewolf()) ctx.getSource().sendSuccess(() -> instinctStatus(player, data), false);
         });
         return 1;
     }

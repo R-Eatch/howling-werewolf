@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.5-blue?style=flat-square" alt="最新源码： 1.6.5"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.8-blue?style=flat-square" alt="最新源码： 1.6.8"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="已发布的 GitHub Release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge 下载量"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth 下载量"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
-> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.5**（`main` 分支源码基线采用 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
+> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.8**（`main` 分支源码基线采用 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
 
 > 一款面向 Minecraft Java 版的狼人变身与成长 Mod，围绕感染、月相变身、两套成长体系、三种狼人形态、猎人与银、狼毒花以及 Alpha 试炼展开。
 
@@ -40,22 +40,15 @@
 3. **学会掌控变身与月圆。** 规则允许时，按 `J` 即可在人形与狼人形态间自由切换；但当满月高悬时，血脉会迫使你显露兽性。
 4. **历经三界试炼，挑战旧日 Alpha。** 循着进阶界面中的试炼指引依次通过三界前置试炼，再构筑月誓祭坛击败守夜人与月冠 Alpha，最终唤醒野兽形态。
 
-## v1.6.5 更新摘要（自 v1.6.0 以来）
+## v1.6.8 更新摘要（自 v1.6.5 以来）
 
-- 修复 Forge 1.20.1、NeoForge 1.21.1 与 Fabric 1.21.1 与 GeckoLib 4 共装时的启动崩溃。覆盖变身动画的资源包请把文件移至 `assets/howlingwerewolf/werewolf_animations/dynamic/`，再按 **F3+T** 重载。
+**服务端和客户端请一同升级，网络协议为 34。**
 
-- **动态（Dynamic）全套形态切换动画与客户端配置**：
-  - 新增客户端配置 `effects.transformAnimationStyle`（默认 `"dynamic"`，可在客户端配置中设为 `"classic"` 切回原有的简洁变身风格）。
-  - 新增人类、狼人、四足狼与野兽之间的全套动态形态切换动画，包含同步的第三人称与第一人称过渡、镜头眼高缓动、变身特效及护甲／手持物衔接，且 Modern 模型的动态动画支持资源包自定义与 **F3 + T** 热重载。
-- **三界前置试炼（`Forest Hunt` → `Cinder Blood` → `Silver Eclipse`）与称号体系**：
-  - 在狼人等级 **5、10、15** 依次解锁主世界、下界与末地三场月誓试炼（主世界夜间开启、非和平难度、任意变身形态、可携随从参战；开启后按游戏刻推进，即使中途天亮也会继续）。
-  - 中央祭坛上空升起灵球，严格在第 **10、30、60 秒**各召唤 **4–7** 只发光、无掉落、无原版经验的来袭生物，最终波伴随无回血、常显彩色名牌的首领降临：**林荫灰狼**（15% 自然减伤）、**赤焰狂狼**（30% 自然减伤、下界波次 1.25× 血量）与**银誓守月人队长**（25% 自然减伤、末地波次 1.50× 血量并含猎人援军）。
-  - 三场首通分别奖励 **`+1/+1`**、**`+2/+1`**、**`+3/+2`** 技能点与技能树点并晋升称号（**Omega → Gamma → Beta → Prime → Alpha**）；通关后可重复挑战但不再发放额外点数。
-  - Alpha 试炼门槛调整为 **15 级并通过全部三界试炼**（旧存档已击败过 Alpha 的玩家保留 **Alpha** 称号并可在 15 级重打），且增强特效下拥有更大、更亮的专属终极天球。
-- **交互式试炼指南、简洁页首与进度更新**：
-  - `K` 键进阶界面改用居中双行页首（第一行等级与点数、第二行称号），试炼指南改用单行可点击流程图（`Forest Hunt → Cinder Blood → Silver Eclipse → Alpha Trial`），点击节点即可预览 5 件供品、等级要求与试炼说明。
-  - 精简「成长与经验」章节文本，新增服务端 `gameplay.werewolfExperienceGainMultiplier` 经验倍率配置提示。
-  - 新增三界试炼进度并串联至 Alpha；**The Last Alpha** 调整为击败 Alpha 且达到 20 级时即时触发；JEI 同步展示全部五种月誓仪式；新增 `/werewolf settrial` 管理命令。
+- 变身后饥饿、残血或受到攻击会积累野性值。40 点进入躁动，70 点进入嗜血。100 点时，双足狼人和四足狼会失控 15 秒，野兽形态触发原始狂怒并保留操作权。用 `/werewolf status` 查看当前阶段。
+- **快捷栏请留一个空格。** 失控时若九格全满，自动攻击会丢出第 2 格的整组物品。狼人会追击 24 格内的可见目标，每次有效击杀恢复 1 点饱食度和 2 点生命值。[野性值与满月](docs/CONFIG-zh.md#野性值与满月)
+- 主世界满月夜会出现「满月赐福」提示，提升近战伤害、移速、生命恢复和狩猎经验，缩短技能冷却。按 **K** 查看「变身与满月」。
+- 服务端可单独关闭野兽形态。经典和现代模型共用独立持物层，修正 Forge 1.20.1 搭配 Scorched Guns 时的变身渲染崩溃。修正野兽奔跑时的髋部位置和变身时的手臂过渡。
+- 新生成的酋长屋二楼藏着第三级试炼的线索。五端共用一个可选的[试炼音乐资源包](docs/CONFIG-zh.md#试炼音乐)，曲目需单独安装。
 
 ## 安装
 
@@ -322,7 +315,7 @@ Alpha 试炼在狼人 **15 级**且通过三场界域前置试炼后开放（旧
 
 ## 源码与构建
 
-项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.5**，网络协议 `32`）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
+项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.8**，网络协议 `34`）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
 
 [GitHub 项目与最新动态](https://github.com/R-Eatch/howling-werewolf) · [版本说明与已发布文件](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [反馈问题](https://github.com/R-Eatch/howling-werewolf/issues)
 

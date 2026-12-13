@@ -16,6 +16,7 @@
     "client.FormRenderMixin",
     "client.ItemInHandRendererAccessor",
     "client.ModernPlayerArmMixin",
+    "client.OptionalTrialMusicMixin",
     "client.ParticleAlphaMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",

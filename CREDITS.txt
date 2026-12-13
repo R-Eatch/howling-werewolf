@@ -7,6 +7,9 @@ Unless otherwise stated, all assets—including Classic models, artwork, and oth
 Special thanks to Leo (thewolfulti) (https://www.curseforge.com/members/thewolfulti/projects) for designing, creating, and sharing all four Modern models and nine skins for each model.
 Special thanks to PastaPangolin (https://www.curseforge.com/members/pastapangolin) for creating and sharing the third-person animations of the Dynamic animation series for all four Modern models.
 
+The Feral and Moonblood Surge howls use separate calls from betchkal's Cooper Creek recording (CC0).
+https://freesound.org/people/betchkal/sounds/500646/
+
 Original source code is licensed under MPL-2.0 in LICENSE.md.
 Original art assets are licensed under CC-BY-SA-4.0 as defined in
 LICENSE-ASSETS.md, except for the official logo and project branding.
