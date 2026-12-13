@@ -37,8 +37,7 @@ public final class FullMoonService {
     }
 
     public static boolean hasBlessing(Player player, WerewolfData data) {
-        return data.isTransformed() && HWServerConfig.SPEC.isLoaded()
-                && HWServerConfig.ENABLE_FULL_MOON_BUFF.get() && fullMoonNight(player);
+        return data.isTransformed() && data.moonBlessingEnabled() && fullMoonNight(player);
     }
 
     record CombatBonuses(double damage, double speed) {

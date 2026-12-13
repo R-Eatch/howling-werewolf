@@ -2,17 +2,18 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.6.7 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.6.8 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
 | File | Who controls it |
 |---|---|
-| `config/howlingwerewolf-common.toml` | Server for gameplay and world generation. Local client copy for NPC eyes and equipment rendering. |
-| `config/howlingwerewolf-server.toml` | Server settings for Instinct and Full Moon's Might. A world can override these in `serverconfig/howlingwerewolf-server.toml`. |
+| `config/howlingwerewolf-common.toml` | Server for gameplay, world generation, Beast Form, Instinct and Full Moon's Might. Local client copy for NPC eyes and equipment rendering. |
 | `config/howlingwerewolf-client.toml` | Each player's own client. |
 
-The game creates these files with default values. The common file has `[gameplay]` and `[worldGeneration]` sections. The client file has `[interface]`, `[effects]` and `[audio]` sections.
+The game creates these files with default values. The common file has `[gameplay]`, `[worldGeneration]`, `[forms]`, `[instinct]` and `[fullMoon]` sections. The client file has `[interface]`, `[effects]` and `[audio]` sections.
+
+All worlds share the global configuration. World-specific settings from earlier test builds are ignored. To keep custom values, copy them into the global common file.
 
 ## Gameplay (gameplay)
 

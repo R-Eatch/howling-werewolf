@@ -115,7 +115,7 @@ public final class FormTransitionRender {
         if (layer instanceof ModernPlayerOverlayLayer) return true;
         Pass pass = pass(renderer, entity);
         if (pass == null) return true;
-        if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof QuadrupedHeldItemLayer) return pass.ownsHands();
+        if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof WerewolfHeldItemLayer<?>) return pass.ownsHands();
         return layer instanceof WerewolfEyeGlowLayer<?, ?> ? pass.ownsHead() : pass.ownsLayers();
     }
 

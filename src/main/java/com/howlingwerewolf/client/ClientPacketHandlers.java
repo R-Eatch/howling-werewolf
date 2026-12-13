@@ -80,6 +80,9 @@ public final class ClientPacketHandlers {
         final boolean[] applied = {false};
         WerewolfApi.get(player).ifPresent(data -> {
             data.deserializeNBT(tag);
+            if (tag.contains("NetworkInstinct") && tag.contains("NetworkMoonBlessing")) {
+                data.setSyncedRules(tag.getBoolean("NetworkInstinct"), tag.getBoolean("NetworkMoonBlessing"));
+            }
             player.refreshDimensions();
             applied[0] = true;
         });

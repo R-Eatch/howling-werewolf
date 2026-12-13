@@ -2,17 +2,18 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.6.7（Minecraft 1.21.1 / NeoForge）。
+本页适用于月厄狼人 1.6.8（Minecraft 1.21.1 / NeoForge）。
 
 ## 文件位置
 
 | 文件 | 由谁决定 |
 |---|---|
-| `config/howlingwerewolf-common.toml` | 玩法和世界生成由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
-| `config/howlingwerewolf-server.toml` | 服务端决定野性值和满月赐福的规则。存档内的 `serverconfig/howlingwerewolf-server.toml` 可覆盖默认设置。 |
+| `config/howlingwerewolf-common.toml` | 玩法、世界生成、野兽形态、野性值和满月赐福由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
 | `config/howlingwerewolf-client.toml` | 每位玩家自己的客户端。 |
 
-游戏会自动生成配置文件并填入默认值。通用文件分为 `[gameplay]` 和 `[worldGeneration]`，客户端文件分为 `[interface]`、`[effects]` 和 `[audio]`。
+游戏会自动生成配置文件并填入默认值。通用文件分为 `[gameplay]`、`[worldGeneration]`、`[forms]`、`[instinct]` 和 `[fullMoon]`，客户端文件分为 `[interface]`、`[effects]` 和 `[audio]`。
+
+所有存档共用全局配置。旧测试版存档里的服务端配置不再读取。若要保留自定义数值，请将相应设置复制到全局通用文件中。
 
 ## 玩法（gameplay）
 

@@ -5,6 +5,16 @@ import com.howlingwerewolf.HWServerConfig;
 
 public final class FullMoonTests {
     public static void run() {
+        if (HWServerConfig.SPEC != com.howlingwerewolf.HWConfig.SPEC || !HWServerConfig.ENABLE_BEAST_FORM.getDefault())
+            throw new AssertionError("Global rules and default Beast Form");
+        var view = new com.howlingwerewolf.capability.WerewolfData();
+        view.setSyncedRules(false, true);
+        if (view.instinctEnabled() || !view.moonBlessingEnabled()) throw new AssertionError("Server rules");
+        view.setSyncedRules(true, false);
+        if (!view.instinctEnabled() || view.moonBlessingEnabled()) throw new AssertionError("Updated server rules");
+        var saved = view.serializeNBT();
+        if (saved.contains("NetworkInstinct") || saved.contains("NetworkMoonBlessing"))
+            throw new AssertionError("Network settings leaked into player data");
         for (int day = 0; day < 8; day++) {
             for (int time : new int[]{0, 11999, 12000, 12999, 13000, 22999, 23000, 23999}) {
                 long ticks = 24000L * day + time;
