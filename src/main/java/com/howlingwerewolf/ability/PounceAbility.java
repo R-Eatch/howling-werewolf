@@ -1,5 +1,8 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.form.InstinctRules;
+import com.howlingwerewolf.form.InstinctService;
+import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
@@ -44,6 +47,7 @@ public final class PounceAbility {
     public static void start(ServerPlayer player, Vec3 target) {
         WerewolfData data = WerewolfApi.get(player).orElseThrow();
         if (!data.hasAbility(WerewolfAbility.POUNCE) || !data.isTransformed() || !player.onGround() || invalid(player)) return;
+        if (InstinctService.rejectSkill(player, data)) return;
         long now = player.level().getGameTime();
         if (data.getPounceFlight() != null || now < data.getPounceCooldownEnd()) {
             long seconds = Math.max(1, (data.getPounceCooldownEnd() - now + 19) / 20);
@@ -63,7 +67,8 @@ public final class PounceAbility {
         Flight flight = data.getPounceFlight();
         if (flight == null) return;
         long now = player.level().getGameTime();
-        if (invalid(player) || !data.hasAbility(WerewolfAbility.POUNCE) || data.getForm() != flight.form()
+        if ((!flight.launched() && InstinctRules.blocksSkills(player, data))
+                || invalid(player) || !data.hasAbility(WerewolfAbility.POUNCE) || data.getForm() != flight.form()
                 || player.level() != flight.level() || now - flight.startedAt() > MAX_FLIGHT_TICKS) {
             end(player, data, Motion.CLEAR);
             return;
@@ -98,7 +103,7 @@ public final class PounceAbility {
         player.hurtMarked = true;
         Vec3 forward = velocity.multiply(1, 0, 1).normalize();
         data.setPounceFlight(new Flight(flight.level(), flight.form(), forward, flight.target(), now, true, false, player.getY()));
-        data.setPounceCooldownEnd(now + COOLDOWN);
+        data.setPounceCooldownEnd(now + FullMoonService.cooldown(player, data, COOLDOWN));
         WerewolfGuide.firstActiveSkill(player);
         ModNetwork.sync(player, data);
         ModNetwork.showPounce(player, Motion.FLIGHT);

@@ -37,6 +37,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.bus.api.EventPriority;
@@ -55,6 +56,12 @@ public final class ClientForgeEvents {
     private static int dimensionResyncTicks = -1;
     private static int secondDimensionResyncTicks = -1;
 
+
+    @SubscribeEvent
+    public static void trackFeralTarget(RenderFrameEvent.Pre event) {
+        ClientFeralMovement.track(Minecraft.getInstance(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
     @SubscribeEvent
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -62,6 +69,7 @@ public final class ClientForgeEvents {
         ClientSkillVisuals.tick();
         ClientScentTracking.tick();
         ClientSkillScreenEffects.tick(minecraft);
+        ClientInstinct.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
@@ -139,7 +147,9 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void renderSkillHud(RenderGuiEvent.Post event) {
-        ClientSkillScreenEffects.draw(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        ClientSkillScreenEffects.draw(event.getGuiGraphics(), partialTick);
+        ClientInstinct.draw(event.getGuiGraphics(), partialTick);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -313,7 +323,7 @@ public final class ClientForgeEvents {
             ModernPlayerOverlayLayer.renderArm(event.getPoseStack(), event.getSubmitNodeCollector(), event.getPackedLight(),
                     anchor, event.getArm(), data.getSkinId(), scale, flex);
         } else if (data.getModelSet() == WerewolfModelSet.MODERN) {
-            ModernFirstPersonClawRenderer.render(event, form, data.getSkinId(), scale, flex);
+            ModernFirstPersonClawRenderer.render(event, form, data.getSkinId(), scale, flex, anchor);
         } else {
             WerewolfFirstPersonClawRenderer.render(event, form == WerewolfForm.BEAST, data.getSkinId(), scale, flex);
         }

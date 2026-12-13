@@ -4,15 +4,14 @@ package com.howlingwerewolf.entity;
 import net.minecraft.world.level.ChunkPos;
 import java.util.Map;
 import java.util.HashMap;
-import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.companion.CompanionSavedData;
+import com.howlingwerewolf.form.FullMoonService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -59,14 +58,7 @@ final class CompanionRestBedGoal extends Goal {
     /** Matches vanilla player sleep hours: bed-capable dimension, night or thunderstorm, plus full-moon config. */
     private boolean isBedtime(ServerLevel level) {
         if (!level.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, mob.blockPosition()).canSleep(level)) return false;
-        if (HWConfig.PREVENT_FULL_MOON_SLEEP.get()
-                && level.dimension() == Level.OVERWORLD
-                && level.environmentAttributes().getDimensionValue(EnvironmentAttributes.MOON_PHASE)
-                == net.minecraft.world.level.MoonPhase.FULL_MOON
-                && Math.floorMod(level.getOverworldClockTime(), 24000L) >= 12000L) {
-            return false;
-        }
-        return true;
+        return !FullMoonService.blocksSleep(level);
     }
 
     @Nullable BlockPos claimedBed() {

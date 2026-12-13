@@ -18,6 +18,7 @@
     "client.FormBodyRenderMixin",
     "client.KeyCategoryMixin",
     "client.ItemInHandRendererAccessor",
+    "client.OptionalTrialMusicMixin",
     "client.ParticleAlphaMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",

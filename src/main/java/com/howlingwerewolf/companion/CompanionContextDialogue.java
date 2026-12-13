@@ -3,6 +3,7 @@ package com.howlingwerewolf.companion;
 
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
+import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.world.WerewolfTribe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -106,7 +107,7 @@ final class CompanionContextDialogue {
         int current = 0;
         if (player.getHealth() <= player.getMaxHealth() * 0.25F) current |= 1;
         if (WerewolfApi.get(player).map(data -> data.isBeastMode()).orElse(false)) current |= 1 << 1;
-        if (overworld && hour >= 13000 && hour < 23000 && Math.floorDiv(level.getOverworldClockTime(), 24000) % 8 == 0) current |= 1 << 2;
+        if (FullMoonService.fullMoonNight(level)) current |= 1 << 2;
         if (overworld && hour < 900) current |= 1 << 3;
         if (overworld && level.isRainingAt(player.blockPosition())) current |= 1 << 4;
         if (player.isInWater()) current |= 1 << 5;

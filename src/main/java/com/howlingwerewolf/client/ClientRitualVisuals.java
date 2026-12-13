@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static com.howlingwerewolf.client.ClientSkillGeometry.*;
@@ -109,6 +110,11 @@ public final class ClientRitualVisuals {
     }
 
     static boolean hasActiveAltars() { return !ALTARS.isEmpty(); }
+
+    public static List<RitualAltarBlockEntity> activeTrialAltars(ClientLevel level) {
+        if (currentLevel != level || ALTARS.isEmpty()) return List.of();
+        return ALTARS.stream().filter(altar -> !altar.isRemoved() && altar.isTrialActive()).toList();
+    }
 
     static void draw(Layers layers, Player player, Vec3 camera, double time, float partialTick) {
         if (currentLevel != player.level()) return;

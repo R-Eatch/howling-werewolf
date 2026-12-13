@@ -10,6 +10,7 @@ import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.ability.WolfSpiritAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
+import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.WerewolfAttributeModifiers;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.form.WerewolfSurvivalRules;
@@ -41,6 +42,7 @@ public final class WerewolfGameplayEvents {
         WerewolfApi.get(player).ifPresent(data -> {
             WerewolfFormService.processAwakeningAndMoon(player, data);
             MoonbloodSurgeAbility.tick(player, data);
+            InstinctService.tick(player, data);
             WerewolfAttributeModifiers.refresh(player, data);
             WerewolfFormService.processFormRules(player, data);
             PounceAbility.tick(player, data);

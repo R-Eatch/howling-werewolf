@@ -2,16 +2,18 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.6.5 for Minecraft 26.1.2 / NeoForge.
+This guide covers Howling Werewolf 1.6.8 for Minecraft 26.1.2 / NeoForge.
 
 ## Where the files are
 
 | File | Who controls it |
 |---|---|
-| `config/howlingwerewolf-common.toml` | Server for gameplay and world generation. Local client copy for NPC eyes and equipment rendering. |
+| `config/howlingwerewolf-common.toml` | Server for gameplay, world generation, Beast Form, Instinct and Full Moon's Might. Local client copy for NPC eyes and equipment rendering. |
 | `config/howlingwerewolf-client.toml` | Each player's own client. |
 
-The game creates both files with defaults. The common file has `[gameplay]` and `[worldGeneration]` sections. The client file has `[interface]` and `[effects]` sections.
+The game creates these files with default values. The common file has `[gameplay]`, `[worldGeneration]`, `[forms]`, `[instinct]` and `[fullMoon]` sections. The client file has `[interface]`, `[effects]` and `[audio]` sections.
+
+All worlds share the global configuration. World-specific settings from earlier test builds are ignored. To keep custom values, copy them into the global common file.
 
 ## Gameplay (gameplay)
 
@@ -48,11 +50,91 @@ The game creates both files with defaults. The common file has `[gameplay]` and 
 | `feralWerewolfSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | Multiplier on the Feral Werewolf's natural spawn weight (200 by default); 0 turns natural spawning off. The full-moon, night and light rules still apply. Rejoin the world after changing it. |
 | `wolfsbaneGenerationWeight` | `100` | 0–200 | How often Wolfsbane generates. 0 turns it off; 100 is the default rate (about one attempt per 8 taiga chunks or 22 forest chunks); 200 doubles it. |
 
+## Beast Form
+
+The server setting `forms.enableBeastForm` defaults to `true`. Players must still defeat the Alpha to unlock Beast Form. Setting it to `false` returns active Beasts to bipedal Werewolf Form and ends Primal Fury. Titles and trial progress stay intact, so players do not need to repeat the trial when the setting is enabled again.
+
+## Instinct and the full moon
+
+The server has two `[instinct]` settings. `enableInstinct` defaults to `true`. Turning it off clears Instinct and ends any active frenzy. `gainMultiplier` defaults to `1.0` and accepts 0–100. Set it to `2.0` to double gains or `0` to stop natural gains. Other Instinct settings from earlier test builds are ignored.
+
+Run `/werewolf status` to check Instinct, stage, time remaining and current gain in English. Operators can [test each stage](ADMIN_COMMANDS.md#testing-instinct) directly.
+
+| Condition | Effect on Instinct |
+| --- | --- |
+| Transformed with 7–10, 4–6 or 0–3 food | Gain 0.5, 1.5 or 3 per second respectively |
+| Transformed below 30% health | Gain an extra 0.5 per second |
+| Damaged by another living entity while transformed | Gain 4 per hit, at most once every 2 seconds |
+| Full moon night in the Overworld | Gain ×1.5, recovery unchanged |
+| Transformed and out of combat for 5 seconds with 11–14 or 15–20 food | Lose 1 or 3 per second respectively. Dealing or taking combat damage restarts the timer |
+| Human form or allowed meat | Lose 5 per second in human form and a flat 20 per serving of meat |
+| 0 to below 40, 40 to below 70 | Composed and Restless, respectively |
+| 70 to below 100 | Bloodlust grants +10% melee damage and +10% movement speed while transformed. You retain control and active skills, but normally cannot revert voluntarily. Bloodlust ends when Instinct drops below 70 |
+| Bipedal werewolf or Quadruped Wolf at 100 | Feral for 15 seconds. Haste III, +10% melee damage, +40% movement speed, automatic pursuit, form and skill locks |
+| Beast Form at 100 | Primal Fury for 15 seconds with the same bonuses and full control |
+| Feral or Primal Fury ends | Reset to 30 and block gains for 15 seconds. Recovery still works |
+
+Level progress is `P = (level − 1) / (effective maximum − 1)`, or 0 if the maximum is 1. Gain scales with `gainMultiplier × (1 − 0.6P)`. Multiply by 0.8 after defeating the Alpha and by 1.5 on full moon nights in the Overworld. Recovery and duration stay fixed. Defeating the Alpha also allows reversion during Bloodlust unless moonbound and enables active skills while Feral.
+
+Feral and Primal Fury replace the Bloodlust bonuses and hold Instinct at 100 until they end. Meat cannot shorten these timers.
+
+Going Feral triggers a short howl and turns glowing eyes red. With no target in sight, you run in random directions, turning every 0.6–1.2 seconds or doubling back sooner if you hit a wall. You can still look around freely.
+
+Your gaze locks onto the nearest visible foe or prey within 24 blocks. You chase it until it dies, leaves range or moves out of sight, then seek a new target. You must face the target with a fully charged attack and come within 1.5 blocks of its hitbox to strike, even with extended reach.
+
+While Feral, each mob kill credited to you restores 1 food point and 2 health points (1 heart) without adding saturation. Players and armor stands do not count. Bloodlust and Primal Fury grant no such recovery.
+
+**Leave an empty hotbar slot when going Feral.** Automatic attacks switch to an empty slot. With all nine slots full, you drop the entire stack in slot 2. A blocked drop cancels that attack. Use the entity type tag `#howlingwerewolf:feral_prey` to customize prey.
+
+When Full Moon's Might takes effect on a transformed player in the Overworld, a message appears for about 3 seconds. The `extraHealing` value adds health points every 50 ticks. Disabling `enableFullMoonBuff` removes the bonus and its notification. Forced transformations and faster Instinct gains under the full moon still apply.
+
+```toml
+[instinct]
+enableInstinct = true
+gainMultiplier = 1.0
+
+[fullMoon]
+enableFullMoonBuff = true
+damageMultiplier = 1.15
+speedMultiplier = 1.08
+extraHealing = 0.5
+huntingXpMultiplier = 1.5
+cooldownMultiplier = 0.8
+```
+
 ## Client (interface)
 
 | Key | Default | What it does |
 |---|---|---|
 | `progressionNightfall` | `false` | Shows the K progression screen on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. |
+
+`effects.instinctVisuals` controls the claw timer, red screen edges and stage warnings. `audio.instinctAudio` controls growls, breathing, heartbeat and the Feral howl. Both default to `true`. These preferences leave random movement, camera lock, pursuit, attacks and the full moon notification unchanged.
+
+## Trial music (audio)
+
+Place the separate Trial Music ZIP in `resourcepacks/` and enable it in game. The mod registers the events. The pack supplies the audio and event mappings. Missing tracks leave vanilla music enabled.
+
+Edit the `[audio]` section of your local `config/howlingwerewolf-client.toml`.
+
+| Key | Default | What it does |
+|---|---|---|
+| `playTrialMusic` | `true` | Plays background music during the Alpha Trial and Realm Trials. Saving `false` fades out the current track. Turning it back on resumes music in an ongoing trial. Music follows Minecraft's Master and Music volume sliders. |
+
+### Replacing tracks with a resource pack
+
+Place any Ogg Vorbis replacements at the paths below in a resource pack with `pack.mcmeta` at its root. Enable the pack above any other pack that replaces the same files. With the Trial Music pack enabled, these paths alone are enough to override individual tracks.
+
+| Track | Path in the resource pack | `sounds.json` event key |
+|---|---|---|
+| Alpha ritual activation | `assets/howlingwerewolf/sounds/music/trial/alpha_activation.ogg` | `music.trial.alpha_activation` |
+| Alpha hunter wave | `assets/howlingwerewolf/sounds/music/trial/alpha_hunters.ogg` | `music.trial.alpha_hunters` |
+| Alpha phase 1 | `assets/howlingwerewolf/sounds/music/trial/alpha_phase1.ogg` | `music.trial.alpha_phase1` |
+| Revived Alpha phase 2 | `assets/howlingwerewolf/sounds/music/trial/alpha_phase2.ogg` | `music.trial.alpha_phase2` |
+| Overworld Realm Trial | `assets/howlingwerewolf/sounds/music/trial/stage_overworld.ogg` | `music.trial.stage_overworld` |
+| Nether Realm Trial | `assets/howlingwerewolf/sounds/music/trial/stage_nether.ogg` | `music.trial.stage_nether` |
+| End Realm Trial | `assets/howlingwerewolf/sounds/music/trial/stage_end.ogg` | `music.trial.stage_end` |
+
+To point an event to a different file, define its key in `assets/howlingwerewolf/sounds.json`. Set `"replace": true` on the event and `"stream": true` on each sound object. Press **F3+T** after saving your changes. An active trial restarts its current track from the updated pack.
 
 ## Tips
 

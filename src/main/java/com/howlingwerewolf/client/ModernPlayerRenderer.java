@@ -3,19 +3,12 @@ package com.howlingwerewolf.client;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.ItemStack;
 
 /** Player-only renderers; Alpha and feral entities continue using their Classic renderers. */
 final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPlayer, AvatarRenderState, ModernPlayerModel<AvatarRenderState>> {
@@ -25,17 +18,14 @@ final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPl
         super(context, new ModernPlayerModel<>(form), form == WerewolfForm.BEAST ? 0.85F : 0.5F, AvatarRenderState::new);
         this.form = form;
         if (form == WerewolfForm.QUADRUPED) {
-            addLayer(new MouthItemLayer(this));
+            addLayer(new WerewolfHeldItemLayer<>(this, (model, pose) -> {
+                if (!model.rig.drawable("muzzle")) return false;
+                model.translateToMouth(pose);
+                return true;
+            }));
         } else {
-            addLayer(new ItemInHandLayer<>(this) {
-                @Override protected void submitArmWithItem(AvatarRenderState state, ItemStackRenderState item,
-                        ItemStack stack, HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light) {
-                    String paw = arm == HumanoidArm.RIGHT ? "right_paw" : "left_paw";
-                    if (getParentModel().rig.drawable(paw)) {
-                        super.submitArmWithItem(state, item, stack, arm, pose, collector, light);
-                    }
-                }
-            });
+            addLayer(WerewolfHeldItemLayer.hands(this, (model, arm) ->
+                    model.rig.drawable(arm == HumanoidArm.RIGHT ? "right_paw" : "left_paw")));
             if (form == WerewolfForm.WEREWOLF) {
                 addLayer(new ModernEquipmentLayer<>(this, context));
                 addLayer(new ModernWingsLayer(this, context));
@@ -61,24 +51,5 @@ final class ModernPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPl
 
     @Override protected boolean shouldShowName(AbstractClientPlayer player, double distance) {
         return !WerewolfSkinRenderContext.isPreview(player) && super.shouldShowName(player, distance);
-    }
-
-    static final class MouthItemLayer extends RenderLayer<AvatarRenderState, ModernPlayerModel<AvatarRenderState>> {
-        MouthItemLayer(ModernPlayerRenderer renderer) { super(renderer); }
-
-        @Override public void submit(PoseStack pose, SubmitNodeCollector collector, int light,
-                                     AvatarRenderState state, float yRot, float xRot) {
-            var item = WerewolfRenderData.get(state).mouthItem();
-            if (item.isEmpty() || !getParentModel().rig.drawable("muzzle")) return;
-            pose.pushPose();
-            try {
-                getParentModel().translateToMouth(pose);
-                pose.mulPose(Axis.XP.rotationDegrees(90));
-                pose.scale(0.72F, 0.72F, 0.72F);
-                item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
-            } finally {
-                pose.popPose();
-            }
-        }
     }
 }
