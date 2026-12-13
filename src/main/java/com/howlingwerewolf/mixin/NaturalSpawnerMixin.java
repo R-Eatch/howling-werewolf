@@ -1,6 +1,6 @@
 package com.howlingwerewolf.mixin;
 import com.howlingwerewolf.content.ModEntities;
-import com.howlingwerewolf.event.ModEntityEvents;
+import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.world.SettlementPositions;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.world.level.NaturalSpawner;
@@ -21,7 +21,7 @@ abstract class NaturalSpawnerMixin {
     private static WeightedRandomList<MobSpawnSettings.SpawnerData> howling$fullMoon(WeightedRandomList<MobSpawnSettings.SpawnerData> result,
             ServerLevel level,StructureManager structures,ChunkGenerator generator,MobCategory category,BlockPos pos,Holder<Biome> biome) {
         if (category != MobCategory.MONSTER) return result;
-        boolean feralAllowed = ModEntityEvents.isFeralWerewolfSpawnWindow(level);
+        boolean feralAllowed = FullMoonService.fullMoonNight(level);
         boolean huntersAllowed = result.unwrap().stream().noneMatch(entry -> entry.type == ModEntities.HUNTER.get())
                 || !SettlementPositions.blocksHunterSpawn(level, pos);
         if (feralAllowed && huntersAllowed) return result;

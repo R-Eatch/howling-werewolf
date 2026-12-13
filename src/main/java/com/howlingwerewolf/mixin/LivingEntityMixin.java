@@ -98,4 +98,11 @@ abstract class LivingEntityMixin {
     private EntityDimensions howling$dimensions(EntityDimensions original, Pose pose) {
         return (Object) this instanceof Player player ? WerewolfFormService.formDimensions(player, pose, original) : original;
     }
+
+    @Inject(method = "eat(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/food/FoodProperties;)Lnet/minecraft/world/item/ItemStack;", at = @At("HEAD"))
+    private void howling$calmOnFood(net.minecraft.world.level.Level level, net.minecraft.world.item.ItemStack stack,
+                                    net.minecraft.world.food.FoodProperties food,
+                                    CallbackInfoReturnable<net.minecraft.world.item.ItemStack> cir) {
+        com.howlingwerewolf.form.InstinctService.eat((LivingEntity) (Object) this, stack);
+    }
 }

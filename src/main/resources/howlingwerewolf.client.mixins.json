@@ -9,6 +9,8 @@
     "PlayerNameTagMixin",
     "ItemInHandRendererMixin",
     "ItemInHandRendererAccessor",
+    "OptionalTrialMusicMixin",
+    "TrialMusicManagerMixin",
     "PounceClickMixin",
     "PounceMovementMixin",
     "FormCameraMixin",

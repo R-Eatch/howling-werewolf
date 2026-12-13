@@ -5,6 +5,7 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.ability.PounceTargeting;
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.form.InstinctRules;
 import com.howlingwerewolf.network.PounceTargetPacket;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -44,6 +45,10 @@ public final class ClientPounceTarget {
         if (cancel() || player == null || minecraft.screen != null || !player.onGround() || PounceAbility.invalid(player)) return;
         var data = WerewolfApi.get(player).orElse(null);
         if (data == null || !data.hasAbility(WerewolfAbility.POUNCE) || !data.isTransformed()) return;
+        if (InstinctRules.blocksSkills(player, data)) {
+            player.displayClientMessage(Component.translatable("message.howlingwerewolf.instinct.skill_locked"), true);
+            return;
+        }
         long remaining = data.getPounceCooldownEnd() - player.level().getGameTime();
         if (remaining > 0) {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", (remaining + 19) / 20), true);
@@ -62,7 +67,8 @@ public final class ClientPounceTarget {
         if (!minecraft.options.keyAttack.isDown()) consumeHeldAttack = false;
         if (caster == null) return;
         if (minecraft.player != caster || minecraft.screen != null || !caster.onGround() || PounceAbility.invalid(caster)
-                || !WerewolfApi.get(caster).map(data -> data.getForm() == form && data.hasAbility(WerewolfAbility.POUNCE)).orElse(false)) {
+                || !WerewolfApi.get(caster).map(data -> data.getForm() == form && data.hasAbility(WerewolfAbility.POUNCE)
+                        && !InstinctRules.blocksSkills(caster, data)).orElse(false)) {
             cancel();
         } else {
             update();

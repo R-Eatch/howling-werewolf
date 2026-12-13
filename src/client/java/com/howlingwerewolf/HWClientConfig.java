@@ -21,6 +21,9 @@ public final class HWClientConfig {
     private static ClientEffectStyle visualStyle = ClientEffectStyle.ENHANCED;
     private static TransformAnimationStyle transformAnimationStyle = TransformAnimationStyle.DYNAMIC;
     private static boolean skillScreenEffects = true;
+    private static boolean instinctVisuals = true;
+    private static boolean instinctAudio = true;
+    private static boolean playTrialMusic = true;
 
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve(HowlingWerewolf.MOD_ID + "-client.json"); }
     private static void load() {
@@ -42,8 +45,18 @@ public final class HWClientConfig {
             if (config.get("effects.skillScreenEffects") instanceof JsonPrimitive value && value.isBoolean()) {
                 skillScreenEffects = value.getAsBoolean();
             }
+            if (config.get("effects.instinctVisuals") instanceof JsonPrimitive value && value.isBoolean()) {
+                instinctVisuals = value.getAsBoolean();
+            }
+            if (config.get("audio.instinctAudio") instanceof JsonPrimitive value && value.isBoolean()) {
+                instinctAudio = value.getAsBoolean();
+            }
+            if (config.get("audio.playTrialMusic") instanceof JsonPrimitive value && value.isBoolean()) {
+                playTrialMusic = value.getAsBoolean();
+            }
             if (!config.has("effects.visualStyle") || !config.has("effects.transformAnimationStyle")
-                    || !config.has("effects.skillScreenEffects")) save();
+                    || !config.has("effects.skillScreenEffects") || !config.has("effects.instinctVisuals")
+                    || !config.has("audio.instinctAudio") || !config.has("audio.playTrialMusic")) save();
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using defaults.", path(), error);
         }
@@ -54,6 +67,9 @@ public final class HWClientConfig {
             config.addProperty("effects.visualStyle", visualStyle.id());
             config.addProperty("effects.transformAnimationStyle", transformAnimationStyle.id());
             config.addProperty("effects.skillScreenEffects", skillScreenEffects);
+            config.addProperty("effects.instinctVisuals", instinctVisuals);
+            config.addProperty("audio.instinctAudio", instinctAudio);
+            config.addProperty("audio.playTrialMusic", playTrialMusic);
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             Files.createDirectories(path().getParent());
             Files.writeString(path(), gson.toJson(config) + "\n");
@@ -76,6 +92,10 @@ public final class HWClientConfig {
 
     /** Controls optional screen and camera effects. Form eye-height easing is always active. */
     public static boolean skillScreenEffects() { load(); return skillScreenEffects; }
+
+    public static boolean instinctVisuals() { load(); return instinctVisuals; }
+    public static boolean instinctAudio() { load(); return instinctAudio; }
+    public static boolean playTrialMusic() { load(); return playTrialMusic; }
 
     private HWClientConfig() {}
 }

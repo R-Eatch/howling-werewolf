@@ -39,6 +39,11 @@ public final class HowlingWerewolfClient implements ClientModInitializer {
             PunchyCompat.register();
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ClientSkillDepth.close());
+        HudRenderCallback.EVENT.register((graphics, time) -> ClientInstinct.draw(graphics, time.getGameTimeDeltaPartialTick(false)));
+        ClientPlayNetworking.registerGlobalReceiver(com.howlingwerewolf.network.InstinctSyncPacket.TYPE, (packet, ctx) ->
+                ctx.client().execute(() -> ClientPacketHandlers.applyInstinct(packet)));
+        ClientPlayNetworking.registerGlobalReceiver(com.howlingwerewolf.network.FeralPursuitPacket.TYPE, (packet, ctx) ->
+                ctx.client().execute(() -> ClientPacketHandlers.pursue(packet.targetId())));
         ClientTickEvents.END_CLIENT_TICK.register(ClientEvents::clientTick);
         ClientPlayNetworking.registerGlobalReceiver(SyncWerewolfDataPacket.TYPE, (packet, context) ->
                 context.client().execute(() -> ClientPacketHandlers.applySync(packet)));

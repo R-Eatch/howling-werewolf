@@ -13,7 +13,11 @@ public final class ConfigSpec {
     private volatile boolean loaded;
     public boolean isLoaded() { return loaded; }
     public void load() {
-        Path path = FabricLoader.getInstance().getConfigDir().resolve("howlingwerewolf-common.json");
+        load(FabricLoader.getInstance().getConfigDir().resolve("howlingwerewolf-common.json"));
+    }
+    public void reset() { values.values().forEach(ConfigValue::reset); }
+    public Set<String> keys() { return values.keySet(); }
+    public void load(Path path) {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         try {
             JsonObject input = Files.exists(path) ? JsonParser.parseString(Files.readString(path)).getAsJsonObject() : new JsonObject();
@@ -40,8 +44,11 @@ public final class ConfigSpec {
     }
     public static class ConfigValue<T> {
         private volatile T value;
+        private final T initial;
+        private void reset() { value = initial; }
+        public T getDefault() { return initial; }
         private final Predicate<Object> validator;
-        ConfigValue(T value, Predicate<Object> validator) { this.value=value; this.validator=validator; }
+        ConfigValue(T value, Predicate<Object> validator) { this.initial=value; this.value=value; this.validator=validator; }
         public T get() { return value; }
         @SuppressWarnings("unchecked") boolean read(JsonElement input) {
             try {

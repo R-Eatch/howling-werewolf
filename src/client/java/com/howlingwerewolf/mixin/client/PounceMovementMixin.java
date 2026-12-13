@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class PounceMovementMixin extends Input {
     @Inject(method = "tick", at = @At("TAIL"))
     private void howling$keepPounceTrajectory(boolean sneaking, float multiplier, CallbackInfo event) {
+        com.howlingwerewolf.client.ClientFeralMovement.move(net.minecraft.client.Minecraft.getInstance(), this);
         if (!ClientPouncePose.flyingLocally()) return;
         forwardImpulse = 0;
         leftImpulse = 0;

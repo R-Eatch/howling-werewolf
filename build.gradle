@@ -38,6 +38,7 @@ sourceSets.test {
     runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
 }
 def unitTests = tasks.register('werewolfUnitTests', JavaExec) {
+    systemProperty 'trialMusicPack', file('resourcepacks/trial-music').absolutePath
     group = 'verification'
     description = 'Checks realm trials, transformation poses, keyframes and bilingual resources.'
     dependsOn tasks.named('testClasses')

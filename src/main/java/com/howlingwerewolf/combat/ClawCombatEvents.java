@@ -64,6 +64,7 @@ public final class ClawCombatEvents {
         for (LivingEntity secondary : target.level().getEntitiesOfClass(LivingEntity.class,
                 target.getBoundingBox().inflate(2.0D, 1.0D, 2.0D), entity ->
                         entity != target && entity != attacker && entity.isAlive()
+                                && FeralAttack.allowsSplash(attacker, entity)
                                 && !(entity instanceof WerewolfCompanionEntity companion && companion.isRecruited())
                                 && !attacker.isAlliedTo(entity) && !isOwnedBy(entity, attacker))) {
             SplashHit previous = LONG_CLAW_SPLASH.get();

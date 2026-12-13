@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    public static final String PROTOCOL = "32";
+    public static final String PROTOCOL = "34";
     public static final ResourceLocation PROTOCOL_QUERY = ModRegistry.id("protocol");
     public static final int PROTOCOL_NUMBER = Integer.parseInt(PROTOCOL);
 
@@ -35,6 +35,8 @@ public final class ModNetwork {
                     metadata.getName() + " " + metadata.getVersion().getFriendlyString()));
         });
 
+        PayloadTypeRegistry.playS2C().register(InstinctSyncPacket.TYPE, InstinctSyncPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(FeralPursuitPacket.TYPE, FeralPursuitPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SkillVisualPacket.TYPE, SkillVisualPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(PounceMotionPacket.TYPE, PounceMotionPacket.STREAM_CODEC);
@@ -92,6 +94,8 @@ public final class ModNetwork {
     public static SyncWerewolfDataPacket createSyncPacket(int entityId, WerewolfData data) {
         CompoundTag syncData = data.serializeNBT();
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
+        syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
+        syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
         return new SyncWerewolfDataPacket(entityId, syncData);
     }
 
