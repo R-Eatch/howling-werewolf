@@ -29,7 +29,7 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
             "rightLeg", "leftLeg", "right_leg_lower", "left_leg_lower");
     private static final List<String> FOREARMS = List.of("right_forearn", "left_forearn");
     private static final float ELBOW_FUR_LAY = 0.5F, FOUR_LEGGED_FUR_FOLD = 0.6F;
-    private static final float SHOULDER_IN = 0.40F, HIP_RANGE = 1.05F, HIP_SOCKET = 11, REACH_MARGIN = 0.96F;
+    private static final float SHOULDER_IN = 0.40F, HIP_RANGE = 1.05F, REACH_MARGIN = 0.96F;
     // Carriage of the gallop and prowl: root drop in pixels, then torso lean and chest and neck pitch in radians.
     private static final float GALLOP_HEIGHT = -0.6F, GALLOP_LEAN = 1.52F, GALLOP_CHEST = -0.22F, GALLOP_GAZE = 0.10F;
     private static final float FORE_BIAS = -0.10F, HIND_BIAS = 0.02F;
@@ -58,6 +58,7 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
         this.form = form;
         this.rig = rig;
         if (form == WerewolfForm.BEAST) {
+            normalizeBeastPivots();
             driver = new BeastPlayerModel<>(BeastPlayerModel.createBodyLayer().bakeRoot());
             bind("torso", "body"); bind("torso/head", "head"); bind("torso/head/jaw", "jaw");
             bind("torso/right_upper_arm", "rightArm"); bind("torso/left_upper_arm", "leftArm");
@@ -124,27 +125,32 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
         }
         boolean pouncing = ClientPouncePose.active(state);
         if (!pouncing) applyNativeHands(state);
-        if (form == WerewolfForm.BEAST && pouncing) {
-            anchorPounceHip("rightLeg");
-            anchorPounceHip("leftLeg");
-        }
-        if (form == WerewolfForm.BEAST && !pouncing) {
-            var motion = WerewolfRenderData.get(state);
+        var carriageData = WerewolfRenderData.get(state);
+        if (form == WerewolfForm.BEAST) poseBeast(state, pouncing, carriageData.beastRunAmount(),
+                carriageData.beastLeapAmount(), carriageData.beastProwlAmount());
+        layElbowFur(Math.max(carriageData.beastRunAmount(), carriageData.beastProwlAmount()));
+        animateTail(state);
+    }
+
+    void poseBeast(S state, boolean pouncing, float run, float leap, float prowl) {
+        ModelPart waist = rig.bone("waist"), body = rig.bone("body");
+        waist.setPos(waist.x + body.x, waist.y + body.y, waist.z + body.z);
+        body.setPos(0, 0, 0);
+        anchorHips();
+        if (!pouncing) {
             if (state.isCrouching && !state.isPassenger && !state.isInWater && !state.isFallFlying && state.isUsingItem) {
                 // Aiming keeps the upright crouch, so native arm poses still point at the target.
                 root.y += 2.4F;
                 rig.bone("waist").xRot += 0.72F;
                 rig.bone("head").xRot -= 0.72F;
+                anchorHips();
                 placeLimb("right_foot_lower", rightFootContact, HIND_RIGHT, "rightLeg", 0, 0, 0, 0, 1);
                 placeLimb("left_foot_lower", leftFootContact, HIND_LEFT, "leftLeg", 0, 0, 0, 0, 1);
-            } else if (motion.beastProwlAmount() > 0 && !blockedQuadruped(state)) {
-                applyBeastProwl(state, motion.beastProwlAmount());
+            } else if (prowl > 0 && !blockedQuadruped(state)) {
+                applyBeastProwl(state, prowl);
             }
-            applyBeastRun(state, motion.beastRunAmount(), motion.beastLeapAmount());
+            applyBeastRun(state, run, leap);
         }
-        var carriageData = WerewolfRenderData.get(state);
-        layElbowFur(Math.max(carriageData.beastRunAmount(), carriageData.beastProwlAmount()));
-        animateTail(state);
     }
 
     void resetRigPose() {
@@ -252,6 +258,7 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
         carryOnFours(state, amount, GALLOP_HEIGHT - rise * 0.8F - leap * 1.5F, GALLOP_LEAN - pitch * 0.09F + leap * -0.10F,
                 GALLOP_CHEST + flex * 0.22F - leap * 0.12F, GALLOP_GAZE);
         rig.bone("waist").zRot += Mth.sin(cycle * Mth.TWO_PI) * 0.025F * speed * amount;
+        anchorHips();
         rig.bone("jaw").xRot -= (0.10F + Math.max(0, -flex) * 0.08F) * amount;
         rig.bone("tail_main12").xRot += Mth.sin((cycle - 0.20F) * Mth.TWO_PI) * 0.14F * speed * amount;
         rig.bone("tail_12").xRot += Mth.sin((cycle - 0.32F) * Mth.TWO_PI) * 0.20F * speed * amount;
@@ -289,6 +296,7 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
         carryOnFours(state, amount, PROWL_HEIGHT, PROWL_LEAN + Mth.sin(cycle * Mth.TWO_PI * 2) * 0.012F * speed,
                 PROWL_CHEST, PROWL_GAZE);
         rig.bone("waist").zRot += Mth.sin(cycle * Mth.TWO_PI) * 0.03F * speed * amount;
+        anchorHips();
         float reach = 0.26F * speed;
         limbProwl("right_foot_lower", rightFootContact, HIND_RIGHT, "rightLeg", cycle, BeastGait.PROWL[0], reach, false, amount, speed);
         limbProwl("right_paw", rightPawContact, FORE_RIGHT, "rightArmRotation", cycle, BeastGait.PROWL[1], reach, true, amount, speed);
@@ -318,15 +326,14 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
         Vector3f target = new Vector3f(current.x, current.y + desiredBottom - bottom, Mth.lerp(amount, current.z, goalZ));
         boolean hind = jointCount == 3;
         ModelPart hip = rig.bone(joints[0]);
-        float hipRest = hip.getInitialPose().xRot(), hipY = hip.y, hipZ = hip.z;
+        float hipCenter = hip.xRot, hipY = hip.y, hipZ = hip.z;
         // Planar inverse kinematics keeps grounded paws on the floor through the stance.
         for (int pass = 0; pass < 3; pass++) {
             levelPaw(effector, pawPitch);
             keepWithinReach(effector, contact, joints, target);
             seedLimb(effector, contact, joints, target);
             if (hind) {
-                hip.xRot = Mth.clamp(hip.xRot, hipRest - HIP_RANGE * amount, hipRest + HIP_RANGE * amount);
-                swingFromSocket(hip, hipRest, hipY, hipZ);
+                hip.xRot = Mth.clamp(hip.xRot, hipCenter - HIP_RANGE * amount, hipCenter + HIP_RANGE * amount);
             }
             float[] centers = new float[jointCount];
             for (int index = 0; index < jointCount; index++) centers[index] = rig.bone(joints[index]).xRot;
@@ -342,11 +349,9 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
                     float rotation = joint.xRot;
                     float pawRotation = rig.bone(effector).xRot;
                     joint.xRot += 0.002F;
-                    if (hind && index == 0) swingFromSocket(hip, hipRest, hipY, hipZ);
                     levelPaw(effector, pawPitch);
                     derivatives[index] = matrix(effector).transformPosition(contact, new Vector3f()).sub(end).div(0.002F);
                     joint.xRot = rotation;
-                    if (hind && index == 0) swingFromSocket(hip, hipRest, hipY, hipZ);
                     rig.bone(effector).xRot = pawRotation;
                 }
                 // Damped least squares remains stable when a limb approaches full extension.
@@ -364,11 +369,10 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
                 for (int index = 0; index < jointCount; index++) {
                     ModelPart joint = rig.bone(joints[index]);
                     float step = derivatives[index].y * correctionY + derivatives[index].z * correctionZ;
-                    float low = hind && index == 0 ? hipRest - HIP_RANGE * amount : centers[index] - 1.2F;
-                    float high = hind && index == 0 ? hipRest + HIP_RANGE * amount : centers[index] + 1.2F;
+                    float low = hind && index == 0 ? hipCenter - HIP_RANGE * amount : centers[index] - 1.2F;
+                    float high = hind && index == 0 ? hipCenter + HIP_RANGE * amount : centers[index] + 1.2F;
                     joint.xRot = Mth.clamp(joint.xRot + Mth.clamp(step, -0.3F, 0.3F), low, high);
                 }
-                if (hind) swingFromSocket(hip, hipRest, hipY, hipZ);
             }
             levelPaw(effector, pawPitch);
             target.y += desiredBottom - pawBottom(effector);
@@ -402,18 +406,44 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
     }
 
     /**
-     * This rig pivots the thigh at its lower end, so turning it there would pull its top off the
-     * pelvis. Sliding the pivot as it turns makes the whole leg swing from the hip socket instead.
+     * In the source Beast rig the leg controllers share their origins with the lower ends of the
+     * thighs (Y 16.925), and the body controller is up at Y 51.5925. The pelvis is at Y 29.19.
+     * Rebase these empty, unrotated groups once, preserving the children's world rest transforms.
+     * This also corrects resource packs using the original skeleton, before IK and clips sample it.
      */
-    private static void swingFromSocket(ModelPart hip, float rest, float baseY, float baseZ) {
-        float angle = hip.xRot - rest;
-        hip.y = baseY + HIP_SOCKET * (Mth.cos(angle) - 1);
-        hip.z = baseZ + HIP_SOCKET * Mth.sin(angle);
+    private void normalizeBeastPivots() {
+        ModelPart waist = rig.bone("waist");
+        rebase(rig.bone("body"), 0, 0, 0);
+        for (String name : List.of("rightLeg", "leftLeg")) {
+            ModelPart thigh = rig.bone(name);
+            rebase(thigh, thigh.x, waist.y, waist.z);
+        }
     }
 
-    private void anchorPounceHip(String bone) {
-        ModelPart thigh = rig.bone(bone);
-        swingFromSocket(thigh, thigh.getInitialPose().xRot(), thigh.y, thigh.z);
+    private static void rebase(ModelPart group, float x, float y, float z) {
+        float dx = group.x - x, dy = group.y - y, dz = group.z - z;
+        group.setPos(x, y, z);
+        group.setInitialPose(group.storePose());
+        for (ModelPart child : group.children.values()) {
+            child.setPos(child.x + dx, child.y + dy, child.z + dz);
+            child.setInitialPose(child.storePose());
+        }
+    }
+
+    private void anchorHips() {
+        // Legs are siblings of the waist. Follow its sockets through pitch, roll and body twist,
+        // retaining independent world-facing thigh angles for the stance solver.
+        ModelPart waist = rig.bone("waist"), body = rig.bone("body");
+        Quaternionf rotation = new Quaternionf().rotationZYX(waist.zRot, waist.yRot, waist.xRot)
+                .rotateZYX(body.zRot, body.yRot, body.xRot);
+        anchorHip(rig.bone("rightLeg"), waist, rotation);
+        anchorHip(rig.bone("leftLeg"), waist, rotation);
+    }
+
+    private static void anchorHip(ModelPart thigh, ModelPart waist, Quaternionf rotation) {
+        float offset = thigh.getInitialPose().x() - waist.getInitialPose().x();
+        Vector3f socket = rotation.transform(new Vector3f(offset, 0, 0));
+        thigh.setPos(waist.x + socket.x, waist.y + socket.y, waist.z + socket.z);
     }
 
     private void restBend(String effector, String[] joints) {
@@ -541,6 +571,10 @@ final class ModernPlayerModel<S extends HumanoidRenderState> extends EntityModel
     private Vector3f palm(String bone) {
         float[] box = ModernEquipmentLayer.attachmentBounds(rig.bone(bone));
         return new Vector3f((box[0] + box[3]) / 32, (box[1] + box[4]) / 32, (box[2] + box[5]) / 32);
+    }
+
+    boolean showsHeldItem(HumanoidArm arm) {
+        return rig.drawable(arm == HumanoidArm.RIGHT ? "right_paw" : "left_paw");
     }
 
     void translateToMouth(PoseStack pose) {

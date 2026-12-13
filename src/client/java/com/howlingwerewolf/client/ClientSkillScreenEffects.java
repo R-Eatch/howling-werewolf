@@ -300,6 +300,19 @@ public final class ClientSkillScreenEffects {
                 && mc.player.isAlive() && mc.getCameraEntity() == mc.player;
     }
 
+    static void instinct(GuiGraphicsExtractor gui, double pulse, boolean feral) {
+        if (feral) gui.fill(0, 0, gui.guiWidth(), gui.guiHeight(), 0x24C00000);
+        Mesh mesh = new Mesh(Vec3.ZERO, false);
+        if (feral) {
+            edge(mesh, gui.guiWidth(), gui.guiHeight(), 0.68 + 0.05 * pulse, 0xE20C14, 0.82 + 0.12 * pulse);
+            edge(mesh, gui.guiWidth(), gui.guiHeight(), 0.20, 0x95000B, 0.48 + 0.12 * pulse);
+        } else {
+            edge(mesh, gui.guiWidth(), gui.guiHeight(), 0.19 + 0.025 * pulse, CRIMSON, 0.32 + 0.16 * pulse);
+        }
+        var bounds = new ScreenRectangle(0, 0, gui.guiWidth(), gui.guiHeight());
+        gui.guiRenderState.addGuiElement(new Overlay(mesh.snapshot(), new Matrix3x2f(gui.pose()), bounds));
+    }
+
     private static void edge(Mesh mesh, double width, double height, double inset, int color, double opacity) {
         Vec3[] corners = { new Vec3(0, 0, 0), new Vec3(width, 0, 0), new Vec3(width, height, 0), new Vec3(0, height, 0) };
         Vec3 center = new Vec3(width / 2, height / 2, 0);

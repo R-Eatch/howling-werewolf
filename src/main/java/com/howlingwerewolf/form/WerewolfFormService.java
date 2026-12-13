@@ -1,6 +1,6 @@
 package com.howlingwerewolf.form;
 
-import com.howlingwerewolf.HWConfig;
+import com.howlingwerewolf.HWServerConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelPose;
@@ -89,6 +89,7 @@ public final class WerewolfFormService {
             data.setMoonForced(false);
             WolfSpiritAbility.removeSpiritWolves(player, data);
         }
+        InstinctService.reconcile(player, data);
         if (refreshAttributes) WerewolfAttributeModifiers.refresh(player, data);
         player.refreshDimensions();
     }
@@ -101,6 +102,7 @@ public final class WerewolfFormService {
                 return;
             }
             boolean transforming = !data.isTransformed();
+            if (InstinctService.rejectForm(player, data, !transforming)) return;
             transition(player, data, () -> {
                 data.setMoonForced(false);
                 data.setTransformed(transforming);
@@ -111,13 +113,28 @@ public final class WerewolfFormService {
         });
     }
 
+    private static boolean enforceBeastSetting(ServerPlayer player, WerewolfData data) {
+        if (!data.isBeastMode() || HWServerConfig.ENABLE_BEAST_FORM.get()) return false;
+        data.setBeastMode(false);
+        data.instinct().finishIfNeeded(player.level().getGameTime(), false);
+        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.beast_disabled")
+                .withStyle(ChatFormatting.GRAY));
+        return true;
+    }
+
     public static void toggleBeastMode(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isWerewolf() || !data.isTransformed()) return;
+            if (!data.isBeastMode() && !HWServerConfig.ENABLE_BEAST_FORM.get()) {
+                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.beast_disabled")
+                        .withStyle(ChatFormatting.RED));
+                return;
+            }
             if (!data.hasDefeatedAlpha()) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.beast_locked").withStyle(ChatFormatting.DARK_RED));
                 return;
             }
+            if (InstinctService.rejectForm(player, data, false)) return;
             boolean entering = !data.isBeastMode();
             transition(player, data, () -> data.setBeastMode(entering), Presentation.BEAST, () -> {
                 player.addEffect(new MobEffectInstance(MobEffects.HUNGER, BEAST_TRANSITION_HUNGER_TICKS, 0));
@@ -132,6 +149,7 @@ public final class WerewolfFormService {
     public static void toggleQuadrupedMode(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isWerewolf() || !data.isTransformed() || !data.hasAbility(WerewolfAbility.QUADRUPED_FORM)) return;
+            if (InstinctService.rejectForm(player, data, false)) return;
             boolean entering = !data.isQuadrupedMode();
             transition(player, data, () -> data.setQuadrupedMode(entering), Presentation.QUADRUPED,
                     () -> player.sendSystemMessage(Component.translatable(entering
@@ -153,12 +171,14 @@ public final class WerewolfFormService {
     }
 
     public static void processAwakeningAndMoon(ServerPlayer player, WerewolfData data) {
+        if (enforceBeastSetting(player, data)) {
+            completeTransition(player, data, WerewolfForm.BEAST, Presentation.VISUAL, null);
+        }
         ServerLevel overworld = player.level().getServer().overworld();
         long absoluteDayTime = overworld.getOverworldClockTime();
-        long timeOfDay = Math.floorMod(absoluteDayTime, 24000L);
-        boolean night = timeOfDay >= 13000L && timeOfDay < 23000L;
+        boolean night = FullMoonService.night(absoluteDayTime);
         boolean inOverworld = player.level().dimension() == Level.OVERWORLD;
-        boolean fullMoon = inOverworld && night && isFullMoon(overworld);
+        boolean fullMoon = FullMoonService.fullMoonNight(player);
 
         if (data.isInfected() && night && data.getAwakeningDayTime() >= 0L && absoluteDayTime >= data.getAwakeningDayTime()) {
             transition(player, data, () -> {
@@ -309,6 +329,7 @@ public final class WerewolfFormService {
 
     public static void restoreAndSync(ServerPlayer player, WerewolfData data) {
         WerewolfPersistence.recoverIfFresh(player, data);
+        enforceBeastSetting(player, data);
         if (player.level().dimension() != Level.OVERWORLD) data.setMoonForced(false);
         refreshFormState(player, data, true);
         ModNetwork.sync(player, data);
@@ -322,7 +343,9 @@ public final class WerewolfFormService {
         }
         if (player.tickCount % 50 == 0) {
             int regeneration = data.getTreeSkillRank(WerewolfTreeSkill.REGENERATION);
-            if (regeneration > 0 && player.getHealth() < player.getMaxHealth()) player.heal(regeneration * 0.5F);
+            float healing = regeneration * 0.5F;
+            healing += FullMoonService.extraHealing(player, data);
+            if (healing > 0 && player.getHealth() < player.getMaxHealth()) player.heal(healing);
         }
         if (player.tickCount % NIGHT_VISION_REFRESH_INTERVAL_TICKS == 0) {
             if (data.hasAbility(WerewolfAbility.NIGHT_VISION) && data.isNightVisionEnabled()) {
@@ -346,13 +369,8 @@ public final class WerewolfFormService {
      * Optional full-moon rule. Beds work from tick 12542 but the moon forces the change only at 13000,
      * so the whole bloodline is held from dusk; otherwise sleeping just before the change skips the night.
      */
-
     public static @org.jetbrains.annotations.Nullable Player.BedSleepingProblem fullMoonSleep(Player sleeper) {
-        if (!HWConfig.PREVENT_FULL_MOON_SLEEP.get() || !(sleeper instanceof ServerPlayer player)
-                || player.level().dimension() != Level.OVERWORLD) return null;
-        ServerLevel level = player.level();
-        if (!isFullMoon(level)
-                || Math.floorMod(level.getOverworldClockTime(), 24000L) < 12000L) return null;
+        if (!(sleeper instanceof ServerPlayer player) || !FullMoonService.blocksSleep(player.level())) return null;
         if (!WerewolfApi.get(player).map(WerewolfData::isWerewolf).orElse(false)) return null;
         player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.full_moon_no_sleep")
                 .withStyle(ChatFormatting.DARK_PURPLE));

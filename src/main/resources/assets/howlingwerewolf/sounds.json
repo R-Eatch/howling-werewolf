@@ -1,4 +1,14 @@
 {
+  "feral_howl": {
+    "subtitle": "subtitles.howlingwerewolf.feral_howl",
+    "sounds": [
+      {
+        "name": "howlingwerewolf:feral_howl",
+        "volume": 0.85,
+        "attenuation_distance": 24
+      }
+    ]
+  },
   "moonblood_howl": {
     "subtitle": "subtitles.howlingwerewolf.moonblood_howl",
     "sounds": [

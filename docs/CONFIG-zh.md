@@ -2,16 +2,18 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.6.5（Minecraft 26.3 / Fabric）。
+本页适用于月厄狼人 1.6.8（Minecraft 26.3 / Fabric）。
 
 ## 文件位置
 
 | 文件 | 由谁决定 |
 |---|---|
-| `config/howlingwerewolf-common.json` | 玩法和世界生成由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
+| `config/howlingwerewolf-common.json` | 玩法、世界生成、野兽形态、野性值和满月赐福由服务端决定。NPC 发光眼和装备渲染读取本地客户端的文件。 |
 | `config/howlingwerewolf-client.json` | 每位玩家自己的客户端。 |
 
 游戏会按默认值创建两个 JSON 文件。键名使用点分前缀，如 `gameplay.werewolfClawDamageMultiplier` 和 `effects.visualStyle`。
+
+所有存档共用全局配置。旧测试版存档里的服务端配置不再读取。若要保留自定义数值，请将相应设置复制到全局通用文件中。
 
 ## 玩法（gameplay）
 
@@ -48,11 +50,91 @@
 | `worldGeneration.feralWerewolfSpawnWeightMultiplier` | `1.0` | 0.0–10.0 | 失控狼人自然生成权重（默认 200）的倍率；0 关闭自然生成。满月、夜晚和亮度规则仍然生效。修改后需重新进入世界。 |
 | `worldGeneration.wolfsbaneGenerationWeight` | `100` | 0–200 | 狼毒花生成频率。0 不生成；100 为默认频率（约每 8 个针叶林区块或 22 个森林区块尝试一次）；200 为两倍。 |
 
+## 野兽形态
+
+服务端配置 `forms.enableBeastForm` 默认为 `true`，玩家仍需击败 Alpha 才能使用野兽形态。设为 `false` 后，已在野兽形态的玩家会恢复为双足狼人，原始狂怒随之结束。称号和试炼进度保留，重新开启后无需重打试炼。
+
+## 野性值与满月
+
+修改服务端配置后用 `/reload` 重载。服务端的 `instinct.*` 只有两个设置。`enableInstinct` 默认为 `true`，关闭后会清空野性值并解除失控。`gainMultiplier` 默认为 `1.0`，范围 0–100。设为 `2.0` 会让野性值增长翻倍，设为 `0` 会停止自然增长。旧测试版中的其他失控设置已停用。
+
+用 `/werewolf status` 查看英文状态，包括野性值、阶段、剩余时间和当前增长倍率。管理员可按[调试步骤](ADMIN_COMMANDS-zh.md#调试野性值)复现各个阶段。
+
+| 条件 | 对野性值的影响 |
+| --- | --- |
+| 变身后饱食度 7–10、4–6、0–3 | 每秒分别增加 0.5、1.5、3 点 |
+| 变身后生命值低于 30% | 每秒额外增加 0.5 点 |
+| 变身后被其他生物实际打伤 | 每次增加 4 点，间隔至少 2 秒 |
+| 主世界满月夜 | 所有正向积累乘 1.5，恢复速度不变 |
+| 变身后脱战 5 秒，饱食度 11–14、15–20 | 每秒分别减少 1、3 点。造成伤害或受伤会重新计时 |
+| 人形、进食允许的肉类 | 人形每秒减少 5 点。每份肉固定减少 20 点 |
+| 0 至不足 40、40 至不足 70 | 依次为冷静、躁动 |
+| 70 至不足 100 | 嗜血。变身时近战伤害和移速各提高 10%，可自由行动和使用主动技能，通常无法主动恢复人形。野性值降至 70 以下即解除 |
+| 双足狼人、四足狼达到 100 | 失控 15 秒。急迫 III、近战伤害 +10%、移速 +40%。强制追击，限制变身和主动技能 |
+| 野兽形态达到 100 | 原始狂怒 15 秒。获得与失控相同的属性加成，保留操作权 |
+| 失控或原始狂怒结束 | 野性值回落到 30 点，随后 15 秒只降不升 |
+
+等级进度 `P = (当前等级 − 1) / (有效满级 − 1)`，满级为 1 时取 0。增长倍率为 `gainMultiplier × (1 − 0.6P)`，击败 Alpha 后再乘 0.8，主世界满月夜再乘 1.5。恢复速度和持续时间固定。击败 Alpha 后，嗜血时可在未受满月束缚的情况下恢复人形，失控时仍能使用主动技能。
+
+失控和原始狂怒会取代嗜血加成。期间野性值固定为 100，吃肉无法提前结束状态。
+
+失控时会发出一声短嚎，开启发光眼的狼人双眼变红。找不到目标时，狼人会四处奔窜，每隔 0.6–1.2 秒随机变向，撞墙时会提前折返。此时仍可自由转动视角。
+
+发现目标后，视角锁定 24 格内最近的可见敌人或猎物，狼人会持续追击。目标死亡、被遮挡或超出范围时重新索敌。只有面向目标、攻击蓄满且距目标碰撞箱不超过 1.5 格才会出爪。长爪的触及距离不会放宽这个限制。
+
+失控期间，每击杀一个生物可恢复 1 点饱食度和 2 点生命值（1 颗心），不增加饱和度。击杀归属与狩猎经验一致，玩家和盔甲架不计入。嗜血和原始狂怒没有这项恢复效果。
+
+**失控时请留意快捷栏。** 自动攻击会先切换到空格。若 9 格全满，会丢出第 2 格的整组物品。丢弃被阻止时跳过攻击。可用实体类型标签 `#howlingwerewolf:feral_prey` 调整猎物范围。
+
+主世界满月夜，变身者获得「满月赐福」时会看到约 3 秒的文字提示。`extraHealing` 表示每 50 刻额外恢复的生命值。关闭 `enableFullMoonBuff` 会取消赐福和提示。强制变身和满月夜野性值增长加快的规则仍然生效。
+
+```json
+{
+  "forms.enableBeastForm": true,
+  "instinct.enableInstinct": true,
+  "instinct.gainMultiplier": 1.0,
+  "fullMoon.enableFullMoonBuff": true,
+  "fullMoon.damageMultiplier": 1.15,
+  "fullMoon.speedMultiplier": 1.08,
+  "fullMoon.extraHealing": 0.5,
+  "fullMoon.huntingXpMultiplier": 1.5,
+  "fullMoon.cooldownMultiplier": 0.8
+}
+```
+
 ## 客户端（interface）
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
 | `interface.progressionNightfall` | `false` | 设为 `true` 时，K 进阶界面使用深色「夜幕」画布。默认使用白色「月白」。点击界面右上角的月牙切换会自动保存。 |
+
+`effects.instinctVisuals` 控制爪印倒计时、屏幕泛红和阶段提醒，`audio.instinctAudio` 控制低吼、喘息、心跳和失控狼嚎。两项默认均为 `true`。个人偏好不影响随机移动、强制转头、追击和攻击，也不影响满月提示。
+
+## 试炼音乐
+
+将单独下载的试炼音乐 ZIP 放入 `resourcepacks/` 并在游戏内启用。模组只注册声音事件，音频和事件映射均由资源包提供。缺少曲目时会保留原版音乐。
+
+编辑本地 `config/howlingwerewolf-client.json` 的 `audio.playTrialMusic` 节。
+
+| 键 | 默认值 | 说明 |
+|---|---|---|
+| `audio.playTrialMusic` | `true` | 在 Alpha 试炼和三界试炼期间播放背景音乐。保存为 `false` 后，当前曲目会淡出。重新开启后，正在进行的试炼会恢复音乐。音量由 Minecraft 的主音量和音乐滑块控制。 |
+
+### 用资源包替换曲目
+
+在资源包根目录放置 `pack.mcmeta`，再把 Ogg Vorbis 音频按下表的路径放入资源包。已启用试炼音乐包时，可只替换想改的曲目。启用资源包后，将它放在其他会替换相同文件的资源包上方。
+
+| 曲目 | 资源包内路径 | `sounds.json` 事件键 |
+|---|---|---|
+| Alpha 仪式激活 | `assets/howlingwerewolf/sounds/music/trial/alpha_activation.ogg` | `music.trial.alpha_activation` |
+| Alpha 猎人波次 | `assets/howlingwerewolf/sounds/music/trial/alpha_hunters.ogg` | `music.trial.alpha_hunters` |
+| Alpha 第一阶段 | `assets/howlingwerewolf/sounds/music/trial/alpha_phase1.ogg` | `music.trial.alpha_phase1` |
+| Alpha 复起后第二阶段 | `assets/howlingwerewolf/sounds/music/trial/alpha_phase2.ogg` | `music.trial.alpha_phase2` |
+| 主世界试炼 | `assets/howlingwerewolf/sounds/music/trial/stage_overworld.ogg` | `music.trial.stage_overworld` |
+| 下界试炼 | `assets/howlingwerewolf/sounds/music/trial/stage_nether.ogg` | `music.trial.stage_nether` |
+| 末地试炼 | `assets/howlingwerewolf/sounds/music/trial/stage_end.ogg` | `music.trial.stage_end` |
+
+如需让某个事件指向其他文件，可在 `assets/howlingwerewolf/sounds.json` 中定义对应事件键，并在事件上设 `"replace": true`，在每个声音对象上设 `"stream": true`。保存后按 **F3+T**，正在进行的试炼会从更新后的资源包重新播放当前曲目。
 
 ## 修改建议
 

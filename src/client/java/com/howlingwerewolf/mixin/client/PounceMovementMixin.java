@@ -17,6 +17,12 @@ abstract class PounceMovementMixin extends ClientInput {
         if (ClientPouncePose.flyingLocally()) {
             keyPresses = Input.EMPTY;
             moveVector = Vec2.ZERO;
+        } else {
+            var motion = com.howlingwerewolf.client.ClientFeralMovement.move(net.minecraft.client.Minecraft.getInstance());
+            if (motion != null) {
+                moveVector = motion.vector();
+                keyPresses = motion.keys(keyPresses);
+            }
         }
     }
 }

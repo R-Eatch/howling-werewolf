@@ -6,13 +6,24 @@ This is the source of Howling Werewolf for **Minecraft 26.3**, branch `26.3-fabr
 
 | | |
 |---|---|
-| Mod version | **1.6.5** |
+| Mod version | **1.6.8** |
 | Minecraft Java Edition | 26.3 |
 | Fabric Loader | 0.20.1 or later |
 | Fabric API | 0.166.2+26.3 or later |
 | Java | 25 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.5-fabric-26.3.jar`. Install the same version on the server and on every client (protocol 32).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.8-fabric-26.3.jar`. Install the same version on the server and on every client (protocol 34).
+## v1.6.8
+
+- Classic and Modern models share a dedicated layer for held items, mouth carry and handoffs during transformations. Servers can disable Beast Form with `forms.enableBeastForm` (on by default). One optional trial music pack works across supported versions.
+
+- Use `/werewolf status` to check Instinct. At full Instinct, bipedal werewolves and Quadruped Wolves go Feral for 15 seconds. You run wild until you spot prey or a foe within 24 blocks, then lock on and close in to strike. Each kill restores 1 food point and 2 health points. **A full hotbar drops the entire stack in slot 2.** Beast Form grants Primal Fury and leaves you in control.
+- A brief message appears when Full Moon's Might takes effect. Press **K** to read about the bonus in the transformation chapter and about Feral in Werewolf Traits. See the [configuration guide](docs/CONFIG.md#instinct-and-the-full-moon).
+- Fixed the Modern Beast’s hip attachment while running and the arm transition from human to werewolf.
+- Install and enable the optional Howling Werewolf Trial Music resource pack separately. Vanilla music continues when a track is unavailable.
+- The Alpha Trial crossfades between four tracks for ritual activation, the hunter wave, the initial Alpha fight and the revived Alpha fight. Each Realm Trial (Overworld, Nether and End) loops a single track from ignition through all three waves. Trial music replaces vanilla background music while it plays.
+- Set `audio.playTrialMusic` to `false` in `config/howlingwerewolf-client.json` to turn off trial music. The default is `true`.
+- Resource packs can replace individual tracks under `assets/howlingwerewolf/sounds/music/trial/` or override their `sounds.json` entries. Press **F3+T** to reload during play. [Trial music configuration](docs/CONFIG.md#trial-music-audio)
 
 ## v1.6.5
 

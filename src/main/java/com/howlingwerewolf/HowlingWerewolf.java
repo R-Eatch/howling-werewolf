@@ -21,9 +21,15 @@ public final class HowlingWerewolf implements ModInitializer {
     public static final Logger LOGGER = LogUtils.getLogger();
     @Override public void onInitialize() {
         HWConfig.load();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> HWConfig.load());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD
                 .register((server, manager, success) -> {
-                    if (success) HWConfig.load();
+                    if (success) {
+                        HWConfig.load();
+                        for (var player : server.getPlayerList().getPlayers()) {
+                            com.howlingwerewolf.capability.WerewolfApi.get(player).ifPresent(data -> ModNetwork.sync(player, data));
+                        }
+                    }
                 });
         ModItems.ITEMS.getClass();
         ModBlocks.BLOCKS.getClass();

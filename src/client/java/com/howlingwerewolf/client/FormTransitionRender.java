@@ -28,6 +28,10 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,8 +116,7 @@ public final class FormTransitionRender {
     public static boolean drawsLayer(Object renderer, EntityRenderState state, RenderLayer<?, ?> layer) {
         Pass pass = pass(renderer, state);
         if (pass == null || layer instanceof ModernPlayerOverlayLayer) return true;
-        if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof QuadrupedHeldItemLayer
-                || layer instanceof ModernPlayerRenderer.MouthItemLayer) return pass.ownsHands();
+        if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof WerewolfHeldItemLayer<?>) return pass.ownsHands();
         return layer instanceof WerewolfEyeGlowLayer<?, ?> ? pass.ownsHead() : pass.ownsEquipment();
     }
 
@@ -130,7 +133,11 @@ public final class FormTransitionRender {
         pass.posed = true;
         Frame frame = pass.frame;
         if (!pass.outgoing && frame.authoredBody() && model instanceof ModernPlayerModel<?> modern) {
-            if (frame.clipStarted()) applyClip(frame, modern, pass.restores);
+            if (frame.clipStarted()) {
+                applyClip(frame, modern, pass.restores);
+                if (frame.route() == FormTransitionRoute.HUMAN_TO_WEREWOLF)
+                    WerewolfRenderData.get(pass.state).arms().capture(modern.rig, pose);
+            }
             return;
         }
 
@@ -143,7 +150,7 @@ public final class FormTransitionRender {
             pass.restores.add(restorePose);
             if (pass.outgoing && frame.route() == FormTransitionRoute.HUMAN_TO_WEREWOLF
                     && frame.authoredBody() && model instanceof HumanoidModel<?> human) {
-                flareHumanArms(human, frame.age());
+                WerewolfRenderData.get(pass.state).arms().align(human, pose);
             }
         }
         if (!source && frame.plan().mode() == ClipMode.MOTION && model instanceof ModernPlayerModel<?> modern) {
@@ -161,13 +168,54 @@ public final class FormTransitionRender {
         }
     }
 
-    private static void flareHumanArms(HumanoidModel<?> human, float age) {
-        float flare = FormTransitionRoute.smooth((age - 12.0F) / 10.0F);
-        if (flare <= 0) return;
-        human.rightArm.zRot += 0.72F * flare;
-        human.leftArm.zRot -= 0.72F * flare;
-        human.rightArm.xRot += 0.28F * flare;
-        human.leftArm.xRot += 0.28F * flare;
+    /**
+     * The incoming model renders first. Capture its two upper-arm transforms before that pass
+     * restores the rig, then express them in the outgoing player's coordinates. This includes
+     * the different renderer scales, the hunched spine and the live shoulder rotation.
+     */
+    static final class ArmHandoff {
+        private record Target(Matrix4f transform, float weight) {}
+        private Target right, left;
+
+        void capture(BlockbenchModel.Baked rig, PoseStack pose) {
+            right = target(rig, pose, "rightArm");
+            left = target(rig, pose, "leftArm");
+        }
+
+        private static @Nullable Target target(BlockbenchModel.Baked rig, PoseStack pose, String shoulder) {
+            String upper = shoulder + "Rotation";
+            if (!rig.drawable(upper)) return null;
+            float scale = rig.bone(shoulder).yScale;
+            pose.pushPose();
+            try {
+                rig.transform(upper, pose);
+                return new Target(new Matrix4f(pose.last().pose()), FormTransitionRoute.smooth(scale / 0.65F));
+            } finally {
+                pose.popPose();
+            }
+        }
+
+        void align(HumanoidModel<?> human, PoseStack pose) {
+            if (right == null && left == null) return;
+            Matrix4f inverse = new Matrix4f(pose.last().pose()).invert();
+            align(human.rightArm, right, inverse);
+            align(human.leftArm, left, inverse);
+
+        }
+
+        private static void align(ModelPart arm, @Nullable Target target, Matrix4f inverse) {
+            if (target == null) return;
+            var local = inverse.mul(target.transform(), new Matrix4f());
+            var position = local.getTranslation(new Vector3f()).mul(16);
+            var rotation = local.getUnnormalizedRotation(new Quaternionf()).normalize();
+            var blended = new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot)
+                    .slerp(rotation, target.weight()).normalize();
+            // JOML 1.10.5's quaternion ZYX extraction miscomputes pitch on a yawed arm.
+            var euler = new Matrix3f().rotation(blended).getEulerAnglesZYX(new Vector3f());
+            arm.setPos(Mth.lerp(target.weight(), arm.x, position.x), Mth.lerp(target.weight(), arm.y, position.y),
+                    Mth.lerp(target.weight(), arm.z, position.z));
+            arm.setRotation(euler.x, euler.y, euler.z);
+        }
     }
 
     static void applyClip(Frame frame, ModernPlayerModel<?> model, List<Runnable> restores) {

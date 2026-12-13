@@ -3,6 +3,8 @@ package com.howlingwerewolf.event;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.entity.HunterEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
+import com.howlingwerewolf.form.FullMoonService;
+import com.howlingwerewolf.world.SettlementPositions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -37,7 +39,7 @@ public final class ModEntityEvents {
     private static boolean werewolfSpawnRules(EntityType<WerewolfEntity> type, ServerLevelAccessor level,
                                               EntitySpawnReason reason, BlockPos pos, RandomSource random) {
         if (reason != EntitySpawnReason.NATURAL && reason != EntitySpawnReason.CHUNK_GENERATION) return true;
-        if (!(level instanceof ServerLevel serverLevel) || !isFeralWerewolfSpawnWindow(serverLevel)) return false;
+        if (!(level instanceof ServerLevel serverLevel) || !FullMoonService.fullMoonNight(serverLevel)) return false;
         // Keep darkness limits, without vanilla's additional random light rejection.
         int light = serverLevel.isThundering()
                 ? level.getMaxLocalRawBrightness(pos, 10) : level.getMaxLocalRawBrightness(pos);
@@ -45,13 +47,6 @@ public final class ModEntityEvents {
                 type, level, reason, pos, random)
                 && level.getBrightness(LightLayer.BLOCK, pos) <= level.dimensionType().monsterSpawnBlockLightLimit()
                 && light <= level.dimensionType().monsterSpawnLightTest().maxInclusive();
-    }
-
-    public static boolean isFeralWerewolfSpawnWindow(ServerLevel level) {
-        long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
-        return level.dimension() == net.minecraft.world.level.Level.OVERWORLD
-                && time >= 13000L && time < 23000L && level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE)
-                == net.minecraft.world.level.MoonPhase.FULL_MOON;
     }
 
     private static boolean hunterSpawnRules(EntityType<HunterEntity> type, ServerLevelAccessor level,

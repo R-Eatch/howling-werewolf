@@ -24,6 +24,8 @@ public final class ClientEvents {
         ClientSkillVisuals.tick();
         ClientScentTracking.tick();
         ClientSkillScreenEffects.tick(minecraft);
+        ClientInstinct.tick(minecraft);
+        com.howlingwerewolf.client.music.TrialMusicEvents.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;

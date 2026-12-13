@@ -27,6 +27,12 @@ public final class HowlingWerewolfClient implements ClientModInitializer {
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, ModRegistry.id("skill_effects"),
                 (gui, delta) -> ClientSkillScreenEffects.draw(gui, delta.getGameTimeDeltaPartialTick(false)));
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, ModRegistry.id("instinct"),
+                (gui, delta) -> ClientInstinct.draw(gui, delta.getGameTimeDeltaPartialTick(false)));
+        ClientPlayNetworking.registerGlobalReceiver(com.howlingwerewolf.network.InstinctSyncPacket.TYPE, (packet, ctx) ->
+                ctx.client().execute(() -> ClientPacketHandlers.applyInstinct(packet)));
+        ClientPlayNetworking.registerGlobalReceiver(com.howlingwerewolf.network.FeralPursuitPacket.TYPE, (packet, ctx) ->
+                ctx.client().execute(() -> ClientPacketHandlers.pursue(packet.targetId())));
         ClientPlayNetworking.registerGlobalReceiver(SkillVisualPacket.TYPE, (packet, context) ->
                 context.client().execute(() -> ClientPacketHandlers.skillVisual(packet)));
         ClientPlayNetworking.registerGlobalReceiver(SyncWerewolfDataPacket.TYPE,(packet,context) -> context.client().execute(() -> ClientPacketHandlers.applySync(packet)));

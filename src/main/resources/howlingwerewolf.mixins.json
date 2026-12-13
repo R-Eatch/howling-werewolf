@@ -5,6 +5,7 @@
   "mixins": [
     "CompanionBedUseMixin",
     "LivingEntityMixin",
+    "ConsumableMixin",
     "PlayerMixin",
     "ItemEntityMixin",
     "NaturalSpawnerMixin",

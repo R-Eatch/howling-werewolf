@@ -117,7 +117,7 @@ public final class WerewolfRenderHooks {
             ModernPlayerOverlayLayer.renderArm(context.getPoseStack(), context.getSubmitNodeCollector(), context.getPackedLight(),
                     anchor, context.getArm(), data.getSkinId(), scale, flex);
         } else if (data.getModelSet() == WerewolfModelSet.MODERN) {
-            ModernFirstPersonClawRenderer.render(context, form, data.getSkinId(), scale, flex);
+            ModernFirstPersonClawRenderer.render(context, form, data.getSkinId(), scale, flex, anchor);
         } else {
             WerewolfFirstPersonClawRenderer.render(context, form == WerewolfForm.BEAST, data.getSkinId(), scale, flex);
         }

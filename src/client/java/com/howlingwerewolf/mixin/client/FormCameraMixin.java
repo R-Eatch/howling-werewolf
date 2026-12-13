@@ -29,6 +29,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
 abstract class FormCameraMixin {
+    @Inject(method = "alignWithEntity", at = @At("HEAD"))
+    private void howling$trackQuarry(float partialTick, CallbackInfo ci) {
+        com.howlingwerewolf.client.ClientFeralMovement.track(Minecraft.getInstance(), partialTick);
+    }
+
     @Shadow @Final private static Vector3fc UP;
     @Shadow @Final private static Vector3fc LEFT;
     @Shadow @Final private Quaternionf rotation;

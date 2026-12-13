@@ -1,5 +1,7 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.form.InstinctService;
+import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
@@ -101,11 +103,7 @@ public final class ScentTracking {
     }
 
     public static boolean isEnhancedByFullMoon(Player player) {
-        Level level = player.level();
-        if (level.dimension() != Level.OVERWORLD) return false;
-        long timeOfDay = Math.floorMod(level.getOverworldClockTime(), 24000L);
-        return timeOfDay >= 13000L && timeOfDay < 23000L
-                && level.environmentAttributes().getDimensionValue(EnvironmentAttributes.MOON_PHASE) == MoonPhase.FULL_MOON;
+        return FullMoonService.fullMoonNight(player);
     }
 
     public static double effectiveRange(Player player, WerewolfData data) {
@@ -229,6 +227,7 @@ public final class ScentTracking {
     public static void cycleMode(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.hasAbility(WerewolfAbility.SCENT_TRACKING)) return;
+            if (InstinctService.rejectSkill(player, data)) return;
             Mode next = data.getScentMode().next();
             data.setScentMode(next);
             data.setScentTrackingExpireTime(0L);
@@ -242,6 +241,7 @@ public final class ScentTracking {
     public static void triggerOrRecord(ServerPlayer player, int targetEntityId) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.SCENT_TRACKING)) return;
+            if (InstinctService.rejectSkill(player, data)) return;
             long gameTime = player.level().getGameTime();
             Mode mode = data.getScentMode();
             Component trackedName = null;
@@ -284,7 +284,7 @@ public final class ScentTracking {
             }
 
             data.setScentTrackingExpireTime(gameTime + DURATION_TICKS);
-            data.setScentTrackingCooldownEnd(gameTime + COOLDOWN_TICKS);
+            data.setScentTrackingCooldownEnd(gameTime + FullMoonService.cooldown(player, data, COOLDOWN_TICKS));
             WerewolfGuide.firstActiveSkill(player);
             player.level().playSound(null, player.blockPosition(), SoundEvents.SNIFFER_SEARCHING,
                     SoundSource.PLAYERS, 0.65F, 1.12F);

@@ -19,6 +19,9 @@ public final class HWClientConfig {
     private static boolean nightfall;
     private static ClientEffectStyle visualStyle = ClientEffectStyle.ENHANCED;
     private static boolean skillScreenEffects = true;
+    private static boolean instinctVisuals = true;
+    private static boolean instinctAudio = true;
+    private static boolean playTrialMusic = true;
     private static TransformAnimationStyle transformAnimationStyle = TransformAnimationStyle.DYNAMIC;
 
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve(HowlingWerewolf.MOD_ID + "-client.json"); }
@@ -41,7 +44,11 @@ public final class HWClientConfig {
             if (root.get("effects.transformAnimationStyle") instanceof JsonPrimitive value && value.isString()) {
                 transformAnimationStyle = TransformAnimationStyle.byId(value.getAsString());
             }
-            if (!root.has("effects.visualStyle") || !root.has("effects.skillScreenEffects")
+            if (root.get("effects.instinctVisuals") instanceof JsonPrimitive v && v.isBoolean()) instinctVisuals = v.getAsBoolean();
+            if (root.get("audio.instinctAudio") instanceof JsonPrimitive v && v.isBoolean()) instinctAudio = v.getAsBoolean();
+            if (root.get("audio.playTrialMusic") instanceof JsonPrimitive v && v.isBoolean()) playTrialMusic = v.getAsBoolean();
+            if (!root.has("effects.instinctVisuals") || !root.has("audio.instinctAudio") || !root.has("audio.playTrialMusic")
+                    || !root.has("effects.visualStyle") || !root.has("effects.skillScreenEffects")
                     || !root.has("effects.transformAnimationStyle")) save();
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using defaults.", path(), error);
@@ -53,6 +60,9 @@ public final class HWClientConfig {
             root.addProperty("interface.progressionNightfall", nightfall);
             root.addProperty("effects.visualStyle", visualStyle.id());
             root.addProperty("effects.skillScreenEffects", skillScreenEffects);
+            root.addProperty("effects.instinctVisuals", instinctVisuals);
+            root.addProperty("audio.instinctAudio", instinctAudio);
+            root.addProperty("audio.playTrialMusic", playTrialMusic);
             root.addProperty("effects.transformAnimationStyle", transformAnimationStyle.id());
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             Files.createDirectories(path().getParent());
@@ -69,6 +79,10 @@ public final class HWClientConfig {
     public static ClientEffectStyle visualStyle() { load(); return visualStyle; }
     public static boolean skillScreenEffects() { load(); return skillScreenEffects; }
     public static TransformAnimationStyle transformAnimationStyle() { load(); return transformAnimationStyle; }
+
+    public static boolean instinctVisuals() { load(); return instinctVisuals; }
+    public static boolean instinctAudio() { load(); return instinctAudio; }
+    public static boolean playTrialMusic() { load(); return playTrialMusic; }
 
     private HWClientConfig() {}
 }

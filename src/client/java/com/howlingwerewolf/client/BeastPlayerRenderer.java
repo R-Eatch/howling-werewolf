@@ -5,14 +5,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.resources.Identifier;
 
 public final class BeastPlayerRenderer extends WerewolfLivingRenderer<AbstractClientPlayer, AvatarRenderState, BeastPlayerModel<AvatarRenderState>> {
     public BeastPlayerRenderer(EntityRendererProvider.Context context) {
         super(context, new BeastPlayerModel<>(BeastPlayerModel.createBodyLayer().bakeRoot()), 0.85F, AvatarRenderState::new);
-        addLayer(new ItemInHandLayer<>(this));
+        addLayer(WerewolfHeldItemLayer.hands(this, (model, arm) -> true));
         addLayer(new WerewolfEyeGlowLayer<>(this, WerewolfForm.BEAST));
     }
 

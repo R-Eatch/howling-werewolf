@@ -140,6 +140,7 @@ public final class WerewolfDamageEvents {
         StageTrialEncounters.retaliateAgainstCompanion(victim, source);
         HunterCrossbowItem.onDamage(victim, source);
         if (victim instanceof ServerPlayer player) SettlementCombat.defendPlayer(player, source.getEntity());
+        com.howlingwerewolf.form.InstinctService.damage(victim, source, damage);
         ClawCombatEvents.afterDamage(victim, source, damage);
     }
 

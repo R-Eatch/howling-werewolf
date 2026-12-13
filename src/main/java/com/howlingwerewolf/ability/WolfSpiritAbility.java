@@ -1,5 +1,7 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.form.InstinctService;
+import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
@@ -32,6 +34,7 @@ public final class WolfSpiritAbility {
     public static void cast(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.SUMMON_WOLF_SPIRIT)) return;
+            if (InstinctService.rejectSkill(player, data)) return;
             MinecraftServer server = player.level().getServer();
             long gameTime = server.overworld().getGameTime();
             if (gameTime < data.getWolfSpiritCooldownEnd()) {
@@ -74,7 +77,7 @@ public final class WolfSpiritAbility {
                     player.position(), spawned.stream().map(Entity::position).toList()));
             data.markSpiritRegistryInitialized();
             data.setWolfSpiritExpireTime(expiry);
-            data.setWolfSpiritCooldownEnd(gameTime + SPIRIT_COOLDOWN_TICKS);
+            data.setWolfSpiritCooldownEnd(gameTime + FullMoonService.cooldown(player, data, SPIRIT_COOLDOWN_TICKS));
             level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(),
                     SoundSource.PLAYERS, 1.0F, 0.8F);
             WerewolfGuide.firstActiveSkill(player);

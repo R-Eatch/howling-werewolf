@@ -6,6 +6,8 @@
     "ScentEntityMixin",
     "ScentMinecraftMixin",
     "AvatarSubmitMixin",
+    "OptionalTrialMusicMixin",
+    "TrialMusicManagerMixin",
     "PounceClickMixin",
     "PounceMovementMixin",
     "PlayerRendererMixin",
