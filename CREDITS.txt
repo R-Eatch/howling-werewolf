@@ -9,6 +9,7 @@ Special thanks to PastaPangolin (https://www.curseforge.com/members/pastapangoli
 
 The Feral and Moonblood Surge howls use separate calls from betchkal's Cooper Creek recording (CC0).
 https://freesound.org/people/betchkal/sounds/500646/
+Moonfall combines an original synthesized score with a layered reprise of the Moonblood Surge call.
 
 Original source code is licensed under MPL-2.0 in LICENSE.md.
 Original art assets are licensed under CC-BY-SA-4.0 as defined in

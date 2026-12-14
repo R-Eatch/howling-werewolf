@@ -78,8 +78,9 @@ final class WerewolfUnitTests {
         InstinctTests.hotbar();
         FeralWanderTests.run();
         FullMoonTests.run();
+        com.howlingwerewolf.trial.MoonfallTests.run();
         animationResourcePaths();
-        System.out.println("27 werewolf unit checks passed");
+        System.out.println("28 werewolf unit checks passed");
     }
 
     private static void trialMusicSelection() {
@@ -146,7 +147,7 @@ final class WerewolfUnitTests {
 
     private static void trialMusicAssets() throws Exception {
         JsonObject bundled = json("sounds.json");
-        equal(Set.of("moonblood_howl", "feral_howl"), bundled.keySet(), "Both howls ship with the mod");
+        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise"), bundled.keySet(), "Built-in ritual sounds and howls");
         for (String id : bundled.keySet()) {
             var event = bundled.getAsJsonObject(id);
             equal("subtitles.howlingwerewolf." + id, event.get("subtitle").getAsString(), id + " subtitle");

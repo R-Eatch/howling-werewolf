@@ -12,6 +12,7 @@ public final class HWClientConfig {
     private static final ModConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ModConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
     private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
+    private static final ModConfigSpec.BooleanValue MOONFALL_AUDIO;
     private static final ModConfigSpec.BooleanValue PLAY_TRIAL_MUSIC;
     private static final ModConfigSpec.BooleanValue INSTINCT_VISUALS, INSTINCT_AUDIO;
 
@@ -37,6 +38,8 @@ public final class HWClientConfig {
         builder.push("audio");
         INSTINCT_AUDIO = builder.comment("Play Instinct growls, breathing, heartbeat and entry howl.")
                 .define("instinctAudio", true);
+        MOONFALL_AUDIO = builder.comment("Play the built-in Moonfall soundscape and pack howl near the altar.")
+                .define("moonfallAudio", true);
         PLAY_TRIAL_MUSIC = builder.comment("Play background music during the Alpha Trial and Realm Trials. Requires a trial music resource pack.")
                 .define("playTrialMusic", true);
         builder.pop();
@@ -53,6 +56,7 @@ public final class HWClientConfig {
     public static boolean skillScreenEffects() { return !SPEC.isLoaded() || SKILL_SCREEN_EFFECTS.get(); }
     public static boolean instinctVisuals() { return !SPEC.isLoaded() || INSTINCT_VISUALS.get(); }
     public static boolean instinctAudio() { return !SPEC.isLoaded() || INSTINCT_AUDIO.get(); }
+    public static boolean moonfallAudio() { return !SPEC.isLoaded() || MOONFALL_AUDIO.get(); }
     public static boolean playTrialMusic() { return !SPEC.isLoaded() || PLAY_TRIAL_MUSIC.get(); }
     public static void setNightfall(boolean value) {
         if (!SPEC.isLoaded()) return;

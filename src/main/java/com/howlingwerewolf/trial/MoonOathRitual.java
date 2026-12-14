@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
@@ -20,7 +21,8 @@ public enum MoonOathRitual {
     SUMMON_BROTHER("summon_brother", () -> ModItems.MOONBANE_PEARL.get(), () -> ModBlocks.WOLFSBANE.get()),
     OVERWORLD_TRIAL("overworld_trial", () -> ModItems.MOONBANE_PEARL.get()),
     NETHER_TRIAL("nether_trial", () -> ModItems.MOONBANE_PEARL.get()),
-    END_TRIAL("end_trial", () -> ModItems.MOONBANE_PEARL.get());
+    END_TRIAL("end_trial", () -> ModItems.MOONBANE_PEARL.get()),
+    MOONFALL("moonfall", () -> Items.NETHER_STAR, () -> ModItems.MOONBANE_PEARL.get());
 
     public static final int OUTER_DISTANCE = 3;
     public static final List<BlockPos> OUTER_OFFSETS = List.of(

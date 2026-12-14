@@ -72,6 +72,12 @@ public final class RitualAltarBlock extends BaseEntityBlock {
 
         boolean validOffering = !altar.isTrialActive() && !altar.isCompanionRitualActive()
                 && MoonOathRitual.acceptsOffering(held, central);
+        if (validOffering && MoonfallRitual.occupies(level, pos)) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.moonfall.busy");
+            }
+            return ItemInteractionResult.CONSUME;
+        }
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
@@ -99,9 +105,15 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             if (!level.isClientSide && !altar.isCompanionRitualActive()) altar.returnOffering(player);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!central || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
+        if (!central) return InteractionResult.PASS;
+        if (level.isClientSide && MoonOathRitual.MOONFALL.matchesOffering(altar.getOffering(), true)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
         if (altar.isTrialActive() || altar.isCompanionRitualActive()) {
             AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.already_active");
+        } else if (MoonOathRitual.MOONFALL.matchesOffering(altar.getOffering(), true)) {
+            MoonfallRitual.tryStart(serverPlayer, altar);
         } else if (altar.hasExpectedOffering()) {
             AlphaTrialManager.tryStart(serverPlayer, pos);
         } else if (MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) {

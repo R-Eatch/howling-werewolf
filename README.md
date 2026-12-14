@@ -6,12 +6,20 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.6.8** |
+| Mod version | **1.6.8-moonfall** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.8-neoforge.jar`. Install the same version on the server and on every client (network protocol 34). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.8-neoforge-moonfall.jar`. Install the same version on the server and on every client (network protocol 35). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## Moonfall · Experimental Moon-Oath ritual
+
+Build under an open sky in the Overworld. Place four regular Moon-Oath Altars at the center altar’s height, three blocks away in each cardinal direction. Offer one Nether Star at the center and a Moonbane Pearl at each outer altar. Right-click the center empty-handed. This consumes all five offerings. Anyone can start the ritual unless the server disables `gameplay.enableMoonfall`.
+
+The Overworld clock accelerates to the next full moon at nightfall (tick 13000) over about 30 seconds, with a seven-second afterglow. Calling during a full moon targets the following cycle. An imminent moonrise shortens the sequence. Even a paused daylight cycle advances during the call and retains its original setting afterwards. Leaving or breaking the altar will not undo the call. Its progress is saved with the world.
+
+Loaded crops and saplings within 12 blocks and up to five blocks above or below the altar receive extra random ticks. Lit vanilla furnaces, smokers and blast furnaces work faster and use fuel as usual. For the full effect, use Enhanced, step back seven to nine blocks and look slightly up. The soundscape is built in.
 
 ## v1.6.8
 

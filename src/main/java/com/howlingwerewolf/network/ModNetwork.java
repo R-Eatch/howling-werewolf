@@ -19,11 +19,12 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "34";
+    private static final String PROTOCOL = "35";
 
     /** Registers all gameplay payloads; handlers run on the main game thread by default. */
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL);
+        registrar.playToClient(MoonfallPacket.TYPE, MoonfallPacket.STREAM_CODEC, MoonfallPacket::handle);
         registrar.playToServer(CompanionActionPacket.TYPE, CompanionActionPacket.STREAM_CODEC, CompanionActionPacket::handle);
         registrar.playToClient(CompanionViewPacket.TYPE, CompanionViewPacket.STREAM_CODEC, CompanionViewPacket::handle);
         registrar.playToClient(SyncWerewolfDataPacket.TYPE, SyncWerewolfDataPacket.STREAM_CODEC,

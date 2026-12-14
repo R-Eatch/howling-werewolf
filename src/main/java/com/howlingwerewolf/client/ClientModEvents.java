@@ -58,6 +58,11 @@ public final class ClientModEvents {
             "key.categories.howlingwerewolf");
 
     @SubscribeEvent
+    public static void moonfallShaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
+        MoonfallRenderer.register(event);
+    }
+
+    @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(PunchyCompat::register);
         event.enqueueWork(HunterCrossbowRender::registerProperties);

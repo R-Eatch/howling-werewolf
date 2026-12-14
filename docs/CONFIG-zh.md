@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.6.8（Minecraft 1.21.1 / NeoForge）。
+本页适用于月厄狼人 1.6.8-moonfall（Minecraft 1.21.1 / NeoForge）。
 
 ## 文件位置
 
@@ -19,6 +19,7 @@
 
 | 键 | 默认值 | 范围 | 说明 |
 |---|---|---|---|
+| `enableMoonfall` | `true` | true / false | 允许启动噬昼，推进整个主世界的时间，昼夜循环暂停时也生效。关闭后不再接受新仪式。 |
 | `enableCompanions` | `true` | true / false | 商人、招募和随从指令的总开关。关闭后已有随从会暂时收起，背包物品不会删除，狩猎和冷却暂停；重新开启后恢复。 |
 | `enableCompanionSorting` | `true` | true / false | 单独开关整理功能。关闭只停止整理，不删除已登记的容器，也不移动物品。 |
 | `companionSortingReach` | `32` | 3–64 | 随从走不到跟前时，仍可隔空整理的最远距离（格）。能走到时随从总会走过去；设为 3 表示走不到就跳过。 |
@@ -118,6 +119,7 @@ cooldownMultiplier = 0.8
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
+| `moonfallAudio` | `true` | 播放噬昼仪式的内置声景与狼嚎，音量跟随方块滑块。 |
 | `playTrialMusic` | `true` | 在 Alpha 试炼和三界试炼期间播放背景音乐。保存为 `false` 后，当前曲目会淡出。重新开启后，正在进行的试炼会恢复音乐。音量由 Minecraft 的主音量和音乐滑块控制。 |
 
 ### 用资源包替换曲目
@@ -150,6 +152,6 @@ cooldownMultiplier = 0.8
 |---|---|---|
 | `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式和结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
 | `transformAnimationStyle` | `"dynamic"` | 仅接受小写 `"dynamic"` 或 `"classic"`。动态模式使用现代模型关键帧变身、玩家叠层倒放退毛收爪、野兽与四足切换的旋转演出，以及第一人称手臂的狼毛与利爪过渡（从 `assets/howlingwerewolf/werewolf_animations/dynamic/` 载入，支持资源包覆盖并按 **F3+T** 重载）。经典模式使用第三人称程序化过渡与第一人称手臂即时切换。 |
-| `skillScreenEffects` | `true` | 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
+| `skillScreenEffects` | `true` | 同时控制噬昼的地形光照、折射与视野变化。 仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
 
 从 1.5.6 升级时，`visualStyle` 取代旧的 `skillVisualEffects`。新版读取 `visualStyle` 并默认使用增强风格。如果旧配置曾关闭增强世界特效，请手动指定 `visualStyle = "classic"`。 [进阶与伤害](PROGRESSION-zh.md)

@@ -26,6 +26,7 @@ public final class HWConfig {
     public static final ModConfigSpec.BooleanValue SHOW_WEREWOLF_EQUIPMENT;
     public static final ModConfigSpec.BooleanValue ENABLE_WEREWOLF_AUTO_STEP;
     public static final ModConfigSpec.BooleanValue PREVENT_FULL_MOON_SLEEP;
+    public static final ModConfigSpec.BooleanValue ENABLE_MOONFALL;
     public static final ModConfigSpec.BooleanValue ENABLE_COMPANIONS;
     public static final ModConfigSpec.BooleanValue ENABLE_COMPANION_SORTING;
     public static final ModConfigSpec.IntValue COMPANION_SORTING_REACH;
@@ -45,6 +46,8 @@ public final class HWConfig {
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.push("gameplay");
+        ENABLE_MOONFALL = builder.comment("Allow the experimental Moonfall ritual to advance the Overworld clock to the next full moon, even with daylight cycle paused.")
+                .define("enableMoonfall", true);
         ENABLE_COMPANIONS = builder.comment(
                         "Enable werewolf merchants, recruitment and companion commands. Default is true.",
                         "The server controls this setting. Disabling parks existing companions without deleting belongings and pauses hunts/cooldowns until re-enabled.")

@@ -26,5 +26,7 @@ public final class CentralRitualAltarBlockItem extends BlockItem {
                 .withStyle(ChatFormatting.DARK_PURPLE));
         tooltip.add(Component.translatable("item.howlingwerewolf.central_ritual_altar.desc4")
                 .withStyle(ChatFormatting.RED));
+        tooltip.add(Component.translatable("item.howlingwerewolf.central_ritual_altar.moonfall")
+                .withStyle(ChatFormatting.AQUA));
     }
 }

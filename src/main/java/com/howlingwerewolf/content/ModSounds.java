@@ -22,6 +22,10 @@ public final class ModSounds {
             () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "moonblood_howl"), 64.0F));
     public static final DeferredHolder<SoundEvent, SoundEvent> FERAL_HOWL = SOUNDS.register("feral_howl",
             SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFALL = SOUNDS.register("moonfall",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONRISE = SOUNDS.register("moonrise",
+            SoundEvent::createVariableRangeEvent);
     private static final Map<TrialMusicTrack, DeferredHolder<SoundEvent, SoundEvent>> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
 
     static {

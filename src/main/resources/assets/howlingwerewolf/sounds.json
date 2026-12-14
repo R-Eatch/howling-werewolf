@@ -1,4 +1,12 @@
 {
+  "moonfall": {
+    "subtitle": "subtitles.howlingwerewolf.moonfall",
+    "sounds": [{ "name": "howlingwerewolf:moonfall", "stream": true }]
+  },
+  "moonrise": {
+    "subtitle": "subtitles.howlingwerewolf.moonrise",
+    "sounds": [{ "name": "howlingwerewolf:moonrise" }]
+  },
   "feral_howl": {
     "subtitle": "subtitles.howlingwerewolf.feral_howl",
     "sounds": [

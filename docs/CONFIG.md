@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.6.8 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.6.8-moonfall for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
@@ -19,6 +19,7 @@ All worlds share the global configuration. World-specific settings from earlier 
 
 | Key | Default | Range | What it does |
 |---|---|---|---|
+| `enableMoonfall` | `true` | true / false | Allow Moonfall to advance the Overworld clock, including when daylight cycling is paused. Disabling prevents new calls. |
 | `enableCompanions` | `true` | true / false | Master switch for merchants, recruitment and companion orders. When off, existing companions are put away without deleting their belongings, and hunts and cooldowns pause; everything resumes when it is turned back on. |
 | `enableCompanionSorting` | `true` | true / false | Switches sorting on its own. Turning it off only stops sorting; registered containers are kept and no items are moved. |
 | `companionSortingReach` | `32` | 3–64 | How far, in blocks, a companion can still sort a container it cannot walk up to. It always walks over when there is a way; 3 means it skips anything it cannot reach on foot. |
@@ -118,6 +119,7 @@ Edit the `[audio]` section of your local `config/howlingwerewolf-client.toml`.
 
 | Key | Default | What it does |
 |---|---|---|
+| `moonfallAudio` | `true` | Play the built-in Moonfall score and howl at the Blocks volume. |
 | `playTrialMusic` | `true` | Plays background music during the Alpha Trial and Realm Trials. Saving `false` fades out the current track. Turning it back on resumes music in an ongoing trial. Music follows Minecraft's Master and Music volume sliders. |
 
 ### Replacing tracks with a resource pack
@@ -150,6 +152,6 @@ Choose a style in the `[effects]` section of your local `config/howlingwerewolf-
 |---|---|---|
 | `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
 | `transformAnimationStyle` | `"dynamic"` | Accepts the lowercase values `"dynamic"` and `"classic"`. Dynamic uses keyframed Modern entrances, Player Overlay reversal, rotation flourishes on Beast and Quadruped switches, and animated first-person fur/claw transitions (loaded from `assets/howlingwerewolf/werewolf_animations/dynamic/`, reloadable with **F3+T**). Classic uses procedural third-person transitions and instant first-person arm changes. |
-| `skillScreenEffects` | `true` | In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
+| `skillScreenEffects` | `true` | Also controls Moonfall terrain lighting, refraction and FOV changes. In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
 
 When upgrading from 1.5.6, `visualStyle` replaces `skillVisualEffects`. The new release reads `visualStyle` and defaults to Enhanced. If you previously disabled enhanced world effects, set `visualStyle = "classic"` explicitly. [Combat and progression](PROGRESSION.md)
