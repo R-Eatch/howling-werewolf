@@ -68,15 +68,20 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     private int syncedMaxLevel;
 
     // Client-side only. Never write server settings to a save or to the client's common config.
-    private Boolean syncedInstinct, syncedMoonBlessing;
+    private Boolean syncedInstinct, syncedMoonBlessing, syncedMoonfall;
 
-    public void setSyncedRules(boolean instinct, boolean moonBlessing) {
+    public void setSyncedRules(boolean instinct, boolean moonBlessing, boolean moonfall) {
         syncedInstinct = instinct;
         syncedMoonBlessing = moonBlessing;
+        syncedMoonfall = moonfall;
     }
 
     public boolean instinctEnabled() {
         return syncedInstinct != null ? syncedInstinct : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_INSTINCT.get();
+    }
+
+    public boolean moonfallEnabled() {
+        return syncedMoonfall != null ? syncedMoonfall : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_MOONFALL.get();
     }
 
     public boolean moonBlessingEnabled() {

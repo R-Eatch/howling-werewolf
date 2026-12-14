@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-package com.howlingwerewolf.trial;
+package com.howlingwerewolf.moonfall;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

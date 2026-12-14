@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import com.howlingwerewolf.trial.stage.StageTrialType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
@@ -21,13 +20,10 @@ public enum MoonOathRitual {
     SUMMON_BROTHER("summon_brother", () -> ModItems.MOONBANE_PEARL.get(), () -> ModBlocks.WOLFSBANE.get()),
     OVERWORLD_TRIAL("overworld_trial", () -> ModItems.MOONBANE_PEARL.get()),
     NETHER_TRIAL("nether_trial", () -> ModItems.MOONBANE_PEARL.get()),
-    END_TRIAL("end_trial", () -> ModItems.MOONBANE_PEARL.get()),
-    MOONFALL("moonfall", () -> Items.NETHER_STAR, () -> ModItems.MOONBANE_PEARL.get());
+    END_TRIAL("end_trial", () -> ModItems.MOONBANE_PEARL.get());
 
-    public static final int OUTER_DISTANCE = 3;
-    public static final List<BlockPos> OUTER_OFFSETS = List.of(
-            new BlockPos(0, 0, -OUTER_DISTANCE), new BlockPos(OUTER_DISTANCE, 0, 0),
-            new BlockPos(0, 0, OUTER_DISTANCE), new BlockPos(-OUTER_DISTANCE, 0, 0));
+    public static final int OUTER_DISTANCE = RitualAltarLayout.OUTER_DISTANCE;
+    public static final List<BlockPos> OUTER_OFFSETS = RitualAltarLayout.OUTER_OFFSETS;
 
     private final String id;
     private final Supplier<? extends ItemLike> center;
@@ -74,13 +70,6 @@ public enum MoonOathRitual {
     }
 
     public static List<RitualAltarBlockEntity> findOuterAltars(ServerLevel level, BlockPos center) {
-        List<RitualAltarBlockEntity> altars = new ArrayList<>(OUTER_OFFSETS.size());
-        for (BlockPos offset : OUTER_OFFSETS) {
-            BlockPos pos = center.offset(offset);
-            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(ModBlocks.RITUAL_ALTAR.get())
-                    || !(level.getBlockEntity(pos) instanceof RitualAltarBlockEntity altar)) return List.of();
-            altars.add(altar);
-        }
-        return altars;
+        return RitualAltarLayout.findOuterAltars(level, center);
     }
 }

@@ -105,6 +105,7 @@ public final class ClientSkillVisuals {
             case Transform transform -> {
                 if (scene.getEntity(packet.casterId()) instanceof Player player) {
                     ClientFormPresentation.start(player, transform, now);
+                    FormChangeAudio.play(player, transform);
                 }
             }
             case PounceLaunch launch -> {

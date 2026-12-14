@@ -7,5 +7,9 @@ out vec3 direction;
 
 void main() {
     gl_Position = vec4(Position, 1.0);
-    direction = (Transform * vec4(UV0, 0.0, 1.0)).xyz;
+    // A point on the near plane includes the walk bob translation. The homogeneous
+    // difference cancels it exactly, keeping roll, yaw, FOV and off-axis projections.
+    vec4 nearPoint = Transform * vec4(UV0, -1.0, 1.0);
+    vec4 farPoint = Transform * vec4(UV0, 1.0, 1.0);
+    direction = farPoint.xyz * nearPoint.w - nearPoint.xyz * farPoint.w;
 }

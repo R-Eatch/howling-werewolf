@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.6.8-moonfall（Minecraft 1.21.1 / NeoForge）。
+本页适用于月厄狼人 1.6.9（Minecraft 1.21.1 / NeoForge）。
 
 ## 文件位置
 
@@ -19,7 +19,7 @@
 
 | 键 | 默认值 | 范围 | 说明 |
 |---|---|---|---|
-| `enableMoonfall` | `true` | true / false | 允许启动噬昼，推进整个主世界的时间，昼夜循环暂停时也生效。关闭后不再接受新仪式。 |
+| `enableMoonfall` | `true` | true / false | 允许启动噬昼，推进整个主世界的时间，昼夜循环暂停时也生效。关闭后隐藏相关提示并阻止新仪式，已开始的仪式会继续完成。 |
 | `enableCompanions` | `true` | true / false | 商人、招募和随从指令的总开关。关闭后已有随从会暂时收起，背包物品不会删除，狩猎和冷却暂停；重新开启后恢复。 |
 | `enableCompanionSorting` | `true` | true / false | 单独开关整理功能。关闭只停止整理，不删除已登记的容器，也不移动物品。 |
 | `companionSortingReach` | `32` | 3–64 | 随从走不到跟前时，仍可隔空整理的最远距离（格）。能走到时随从总会走过去；设为 3 表示走不到就跳过。 |
@@ -119,6 +119,8 @@ cooldownMultiplier = 0.8
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
+| `formChangeSoundStyle` | `"wildcall"` | `"wildcall"`（荒嗥）使用狼嚎与兽吼，`"classic"` 保留原有六段音效。独立于模型和动画样式。 |
+| `formChangeAudio` | `true` | 播放形态切换音效，音量跟随玩家滑块。 |
 | `moonfallAudio` | `true` | 播放噬昼仪式的内置声景与狼嚎，音量跟随方块滑块。 |
 | `playTrialMusic` | `true` | 在 Alpha 试炼和三界试炼期间播放背景音乐。保存为 `false` 后，当前曲目会淡出。重新开启后，正在进行的试炼会恢复音乐。音量由 Minecraft 的主音量和音乐滑块控制。 |
 

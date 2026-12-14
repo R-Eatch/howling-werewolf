@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-package com.howlingwerewolf.trial;
+package com.howlingwerewolf.moonfall;
 
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.network.MoonfallPacket;
+import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.trial.RitualAltarBlockEntity;
+import com.howlingwerewolf.trial.RitualAltarLayout;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -12,6 +14,9 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,12 +25,15 @@ import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.UUID;
+
 /** The offering buys a world event. It survives logout, a restart, and unloading or breaking the altar. */
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class MoonfallRitual extends SavedData {
     private static final Factory<MoonfallRitual> FACTORY = new Factory<>(MoonfallRitual::new, MoonfallRitual::load);
     private static final String KEY = "message.howlingwerewolf.moonfall.";
     private MoonfallClock clock;
+    private UUID caster = new UUID(0L, 0L);
     private MoonfallTimeField field;
     private BlockPos center = BlockPos.ZERO;
 
@@ -33,36 +41,55 @@ public final class MoonfallRitual extends SavedData {
         return level.getDataStorage().computeIfAbsent(FACTORY, "howlingwerewolf_moonfall");
     }
 
-    static boolean occupies(Level level, BlockPos pos) {
-        if (!(level instanceof ServerLevel server) || level.dimension() != Level.OVERWORLD) return false;
-        MoonfallRitual event = get(server);
-        return event.clock != null && (event.center.equals(pos)
-                || MoonOathRitual.OUTER_OFFSETS.contains(pos.subtract(event.center)));
+    // Kept outside the public oath catalogue. Only the altar layout and inventory are shared.
+    public static boolean accepts(ItemStack stack, boolean central) {
+        return central ? stack.is(Items.NETHER_STAR) : stack.is(ModItems.MOONBANE_PEARL.get());
     }
 
-    static void tryStart(ServerPlayer player, RitualAltarBlockEntity altar) {
+    public static boolean reserved(Player player, BlockPos pos) {
+        Level level = player.level();
+        if (!(level instanceof ServerLevel server) || level.dimension() != Level.OVERWORLD) return false;
+        MoonfallRitual event = get(server);
+        if (event.clock == null || !(event.center.equals(pos)
+                || RitualAltarLayout.OUTER_OFFSETS.contains(pos.subtract(event.center)))) return false;
+        reject(player, KEY + "busy");
+        return true;
+    }
+
+    public static boolean activate(Player player, RitualAltarBlockEntity altar) {
+        if (!accepts(altar.getOffering(), true)) return false;
+        if (player instanceof ServerPlayer server) tryStart(server, altar);
+        return true;
+    }
+
+    private static void reject(Player player, String key) {
+        player.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.RED));
+    }
+
+    private static void tryStart(ServerPlayer player, RitualAltarBlockEntity altar) {
         ServerLevel level = player.serverLevel();
         BlockPos pos = altar.getBlockPos();
         if (!HWConfig.ENABLE_MOONFALL.get()) {
-            AlphaTrialManager.reject(player, KEY + "disabled");
+            reject(player, KEY + "disabled");
         } else if (level.dimension() != Level.OVERWORLD) {
-            AlphaTrialManager.reject(player, "message.howlingwerewolf.trial.overworld_only");
+            reject(player, KEY + "sky");
         } else if (get(level).clock != null) {
-            AlphaTrialManager.reject(player, KEY + "busy");
+            reject(player, KEY + "busy");
         } else if (!level.canSeeSky(pos.above())) {
-            AlphaTrialManager.reject(player, KEY + "sky");
+            reject(player, KEY + "sky");
         } else {
-            var outer = MoonOathRitual.findOuterAltars(level, pos);
-            var ritual = MoonOathRitual.MOONFALL;
+            var outer = RitualAltarLayout.findOuterAltars(level, pos);
             if (altar.getLevel() != level || !altar.isCentral() || altar.isTrialActive()
-                    || altar.isCompanionRitualActive() || !ritual.matchesOffering(altar.getOffering(), true)
-                    || !ritual.matchesOuterAltars(outer)) {
-                AlphaTrialManager.reject(player, KEY + "offerings");
+                    || altar.isCompanionRitualActive() || !accepts(altar.getOffering(), true)
+                    || outer.size() != RitualAltarLayout.OUTER_OFFSETS.size()
+                    || outer.stream().anyMatch(side -> !accepts(side.getOffering(), false))) {
+                reject(player, KEY + "offerings");
                 return;
             }
 
             MoonfallRitual event = get(level);
             event.center = pos.immutable();
+            event.caster = player.getUUID();
             event.clock = new MoonfallClock(level.getGameTime(), level.getDayTime());
             event.setDirty();
             altar.consumeOffering();
@@ -76,7 +103,7 @@ public final class MoonfallRitual extends SavedData {
     }
 
     private void sync(ServerLevel level, boolean ended) {
-        PacketDistributor.sendToPlayersInDimension(level, new MoonfallPacket(center, clock, ended));
+        PacketDistributor.sendToPlayersInDimension(level, new MoonfallPacket(center, clock, caster, ended));
     }
 
     @SubscribeEvent
@@ -127,6 +154,7 @@ public final class MoonfallRitual extends SavedData {
         if (tag.contains("StartedAt", Tag.TAG_LONG) && tag.contains("StartDay", Tag.TAG_LONG)
                 && tag.contains("Center", Tag.TAG_LONG)) {
             event.clock = new MoonfallClock(tag.getLong("StartedAt"), tag.getLong("StartDay"));
+            if (tag.hasUUID("Caster")) event.caster = tag.getUUID("Caster");
             event.center = BlockPos.of(tag.getLong("Center"));
         }
         return event;
@@ -137,6 +165,7 @@ public final class MoonfallRitual extends SavedData {
         if (clock != null) {
             tag.putLong("StartedAt", clock.startedAt());
             tag.putLong("StartDay", clock.startDay());
+            tag.putUUID("Caster", caster);
             tag.putLong("Center", center.asLong());
         }
         return tag;

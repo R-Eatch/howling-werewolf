@@ -1,6 +1,7 @@
 package com.howlingwerewolf.trial;
 
 import com.howlingwerewolf.companion.CompanionRitual;
+import com.howlingwerewolf.moonfall.MoonfallRitual;
 import com.howlingwerewolf.trial.stage.StageTrialController;
 import com.howlingwerewolf.trial.stage.StageTrialType;
 import com.mojang.serialization.Codec;
@@ -71,13 +72,8 @@ public final class RitualAltarBlock extends BaseEntityBlock {
         }
 
         boolean validOffering = !altar.isTrialActive() && !altar.isCompanionRitualActive()
-                && MoonOathRitual.acceptsOffering(held, central);
-        if (validOffering && MoonfallRitual.occupies(level, pos)) {
-            if (player instanceof ServerPlayer serverPlayer) {
-                AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.moonfall.busy");
-            }
-            return ItemInteractionResult.CONSUME;
-        }
+                && (MoonOathRitual.acceptsOffering(held, central) || MoonfallRitual.accepts(held, central));
+        if (validOffering && MoonfallRitual.reserved(player, pos)) return ItemInteractionResult.CONSUME;
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
@@ -106,14 +102,10 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!central) return InteractionResult.PASS;
-        if (level.isClientSide && MoonOathRitual.MOONFALL.matchesOffering(altar.getOffering(), true)) {
-            return InteractionResult.SUCCESS;
-        }
+        if (MoonfallRitual.activate(player, altar)) return InteractionResult.sidedSuccess(level.isClientSide);
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
         if (altar.isTrialActive() || altar.isCompanionRitualActive()) {
             AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.already_active");
-        } else if (MoonOathRitual.MOONFALL.matchesOffering(altar.getOffering(), true)) {
-            MoonfallRitual.tryStart(serverPlayer, altar);
         } else if (altar.hasExpectedOffering()) {
             AlphaTrialManager.tryStart(serverPlayer, pos);
         } else if (MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) {

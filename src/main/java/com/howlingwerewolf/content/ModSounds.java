@@ -24,8 +24,27 @@ public final class ModSounds {
             SoundEvent::createVariableRangeEvent);
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFALL = SOUNDS.register("moonfall",
             SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFALL_DUSK = SOUNDS.register("moonfall_dusk",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFALL_DAWN = SOUNDS.register("moonfall_dawn",
+            SoundEvent::createVariableRangeEvent);
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONRISE = SOUNDS.register("moonrise",
             SoundEvent::createVariableRangeEvent);
+    public record ShiftSound(DeferredHolder<SoundEvent, SoundEvent> classic,
+                             DeferredHolder<SoundEvent, SoundEvent> wildcall) {
+        private ShiftSound(String id) {
+            this(SOUNDS.register("shift_" + id, SoundEvent::createVariableRangeEvent),
+                    SOUNDS.register("wildcall_" + id, SoundEvent::createVariableRangeEvent));
+        }
+    }
+
+    public static final ShiftSound SHIFT_WOLF = new ShiftSound("wolf");
+    public static final ShiftSound SHIFT_HUMAN = new ShiftSound("human");
+    public static final ShiftSound SHIFT_BEAST = new ShiftSound("beast");
+    public static final ShiftSound SHIFT_UNBEAST = new ShiftSound("unbeast");
+    public static final ShiftSound SHIFT_STRIDE = new ShiftSound("stride");
+    public static final ShiftSound SHIFT_RISE = new ShiftSound("rise");
+
     private static final Map<TrialMusicTrack, DeferredHolder<SoundEvent, SoundEvent>> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
 
     static {

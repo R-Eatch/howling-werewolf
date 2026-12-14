@@ -62,21 +62,13 @@ public final class ClientForgeEvents {
     }
 
     @SubscribeEvent
-    public static void beginFrame(RenderFrameEvent.Pre event) {
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        ClientMoonfall.beginFrame(partial);
-        ClientFeralMovement.track(Minecraft.getInstance(), partial);
-    }
-
-    @SubscribeEvent
-    public static void restoreMoonfallClock(RenderFrameEvent.Post event) {
-        ClientMoonfall.endFrame();
+    public static void trackFeralTarget(RenderFrameEvent.Pre event) {
+        ClientFeralMovement.track(Minecraft.getInstance(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
     @SubscribeEvent
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientMoonfall.tick(minecraft);
         ClientPounceTarget.tick();
         ClientSkillVisuals.tick();
         ClientScentTracking.tick();
@@ -144,7 +136,6 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void renderSkillGeometry(RenderLevelStageEvent event) {
-        ClientMoonfall.render(event);
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
             ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
@@ -161,7 +152,6 @@ public final class ClientForgeEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void skillFov(ViewportEvent.ComputeFov event) {
         ClientSkillScreenEffects.fov(event);
-        ClientMoonfall.fov(event);
     }
 
     @SubscribeEvent

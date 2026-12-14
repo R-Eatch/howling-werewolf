@@ -85,7 +85,7 @@ final class MoonOathJeiCategory extends AbstractRecipeCategory<MoonOathRitual> {
         graphics.drawString(font, Component.translatable(key + ".title"), 2, 2, 0xFF49355D, false);
 
         StageTrialType stage = StageTrialType.forRitual(ritual);
-        Component requirements = ritual == MoonOathRitual.SUMMON_BROTHER || ritual == MoonOathRitual.MOONFALL
+        Component requirements = ritual == MoonOathRitual.SUMMON_BROTHER
                 ? Component.translatable(key + ".requirements")
                 : Component.translatable(key + ".requirements", stage == null ? AlphaTrialManager.MIN_LEVEL : stage.requiredLevel(),
                         (int) AlphaTrialManager.BARRIER_RADIUS);

@@ -85,7 +85,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     private float frameBlend, moonX = -1, scroll, scrollGoal, underlineX = -1, underlineWidth, rotation = -24;
     private boolean dragging, draggingScroll;
     private long pageOpened = Util.getMillis(), lastFrame = pageOpened;
-    private boolean builtForWerewolf;
+    private boolean builtForWerewolf, builtWithMoonfallHint;
     private @Nullable RemotePlayer figure;
 
     public WerewolfProgressionScreen() {
@@ -107,6 +107,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         tall = Math.round(height / uiScale);
         WerewolfData data = getData();
         builtForWerewolf = data != null && data.isWerewolf();
+        builtWithMoonfallHint = showMoonfallHint(data);
         layout(data);
         buildTabs();
         if (data != null && data.isWerewolf()) {
@@ -308,7 +309,16 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
                 lead = false;
             }
         }
+        if (builtWithMoonfallHint) {
+            var clue = Component.translatable(KEY + "guide.beast.moonfall").withStyle(net.minecraft.ChatFormatting.BOLD);
+            writeMarked(clue, MoonUi.tint(0xFF583B91, 0xFFF8D899), 2, Mark.STAR, 15);
+        }
         finishArticle();
+    }
+
+    private boolean showMoonfallHint(@Nullable WerewolfData data) {
+        return page == Page.GUIDE && WerewolfGuideBook.CHAPTERS.get(chapter).id().equals("beast")
+                && data != null && data.hasDefeatedAlpha() && data.moonfallEnabled();
     }
 
     private void buildTrialButtons(@Nullable WerewolfData data) {
@@ -405,14 +415,19 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     }
 
     private void write(Component text, int color, int gapAfter) {
-        List<FormattedCharSequence> lines = font.split(text, articleWidth);
-        for (int i = 0; i < lines.size(); i++) article.add(new Line(lines.get(i), color, i == lines.size() - 1 ? gapAfter : 0, 0, false));
+        writeMarked(text, color, gapAfter, Mark.NONE, 0);
     }
 
     /** A list entry: the mark hangs in the margin so wrapped lines align under the text. */
     private void writeBullet(Component text, int color, int gapAfter) {
-        List<FormattedCharSequence> lines = font.split(text, articleWidth - BULLET_INDENT);
-        for (int i = 0; i < lines.size(); i++) article.add(new Line(lines.get(i), color, i == lines.size() - 1 ? gapAfter : 0, BULLET_INDENT, i == 0));
+        writeMarked(text, color, gapAfter, Mark.DOT, BULLET_INDENT);
+    }
+
+    private void writeMarked(Component text, int color, int gapAfter, Mark mark, int indent) {
+        List<FormattedCharSequence> lines = font.split(text, articleWidth - indent);
+        for (int i = 0; i < lines.size(); i++) {
+            article.add(new Line(lines.get(i), color, i == lines.size() - 1 ? gapAfter : 0, indent, i == 0 ? mark : Mark.NONE));
+        }
     }
 
     private void finishArticle() {
@@ -452,7 +467,10 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     @Override
     public void tick() {
         WerewolfData data = getData();
-        if ((data != null && data.isWerewolf()) != builtForWerewolf) { rebuildWidgets(); return; }
+        if ((data != null && data.isWerewolf()) != builtForWerewolf || builtWithMoonfallHint != showMoonfallHint(data)) {
+            rebuildWidgets();
+            return;
+        }
         refresh();
     }
 
@@ -720,7 +738,15 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
                     if (scroll < articleLength - articleHeight - 1) fade = Math.min(fade, (articleY + articleHeight - y - 8) / 12F);
                 }
                 int ink = MoonUi.alpha(line.color(), reveal * Mth.clamp(fade, 0, 1));
-                if (line.marked()) MoonUi.disc(graphics, articleX + 2.5F, y + 3.5F, 1.6F, ink);
+                if (line.mark() == Mark.STAR) {
+                    float cx = articleX + 5, cy = y + 4;
+                    float pulse = .5F + .5F * Mth.sin((Util.getMillis() - pageOpened) * .002F);
+                    MoonUi.glow(graphics, cx, cy, 6 + 2 * pulse, MoonUi.alpha(ink, .35F + .2F * pulse));
+                    MoonUi.line(graphics, cx - 4, cy, cx + 4, cy, 1, ink);
+                    MoonUi.line(graphics, cx, cy - 5, cx, cy + 5, 1, ink);
+                    MoonUi.disc(graphics, cx, cy, 2, ink);
+                }
+                if (line.mark() == Mark.DOT) MoonUi.disc(graphics, articleX + 2.5F, y + 3.5F, 1.6F, ink);
                 graphics.text(font, line.text(), articleX + line.indent(), y, ink, false);
             }
             y += 10 + line.gap();
@@ -1005,7 +1031,8 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
 
     // ------------------------------------------------------------------ parts
 
-    private record Line(FormattedCharSequence text, int color, int gap, int indent, boolean marked) {}
+    private enum Mark { NONE, DOT, STAR }
+    private record Line(FormattedCharSequence text, int color, int gap, int indent, Mark mark) {}
     private enum Page { TREE, ABILITIES, GUIDE }
 
     /** One word in the upper band; the screen draws the sliding underline. */

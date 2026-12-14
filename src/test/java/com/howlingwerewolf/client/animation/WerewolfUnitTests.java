@@ -78,7 +78,7 @@ final class WerewolfUnitTests {
         InstinctTests.hotbar();
         FeralWanderTests.run();
         FullMoonTests.run();
-        com.howlingwerewolf.trial.MoonfallTests.run();
+        com.howlingwerewolf.moonfall.MoonfallTests.run();
         animationResourcePaths();
         System.out.println("28 werewolf unit checks passed");
     }
@@ -146,14 +146,36 @@ final class WerewolfUnitTests {
     }
 
     private static void trialMusicAssets() throws Exception {
+        AudioAssets.decode("shift_wolf", 46, 1);
+        AudioAssets.decode("shift_human", 34, 1);
+        AudioAssets.decode("shift_beast", 52, 1);
+        AudioAssets.decode("shift_unbeast", 34, 1);
+        AudioAssets.decode("shift_stride", 38, 1);
+        AudioAssets.decode("shift_rise", 34, 1);
+        AudioAssets.decode("wildcall_wolf", 61, 1);
+        AudioAssets.decode("wildcall_wolf2", 61, 1);
+        AudioAssets.decode("wildcall_beast", 61, 1);
+        AudioAssets.decode("wildcall_beast2", 61, 1);
+        AudioAssets.decode("wildcall_unbeast", 39, 1);
+        AudioAssets.decode("wildcall_stride", 29, 1);
+        AudioAssets.decode("wildcall_rise", 33, 1);
+        AudioAssets.decode("wildcall_human", 32, 1);
         JsonObject bundled = json("sounds.json");
-        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise"), bundled.keySet(), "Built-in ritual sounds and howls");
+        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise", "moonfall_dawn", "moonfall_dusk",
+                "wildcall_wolf", "wildcall_human", "wildcall_beast", "wildcall_unbeast", "wildcall_stride", "wildcall_rise",
+                "shift_wolf", "shift_human", "shift_beast", "shift_unbeast", "shift_stride", "shift_rise"),
+                bundled.keySet(), "Built-in sounds");
         for (String id : bundled.keySet()) {
             var event = bundled.getAsJsonObject(id);
             equal("subtitles.howlingwerewolf." + id, event.get("subtitle").getAsString(), id + " subtitle");
-            equal("howlingwerewolf:" + id, event.getAsJsonArray("sounds").get(0).getAsJsonObject()
-                    .get("name").getAsString(), id + " sound");
-            Objects.requireNonNull(WerewolfUnitTests.class.getResource(ASSETS + "sounds/" + id + ".ogg"), id);
+            var takes = event.getAsJsonArray("sounds");
+            int expectedTakes = id.equals("wildcall_wolf") || id.equals("wildcall_beast") ? 2 : 1;
+            equal(expectedTakes, takes.size(), id + " takes");
+            for (int i = 0; i < takes.size(); i++) {
+                String file = id + (i == 0 ? "" : "2");
+                equal("howlingwerewolf:" + file, takes.get(i).getAsJsonObject().get("name").getAsString(), file);
+                Objects.requireNonNull(WerewolfUnitTests.class.getResource(ASSETS + "sounds/" + file + ".ogg"), file);
+            }
         }
         Path pack = Path.of(System.getProperty("trialMusicPack"));
         equal(false, TrialMusicTrack.optional(ResourceLocation.parse("howlingwerewolf:moonblood_howl")), "Howl is required");

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-package com.howlingwerewolf.trial;
+package com.howlingwerewolf.moonfall;
 
 /** One clock shared by the server, the sky and the score. Game time itself never accelerates. */
 public record MoonfallClock(long startedAt, long startDay) {
@@ -19,6 +19,14 @@ public record MoonfallClock(long startedAt, long startDay) {
     // If the full moon is already about to rise, play only the last part of the score.
     public int duration() {
         return (int) Math.clamp(remaining() / 2, 1, ASCENT);
+    }
+
+    /** First ticks on which cos(2 pi * DimensionType.timeOfDay) changes sign in the Overworld.
+     * The daylight angle eases at noon, so the horizon is offset from 0 and 12000. */
+    public long horizon(long age) {
+        long day = dayAt(age);
+        int phase = Math.floorMod(day, 24_000);
+        return Math.floorDiv(day, 24_000) * 2 + (phase < 12_786 ? 0 : phase < 23_215 ? 1 : 2);
     }
 
     public double seconds(double age) {

@@ -98,14 +98,39 @@ void main() {
     inner=mix(inner,ink,wolf);
     color=mix(color,inner,shell);
     color+=flame*exp(-ridge*44.)*.87;
-    // A broken accretion band bends across the black disc; it vanishes before the wolf appears.
-    vec2 band=rot(.21+.075*sin(t*.77))*uv;
-    float path=band.y+.16*sin(2.*band.x+t*.4)-.08;
-    float grain=cloud(vec2(band.x*4.-t*2.,path*28.));
-    float dust=exp(-abs(path)*10.)*(.35+grain*.74);
-    float wisp=exp(-abs(path)*118.)*(.47+.66*jets);
-    color+=mix(gold,vec3(1.,.93,.62),wisp)*(dust*.38+wisp*.83)
-        *smoothstep(8.,16.,t)*(1.-smoothstep(25.,28.,t))*(1.-smoothstep(1.2,2.3,r));
+    // An inclined disc. Its rear image crosses above the photon sphere and curls
+    // back under the near lip. The approaching edge is blue-white, the far one copper.
+    float disc=smoothstep(3.,12.,t)*(1.-smoothstep(28.22,29.87,t));
+    if (disc>.0) {
+        vec2 b=rot(.255+.078*sin(t*.52)+.21*gather)*uv;
+        float opening=.215+.038*sin(t*.83)+.072*gather;
+        float waist=1.-smoothstep(.18,1.83,abs(b.x));
+        float doppler=smoothstep(-2.,2.,b.x);
+        vec3 gas=mix(vec3(.97,.146,.023),vec3(1.,.735,.31),doppler);
+        gas=mix(gas,silver,gather);
+        float orbit=t*.49+.133*t*t;
+        for (int j=0;j<2;j++) {
+            bool back=j==1;
+            float y=back ? b.y-.64*waist : -b.y+.077*waist;
+            vec2 film=vec2(b.x,y/opening);
+            float d=length(film);
+            float edge=smoothstep(.82,1.22,d)*(1.-smoothstep(1.54,2.84,d));
+            edge*=smoothstep(-.055,.072,y);
+            if (edge<=0.) continue;
+            vec2 stream=rot(orbit*(back ? -.83 : .83)+d*2.7)*film/max(.01,d);
+            float fidelity=1.-smoothstep(.025,.094,aa/opening);
+            float folds=mix(.50,cloud(3.*stream+vec2(7.*d,2.*d-t*.41)),.46+.54*fidelity);
+            float heat=smoothstep(.21,.82,folds);
+            float filament=sin(d*32.+2.*folds+stream.x*1.4)*fidelity;
+            float strand=exp(-abs(d-1.255)*18.)+.73*exp(-abs(d-1.68)*33.);
+            vec3 emission=gas*(.37+.68*heat+.23*filament)+mix(vec3(1.,.72,.35),silver,doppler)*strand;
+            color+=disc*edge*emission*(back ? .77 : 1.)*(.68+.61*doppler);
+        }
+        float upper=abs(length(vec2(b.x,b.y*1.11))-1.25);
+        color+=disc*mix(gas,silver,.12)*exp(-upper*20.)*smoothstep(-.04,.52,b.y)*(.38+jets);
+        float caustic=abs(length(vec2(b.x,b.y*1.26))-1.125);
+        color+=disc*gas*exp(-caustic*23.)*smoothstep(.12,.58,-b.y)*(.42+jets);
+    }
 
     // Eight phase seals on a counter-rotating copper epicycle.
     float seals=smoothstep(3.,7.,t)*(1.-smoothstep(26.7,29.4,t));

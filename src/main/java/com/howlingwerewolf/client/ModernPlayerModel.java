@@ -424,7 +424,7 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
     /**
      * In the source Beast rig the leg controllers share their origins with the lower ends of the
      * thighs (Y 16.925), and the body controller is up at Y 51.5925. The pelvis is at Y 29.19.
-     * Rebase these empty, unrotated groups once, preserving the children's world rest transforms.
+     * Rebase the empty controller groups once, preserving the children's world rest transforms.
      * This also corrects resource packs using the original skeleton, before IK and clips sample it.
      */
     private void normalizeBeastPivots() {
@@ -433,15 +433,27 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
         for (String name : List.of("rightLeg", "leftLeg")) {
             ModelPart thigh = rig.bone(name);
             rebase(thigh, thigh.x, waist.y, waist.z);
+            boolean right = name.equals("rightLeg");
+            ModelPart shin = rig.bone(right ? "right_leg_lower" : "left_leg_lower");
+            // The exported knee sits outside both meshes. Rotate inside their shared volume
+            // instead. Only compensate rigs with the original local pivot and bind rotation.
+            if (shin.x == 0 && shin.yRot == 0 && shin.zRot == 0
+                    && Math.abs(shin.y + 3.13632F) < .001F && Math.abs(shin.z - 4.98548F) < .001F
+                    && Math.abs(shin.xRot + 157.5F * Mth.DEG_TO_RAD) < .001F) {
+                // Center of the largest sphere shared by thigh and shin (~0.65 model pixels).
+                rebase(shin, right ? -1.37F : 1.37F, 2.76F, -0.23F);
+            }
         }
     }
 
     private static void rebase(ModelPart group, float x, float y, float z) {
-        float dx = group.x - x, dy = group.y - y, dz = group.z - z;
+        // Children are expressed in the group's rotated local space.
+        Vector3f shift = new Quaternionf().rotationZYX(group.zRot, group.yRot, group.xRot)
+                .transformInverse(new Vector3f(group.x - x, group.y - y, group.z - z));
         group.setPos(x, y, z);
         group.setInitialPose(group.storePose());
         for (ModelPart child : group.children.values()) {
-            child.setPos(child.x + dx, child.y + dy, child.z + dz);
+            child.setPos(child.x + shift.x, child.y + shift.y, child.z + shift.z);
             child.setInitialPose(child.storePose());
         }
     }

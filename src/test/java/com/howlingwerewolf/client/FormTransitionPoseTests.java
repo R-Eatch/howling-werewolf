@@ -182,12 +182,44 @@ public final class FormTransitionPoseTests {
         return pose.last().pose().getTranslation(new Vector3f());
     }
 
+    // Axis-aligned world bounds can overlap even across a visible gap. The knee must
+    // remain inside both rotated solids by at least half a model pixel.
+    private static void assertInsideMesh(BlockbenchModel.Baked rig, String name, Vector3f point) {
+        var pose = new PoseStack();
+        rig.transform(name, pose);
+        for (var entry : rig.bone(name).children.entrySet()) {
+            if (!entry.getKey().startsWith("cube_")) continue;
+            ModelPart part = entry.getValue();
+            pose.pushPose();
+            part.translateAndRotate(pose);
+            var local = new org.joml.Matrix4f(pose.last().pose()).invert()
+                    .transformPosition(new Vector3f(point)).mul(16);
+            pose.popPose();
+            for (var cube : part.cubes) {
+                var min = new Vector3f(Float.POSITIVE_INFINITY);
+                var max = new Vector3f(Float.NEGATIVE_INFINITY);
+                for (var face : cube.polygons) for (var vertex : face.vertices) {
+                    min.min(vertex.pos);
+                    max.max(vertex.pos);
+                }
+                if (local.x >= min.x + .5F && local.x <= max.x - .5F
+                        && local.y >= min.y + .5F && local.y <= max.y - .5F
+                        && local.z >= min.z + .5F && local.z <= max.z - .5F) return;
+            }
+        }
+        throw new AssertionError("Knee outside " + name);
+    }
+
     private static void beastStride() throws Exception {
         var rig = baked(WerewolfForm.BEAST);
         var rest = bounds(rig.paths().get("right_leg_upper"), false);
+        var lowerRest = bounds(rig.paths().get("right_leg_lower"));
         var model = new ModernPlayerModel<>(WerewolfForm.BEAST, rig);
         close(0, rest.min().distance(bounds(rig.paths().get("right_leg_upper"), false).min()),
                 "Hip rebase preserves the authored rest geometry");
+        var lower = bounds(rig.paths().get("right_leg_lower"));
+        close(0, lowerRest.min().distance(lower.min()), "Knee rebase preserves the shin and paw");
+        close(0, lowerRest.max().distance(lower.max()), "Knee rebase preserves the shin and paw");
         float minOverlap = Float.POSITIVE_INFINITY;
         int samples = 0;
         for (int phase = 0; phase < 16; phase++) {
@@ -213,6 +245,9 @@ public final class FormTransitionPoseTests {
                         PoseStack pose = new PoseStack();
                         rig.transform("body", pose);
                         String leg = side + "Leg";
+                        var knee = pivot(rig, side + "_leg_lower");
+                        assertInsideMesh(rig, side + "_leg_upper", knee);
+                        assertInsideMesh(rig, side + "_leg_lower", knee);
                         float x = rig.bone(leg).getInitialPose().x - rig.bone("waist").getInitialPose().x;
                         Vector3f socket = pose.last().pose().transformPosition(x / 16, 0, 0, new Vector3f());
                         close(0, pivot(rig, leg).distance(socket), "Thigh follows the rolled hip socket");

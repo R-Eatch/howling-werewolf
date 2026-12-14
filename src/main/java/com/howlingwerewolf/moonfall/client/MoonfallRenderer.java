@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-package com.howlingwerewolf.client;
+package com.howlingwerewolf.moonfall.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.client.ClientEffectStyle;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -23,7 +24,7 @@ import org.lwjgl.opengl.GL30;
 
 import java.io.IOException;
 
-import static com.howlingwerewolf.client.ClientMoonfall.smooth;
+import static com.howlingwerewolf.moonfall.client.MoonfallScene.smooth;
 import static com.howlingwerewolf.client.ClientSkillGeometry.*;
 
 /** Celestial dome, ground engraving, eclipsing disc and a depth-aware pass before the player's hands. */
@@ -102,27 +103,24 @@ final class MoonfallRenderer {
         return MOON.shader != null && DIAL.shader != null && SKY.shader != null;
     }
 
-    static void draw(RenderLevelStageEvent event, Vec3 origin, double t, double fade, float sun, double turns) {
+    static void draw(RenderLevelStageEvent event, Vec3 origin, MoonfallScene shot, double fade) {
         Stage stage = event.getStage();
         if (!ready()) return;
         var camera = event.getCamera();
         Vec3 eye = camera.getPosition();
         Vec3 base = origin.subtract(eye);
         var view = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
-        var frame = new Vector4f((float) t, (float) fade, (float) (sun * TAU), (float) turns);
+        double t = shot.time();
+        var frame = new Vector4f((float) t, (float) fade, (float) shot.sun(), (float) shot.turns());
         if (stage == Stage.AFTER_SKY) {
+            SKY.shader.safeGetUniform("Zenith").set((float) base.x, (float) base.y, (float) base.z);
             SKY.quad(view.invert(), frame, Vec3.ZERO, EAST, UP, 1);
             return;
         }
 
-        double release = smooth(29.94, 30.55, t);
-        double depart = smooth(33.75, 37, t);
-        double height = 1.17 + 1.55 * smooth(0, 5, t) + .79 * smooth(5, 24, t)
-                - .83 * smooth(26, 29.9, t) + 1.62 * release + depart * 11;
-        Vec3 focus = origin.add(0, height, 0);
+        Vec3 focus = origin.add(0, shot.height(), 0);
         Vec3 relative = focus.subtract(eye);
-        double radius = (.15 + .61 * smooth(0, 5, t) + .44 * smooth(5, 26, t))
-                * (1 - .93 * smooth(27, 29.85, t)) + release * 1.66 + depart * .88;
+        double radius = shot.radius();
         if (stage == Stage.AFTER_LEVEL) {
             if (LIGHTING.shader != null && ClientEffectStyle.current().usesScreenEffects()) {
                 relight(view, frame, base, relative, radius);
@@ -140,7 +138,7 @@ final class MoonfallRenderer {
         Vec3 right = normal.cross(UP);
         right = right.lengthSqr() < .0001 ? EAST : right.normalize();
         Vec3 up = right.cross(normal).normalize();
-        frame.y *= (float) (smooth(.24, radius + .27, distance) * (1 - depart));
+        frame.y *= (float) (smooth(.24, radius + .27, distance) * (1 - shot.depart()));
         MOON.quad(view, frame, relative, right.scale(radius * 3), up.scale(radius * 3), 3);
     }
 
@@ -169,6 +167,8 @@ final class MoonfallRenderer {
             var clip = view.transform(new Vector4f((float) core.x, (float) core.y, (float) core.z, 1));
             LIGHTING.shader.safeGetUniform("Beacon").set(clip.x, clip.y, clip.z, clip.w);
             LIGHTING.shader.safeGetUniform("Altar").set((float) base.x, (float) base.y, (float) base.z, (float) (core.y - base.y));
+            LIGHTING.shader.safeGetUniform("ViewProjection").set(view);
+            LIGHTING.shader.safeGetUniform("Solar").set((float) -Math.sin(frame.z), (float) Math.cos(frame.z), 0F);
             frame.z = (float) radius;
             LIGHTING.quad(view.invert(), frame, Vec3.ZERO, EAST, UP, 1);
         } finally {

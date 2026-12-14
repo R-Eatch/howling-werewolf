@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-package com.howlingwerewolf.client;
+package com.howlingwerewolf.moonfall.client;
 
 import net.minecraft.world.phys.Vec3;
 
-import static com.howlingwerewolf.client.ClientMoonfall.smooth;
+import static com.howlingwerewolf.moonfall.client.MoonfallScene.smooth;
 import static com.howlingwerewolf.client.ClientSkillGeometry.*;
 
 /** The physical orrery. Every trail is sampled backwards in score time, independent of FPS. */
@@ -66,6 +66,7 @@ final class MoonfallGeometry {
             }
         }
 
+        if (force > 0) fragments(layers, origin, core, eye, t, force * smooth(4, 14, t), pull);
         // Sand climbs into the escapement. At the downbeat it reverses into a falling silver shower.
         double energy = strength * (smooth(1, 7, t) * (1 - smooth(29.34, 29.77, t)) + burst);
         for (int i = 0; i < 184 && energy > 0; i++) {
@@ -105,6 +106,37 @@ final class MoonfallGeometry {
                 Vec3 next = radial(core.lerp(endpoint, u), span * 2.3, angle + u * 7 + t, span * (6 + i * .82));
                 beam(glow, last, next, .087, i % 2 == 0 ? ICE : PEARL, span * rise * .5, span * rise * .5);
                 last = next;
+            }
+        }
+    }
+
+    // Double-sided flakes turn from dark shale to incandescent copper as they fall inward.
+    // A deterministic phase per flake keeps the same orbit across frame rates and late joins.
+    private static void fragments(Layers layers, Vec3 origin, Vec3 core, Vec3 eye, double t, double force, double pull) {
+        if (force <= 0) return;
+        for (int i = 0; i < 96; i++) {
+            double clock = i * .618033989 + (.05 + .004 * (i % 9)) * (t + .018 * t * t);
+            double u = clock - Math.floor(clock);
+            double v = u + (1 - u) * pull;
+            double radius = (.36 + (7.9 + i % 5) * (1 - v)) * (1 - .73 * pull);
+            double theta = i * 2.39996 + t * .33 + v * (2.5 + v * 3.6);
+            double height = .42 + (core.y - origin.y - .42) * v + Math.sin(v * Math.PI) * (i % 7) * .67;
+            Vec3 p = radial(origin, radius, theta, height);
+            double fade = force * smooth(.0, .16, u) * (1 - smooth(.79, 1, u)) * smooth(1, 2.6, p.distanceTo(eye));
+            if (fade < .01) continue;
+            double size = (.054 + .016 * (i % 6)) * (1 - .57 * v);
+            double spin = theta + t * (.85 + i % 3);
+            Vec3 along = radial(Vec3.ZERO, size, spin, size * .44);
+            Vec3 across = radial(Vec3.ZERO, size * .51 * Math.cos(spin), spin + TAU / 4, size * .51 * Math.sin(spin));
+            Vec3 tail = p.subtract(along);
+            Vec3 tip = p.add(along);
+            int dim = tint(0x271B35, fade), lit = tint(0xE3874A, fade);
+            layers.aura().quad(tail, p.add(across), tip, p.subtract(across), dim, dim, lit, dim);
+            double heat = fade * (.23 + .77 * v);
+            beam(layers.glow(), p.add(across), tip, .036, IVORY, heat * .12, heat);
+            if (i % 3 == 0) {
+                Vec3 trail = radial(origin, radius + .31, theta - .13, height - .18);
+                beam(layers.glow(), trail, tip, .042, pull > .65 ? PEARL : FIRE, 0, heat);
             }
         }
     }

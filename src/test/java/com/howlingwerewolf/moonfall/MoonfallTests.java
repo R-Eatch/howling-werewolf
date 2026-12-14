@@ -1,15 +1,34 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-package com.howlingwerewolf.trial;
+package com.howlingwerewolf.moonfall;
 
-import net.minecraft.client.sounds.JOrbisAudioStream;
+import com.howlingwerewolf.moonfall.client.MoonfallPose;
 
 import java.io.IOException;
-import java.util.Objects;
+
+import static com.howlingwerewolf.client.animation.AudioAssets.decode;
 
 public final class MoonfallTests {
     public static void run() throws IOException {
-        decode("moonfall", MoonfallClock.ASCENT);
-        decode("moonrise", MoonfallClock.ECHO);
+        decode("moonfall", MoonfallClock.ASCENT, 2);
+        decode("moonrise", MoonfallClock.ECHO, 2);
+        decode("moonfall_dawn", 38, 1);
+        decode("moonfall_dusk", 38, 1);
+        check(MoonfallPose.at(.2, 1) == null && MoonfallPose.at(36, 1) == null, "no hands at rest");
+        check(MoonfallPose.at(15, 16) == null, "leaving the altar");
+        var open = MoonfallPose.at(22, 7);
+        var draw = MoonfallPose.at(29.72, 7);
+        var howl = MoonfallPose.at(31, 7);
+        check(open != null && open.raise(1) < -1.8 && open.spread() > .4, "reach skyward");
+        check(draw != null && draw.draw() == 1 && draw.spread() < 0 && draw.headPitch() > .3, "draw inward");
+        check(howl != null && howl.howl() == 1 && howl.headPitch() < -.9, "release");
+        for (int tick = 0; tick < 24000; ++tick) {
+            double phase = (tick + 18000) % 24000 / 24000.;
+            double angle = (2 * phase + .5 - .5 * Math.cos(phase * Math.PI)) * Math.PI * 2 / 3;
+            boolean sunUp = Math.cos(angle) > 0;
+            check(sunUp == (new MoonfallClock(0, tick).horizon(0) % 2 == 0), "astronomical dawn and dusk");
+        }
+        var example = new MoonfallClock(0, 24000);
+        check(example.horizon(0) == 2 && example.horizon(600) == 17, "fifteen horizon crossings");
         for (long start : new long[]{0, 1, 12_000, 12_998, 12_999, 13_000, 22_999, 23_000, 24_000,
                 96_000, 191_999, 192_000, 204_999, 205_000, 9_007_199_254_740_993L}) {
             var clock = new MoonfallClock(913, start);
@@ -33,19 +52,6 @@ public final class MoonfallTests {
             var clock = new MoonfallClock(0, start);
             check(clock.target() == (start < 13000 ? 13000 : 205000), "every tick of a lunar month");
             check(clock.dayAt(clock.duration() - 1) < clock.target(), "never early");
-        }
-    }
-
-    private static void decode(String name, int ticks) throws IOException {
-        String path = "/assets/howlingwerewolf/sounds/" + name + ".ogg";
-        try (var input = Objects.requireNonNull(MoonfallTests.class.getResourceAsStream(path), path);
-             var audio = new JOrbisAudioStream(input)) {
-            int bytes = 0;
-            int chunk;
-            while ((chunk = audio.read(65536).remaining()) > 0) bytes += chunk;
-            var format = audio.getFormat();
-            double duration = bytes / (double) format.getFrameSize() / format.getFrameRate();
-            check(format.getChannels() == 2 && Math.abs(duration * 20 - ticks) < 1, "score timing for " + name);
         }
     }
 
