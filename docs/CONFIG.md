@@ -119,8 +119,6 @@ Edit the `[audio]` section of your local `config/howlingwerewolf-client.toml`.
 
 | Key | Default | What it does |
 |---|---|---|
-| `formChangeSoundStyle` | `"wildcall"` | `"wildcall"` uses wolf howls and Beast roars. Choose `"classic"` for the six original cues. Independent of model and animation style. |
-| `formChangeAudio` | `true` | Play form changes at the Players volume. |
 | `moonfallAudio` | `true` | Play the built-in Moonfall score and howl at the Blocks volume. |
 | `playTrialMusic` | `true` | Plays background music during the Alpha Trial and Realm Trials. Saving `false` fades out the current track. Turning it back on resumes music in an ongoing trial. Music follows Minecraft's Master and Music volume sliders. |
 

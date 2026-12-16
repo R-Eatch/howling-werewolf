@@ -105,7 +105,6 @@ public final class ClientSkillVisuals {
             case Transform transform -> {
                 if (scene.getEntity(packet.casterId()) instanceof Player player) {
                     ClientFormPresentation.start(player, transform, now);
-                    FormChangeAudio.play(player, transform);
                 }
             }
             case PounceLaunch launch -> {
@@ -158,16 +157,17 @@ public final class ClientSkillVisuals {
         SONAR.removeIf(sonar -> now - sonar.start >= 10 || !sonar.target.isAlive());
         WAVES.entrySet().removeIf(entry -> !entry.getValue().tick(scene, entry.getKey(), now,
                 entry.getKey() != localPlayer.getId()));
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         for (Cue cue : CUES) {
             long age = now - cue.start;
             if (age > cue.lastTick) {
-                EnhancedSkillParticles.continueCue(scene, cue.packet.effect(), age);
+                boolean localFirstPerson = firstPerson && cue.packet.casterId() == localPlayer.getId();
+                EnhancedSkillParticles.continueCue(scene, cue.packet, age, localFirstPerson);
                 cue.lastTick = age;
             }
         }
         tickTrails(now);
         SURGING.clear();
-        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         for (Entity observerTarget : scene.entitiesForRendering()) {
             if (!(observerTarget instanceof Player || observerTarget instanceof WerewolfCompanionEntity)
                     || observerTarget.isInvisible() || observerTarget.distanceToSqr(localPlayer) > 48.0 * 48.0
@@ -186,11 +186,18 @@ public final class ClientSkillVisuals {
         }
     }
 
-    static void draw(PoseStack pose, Camera camera, float partialTick) {
+    static void draw(net.neoforged.neoforge.client.event.RenderLevelStageEvent event, float partialTick) {
         if (scene == null || scene != Minecraft.getInstance().level || !ClientEffectStyle.current().usesWorldGeometry()) return;
         Minecraft mc = Minecraft.getInstance();
+        PoseStack pose = event.getPoseStack();
+        Camera camera = event.getCamera();
         double now = scene.getGameTime() + partialTick;
-        drawScent(pose, camera, partialTick, now);
+        boolean gpu = com.howlingwerewolf.client.vfx.SkillShaderEngine.ready();
+        org.joml.Matrix4f viewProj = gpu
+                ? new org.joml.Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix()) : null;
+        Vec3 camPos = camera.getPosition();
+
+        drawScent(pose, camera, partialTick, now, viewProj);
         if (CUES.isEmpty() && SURGING.isEmpty() && WOUNDS.isEmpty() && FLIGHT_TRAILS.isEmpty()
                 && !ClientRitualVisuals.hasActiveAltars()) return;
         drawLayers(pose, camera, layers -> {
@@ -200,36 +207,72 @@ public final class ClientSkillVisuals {
                 double age = cue.age(now);
                 if (age >= cue.duration) continue;
                 switch (cue.packet.effect()) {
-                    case MoonbloodBurst burst -> moonblood(layers, burst.feet(), age, firstPersonCaster);
-                    case MoonbloodResonance link -> resonance(layers, link, age, firstPersonCaster);
-                    case MoonbloodCrash crash -> moonbloodCrash(layers, crash, age);
+                    case MoonbloodBurst burst -> {
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.moonbloodBurst(
+                                viewProj, camPos, layers, burst.feet(), age, firstPersonCaster);
+                        else moonblood(layers, burst.feet(), age, firstPersonCaster);
+                    }
+                    case MoonbloodResonance link -> {
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.moonbloodResonance(
+                                viewProj, camPos, link, age, firstPersonCaster);
+                        else resonance(layers, link, age, firstPersonCaster);
+                    }
+                    case MoonbloodCrash crash -> {
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.moonbloodCrash(
+                                viewProj, camPos, layers, crash, age);
+                        else moonbloodCrash(layers, crash, age);
+                    }
                     case BloodyBite bite -> {
                         Vec3 feet = bite.feet();
                         if (scene.getEntity(bite.targetId()) instanceof LivingEntity target) {
                             feet = target.getPosition(partialTick);
                         }
-                        ClientSkillScenes.bite(layers, feet.add(0, bite.height() * 0.53, 0), bite.strike(),
-                                Mth.clamp(bite.width(), 0.72, 2.25), Mth.clamp(bite.height(), 0.69, 2.15), age);
+                        Vec3 center = feet.add(0, bite.height() * 0.53, 0);
+                        double w = Mth.clamp(bite.width(), 0.72, 2.25);
+                        double h = Mth.clamp(bite.height(), 0.69, 2.15);
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.bloodyBite(
+                                viewProj, camPos, center, bite.strike(), w, h, age);
+                        else ClientSkillScenes.bite(layers, center, bite.strike(), w, h, age);
                     }
                     case Transform transform -> {
                         Entity caster = scene.getEntity(cue.packet.casterId());
                         Vec3 feet = caster == null ? transform.feet() : caster.getPosition(partialTick);
                         Vec3 heading = caster == null ? EAST : Vec3.directionFromRotation(0, caster.getYRot());
-                        ClientSkillScenes.transform(layers, feet, heading, transform, age, firstPersonCaster);
+                        if (gpu) com.howlingwerewolf.client.vfx.TransformVfx.renderWorld(
+                                viewProj, camPos, layers, feet, heading, transform, age, firstPersonCaster);
+                        else ClientSkillScenes.transform(layers, feet, heading, transform, age, firstPersonCaster);
                     }
-                    case WolfSpiritSummon summon -> summon(layers, summon, age);
-                    case PounceLaunch launch -> launch(layers, launch, age);
-                    case PounceImpact impact -> impact(layers, impact, age);
+                    case WolfSpiritSummon summon -> {
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.wolfSpiritSummon(
+                                viewProj, camPos, layers, summon, age);
+                        else summon(layers, summon, age);
+                    }
+                    case PounceLaunch launch -> {
+                        if (gpu) com.howlingwerewolf.client.vfx.PounceVfx.launch(
+                                viewProj, camPos, launch, age);
+                        else launch(layers, launch, age);
+                    }
+                    case PounceImpact impact -> {
+                        if (gpu) com.howlingwerewolf.client.vfx.PounceVfx.impact(
+                                viewProj, camPos, layers, impact, age);
+                        else impact(layers, impact, age);
+                    }
                     case TrialCue trial -> {
                         if (trial.moment() != TrialMoment.REALM_WAVE
                                 || scene.getBlockEntity(net.minecraft.core.BlockPos.containing(trial.center()))
                                 instanceof com.howlingwerewolf.trial.RitualAltarBlockEntity altar
                                 && altar.isTrialActive() && altar.getTrialKind() == trial.trialKind()
                                 && cue.packet.gameTick() >= altar.getStageStartedAt()) {
-                            ClientRitualVisuals.drawCue(layers, trial, age);
+                            if (gpu) com.howlingwerewolf.client.vfx.RitualVfx.trialCue(
+                                    viewProj, camPos, layers, trial, age);
+                            else ClientRitualVisuals.drawCue(layers, trial, age);
                         }
                     }
-                    case AlphaPackSummon summon -> ClientRitualVisuals.drawPackSummon(layers, summon, age);
+                    case AlphaPackSummon summon -> {
+                        if (gpu) com.howlingwerewolf.client.vfx.RitualVfx.alphaPackSummon(
+                                viewProj, camPos, layers, summon, age);
+                        else ClientRitualVisuals.drawPackSummon(layers, summon, age);
+                    }
                     case ClawStrike slash -> {
                         Vec3 center = slash.center();
                         double width = 0.65;
@@ -239,7 +282,9 @@ public final class ClientSkillVisuals {
                             if (center.distanceToSqr(interpolated) < 4.0) center = interpolated;
                             width = target.getBbWidth();
                         }
-                        clawStrike(layers, slash, center, width, age, cue.packet.casterId());
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.clawStrike(
+                                viewProj, camPos, slash, center, width, age, cue.packet.casterId());
+                        else clawStrike(layers, slash, center, width, age, cue.packet.casterId());
                     }
                     case ScentWave ignored -> {}
                     case WoundMark ignored -> {}
@@ -248,7 +293,10 @@ public final class ClientSkillVisuals {
             }
             for (LivingEntity entity : SURGING) {
                 if (entity.isAlive() && now < moonbloodEnd(entity) && (camera.isDetached() || camera.getEntity() != entity)) {
-                    moonbloodOrbits(layers, entity.getPosition(partialTick), entity.getBbWidth(), entity.getBbHeight(),
+                    if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.moonbloodOrbits(
+                            viewProj, camPos, layers, entity.getPosition(partialTick), entity.getBbWidth(),
+                            entity.getBbHeight(), now + entity.getId(), entity.distanceToSqr(camPos) < 28.0 * 28.0);
+                    else moonbloodOrbits(layers, entity.getPosition(partialTick), entity.getBbWidth(), entity.getBbHeight(),
                             now + entity.getId());
                 }
             }
@@ -256,19 +304,45 @@ public final class ClientSkillVisuals {
                 LivingEntity entity = mark.entity;
                 if (entity != null && entity.isAlive() && !entity.isInvisible() && now < mark.end
                         && entity.distanceToSqr(localPlayer) < 48 * 48) {
-                    wound(layers, entity.getPosition(partialTick), entity.getBbWidth(), now + entity.getId());
+                    if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.woundMark(
+                            viewProj, camPos, entity.getPosition(partialTick), entity.getBbWidth(),
+                            now + entity.getId(), mark.poisoned);
+                    else wound(layers, entity.getPosition(partialTick), entity.getBbWidth(), now + entity.getId());
                 }
             }
-            drawTrails(layers, camera, now, partialTick);
-            ClientRitualVisuals.draw(layers, mc.player, camera.getPosition(), now, partialTick);
+            if (gpu) drawTrailsShader(viewProj, camera, now, partialTick);
+            else drawTrails(layers, camera, now, partialTick);
+            if (gpu) ClientRitualVisuals.drawEnhanced(viewProj, camPos, layers, mc.player, now, partialTick);
+            else ClientRitualVisuals.draw(layers, mc.player, camPos, now, partialTick);
         });
     }
 
-    private static void drawScent(PoseStack pose, Camera camera, float partialTick, double now) {
+    private static void drawScent(PoseStack pose, Camera camera, float partialTick, double now, org.joml.Matrix4f viewProj) {
         LivingEntity quarry = ClientScentTracking.nearestQuarry();
         if (SONAR.isEmpty() && WAVES.isEmpty() && quarry == null && !ClientScentFootprints.hasFootprints()) return;
+        Vec3 camPos = camera.getPosition();
+        if (viewProj != null) {
+            for (Wavefront wave : WAVES.values()) wave.drawShader(viewProj, camPos, now, partialTick);
+            if (!SONAR.isEmpty()) {
+                var buffers = EFFECT_BUFFERS;
+                Mesh mesh = new Mesh(buffers.getBuffer(LAYER), pose.last().pose(), camPos);
+                for (Sonar sonar : SONAR) {
+                    double progress = Mth.clamp((now - sonar.start) / 10.0, 0.0, 1.0);
+                    double radius = Math.max(0.30, sonar.target.getBbWidth() * 0.48) + 1.28 * progress;
+                    terrainRing(mesh, scene, sonar.target.getPosition(partialTick), radius, 0.24, sonar.rgb,
+                            0.55 * (1.0 - progress), 28);
+                }
+                buffers.endBatch(LAYER);
+            }
+            if (quarry != null) {
+                drawQuarryThreadShader(viewProj, camPos, localPlayer.getPosition(partialTick),
+                        quarry.getPosition(partialTick), now);
+            }
+            ClientScentFootprints.drawShader(viewProj, camPos, now);
+            return;
+        }
         var buffers = EFFECT_BUFFERS;
-        Mesh mesh = new Mesh(buffers.getBuffer(LAYER), pose.last().pose(), camera.getPosition());
+        Mesh mesh = new Mesh(buffers.getBuffer(LAYER), pose.last().pose(), camPos);
         for (Wavefront wave : WAVES.values()) wave.draw(mesh, now, partialTick);
         for (Sonar sonar : SONAR) {
             double progress = Mth.clamp((now - sonar.start) / 10.0, 0.0, 1.0);
@@ -281,6 +355,23 @@ public final class ClientSkillVisuals {
         }
         ClientScentFootprints.draw(mesh, now);
         buffers.endBatch(LAYER);
+    }
+
+    private static void drawQuarryThreadShader(org.joml.Matrix4f viewProj, Vec3 camPos, Vec3 feet, Vec3 quarry, double clock) {
+        Vec3 horizontal = quarry.subtract(feet).multiply(1.0, 0.0, 1.0);
+        double length = Math.min(12.5, horizontal.length() - 0.25);
+        if (length <= 1.2) return;
+        Vec3 forward = horizontal.normalize();
+        Vec3 side = UP.cross(forward);
+        var path = new ArrayList<Vec3>(23);
+        for (int i = 0; i <= 22; i++) {
+            double t = i / 22.0;
+            double dist = Mth.lerp(t, 0.85, length);
+            Vec3 p = feet.add(forward.scale(dist)).add(side.scale(Math.sin(dist * 1.27 - clock * 0.20) * 0.36));
+            double y = ClientScentTracking.surfaceY(scene, p.x, feet.y, p.z);
+            path.add(new Vec3(p.x, y + 0.30 + Math.sin(dist * 1.8 - clock * 0.21) * 0.12, p.z));
+        }
+        com.howlingwerewolf.client.vfx.ScentVfx.quarryThread(viewProj, camPos, path, clock / 20.0);
     }
 
     static boolean hasMoonbloodEyes(LivingEntity entity) {
@@ -337,6 +428,7 @@ public final class ClientSkillVisuals {
         ClientScentFootprints.clear();
         ClientSkillScreenEffects.reset();
         ClientFormPresentation.reset();
+        com.howlingwerewolf.client.vfx.SkillPostFrame.release();
         burstTick = biteTick = crashTick = Long.MIN_VALUE;
     }
 
@@ -409,6 +501,37 @@ public final class ClientSkillVisuals {
                 }
             }
             if (points.isEmpty()) trails.remove();
+        }
+    }
+
+    private static void drawTrailsShader(org.joml.Matrix4f viewProj, Camera camera, double now, float partialTick) {
+        Vec3 camPos = camera.getPosition();
+        for (var entry : FLIGHT_TRAILS.entrySet()) {
+            FlightTrail trail = entry.getValue();
+            boolean local = !camera.isDetached() && camera.getEntity() != null
+                    && camera.getEntity().getId() == entry.getKey();
+            var pts = new ArrayList<Vec3>(trail.points.size() + 1);
+            var fadeList = new ArrayList<Double>(trail.points.size() + 1);
+            FlightPoint previous = null;
+            for (FlightPoint point : trail.points) {
+                if (local && point.position.distanceToSqr(camPos) < 2.2) continue;
+                pts.add(point.position);
+                fadeList.add(fade(now - point.tick, 13.0));
+                previous = point;
+            }
+            if (previous != null && scene.getEntity(entry.getKey()) instanceof Player player && ClientPouncePose.inFlight(player)) {
+                Vec3 leading = player.getPosition(partialTick).add(0, player.getBbHeight() * 0.40, 0);
+                if (leading.distanceToSqr(previous.position) < 100 && (!local || leading.distanceToSqr(camPos) >= 2.2)) {
+                    pts.add(leading);
+                    fadeList.add(1.0);
+                }
+            }
+            if (pts.size() >= 2) {
+                double[] fades = new double[fadeList.size()];
+                for (int i = 0; i < fades.length; i++) fades[i] = fadeList.get(i);
+                com.howlingwerewolf.client.vfx.PounceVfx.flightTrail(
+                        viewProj, camPos, pts, fades, trail.form, now / 20.0);
+            }
         }
     }
 
@@ -513,6 +636,20 @@ public final class ClientSkillVisuals {
                 var particle = rain && (!remote || i % 3 == 0) ? ParticleTypes.CLOUD : marked ? MARKED_WIND : WILD_WIND;
                 level.addParticle(particle, x, y + 0.19, z, Math.cos(a) * 0.035, 0.028, Math.sin(a) * 0.035);
             }
+        }
+
+        void drawShader(org.joml.Matrix4f viewProj, Vec3 camPos, double now, float partialTick) {
+            double age = Math.max(0.0, now - start);
+            double duration = ScentTracking.waveDurationTicks(range);
+            if (!sampled || age >= duration + 1.0) return;
+            double radius = ScentTracking.waveRadius(range, age);
+            if (radius < 0.35) return;
+            for (int i = 0; i < ground.length; i++) {
+                interpolatedGround[i] = Mth.lerp(partialTick, previousGround[i], ground[i]);
+            }
+            com.howlingwerewolf.client.vfx.ScentVfx.scentWave(
+                    viewProj, camPos, wave.origin(), radius, range, age,
+                    wave.mode() == ScentTracking.Mode.TARGET, moon, rain, interpolatedGround);
         }
 
         void draw(Mesh mesh, double now, float partialTick) {

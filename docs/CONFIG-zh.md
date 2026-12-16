@@ -119,8 +119,6 @@ cooldownMultiplier = 0.8
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
-| `formChangeSoundStyle` | `"wildcall"` | `"wildcall"`（荒嗥）使用狼嚎与兽吼，`"classic"` 保留原有六段音效。独立于模型和动画样式。 |
-| `formChangeAudio` | `true` | 播放形态切换音效，音量跟随玩家滑块。 |
 | `moonfallAudio` | `true` | 播放噬昼仪式的内置声景与狼嚎，音量跟随方块滑块。 |
 | `playTrialMusic` | `true` | 在 Alpha 试炼和三界试炼期间播放背景音乐。保存为 `false` 后，当前曲目会淡出。重新开启后，正在进行的试炼会恢复音乐。音量由 Minecraft 的主音量和音乐滑块控制。 |
 

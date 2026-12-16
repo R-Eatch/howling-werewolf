@@ -147,6 +147,44 @@ public final class ClientPounceTarget {
 
     public static boolean consumesAttack() { return caster != null || consumeHeldAttack; }
 
+    public static void draw(net.neoforged.neoforge.client.event.RenderLevelStageEvent event, float partialTick) {
+        if (point == null || caster == null || event == null) return;
+        PoseStack poses = event.getPoseStack();
+        Camera camera = event.getCamera();
+        Vec3 camPos = camera.getPosition();
+        float radius = (float) PounceTargeting.impactRadius(form);
+        double timeSec = (caster.level().getGameTime() + partialTick) / 20.0;
+
+        if (ClientEffectStyle.current().usesWorldGeometry()
+                && com.howlingwerewolf.client.vfx.SkillShaderEngine.ready()) {
+            Matrix4f viewProj = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
+            com.howlingwerewolf.client.vfx.PounceVfx.reticle(
+                    viewProj, camPos, point, radius, timeSec, reachable);
+            int tint = reachable ? TINT_REACHABLE : TINT_BLOCKED;
+            int accent = reachable ? TINT_REACHABLE_ACCENT : TINT_BLOCKED_ACCENT;
+            if (previewArc.size() >= 2) {
+                java.util.List<Vec3> lifted = new java.util.ArrayList<>(previewArc.size());
+                for (Vec3 p : previewArc) lifted.add(p.add(0.0, 0.24, 0.0));
+                com.howlingwerewolf.client.vfx.SkillShaderEngine.drawCrossedStream(
+                        viewProj, camPos, lifted, 0.095, timeSec, 0.85, 0.5,
+                        com.howlingwerewolf.client.vfx.SkillShaderEngine.SLASH_FLIGHT, tint, 0.0, accent, 0.0);
+            }
+            if (!reachable && blockedAt != null) {
+                var buffers = ClientSkillGeometry.EFFECT_BUFFERS;
+                var layer = ClientSkillGeometry.LAYER;
+                VertexConsumer vertices = buffers.getBuffer(layer);
+                poses.pushPose();
+                poses.translate(-camPos.x, -camPos.y, -camPos.z);
+                float pulse = 0.5F + 0.5F * Mth.sin((float) (timeSec * 3.0));
+                drawBlockedMarker(vertices, poses.last().pose(), blockedAt, tint, accent, pulse);
+                poses.popPose();
+                buffers.endBatch(layer);
+            }
+            return;
+        }
+        draw(poses, camera);
+    }
+
     public static void draw(PoseStack poses, Camera camera) {
         if (point == null || caster == null || poses == null) return;
         Vec3 camPos = camera.getPosition();

@@ -70,9 +70,13 @@ public final class WerewolfFormService {
 
         // The awaken command also renews its original burst when the player is already transformed.
         if (changed || presentation == Presentation.AWAKEN) {
-            if (presentation == Presentation.HUMAN || presentation == Presentation.NATURAL
-                    || presentation == Presentation.AWAKEN) {
-                applyHumanWerewolfTransitionEffects(player, data, data.isTransformed());
+            switch (presentation) {
+                case HUMAN, NATURAL, AWAKEN -> {
+                    applyHumanWerewolfTransitionEffects(player, data, data.isTransformed());
+                    playTransformation(player, data.isTransformed());
+                }
+                case BEAST -> playBeastTransformation(player, data.isBeastMode());
+                case QUADRUPED -> playQuadrupedTransformation(player, data.isQuadrupedMode());
             }
             if (changed) showTransformation(player, previous, data);
         }
@@ -442,10 +446,45 @@ public final class WerewolfFormService {
         if (resistance >= 4) player.removeEffect(MobEffects.DIG_SLOWDOWN);
     }
 
+    private static void playBeastTransformation(ServerPlayer player, boolean enteringBeastForm) {
+        ServerLevel level = player.serverLevel();
+        if (enteringBeastForm) {
+            level.playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL,
+                    SoundSource.PLAYERS, 1.35F, 0.55F);
+            level.playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR,
+                    SoundSource.PLAYERS, 0.95F, 0.72F);
+        } else {
+            level.playSound(null, player.blockPosition(), SoundEvents.WOLF_WHINE,
+                    SoundSource.PLAYERS, 1.0F, 0.82F);
+            level.playSound(null, player.blockPosition(), SoundEvents.WOLF_AMBIENT,
+                    SoundSource.PLAYERS, 0.75F, 0.92F);
+        }
+    }
+
+    private static void playQuadrupedTransformation(ServerPlayer player, boolean enteringQuadrupedForm) {
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player.blockPosition(), enteringQuadrupedForm
+                        ? SoundEvents.WOLF_GROWL : SoundEvents.WOLF_AMBIENT,
+                SoundSource.PLAYERS, 1.0F, enteringQuadrupedForm ? 0.78F : 0.96F);
+    }
+
     private static void showTransformation(ServerPlayer player, WerewolfForm previous, WerewolfData data) {
         ModNetwork.showSkill(player, new SkillVisualPacket.Transform(player.position(), previous, data.getForm(),
                 previous == WerewolfForm.HUMAN && data.isMoonForced() ? SkillVisualPacket.TransformCause.FULL_MOON
                         : SkillVisualPacket.TransformCause.VOLUNTARY));
+    }
+
+    private static void playTransformation(ServerPlayer player, boolean transforming) {
+        ServerLevel level = player.serverLevel();
+        if (transforming) {
+            level.playSound(null, player.blockPosition(), SoundEvents.WOLF_GROWL,
+                    SoundSource.PLAYERS, 1.25F, 0.72F);
+            level.playSound(null, player.blockPosition(), SoundEvents.WOLF_AMBIENT,
+                    SoundSource.PLAYERS, 1.0F, 0.58F);
+        } else {
+            level.playSound(null, player.blockPosition(), SoundEvents.WOLF_WHINE,
+                    SoundSource.PLAYERS, 0.9F, 1.08F);
+        }
     }
 
     private WerewolfFormService() {}

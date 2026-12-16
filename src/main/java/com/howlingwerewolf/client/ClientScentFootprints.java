@@ -73,6 +73,16 @@ final class ClientScentFootprints {
 
     static boolean hasFootprints() { return !FOOTPRINTS.isEmpty(); }
 
+    static void drawShader(org.joml.Matrix4f viewProj, Vec3 cam, double now) {
+        double timeSec = now / 20.0;
+        for (Footprint footprint : FOOTPRINTS) {
+            if (footprint.position.distanceToSqr(cam) > 40.0 * 40.0) continue;
+            double opacity = ClientSkillScenes.fade(now - footprint.placed, LIFETIME);
+            com.howlingwerewolf.client.vfx.ScentVfx.scentFootprint(
+                    viewProj, cam, footprint.position, footprint.heading, footprint.size, footprint.color, opacity, timeSec);
+        }
+    }
+
     static void draw(Mesh mesh, double now) {
         for (Footprint footprint : FOOTPRINTS) {
             double opacity = ClientSkillScenes.fade(now - footprint.placed, LIFETIME);

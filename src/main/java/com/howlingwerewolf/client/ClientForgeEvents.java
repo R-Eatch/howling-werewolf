@@ -137,8 +137,16 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void renderSkillGeometry(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
-            ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
-            ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            Minecraft mc = Minecraft.getInstance();
+            if (ClientEffectStyle.current().usesWorldGeometry() && mc.level != null) {
+                com.howlingwerewolf.client.vfx.SkillPostFrame.beginWorldFrame(
+                        event.getCamera().getPosition(), (mc.level.getGameTime() + partialTick) / 20.0);
+                ClientSkillScreenEffects.feedPost(mc, partialTick);
+                ClientInstinct.feedPost(mc, partialTick);
+            }
+            ClientPounceTarget.draw(event, partialTick);
+            ClientSkillVisuals.draw(event, partialTick);
         }
     }
 

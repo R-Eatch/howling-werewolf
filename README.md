@@ -15,7 +15,8 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.9-neofo
 
 ## v1.6.9
 
-- Wildcall is the default sound set for changing form. Wolf howls, Beast roars and paw impacts follow the Players volume. Set `audio.formChangeSoundStyle` to `"classic"` in the client config to restore the original sounds.
+- Overhauled Enhanced visuals with core shaders and decoupled VFX modules: combat skills, terrain-hugging Scent Tracking, Minecraft-flavored particle transformations, dust-driven Feral Pounce landings, original non-Moonfall trial centerpieces, and a grand celebratory Victory finale.
+- Redesigned the Instinct HUD badge with a modern curved claw emblem, radial progress/countdown gauge, and rounded timer pill.
 - Fixed both knees coming apart during the Modern Beast gallop.
 - Alphas can find a star-marked line in the Beast chapter.
 

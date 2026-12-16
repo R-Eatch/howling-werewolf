@@ -18,7 +18,7 @@ final class ClientSkillScenes {
     static final int SOUL_WHITE = 0xC9F3FF;
     static final int BEAST_PURPLE = 0x811C91;
     static final int FROST = 0xD6E2EE;
-    static final int CLAW_TICKS = 6;
+    static final int CLAW_TICKS = com.howlingwerewolf.client.vfx.VfxTuning.CLAW_TICKS;
 
     static int formColor(WerewolfForm form) {
         return switch (form) {

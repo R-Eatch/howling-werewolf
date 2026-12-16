@@ -117,6 +117,38 @@ public final class ClientRitualVisuals {
         return ALTARS.stream().filter(altar -> !altar.isRemoved() && altar.isTrialActive()).toList();
     }
 
+    static void drawEnhanced(org.joml.Matrix4f viewProj, Vec3 cam, Layers layers, Player player, double time, float partialTick) {
+        if (currentLevel != player.level()) return;
+        Vec3 viewer = player.getPosition(partialTick);
+        for (RitualAltarBlockEntity altar : ALTARS) {
+            if (altar.isRemoved()) continue;
+            Vec3 center = Vec3.atBottomCenterOf(altar.getBlockPos());
+            if (center.distanceToSqr(cam) > 84 * 84 && center.distanceToSqr(viewer) > 36 * 36) continue;
+            if (altar.isTrialActive()) {
+                Palette pal = palette(altar.getTrialKind(), altar.getTrialPhase(), altar.isAlphaRevived());
+                com.howlingwerewolf.client.vfx.RitualVfx.trialBarrier(
+                        viewProj, cam, layers, center, viewer, time, pal.color, pal.light);
+                if (altar.getTrialKind() != 0) {
+                    com.howlingwerewolf.client.vfx.RitualVfx.realmTrialCore(
+                            viewProj, cam, layers, center, altar.clientRitualAge(time, false), altar.getTrialKind());
+                } else {
+                    double age = altar.clientRitualAge(time, false);
+                    if (altar.getTrialPhase() == RitualAltarBlockEntity.PHASE_ACTIVATION) {
+                        com.howlingwerewolf.client.vfx.RitualVfx.alphaActivation(
+                                viewProj, cam, layers, center, age, time, altar);
+                    }
+                    if (alphaOrbVisible(altar, age)) {
+                        com.howlingwerewolf.client.vfx.RitualVfx.alphaTrialCore(
+                                viewProj, cam, layers, center, altar, age, time);
+                    }
+                }
+            } else if (altar.isCompanionRitualActive()) {
+                com.howlingwerewolf.client.vfx.RitualVfx.brotherhoodRitual(
+                        viewProj, cam, layers, center, altar.clientRitualAge(time, true));
+            }
+        }
+    }
+
     static void draw(Layers layers, Player player, Vec3 camera, double time, float partialTick) {
         if (currentLevel != player.level()) return;
         Vec3 viewer = player.getPosition(partialTick);
@@ -407,7 +439,7 @@ public final class ClientRitualVisuals {
             case ACTIVATION -> 16;
             case HUNTERS_ARRIVE -> 31;
             case ALPHA_ARRIVES, ALPHA_REVIVES -> 39;
-            case VICTORY -> 62;
+            case VICTORY -> com.howlingwerewolf.client.vfx.VfxTuning.RITUAL_VICTORY_DURATION;
             case BARRIER_IMPACT -> 14;
             case BROTHER_COMPLETE, REALM_WAVE -> 25;
         };
@@ -517,6 +549,10 @@ public final class ClientRitualVisuals {
             }
             return;
         }
+        if (cue.moment() == TrialMoment.VICTORY) {
+            com.howlingwerewolf.client.vfx.RitualVfx.presentVictoryParticles(level, cue);
+            return;
+        }
         Palette color = realmPalette(cue.trialKind(), switch (cue.moment()) {
             case VICTORY -> GOLD;
             case BROTHER_COMPLETE -> BROTHER;
@@ -533,12 +569,6 @@ public final class ClientRitualVisuals {
             EnhancedSkillParticles.fogRing(level, cue.focus().add(0, 1.1, 0), 18, 0.9,
                     PALE_MOONFIRE.light, 0.95F, 0.12, 0.22);
             SkillParticles.scatter(level, ParticleTypes.END_ROD, cue.focus().add(0, 1.3, 0), 24, 0.9, 1.0, 0.16);
-        }
-        if (cue.moment() == TrialMoment.VICTORY) {
-            for (int i = 0; i < 32; i++) {
-                Vec3 point = radial(cue.center(), RADIUS, TAU * i / 32, 0.17 + (i % 4) * 0.5);
-                level.addParticle(color.dust, point.x, point.y, point.z, 0, 0.14, 0);
-            }
         }
     }
 

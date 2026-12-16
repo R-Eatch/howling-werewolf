@@ -12,8 +12,7 @@ public final class HWClientConfig {
     private static final ModConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ModConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
     private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
-    private static final ModConfigSpec.BooleanValue MOONFALL_AUDIO, FORM_CHANGE_AUDIO;
-    private static final ModConfigSpec.ConfigValue<String> FORM_CHANGE_SOUND_STYLE;
+    private static final ModConfigSpec.BooleanValue MOONFALL_AUDIO;
     private static final ModConfigSpec.BooleanValue PLAY_TRIAL_MUSIC;
     private static final ModConfigSpec.BooleanValue INSTINCT_VISUALS, INSTINCT_AUDIO;
 
@@ -39,10 +38,6 @@ public final class HWClientConfig {
         builder.push("audio");
         INSTINCT_AUDIO = builder.comment("Play Instinct growls, breathing, heartbeat and entry howl.")
                 .define("instinctAudio", true);
-        FORM_CHANGE_AUDIO = builder.comment("Play positional sounds for changes of form.")
-                .define("formChangeAudio", true);
-        FORM_CHANGE_SOUND_STYLE = builder.comment("Form sounds: wildcall (wolf howls and beast growls, default) or classic (original synthesized cues).")
-                .define("formChangeSoundStyle", "wildcall", value -> "wildcall".equals(value) || "classic".equals(value));
         MOONFALL_AUDIO = builder.comment("Play the built-in Moonfall soundscape and pack howl near the altar.")
                 .define("moonfallAudio", true);
         PLAY_TRIAL_MUSIC = builder.comment("Play background music during the Alpha Trial and Realm Trials. Requires a trial music resource pack.")
@@ -61,8 +56,6 @@ public final class HWClientConfig {
     public static boolean skillScreenEffects() { return !SPEC.isLoaded() || SKILL_SCREEN_EFFECTS.get(); }
     public static boolean instinctVisuals() { return !SPEC.isLoaded() || INSTINCT_VISUALS.get(); }
     public static boolean instinctAudio() { return !SPEC.isLoaded() || INSTINCT_AUDIO.get(); }
-    public static boolean formChangeAudio() { return !SPEC.isLoaded() || FORM_CHANGE_AUDIO.get(); }
-    public static boolean wildcallSounds() { return !SPEC.isLoaded() || !"classic".equals(FORM_CHANGE_SOUND_STYLE.get()); }
     public static boolean moonfallAudio() { return !SPEC.isLoaded() || MOONFALL_AUDIO.get(); }
     public static boolean playTrialMusic() { return !SPEC.isLoaded() || PLAY_TRIAL_MUSIC.get(); }
     public static void setNightfall(boolean value) {

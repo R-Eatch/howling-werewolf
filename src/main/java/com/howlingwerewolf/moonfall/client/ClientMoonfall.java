@@ -161,6 +161,10 @@ public final class ClientMoonfall {
         event.setFOV(event.getFOV() * active.frame.focalLength(mc.player.position().distanceTo(active.origin)));
     }
 
+    public static boolean isActive() {
+        return active != null && active.frame != null;
+    }
+
     public static @Nullable MoonfallPose pose(Entity actor) {
         if (active == null || active.frame == null || actor.level() != active.world
                 || !active.caster.equals(actor.getUUID()) || !ClientEffectStyle.current().usesWorldGeometry()) return null;
