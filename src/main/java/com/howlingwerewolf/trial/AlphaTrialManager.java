@@ -369,6 +369,7 @@ public final class AlphaTrialManager {
                 owner.sendSystemMessage(Component.translatable(
                                 "message.howlingwerewolf.trial.victory_first")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                com.howlingwerewolf.moonfall.MoonfallHints.onFirstAlphaVictory(owner);
             } else {
                 if (level.getDifficulty() == Difficulty.HARD) {
                     data.addBonusSkillPoints(1);

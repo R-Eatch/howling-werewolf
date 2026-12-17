@@ -188,11 +188,14 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         int x = wide - MARGIN - 36 - Math.round(total * squeeze);
         for (Entry entry : entries) {
             int tabWidth = Math.round((font.width(entry.label()) + 14) * squeeze);
-            tabs.add(addRenderableWidget(new TabButton(x, 4, tabWidth, 20, entry.label(), entry.page(), entry.action())));
+            java.util.function.BooleanSupplier badge = entry.page() == Page.GUIDE
+                    ? () -> com.howlingwerewolf.moonfall.client.MoonfallClientHints.hasUnreadBadge(getData())
+                    : () -> false;
+            tabs.add(addRenderableWidget(new TabButton(x, 4, tabWidth, 20, entry.label(), entry.page(), entry.action(), badge)));
             x += tabWidth;
         }
         addRenderableWidget(new MoonUi.ThemeToggle(wide - MARGIN - 32, 7, this::rebuildWidgets));
-        addRenderableWidget(new TabButton(wide - MARGIN - 12, 4, 14, 20, Component.literal("×"), null, this::onClose));
+        addRenderableWidget(new TabButton(wide - MARGIN - 12, 4, 14, 20, Component.literal("×"), null, this::onClose, () -> false));
     }
 
     private void buildTree() {
@@ -310,15 +313,19 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             }
         }
         if (builtWithMoonfallHint) {
-            var clue = Component.translatable(KEY + "guide.beast.moonfall").withStyle(net.minecraft.ChatFormatting.BOLD);
-            writeMarked(clue, MoonUi.tint(0xFF583B91, 0xFFF8D899), 2, Mark.STAR, 15);
+            com.howlingwerewolf.moonfall.client.MoonfallClientHints.markRead(data);
+            var clue = Component.translatable(com.howlingwerewolf.moonfall.client.MoonfallClientHints.GUIDE_CLUE_KEY)
+                    .withStyle(net.minecraft.ChatFormatting.BOLD);
+            writeMarked(clue, MoonUi.tint(
+                    com.howlingwerewolf.moonfall.client.MoonfallClientHints.COLOR_ON_LIGHT,
+                    com.howlingwerewolf.moonfall.client.MoonfallClientHints.COLOR_ON_DARK), 2, Mark.STAR, 15);
         }
         finishArticle();
     }
 
     private boolean showMoonfallHint(@Nullable WerewolfData data) {
         return page == Page.GUIDE && WerewolfGuideBook.CHAPTERS.get(chapter).id().equals("beast")
-                && data != null && data.hasDefeatedAlpha() && data.moonfallEnabled();
+                && com.howlingwerewolf.moonfall.client.MoonfallClientHints.isHintAvailable(data);
     }
 
     private void buildTrialButtons(@Nullable WerewolfData data) {
@@ -739,12 +746,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
                 }
                 int ink = MoonUi.alpha(line.color(), reveal * Mth.clamp(fade, 0, 1));
                 if (line.mark() == Mark.STAR) {
-                    float cx = articleX + 5, cy = y + 4;
-                    float pulse = .5F + .5F * Mth.sin((Util.getMillis() - pageOpened) * .002F);
-                    MoonUi.glow(graphics, cx, cy, 6 + 2 * pulse, MoonUi.alpha(ink, .35F + .2F * pulse));
-                    MoonUi.line(graphics, cx - 4, cy, cx + 4, cy, 1, ink);
-                    MoonUi.line(graphics, cx, cy - 5, cx, cy + 5, 1, ink);
-                    MoonUi.disc(graphics, cx, cy, 2, ink);
+                    drawStar(graphics, articleX + 5, y + 4, 1.0F, ink, Util.getMillis() - pageOpened);
                 }
                 if (line.mark() == Mark.DOT) MoonUi.disc(graphics, articleX + 2.5F, y + 3.5F, 1.6F, ink);
                 graphics.text(font, line.text(), articleX + line.indent(), y, ink, false);
@@ -1035,17 +1037,28 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     private record Line(FormattedCharSequence text, int color, int gap, int indent, Mark mark) {}
     private enum Page { TREE, ABILITIES, GUIDE }
 
+    private static void drawStar(MoonGraphics graphics, float cx, float cy, float scale, int ink, long elapsedMs) {
+        float pulse = com.howlingwerewolf.moonfall.client.MoonfallClientHints.starPulse(elapsedMs);
+        MoonUi.glow(graphics, cx, cy, (6 + 2 * pulse) * scale, MoonUi.alpha(ink, .35F + .2F * pulse));
+        MoonUi.line(graphics, cx - 4 * scale, cy, cx + 4 * scale, cy, Math.max(0.75F, scale), ink);
+        MoonUi.line(graphics, cx, cy - 5 * scale, cx, cy + 5 * scale, Math.max(0.75F, scale), ink);
+        MoonUi.disc(graphics, cx, cy, 2 * scale, ink);
+    }
+
     /** One word in the upper band; the screen draws the sliding underline. */
     private static final class TabButton extends MoonInput.Button {
         final @Nullable Page page;
         private final Runnable action;
+        private final java.util.function.BooleanSupplier badge;
         private float glow;
         private long lastFrame = Util.getMillis();
 
-        TabButton(int x, int y, int width, int height, Component label, @Nullable Page page, Runnable action) {
+        TabButton(int x, int y, int width, int height, Component label, @Nullable Page page, Runnable action,
+                  java.util.function.BooleanSupplier badge) {
             super(x, y, width, height, label);
             this.page = page;
             this.action = action;
+            this.badge = badge;
         }
         @Override void press() { action.run(); }
         @Override protected void extractContents(MoonGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -1055,6 +1068,10 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             Font font = Minecraft.getInstance().font;
             int ink = MoonUi.mix(MoonUi.BAND_SUB, MoonUi.BAND_TEXT, glow);
             graphics.text(font, CompanionUi.fit(font, getMessage().getString(), Math.max(8, getWidth() - 10)), getX() + (getWidth() < 20 ? 4 : 7), getY() + 6, ink, false);
+            if (badge.getAsBoolean()) {
+                drawStar(graphics, getX() + getWidth() - 4.5F, getY() + 6.5F, 0.58F,
+                        com.howlingwerewolf.moonfall.client.MoonfallClientHints.COLOR_ON_DARK, now);
+            }
             if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) graphics.outline(getX(), getY(), getWidth(), getHeight(), MoonUi.BAND_TEXT);
         }
         @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
@@ -1079,13 +1096,21 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             lastFrame = now;
             MoonUi.Theme theme = MoonUi.theme();
             boolean open = index == chapter;
+            boolean starBadge = WerewolfGuideBook.CHAPTERS.get(index).id().equals("beast")
+                    && com.howlingwerewolf.moonfall.client.MoonfallClientHints.hasUnreadBadge(getData());
             int x = getX(), y = getY(), width = getWidth(), height = getHeight();
             if (open || glow > 0.01F) MoonUi.round(graphics, x, y, width, height, 6, MoonUi.alpha(theme.node(), open ? 0.94F : 0.55F * glow));
             if (open) graphics.fill(x, y + 4, x + 2, y + height - 4, theme.accent());
             graphics.text(font, String.format("%02d", index + 1), x + 7, y + 6, open ? theme.accent() : theme.faint(), false);
             graphics.item(icon, x + 22, y + 2);
-            graphics.text(font, CompanionUi.fit(font, getMessage().getString(), width - 46), x + 42, y + 6,
+            graphics.text(font, CompanionUi.fit(font, getMessage().getString(), width - (starBadge ? 56 : 46)), x + 42, y + 6,
                     open ? theme.ink() : MoonUi.mix(theme.sub(), theme.ink(), glow), false);
+            if (starBadge) {
+                int starInk = MoonUi.tint(
+                        com.howlingwerewolf.moonfall.client.MoonfallClientHints.COLOR_ON_LIGHT,
+                        com.howlingwerewolf.moonfall.client.MoonfallClientHints.COLOR_ON_DARK);
+                drawStar(graphics, x + width - 9.0F, y + height * 0.5F, 0.68F, starInk, now);
+            }
             if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) graphics.outline(x, y, width, height, theme.accent());
         }
         @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }

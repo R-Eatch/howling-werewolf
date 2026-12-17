@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.moonfall;
 
+import com.howlingwerewolf.moonfall.client.MoonfallClientHints;
 import com.howlingwerewolf.moonfall.client.MoonfallPose;
 
 import java.io.IOException;
+import java.util.UUID;
 
 import static com.howlingwerewolf.client.animation.AudioAssets.decode;
 
@@ -53,6 +55,36 @@ public final class MoonfallTests {
             check(clock.target() == (start < 13000 ? 13000 : 205000), "every tick of a lunar month");
             check(clock.dayAt(clock.duration() - 1) < clock.target(), "never early");
         }
+        hints();
+    }
+
+    private static void hints() {
+        var queue = new MoonfallHints.NoticeQueue();
+        UUID a = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID b = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        queue.schedule(a, 100L, MoonfallHints.FIRST_VICTORY_NOTICE_DELAY_TICKS);
+        queue.schedule(b, 100L, MoonfallHints.FIRST_VICTORY_NOTICE_DELAY_TICKS);
+        check(queue.pollDue(100L + MoonfallHints.FIRST_VICTORY_NOTICE_DELAY_TICKS - 1).isEmpty(), "notice waits full delay");
+        queue.remove(b);
+        var due = queue.pollDue(100L + MoonfallHints.FIRST_VICTORY_NOTICE_DELAY_TICKS);
+        check(due.size() == 1 && due.get(0).equals(a), "due notice delivered once to remaining player");
+        check(queue.isEmpty(), "queue drains after delivery");
+        check(!MoonfallHints.allTrue(new boolean[]{}), "empty outer array not ready");
+        check(!MoonfallHints.allTrue(new boolean[]{true, true, false, true}), "partial outer altars not ready");
+        check(MoonfallHints.allTrue(new boolean[]{true, true, true, true}), "all four outer altars ready");
+
+        var tracker = new MoonfallClientHints.ReadTracker();
+        check(!tracker.isRead("sp:world1|" + a), "unread before opening beast chapter");
+        check(tracker.markRead("sp:world1|" + a), "first markRead records state");
+        check(!tracker.markRead("sp:world1|" + a), "second markRead is idempotent");
+        check(tracker.isRead("sp:world1|" + a), "remains read in same world");
+        check(!tracker.isRead("sp:world2|" + a), "fresh world starts unread");
+
+        check(!MoonfallClientHints.isNightTick(0L), "morning is day");
+        check(!MoonfallClientHints.isNightTick(12_999L), "tick before nightfall is day");
+        check(MoonfallClientHints.isNightTick(13_000L), "night starts at 13000");
+        check(MoonfallClientHints.isNightTick(18_000L + 24_000L * 7L), "midnight on later day is night");
+        check(!MoonfallClientHints.isNightTick(23_000L), "dawn ends night");
     }
 
     private static void check(boolean condition, String message) {

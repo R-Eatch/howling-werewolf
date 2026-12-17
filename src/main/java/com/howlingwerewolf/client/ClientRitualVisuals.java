@@ -53,6 +53,7 @@ public final class ClientRitualVisuals {
     public static void trackAltar(Level level, BlockPos pos, BlockState state, RitualAltarBlockEntity altar) {
         setLevel(level);
         if (active(altar)) ALTARS.add(altar);
+        com.howlingwerewolf.moonfall.client.MoonfallClientHints.tickIdleAltar(level, pos, altar);
     }
 
     static void setLevel(Level level) {
