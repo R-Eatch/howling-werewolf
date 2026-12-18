@@ -2,6 +2,7 @@
 package com.howlingwerewolf;
 
 import com.howlingwerewolf.client.ClientEffectStyle;
+import com.howlingwerewolf.client.animation.CombatAnimationStyle;
 import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -11,6 +12,7 @@ public final class HWClientConfig {
     private static final ModConfigSpec.BooleanValue NIGHTFALL;
     private static final ModConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ModConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
+    private static final ModConfigSpec.ConfigValue<String> COMBAT_ANIMATION_STYLE;
     private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
     private static final ModConfigSpec.BooleanValue MOONFALL_AUDIO;
     private static final ModConfigSpec.BooleanValue PLAY_TRIAL_MUSIC;
@@ -23,6 +25,10 @@ public final class HWClientConfig {
                 .define("progressionNightfall", false);
         builder.pop();
         builder.push("effects");
+        COMBAT_ANIMATION_STYLE = builder.comment(
+                        "Third-person unarmed claw attacks and active ability poses: enhanced or classic. Default is enhanced.")
+                .define("combatAnimationStyle", CombatAnimationStyle.ENHANCED.id(),
+                        value -> value instanceof String name && CombatAnimationStyle.isValid(name));
         VISUAL_STYLE = builder.comment("Skill and ritual presentation: enhanced or classic. Default is enhanced.")
                 .define("visualStyle", ClientEffectStyle.ENHANCED.id(),
                         value -> value instanceof String name && ClientEffectStyle.isValid(name));
@@ -52,6 +58,12 @@ public final class HWClientConfig {
     }
     public static TransformAnimationStyle transformAnimationStyle() {
         return SPEC.isLoaded() ? TransformAnimationStyle.byId(TRANSFORM_ANIMATION_STYLE.get()) : TransformAnimationStyle.DYNAMIC;
+    }
+    public static CombatAnimationStyle combatAnimationStyle() {
+        return SPEC.isLoaded() ? CombatAnimationStyle.byId(COMBAT_ANIMATION_STYLE.get()) : CombatAnimationStyle.ENHANCED;
+    }
+    public static boolean enhancedCombatAnimation() {
+        return combatAnimationStyle() == CombatAnimationStyle.ENHANCED;
     }
     public static boolean skillScreenEffects() { return !SPEC.isLoaded() || SKILL_SCREEN_EFFECTS.get(); }
     public static boolean instinctVisuals() { return !SPEC.isLoaded() || INSTINCT_VISUALS.get(); }

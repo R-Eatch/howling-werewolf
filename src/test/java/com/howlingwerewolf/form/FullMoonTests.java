@@ -1,14 +1,21 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.form;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HWServerConfig;
+import com.howlingwerewolf.capability.WerewolfData;
+
+import java.util.Map;
+import java.util.Set;
 
 public final class FullMoonTests {
     public static void run() {
-        if (HWServerConfig.SPEC != com.howlingwerewolf.HWConfig.SPEC || !HWServerConfig.ENABLE_BEAST_FORM.getDefault())
+        if (HWServerConfig.SPEC != HWConfig.SPEC || !HWServerConfig.ENABLE_BEAST_FORM.getDefault())
             throw new AssertionError("Global rules and default Beast Form");
-        var view = new com.howlingwerewolf.capability.WerewolfData();
-        if (!com.howlingwerewolf.HWConfig.ENABLE_MOONFALL.getDefault()) throw new AssertionError("Moonfall default");
+        var view = new WerewolfData();
+        if (!HWConfig.ENABLE_MOONFALL.getDefault()) throw new AssertionError("Moonfall default");
         view.setSyncedRules(false, true, true);
         if (view.instinctEnabled() || !view.moonBlessingEnabled() || !view.moonfallEnabled()) throw new AssertionError("Server rules");
         view.setSyncedRules(true, false, false);
@@ -28,15 +35,37 @@ public final class FullMoonTests {
                     throw new AssertionError("Full moon window at " + ticks);
             }
         }
-        if (!HWServerConfig.ENABLE_FULL_MOON_BUFF.getDefault() || HWServerConfig.MOON_DAMAGE.getDefault() != 1.15
-                || HWServerConfig.MOON_SPEED.getDefault() != 1.08 || HWServerConfig.MOON_HEALING.getDefault() != 0.5
-                || HWServerConfig.MOON_XP.getDefault() != 1.5 || HWServerConfig.MOON_COOLDOWN.getDefault() != 0.8)
-            throw new AssertionError("Full moon defaults");
+        if (!HWServerConfig.ENABLE_FULL_MOON_BUFF.getDefault()) throw new AssertionError("Full moon blessing default");
         if (!HWServerConfig.ENABLE_INSTINCT.getDefault() || HWServerConfig.GAIN.getDefault() != 1.0)
             throw new AssertionError("Instinct defaults");
-        com.electronwill.nightconfig.core.UnmodifiableConfig instinct = HWServerConfig.SPEC.getValues().get("instinct");
-        if (!instinct.valueMap().keySet().equals(java.util.Set.of("enableInstinct", "gainMultiplier")))
+        UnmodifiableConfig instinct = HWServerConfig.SPEC.getValues().get("instinct");
+        if (!instinct.valueMap().keySet().equals(Set.of("enableInstinct", "gainMultiplier")))
             throw new AssertionError("Unexpected Instinct config entries: " + instinct.valueMap().keySet());
+
+        var legacyConfig = CommentedConfig.inMemory();
+        legacyConfig.set("fullMoon.enableFullMoonBuff", false);
+        legacyConfig.set("fullMoon.damageMultiplier", 2.0);
+        legacyConfig.set("fullMoon.speedMultiplier", 1.5);
+        legacyConfig.set("fullMoon.extraHealing", 2.0);
+        legacyConfig.set("fullMoon.huntingXpMultiplier", 2.0);
+        legacyConfig.set("fullMoon.cooldownMultiplier", 0.5);
+        legacyConfig.set("gameplay.preventWerewolfFullMoonSleep", true);
+        HWConfig.SPEC.correct(legacyConfig);
+        CommentedConfig fullMoon = legacyConfig.get("fullMoon");
+        if (!fullMoon.valueMap().equals(Map.of("enableFullMoonBuff", false))
+                || !Boolean.TRUE.equals(legacyConfig.get("gameplay.preventWerewolfFullMoonSleep")))
+            throw new AssertionError("Full moon config migration did not remove only the numeric settings");
+
+        var instinctCap = CommentedConfig.inMemory();
+        instinctCap.set("instinct.gainMultiplier", 10.0);
+        HWConfig.SPEC.correct(instinctCap);
+        if (!Double.valueOf(10.0).equals(instinctCap.get("instinct.gainMultiplier")))
+            throw new AssertionError("Instinct gainMultiplier must allow 10.0");
+        instinctCap.set("instinct.gainMultiplier", 10.5);
+        HWConfig.SPEC.correct(instinctCap);
+        if (!Double.valueOf(10.0).equals(instinctCap.get("instinct.gainMultiplier")))
+            throw new AssertionError("Instinct gainMultiplier above 10.0 must clamp to 10.0, got "
+                    + instinctCap.get("instinct.gainMultiplier"));
     }
 
     private FullMoonTests() {}

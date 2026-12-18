@@ -11,6 +11,7 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
 import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.WerewolfFormService;
+import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.trial.stage.StageTrialType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -83,6 +84,12 @@ public final class WerewolfCommands {
                 .then(admin("setinstinct").then(Commands.argument("target", EntityArgument.player())
                         .then(Commands.argument("value", DoubleArgumentType.doubleArg(0, 100))
                                 .executes(ctx -> setInstinct(ctx, player(ctx), DoubleArgumentType.getDouble(ctx, "value"))))))
+                .then(admin("nocooldown")
+                        .executes(ctx -> setNoCooldown(ctx, ctx.getSource().getPlayerOrException(), null))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(ctx -> setNoCooldown(ctx, player(ctx), null))
+                                .then(Commands.argument("state", BoolArgumentType.bool())
+                                        .executes(ctx -> setNoCooldown(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
                 .then(Commands.literal("status").executes(ctx -> status(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player()).requires(source -> source.hasPermission(2))
                                 .executes(ctx -> status(ctx, player(ctx))))));
@@ -176,6 +183,23 @@ public final class WerewolfCommands {
         return mutate(ctx, player, data -> WerewolfFormService.setMoonForced(player, data, state), "moonForced=" + state);
     }
 
+    private static int setNoCooldown(CommandContext<CommandSourceStack> ctx, ServerPlayer player, Boolean desired) {
+        java.util.Optional<WerewolfData> optional = WerewolfApi.get(player);
+        if (!optional.isPresent()) {
+            ctx.getSource().sendFailure(Component.literal("Werewolf capability is unavailable for "
+                    + player.getGameProfile().getName() + ". Reconnect and check the server log."));
+            return 0;
+        }
+        WerewolfData data = optional.get();
+        boolean enabled = desired == null ? !data.isNoCooldown() : desired;
+        data.setNoCooldown(enabled);
+        if (enabled) data.clearAbilityCooldowns();
+        ModNetwork.sync(player, data);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                player.getGameProfile().getName() + ": noCooldown=" + enabled), true);
+        return 1;
+    }
+
     private static int setInstinct(CommandContext<CommandSourceStack> ctx, ServerPlayer player, double value) {
         var data = WerewolfApi.get(player).orElse(null);
         if (!HWServerConfig.ENABLE_INSTINCT.get()) {
@@ -235,6 +259,7 @@ public final class WerewolfCommands {
                             + ", trialStage=" + data.getTrialStage() + ", title=" + data.getTitle()
                             + ", xp=" + data.getExperience() + "/" + WerewolfData.experienceForNextLevel(data.getLevel())
                             + ", skillPoints=" + data.getAvailableSkillPoints() + ", treePoints=" + data.getAvailableTreePoints()
+                            + ", noCooldown=" + data.isNoCooldown()
                             + ", dimension=" + player.level().dimension().location()
                             + ", persistedMirror=" + (mirror == null ? "missing" : mirrorMatches ? "match" : "DIFF")), false);
             if (data.isWerewolf()) ctx.getSource().sendSuccess(() -> instinctStatus(player, data), false);

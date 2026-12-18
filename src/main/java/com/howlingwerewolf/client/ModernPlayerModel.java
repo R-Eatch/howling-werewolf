@@ -172,6 +172,12 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
         }
     }
 
+    float beastCarriage() {
+        if (form != WerewolfForm.BEAST || blockedQuadruped(state)) return 0;
+        if (rig.bone("waist").xRot == 0) return 0;
+        return Math.max(state.beastRunAmount, state.beastProwlAmount);
+    }
+
     private void applyNativeHands(ModernRenderState state) {
         if (form == WerewolfForm.QUADRUPED || state.leftHandItemStack.isEmpty() && state.rightHandItemStack.isEmpty()) return;
         // AvatarRenderer already extracts Steve's ITEM/BOW/CROSSBOW/SPYGLASS/TRIDENT/SPEAR poses.
@@ -193,7 +199,7 @@ final class ModernPlayerModel<T extends LivingEntity> extends EntityModel<T> imp
      * On all fours the Beast folds its forearms far past any upright swing, and laying the tuft by
      * half of that turned it out sideways; there the lay stops at a small fold.
      */
-    private void layElbowFur() {
+    void layElbowFur() {
         for (String bone : FOREARMS) {
             ModelPart forearm = rig.bones().get(bone);
             List<ModelPart> tufts = rig.flats().get(bone);

@@ -50,7 +50,7 @@ public final class ClientPounceTarget {
             return;
         }
         long remaining = data.getPounceCooldownEnd() - player.level().getGameTime();
-        if (remaining > 0) {
+        if (!data.isNoCooldown() && remaining > 0) {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", (remaining + 19) / 20), true);
             return;
         }

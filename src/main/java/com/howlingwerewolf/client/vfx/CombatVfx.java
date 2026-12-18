@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client.vfx;
 
+import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -22,49 +24,64 @@ public final class CombatVfx {
     public static final int CLAW_TICKS = VfxTuning.CLAW_TICKS;
 
     public static void moonbloodBurst(Matrix4f vp, Vec3 cam, Layers layers, Vec3 feet, double age, boolean firstPerson) {
+        double duration = VfxTuning.MOONBLOOD_BURST_DURATION;
+        double shatterTick = VfxTuning.MOONBLOOD_SHATTER_TICK;
+        double shatterDur = duration - shatterTick;
         double timeSec = age / 20.0;
-        double f = fade(age, 28.0);
-        double growth = 0.28 + 0.72 * ease(age / 6.0);
+        double f = fade(age, duration);
+        double growth = 0.28 + 0.72 * ease(age / 10.0);
+        double breath = 0.90 + 0.10 * Math.sin(age * 0.22);
+        double climaxKick = age >= shatterTick ? 0.22 * fade(age - shatterTick, 16.0) : 0.0;
         Vec3 ground = feet.add(0.0, 0.065, 0.0);
 
-        drawGroundSigil(vp, cam, ground, 5.1 * growth, age * 0.04, timeSec, f * 0.96, age / 28.0,
+        drawGroundSigil(vp, cam, ground, 5.1 * growth * (1.0 + 0.04 * climaxKick), age * 0.032, timeSec,
+                Math.min(1.0, f * (0.94 * breath + climaxKick)), age / duration,
                 SIGIL_ASTROLABE, CRIMSON, 0.0, BLOOD_WHITE, 1.0);
-        drawGroundSigil(vp, cam, ground.add(0.0, 0.025, 0.0), 4.3 * growth, 0.45, timeSec, f * 0.88, ease(age / 8.0),
+        drawGroundSigil(vp, cam, ground.add(0.0, 0.025, 0.0), 4.3 * growth, 0.45, timeSec,
+                Math.min(1.0, f * (0.86 * breath + climaxKick)), ease(age / 12.0),
                 SIGIL_FRACTURE, CRIMSON, 1.3, SCARLET, 1.0);
 
-        double pillarFade = fade(age, 22.0);
+        double pillarFade = fade(age, 88.0);
         if (pillarFade > 0.01) {
-            drawEnergyPillar(vp, cam, ground, 0.82, 0.42, 16.0, timeSec, pillarFade * 0.76,
+            double pillarPulse = 0.86 + 0.14 * Math.sin(age * 0.26) + 0.25 * climaxKick;
+            drawEnergyPillar(vp, cam, ground, 0.82 * (0.94 + 0.08 * Math.sin(age * 0.20)), 0.44, 16.0, timeSec,
+                    Math.min(0.95, pillarFade * 0.72 * pillarPulse),
                     CRIMSON, BLOOD_WHITE, firstPerson, layers.viewForward());
         }
 
         Vec3 moon = feet.add(0.0, 3.65, 0.0);
-        if (age < 13.5) {
-            double orbFade = fade(age, 13.5);
-            double collapse = smooth(9.5, 13.0, age);
-            double rad = (0.78 + 0.44 * ease(age / 5.0)) * (1.0 - 0.55 * collapse);
-            drawCelestial(vp, cam, moon, rad, timeSec * 1.4, orbFade, collapse,
-                    CELESTIAL_BLOODMOON, CRIMSON, 0.45 + 0.55 * collapse, BLOOD_WHITE, 0.85 * (1.0 - collapse));
-            SkillPostFrame.addGodRay(moon, orbFade * 1.15);
+        if (age < shatterTick) {
+            double orbFade = fade(age, shatterTick + 2.0);
+            double collapse = smooth(shatterTick - 12.0, shatterTick - 0.5, age);
+            double rad = (0.78 + 0.48 * ease(age / 14.0) + 0.06 * Math.sin(age * 0.24)) * (1.0 - 0.52 * collapse);
+            drawCelestial(vp, cam, moon, rad, timeSec * 1.15, orbFade, collapse,
+                    CELESTIAL_BLOODMOON, CRIMSON, 0.42 + 0.58 * collapse, BLOOD_WHITE, 0.85 * (1.0 - collapse));
+            SkillPostFrame.addGodRay(moon, orbFade * (0.95 + 0.20 * Math.sin(age * 0.22)));
         } else {
-            double shatterAge = age - 13.5;
-            double shatterFade = fade(shatterAge, 14.5);
-            drawDomeShell(vp, cam, moon.add(0.0, -0.4, 0.0), 0.7 + 4.4 * ease(shatterAge / 10.0),
-                    0.7 + 3.2 * ease(shatterAge / 10.0), timeSec, shatterFade * 0.75, shatterAge / 14.5,
+            double shatterAge = age - shatterTick;
+            double shatterFade = fade(shatterAge, shatterDur);
+            drawDomeShell(vp, cam, moon.add(0.0, -0.4, 0.0), 0.7 + 4.8 * ease(shatterAge / 16.0),
+                    0.7 + 3.4 * ease(shatterAge / 16.0), timeSec, shatterFade * 0.80, shatterAge / shatterDur,
                     CRIMSON, BLOOD_WHITE, false);
-            shards3D(layers.glow(), moon, shatterAge, 0.7, 4.2, SCARLET, BLOOD_WHITE, 34, 14);
+            shards3D(layers.glow(), moon, shatterAge, 0.7, 4.6, SCARLET, BLOOD_WHITE, 34, (int) shatterDur);
         }
 
-        SkillPostFrame.addLight(feet.add(0.0, 2.2, 0.0), 19.0, SCARLET, f * 1.55);
-        if (age < 16.0) {
-            double wProg = ease(age / 16.0);
+        double lightStrength = f * (1.35 * breath + 0.55 * climaxKick);
+        SkillPostFrame.addLight(feet.add(0.0, 2.2, 0.0), 19.0, SCARLET, lightStrength);
+        if (age < 22.0) {
+            double wProg = ease(age / 22.0);
             SkillPostFrame.addShockwave(feet.add(0.0, 1.2, 0.0), 1.0 + 13.5 * wProg,
-                    fade(age, 16.0) * 1.15, 0.085, 1.0, 0);
+                    fade(age, 22.0) * 1.10, 0.085, 1.0, 0);
         }
-        if (age >= 12.0 && age < 25.0) {
-            double sAge = age - 12.0;
-            SkillPostFrame.addShockwave(moon, 0.8 + 11.0 * ease(sAge / 13.0),
-                    fade(sAge, 13.0) * 1.0, 0.075, 0.9, 0);
+        if (age >= 34.0 && age < 54.0) {
+            double mAge = age - 34.0;
+            SkillPostFrame.addShockwave(feet.add(0.0, 1.2, 0.0), 1.0 + 10.5 * ease(mAge / 20.0),
+                    fade(mAge, 20.0) * 0.65, 0.065, 0.75, 0);
+        }
+        if (age >= shatterTick - 1.0 && age < shatterTick + 22.0) {
+            double sAge = age - (shatterTick - 1.0);
+            SkillPostFrame.addShockwave(moon, 0.8 + 12.5 * ease(sAge / 23.0),
+                    fade(sAge, 23.0) * 1.15, 0.080, 0.95, 0);
         }
     }
 
@@ -165,12 +182,14 @@ public final class CombatVfx {
 
         Vec3 dir = strike.direction();
         Vec3 face = center.subtract(dir.scale(Mth.clamp(targetWidth * 0.52, 0.28, 0.90)));
+        ClawSlashTrail trail = HWClientConfig.enhancedCombatAnimation() ? ClawSlashTrail.atTarget(strike, center, targetWidth) : null;
+        if (trail != null) face = trail.center();
         double f = fade(age, CLAW_TICKS);
         double prog = Mth.clamp(age / CLAW_TICKS, 0.0, 1.0);
         double timeSec = age / 20.0;
 
         drawClawArcs(vp, cam, face, dir, beast ? 4 : 3, halfSpan * strength, sweep ? 0.48 : 0.39,
-                tilt, beast ? 0.26 : 0.155, bladeCol, coreCol, flameStr, abyssTear, reversed, f, prog, timeSec);
+                tilt, beast ? 0.26 : 0.155, bladeCol, coreCol, flameStr, abyssTear, reversed, f, prog, timeSec, trail);
 
         if (beast || critical || blood || fire) {
             int lightCol = fire ? 0xFF8A28 : (blood || beast) ? SCARLET : coreCol;
@@ -185,11 +204,23 @@ public final class CombatVfx {
             Matrix4f vp, Vec3 cam, Vec3 center, Vec3 strike, int count, double span, double bend,
             double tilt, double halfWidth, int bladeCol, int coreCol, double flameStr, double abyssTear,
             boolean reversed, double opacity, double prog, double timeSec) {
+        drawClawArcs(vp, cam, center, strike, count, span, bend, tilt, halfWidth, bladeCol, coreCol,
+                flameStr, abyssTear, reversed, opacity, prog, timeSec, null);
+    }
+
+    private static void drawClawArcs(
+            Matrix4f vp, Vec3 cam, Vec3 center, Vec3 strike, int count, double span, double bend,
+            double tilt, double halfWidth, int bladeCol, int coreCol, double flameStr, double abyssTear,
+            boolean reversed, double opacity, double prog, double timeSec, ClawSlashTrail trail) {
         Vec3 across = UP.cross(strike).normalize();
         Vec3 along = across.scale(Math.cos(tilt)).add(0.0, Math.sin(tilt), 0.0);
         Vec3 normal = across.scale(-Math.sin(tilt)).add(0.0, Math.cos(tilt), 0.0);
         if (reversed) along = along.scale(-1.0);
 
+        if (trail != null) {
+            normal = trail.transverse();
+            halfWidth = trail.width() * 1.35;
+        }
         int segs = 18;
         List<Vec3> spine = new ArrayList<>(segs + 1);
         List<Vec3> norms = new ArrayList<>(segs + 1);
@@ -204,7 +235,7 @@ public final class CombatVfx {
             for (int i = 0; i <= segs; i++) {
                 double u = i / (double) segs;
                 double taper = Math.sin(Math.PI * u);
-                Vec3 p = root.add(along.scale((2.0 * u - 1.0) * length))
+                Vec3 p = trail != null ? trail.point(u, offset) : root.add(along.scale((2.0 * u - 1.0) * length))
                         .add(normal.scale(taper * bend))
                         .subtract(strike.scale(taper * bend * 0.72));
                 spine.add(p);

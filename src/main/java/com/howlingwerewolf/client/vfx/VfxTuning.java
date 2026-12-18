@@ -7,8 +7,10 @@ package com.howlingwerewolf.client.vfx;
  * simplifies cross-version porting (Fabric / Forge / 26.x) and rapid art-direction iteration.
  */
 public final class VfxTuning {
-    // Combat (preserved as praised in Round 2)
+    // Combat (preserved as praised in Round 2; Moonblood Surge matched to moonblood_howl.ogg 5.5s envelope)
     public static final int CLAW_TICKS = 7;
+    public static final int MOONBLOOD_BURST_DURATION = 104;
+    public static final double MOONBLOOD_SHATTER_TICK = 74.0;
 
     // Transformation restrained light & accent budgets (zero light pollution)
     public static final double TRANSFORM_LIGHT_WOLF = 0.34;

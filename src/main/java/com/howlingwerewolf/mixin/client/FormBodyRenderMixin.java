@@ -3,6 +3,8 @@ package com.howlingwerewolf.mixin.client;
 
 import com.howlingwerewolf.client.FormTransitionRender;
 import com.howlingwerewolf.client.MoonfallActor;
+import com.howlingwerewolf.client.ClientCombatAnimator;
+import net.minecraft.client.player.AbstractClientPlayer;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -24,7 +26,21 @@ abstract class FormBodyRenderMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
     private void howling$poseMorph(EntityModel<?> model, Entity entity, float limb, float speed, float age,
                                   float yaw, float pitch, Operation<Void> original, @Local(argsOnly = true) PoseStack pose) {
-        original.call(model, entity, limb, speed, age, yaw, pitch);
+        float swing = model.attackTime;
+        var motion = ClientCombatAnimator.bodySample(this, entity, age);
+        if (motion == null) {
+            original.call(model, entity, limb, speed, age, yaw, pitch);
+        } else {
+            var player = (AbstractClientPlayer) entity;
+            if (player.getMainHandItem().isEmpty() && player.swingingArm != net.minecraft.world.InteractionHand.OFF_HAND)
+                model.attackTime = 0;
+            try {
+                original.call(model, entity, limb, speed, age, yaw, pitch);
+            } finally {
+                model.attackTime = swing;
+            }
+            ClientCombatAnimator.pose(player, model, motion, age);
+        }
         MoonfallActor.pose(entity, model, speed);
         FormTransitionRender.pose(this, entity, model, pose);
     }

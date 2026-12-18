@@ -232,7 +232,7 @@ public final class ClientForgeEvents {
                     default -> renderer;
                 }, outgoing);
                 if (form == WerewolfForm.WEREWOLF && FormTransitionRender.frame(player) == null
-                        && WerewolfEquipmentRenderer.showsEquipment(player)) {
+                        && !renderer.getModel().posedForCombat && WerewolfEquipmentRenderer.showsEquipment(player)) {
                     equipmentRenderer.prepare(player, event.getRenderer(), event.getPartialTick());
                     renderWithPass(event, player, equipmentRenderer, outgoing);
                 }
@@ -296,23 +296,26 @@ public final class ClientForgeEvents {
         float swing = event.getSwingProgress(), root = net.minecraft.util.Mth.sqrt(swing);
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        if (frame != null) frame.moveHand(pose, arm);
-        // ItemInHandRenderer.renderPlayerArm, unchanged.
-        pose.translate(side * (-0.3F * net.minecraft.util.Mth.sin(root * (float) Math.PI) + 0.64000005F),
-                0.4F * net.minecraft.util.Mth.sin(root * (float) (Math.PI * 2)) - 0.6F - event.getEquipProgress() * 0.6F,
-                -0.4F * net.minecraft.util.Mth.sin(swing * (float) Math.PI) - 0.71999997F);
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * 45.0F));
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * net.minecraft.util.Mth.sin(root * (float) Math.PI) * 70.0F));
-        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(side * net.minecraft.util.Mth.sin(swing * swing * (float) Math.PI) * -20.0F));
-        pose.translate(side * -1.0F, 3.6F, 3.5F);
-        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(side * 120.0F));
-        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(200.0F));
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * -135.0F));
-        pose.translate(side * 5.6F, 0.0F, 0.0F);
-        var armEvent = new RenderArmEvent(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm);
-        if (frame == null) renderWerewolfArm(armEvent);
-        else renderTransformingHand(armEvent, hand.data(), frame);
-        pose.popPose();
+        try {
+            if (frame != null) frame.moveHand(pose, arm);
+            // ItemInHandRenderer.renderPlayerArm, unchanged.
+            pose.translate(side * (-0.3F * net.minecraft.util.Mth.sin(root * (float) Math.PI) + 0.64000005F),
+                    0.4F * net.minecraft.util.Mth.sin(root * (float) (Math.PI * 2)) - 0.6F - event.getEquipProgress() * 0.6F,
+                    -0.4F * net.minecraft.util.Mth.sin(swing * (float) Math.PI) - 0.71999997F);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * 45.0F));
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * net.minecraft.util.Mth.sin(root * (float) Math.PI) * 70.0F));
+            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(side * net.minecraft.util.Mth.sin(swing * swing * (float) Math.PI) * -20.0F));
+            pose.translate(side * -1.0F, 3.6F, 3.5F);
+            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(side * 120.0F));
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(200.0F));
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * -135.0F));
+            pose.translate(side * 5.6F, 0.0F, 0.0F);
+            var armEvent = new RenderArmEvent(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm);
+            if (frame == null) renderWerewolfArm(armEvent);
+            else renderTransformingHand(armEvent, hand.data(), frame);
+        } finally {
+            pose.popPose();
+        }
     }
 
     private static void renderTransformingHand(RenderArmEvent event, WerewolfData data,

@@ -40,7 +40,7 @@ public final class MoonbloodSurgeAbility {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.MOONBLOOD_SURGE)) return;
             if (InstinctService.rejectSkill(player, data)) return;
             long gameTime = player.serverLevel().getGameTime();
-            if (gameTime < data.getMoonbloodSurgeCooldownEnd()) {
+            if (!data.isNoCooldown() && gameTime < data.getMoonbloodSurgeCooldownEnd()) {
                 long seconds = (data.getMoonbloodSurgeCooldownEnd() - gameTime + 19L) / 20L;
                 player.sendSystemMessage(Component.translatable(
                                 "message.howlingwerewolf.moonblood_cooldown", seconds)

@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.ability.BloodyBiteWound;
 import com.howlingwerewolf.client.animation.FormTransitionTiming;
 import com.howlingwerewolf.client.vfx.PounceVfx;
@@ -41,7 +42,7 @@ final class EnhancedSkillParticles {
                             Math.sin(angle) * 0.18);
                     emit(level, i % 4 == 0 ? BloodyBiteWound.BLOOD_DROP : embers, point, drift);
                 }
-                yield 28;
+                yield com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_BURST_DURATION;
             }
             case MoonbloodResonance link -> {
                 fogRing(level, link.feet(), 12, 0.58, BLOOD_MIST, 0.84F, 0.07, 0.13);
@@ -93,10 +94,23 @@ final class EnhancedSkillParticles {
     static void continueCue(ClientLevel level, SkillVisualPacket packet, long age, boolean localFirstPerson) {
         switch (packet.effect()) {
             case BloodyBite bite when age == 3 -> bite(level, bite);
-            case MoonbloodBurst burst when age == 12 -> {
-                Vec3 moon = burst.feet().add(0, 3.5, 0);
-                scatter(level, dust(SCARLET, DARK_BLOOD, 0.68F), moon, 26, 0.68, 0.68, 0.21);
-                fogRing(level, moon, 12, 0.75, BLOOD_MIST, 0.85F, 0.19, -0.05);
+            case MoonbloodBurst burst when age >= 12 && age < (long) com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK && age % 8 == 0 -> {
+                Entity caster = level.getEntity(packet.casterId());
+                Vec3 feet = caster == null ? burst.feet() : caster.position();
+                var embers = dust(SCARLET, DARK_BLOOD, 0.68F);
+                for (int i = 0; i < 8; i++) {
+                    double angle = TAU * i / 8.0 + age * 0.19;
+                    Vec3 point = radial(feet, 0.85 + level.random.nextDouble() * 1.6, angle, 0.25 + level.random.nextDouble() * 1.4);
+                    emit(level, i % 3 == 0 ? BloodyBiteWound.BLOOD_DROP : embers, point,
+                            new Vec3(-Math.cos(angle) * 0.03, 0.14 + level.random.nextDouble() * 0.10, -Math.sin(angle) * 0.03));
+                }
+                if (age % 16 == 0) fogRing(level, feet, 12, 1.1, BLOOD_MIST, 0.88F, 0.12, 0.09);
+            }
+            case MoonbloodBurst burst when age == (long) com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK -> {
+                Entity caster = level.getEntity(packet.casterId());
+                Vec3 moon = (caster == null ? burst.feet() : caster.position()).add(0, 3.65, 0);
+                scatter(level, dust(SCARLET, DARK_BLOOD, 0.72F), moon, 32, 0.72, 0.72, 0.24);
+                fogRing(level, moon, 16, 0.85, BLOOD_MIST, 0.90F, 0.22, -0.05);
             }
             case WolfSpiritSummon summon when age >= 3 && age < 3 + summon.arrivals().size() -> {
                 Vec3 arrival = summon.arrivals().get((int) age - 3);
@@ -133,6 +147,23 @@ final class EnhancedSkillParticles {
                 mist(level, point, motion.add(0, 0.02, 0), i % 3 == 0 ? DARK_BLOOD : BLOOD_MIST, 0.88F, 0.60F, 19);
             }
         }
+    }
+
+    static void clawPass(ClientLevel level, ClawStrike hit, ClawSlashTrail trail, int age) {
+        int color = hit.has(ClawStrike.MOONBLOOD) || hit.form() == WerewolfForm.BEAST
+                ? SCARLET : formLight(hit.form());
+        var sparks = dust(color, formColor(hit.form()), .48F);
+        for (int i = 0; i < 2; i++) {
+            double u = (2 * age + i + .5) / 6;
+            Vec3 point = trail.point(u, i - .5);
+            Vec3 drift = trail.tangent().scale(.095).add(0, .055, 0).add(hit.direction().scale(.025));
+            emit(level, sparks, point, drift);
+            if (hit.has(ClawStrike.FIRE_CLAWS)) emit(level, ParticleTypes.FLAME, point, drift);
+            if (hit.has(ClawStrike.CRITICAL) && i == 0) emit(level, ParticleTypes.END_ROD, point, drift.scale(1.7));
+        }
+        if (age != 1) return;
+        if (hit.has(ClawStrike.MOONBLOOD)) fogRing(level, trail.center(), 4, .33, BLOOD_MIST, .54F, .09, .08);
+        else emit(level, ParticleTypes.POOF, trail.center(), hit.direction().scale(.11));
     }
 
     private static void clawSparks(ClientLevel level, ClawStrike slash) {

@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.HWClientConfig;
+import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.ability.BloodyBiteWound;
 import com.howlingwerewolf.ability.ScentTracking;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -79,7 +81,17 @@ public final class ClientSkillVisuals {
     public static void receive(SkillVisualPacket packet) {
         Minecraft mc = Minecraft.getInstance();
         if (updateScene(mc) == null) return;
+        Entity caster = scene.getEntity(packet.casterId());
+        packet = ClientCombatAnimator.receive(packet, caster);
         long now = scene.getGameTime();
+        if (packet.effect() instanceof ClawStrike hit && HWClientConfig.enhancedCombatAnimation()) {
+            // Wait only for the visual wind-up still outstanding on this client.
+            // A late server confirmation must never replay a swing.
+            float phase = ClientCombatAnimator.attackPhase(caster, hit.form());
+            int delay = ClawSlashTrail.delay(hit.form(), phase);
+            addCue(packet, now + delay, CLAW_TICKS);
+            return;
+        }
         boolean local = packet.casterId() == localPlayer.getId();
         int duration = present(style, scene, packet.effect());
         if (duration > 0) addCue(packet, now, duration);
@@ -148,12 +160,13 @@ public final class ClientSkillVisuals {
         Minecraft mc = Minecraft.getInstance();
         if (updateScene(mc) == null || mc.isPaused()) return;
         long now = scene.getGameTime();
+        ClientCombatAnimator.tick(scene);
         ClientRitualVisuals.tick(scene, localPlayer, style);
         boolean enhanced = style.usesWorldGeometry();
         tickMarks(WOUNDS, now, true, enhanced);
         tickMarks(SPIRITS, now, false, enhanced);
-        if (!enhanced) return;
         CUES.removeIf(cue -> now - cue.start >= cue.duration);
+        if (!enhanced && CUES.isEmpty()) return;
         SONAR.removeIf(sonar -> now - sonar.start >= 10 || !sonar.target.isAlive());
         WAVES.entrySet().removeIf(entry -> !entry.getValue().tick(scene, entry.getKey(), now,
                 entry.getKey() != localPlayer.getId()));
@@ -162,10 +175,18 @@ public final class ClientSkillVisuals {
             long age = now - cue.start;
             if (age > cue.lastTick) {
                 boolean localFirstPerson = firstPerson && cue.packet.casterId() == localPlayer.getId();
-                EnhancedSkillParticles.continueCue(scene, cue.packet, age, localFirstPerson);
+                if (cue.packet.effect() instanceof ClawStrike hit && HWClientConfig.enhancedCombatAnimation()) {
+                    if (age <= 2) {
+                        for (int step = (int) cue.lastTick + 1; step <= age; step++)
+                            clawParticles(hit, step, enhanced);
+                    }
+                } else if (enhanced) {
+                    EnhancedSkillParticles.continueCue(scene, cue.packet, age, localFirstPerson);
+                }
                 cue.lastTick = age;
             }
         }
+        if (!enhanced) return;
         tickTrails(now);
         SURGING.clear();
         for (Entity observerTarget : scene.entitiesForRendering()) {
@@ -184,6 +205,19 @@ public final class ClientSkillVisuals {
                 emit(scene, ParticleTypes.ASH, entity.position().add(0, 0.13, 0), new Vec3(0, -0.02, 0));
             }
         }
+    }
+
+    private static void clawParticles(ClawStrike hit, int age, boolean enhanced) {
+        Entity target = scene.getEntity(hit.targetId());
+        if (target != null && target.isInvisible()) return;
+        Vec3 center = hit.center();
+        if (target != null) {
+            Vec3 current = target.position().add(0, target.getBbHeight() * .54, 0);
+            if (current.distanceToSqr(center) < 4) center = current;
+        }
+        var trail = ClawSlashTrail.atTarget(hit, center, target == null ? .65 : target.getBbWidth());
+        if (enhanced) EnhancedSkillParticles.clawPass(scene, hit, trail, age);
+        else ClassicSkillParticles.clawPass(scene, hit, trail, age);
     }
 
     static void draw(net.neoforged.neoforge.client.event.RenderLevelStageEvent event, float partialTick) {
@@ -205,12 +239,14 @@ public final class ClientSkillVisuals {
                 boolean firstPersonCaster = !camera.isDetached() && camera.getEntity() != null
                         && camera.getEntity().getId() == cue.packet.casterId();
                 double age = cue.age(now);
-                if (age >= cue.duration) continue;
+                if (now < cue.start || age >= cue.duration) continue;
                 switch (cue.packet.effect()) {
                     case MoonbloodBurst burst -> {
+                        Entity caster = scene.getEntity(cue.packet.casterId());
+                        Vec3 feet = caster == null ? burst.feet() : caster.getPosition(partialTick);
                         if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.moonbloodBurst(
-                                viewProj, camPos, layers, burst.feet(), age, firstPersonCaster);
-                        else moonblood(layers, burst.feet(), age, firstPersonCaster);
+                                viewProj, camPos, layers, feet, age, firstPersonCaster);
+                        else moonblood(layers, feet, age, firstPersonCaster);
                     }
                     case MoonbloodResonance link -> {
                         if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.moonbloodResonance(
@@ -406,6 +442,7 @@ public final class ClientSkillVisuals {
     private static ClientLevel updateScene(Minecraft mc) {
         ClientEffectStyle current = ClientEffectStyle.current();
         if (scene != mc.level || localPlayer != mc.player) {
+            ClientCombatAnimator.reset();
             WOUNDS.clear();
             SPIRITS.clear();
             ClientRitualVisuals.setLevel(mc.level);
