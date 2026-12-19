@@ -19,7 +19,7 @@ All worlds share the global configuration files.
 
 | Key | Default | Range | What it does |
 |---|---|---|---|
-| `enableMoonfall` | `true` | true / false | Allow Moonfall to advance the Overworld clock, including when daylight cycling is paused. Disabling hides the hint and prevents new calls. An active ritual will finish. |
+| `enableMoonfall` | `true` | true / false | Only werewolves can start it, including in human form. Defeating the Alpha is optional. Allow Moonfall to advance the Overworld clock, including when daylight cycling is paused. Disabling hides the hint and prevents new calls. An active ritual will finish. |
 | `enableCompanions` | `true` | true / false | Master switch for merchants, recruitment and companion orders. When off, existing companions are put away without deleting their belongings, and hunts and cooldowns pause; everything resumes when it is turned back on. |
 | `enableCompanionSorting` | `true` | true / false | Switches sorting on its own. Turning it off only stops sorting; registered containers are kept and no items are moved. |
 | `companionSortingReach` | `32` | 3–64 | How far, in blocks, a companion can still sort a container it cannot walk up to. It always walks over when there is a way; 3 means it skips anything it cannot reach on foot. |

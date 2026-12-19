@@ -82,7 +82,7 @@ public final class MoonfallClientHints {
     public static void tickIdleAltar(Level level, BlockPos pos, RitualAltarBlockEntity altar) {
         if (!(level instanceof ClientLevel clientLevel) || clientLevel.dimension() != Level.OVERWORLD) return;
         if (altar.isTrialActive() || altar.isCompanionRitualActive() || !altar.getOffering().isEmpty()) return;
-        if (ClientMoonfall.isActive()) return;
+        if (ClientMoonfall.isRunning(clientLevel)) return;
         long now = clientLevel.getGameTime();
         if (Math.floorMod(now + (pos.asLong() & 31L), IDLE_RESONANCE_PERIOD) != 0L) return;
 

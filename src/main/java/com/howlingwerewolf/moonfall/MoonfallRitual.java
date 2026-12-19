@@ -3,6 +3,8 @@ package com.howlingwerewolf.moonfall;
 
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.trial.RitualAltarBlockEntity;
 import com.howlingwerewolf.trial.RitualAltarLayout;
@@ -73,6 +75,8 @@ public final class MoonfallRitual extends SavedData {
         BlockPos pos = altar.getBlockPos();
         if (!HWConfig.ENABLE_MOONFALL.get()) {
             reject(player, KEY + "disabled");
+        } else if (!WerewolfApi.get(player).map(WerewolfData::isWerewolf).orElse(false)) {
+            reject(player, KEY + "requires_wolf");
         } else if (level.dimension() != Level.OVERWORLD) {
             reject(player, KEY + "sky");
         } else if (get(level).clock != null) {

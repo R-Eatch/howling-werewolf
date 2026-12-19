@@ -117,9 +117,13 @@ final class ClientInstinctEffects {
         // Leave space for an offhand item and the attack indicator on either side of the hotbar.
         float jitterX = stage == Stage.FERAL ? Mth.sin((float) (clock * 1.9)) * 0.45F * (float) pulse : 0.0F;
         float jitterY = stage == Stage.FERAL ? Mth.cos((float) (clock * 2.3)) * 0.35F * (float) pulse : 0.0F;
-        float cx = gui.guiWidth() / 2.0F + 126.0F + jitterX;
-        float cy = gui.guiHeight() - 12.0F + jitterY;
         float radius = 10.6F;
+        String text = secondsLeft + "s";
+        int textW = mc.font.width(text);
+        int pillW = Math.max(20, textW + 8);
+        float rightMargin = radius + (stage.timed() ? 3.5F + pillW : 0) + 3;
+        float cx = Math.min(gui.guiWidth() / 2.0F + 126.0F + jitterX, gui.guiWidth() - rightMargin);
+        float cy = gui.guiHeight() - 12.0F + jitterY;
 
         var graphics = new MoonGraphics(gui);
         float breath = stage == Stage.RESTLESS
@@ -166,9 +170,6 @@ final class ClientInstinctEffects {
 
         // 5. Sleek frosted countdown pill beside the gauge during Feral / Primal Fury
         if (stage.timed()) {
-            String text = secondsLeft + "s";
-            int textW = mc.font.width(text);
-            int pillW = Math.max(20, textW + 8);
             int pillH = 13;
             int px = Math.round(cx + radius + 3.5F);
             int py = Math.round(cy - pillH * 0.5F);

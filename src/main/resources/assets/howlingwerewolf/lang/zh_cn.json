@@ -739,6 +739,7 @@
   "dialogue.howlingwerewolf.companion.sleep_yield.0": "抱歉抱歉，%s，这张床让给你，我去旁边守着。",
   "dialogue.howlingwerewolf.companion.sleep_yield.1": "嘿，差点把你的床占了，%s，你快睡吧，我在边上待命。",
   "jei.howlingwerewolf.badge_arrangement": "中央放月厄珍珠，周围 4 枚银锭和 4 株狼毒花可任意排列。",
+  "message.howlingwerewolf.moonfall.requires_wolf": "只有拥有狼人血脉的人才能发动噬昼仪式。",
   "message.howlingwerewolf.moonfall.disabled": "此世的时序已被封印。服务器已关闭噬昼仪式。",
   "message.howlingwerewolf.moonfall.sky": "让主世界的天空照见中央祭坛。",
   "message.howlingwerewolf.moonfall.offerings": "四座外坛尚未回应——唯有月厄珍珠能回应这颗星。",

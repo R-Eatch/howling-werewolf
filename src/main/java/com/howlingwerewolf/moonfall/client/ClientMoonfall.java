@@ -161,6 +161,12 @@ public final class ClientMoonfall {
         event.setFOV(event.getFOV() * active.frame.focalLength(mc.player.position().distanceTo(active.origin)));
     }
 
+    /** Altar ticks occur outside the render frame. Scope the ritual to its client world. */
+    static boolean isRunning(ClientLevel level) {
+        return active != null && active.world == level;
+    }
+
+    /** Post-processing only blends with Moonfall while the current frame is sampled. */
     public static boolean isActive() {
         return active != null && active.frame != null;
     }

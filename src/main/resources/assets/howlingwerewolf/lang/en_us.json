@@ -739,6 +739,7 @@
   "dialogue.howlingwerewolf.companion.sleep_yield.0": "Oops, my bad, %s! Bed's all yours—I'll keep watch nearby.",
   "dialogue.howlingwerewolf.companion.sleep_yield.1": "Heh, almost hogged your bed, %s. Go get some rest—I'll stand by over here.",
   "jei.howlingwerewolf.badge_arrangement": "Arrange the 4 Silver Ingots and 4 Wolfsbane in any order around the center pearl.",
+  "message.howlingwerewolf.moonfall.requires_wolf": "Only werewolves can invoke Moonfall.",
   "message.howlingwerewolf.moonfall.disabled": "The server has sealed the Moonfall ritual.",
   "message.howlingwerewolf.moonfall.sky": "The central altar must see the Overworld sky.",
   "message.howlingwerewolf.moonfall.offerings": "The four outer altars are silent—only Moonbane Pearls answer this star.",

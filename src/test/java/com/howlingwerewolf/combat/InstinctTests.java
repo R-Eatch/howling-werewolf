@@ -128,6 +128,13 @@ public final class InstinctTests {
                 near(30, state.valueAt(now));
             }
             check(state.protectionEndAt(400) == 700 && raw.equals(state.save()), "Reading expiry must not mutate NBT");
+            for (long login : new long[]{401, 705}) {
+                var restored = at(0);
+                restored.load(raw);
+                check(restored.finishIfNeeded(login, true) && restored.protectedUntil() == 700,
+                        "Late login must not restart protection");
+                check(restored.hurt(login, 1, beast) == (login >= 700), "Only remaining protection applies");
+            }
             check(state.finishIfNeeded(400, true) && !state.finishIfNeeded(401, true), "Cleanup happens once");
             check(state.protectionEndAt(401) == 700 && state.stageAt(401) == Stage.COMPOSED, "Cleanup preserves projection");
             near(30, state.valueAt(401));
