@@ -26,12 +26,11 @@ public final class HowlingWerewolfClient implements ClientModInitializer {
             return CompletableFuture.completedFuture(response);
         });
         ClientModEvents.initialize();
+        ClientSkillDepth.initialize();
+        com.howlingwerewolf.moonfall.client.ClientMoonfall.register();
         HunterCrossbowRender.registerProperties();
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ClientSkillDepth::capture);
-        WorldRenderEvents.LAST.register(context -> {
-            ClientPounceTarget.draw(context.matrixStack(), context.camera());
-            ClientSkillDepth.draw(context);
-        });
+        WorldRenderEvents.LAST.register(ClientSkillDepth::draw);
         HudRenderCallback.EVENT.register((graphics, time) ->
                 ClientSkillScreenEffects.draw(graphics, time.getGameTimeDeltaPartialTick(false)));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {

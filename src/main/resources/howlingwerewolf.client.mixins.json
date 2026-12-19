@@ -3,6 +3,7 @@
   "package": "com.howlingwerewolf.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "MoonfallSoundMixin",
     "ScentEntityMixin",
     "ScentMinecraftMixin",
     "PlayerRendererMixin",

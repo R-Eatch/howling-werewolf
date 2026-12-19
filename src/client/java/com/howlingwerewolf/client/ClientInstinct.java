@@ -25,6 +25,13 @@ final class ClientInstinct {
         ClientFullMoonNotice.tick(data != null && FullMoonService.hasBlessing(mc.player, data));
     }
 
+    static void feedPost(Minecraft mc, float partialTick) {
+        if (mc.options.hideGui) return;
+        var data = current(mc);
+        if (data == null) return;
+        ClientInstinctEffects.feedPost(mc, data, InstinctRules.stage(mc.player, data), partialTick);
+    }
+
     static void draw(GuiGraphics gui, float partialTick) {
         var mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;

@@ -26,6 +26,7 @@ public final class HWConfig {
     public static final ConfigSpec.BooleanValue SHOW_WEREWOLF_EQUIPMENT;
     public static final ConfigSpec.BooleanValue ENABLE_WEREWOLF_AUTO_STEP;
     public static final ConfigSpec.BooleanValue PREVENT_FULL_MOON_SLEEP;
+    public static final ConfigSpec.BooleanValue ENABLE_MOONFALL;
     public static final ConfigSpec.BooleanValue ENABLE_COMPANIONS;
     public static final ConfigSpec.BooleanValue ENABLE_COMPANION_SORTING;
     public static final ConfigSpec.IntValue COMPANION_SORTING_REACH;
@@ -36,15 +37,12 @@ public final class HWConfig {
     public static final ConfigSpec.BooleanValue ENABLE_INSTINCT;
     public static final ConfigSpec.DoubleValue GAIN;
     public static final ConfigSpec.BooleanValue ENABLE_FULL_MOON_BUFF;
-    public static final ConfigSpec.DoubleValue MOON_DAMAGE;
-    public static final ConfigSpec.DoubleValue MOON_SPEED;
-    public static final ConfigSpec.DoubleValue MOON_HEALING;
-    public static final ConfigSpec.DoubleValue MOON_XP;
-    public static final ConfigSpec.DoubleValue MOON_COOLDOWN;
 
     static {
         ConfigSpec.Builder builder = new ConfigSpec.Builder();
         builder.push("gameplay");
+        ENABLE_MOONFALL = builder.comment("Allow the experimental Moonfall ritual to advance the Overworld clock to the next full moon, even with daylight cycle paused.")
+                .define("enableMoonfall", true);
         ENABLE_COMPANIONS = builder.comment(
                         "Enable werewolf merchants, recruitment and companion commands. Default is true.",
                         "The server controls this setting. Disabling parks existing companions without deleting belongings and pauses hunts/cooldowns until re-enabled.")
@@ -142,16 +140,10 @@ public final class HWConfig {
         ENABLE_INSTINCT = builder.comment("Enable Instinct. Disabling clears accumulated Instinct and its timers.")
                 .define("enableInstinct", true);
         GAIN = builder.comment("Scales all Instinct gains. Recovery and the 15-second duration stay fixed.")
-                .defineInRange("gainMultiplier", 1.0, 0.0, 100.0);
+                .defineInRange("gainMultiplier", 1.0, 0.0, 10.0);
         builder.pop();
         builder.push("fullMoon");
         ENABLE_FULL_MOON_BUFF = builder.define("enableFullMoonBuff", true);
-        MOON_DAMAGE = builder.defineInRange("damageMultiplier", 1.15, 1.0, 10.0);
-        MOON_SPEED = builder.defineInRange("speedMultiplier", 1.08, 1.0, 3.0);
-        MOON_HEALING = builder.comment("Additional health points every 50 ticks, including at Regeneration rank zero.")
-                .defineInRange("extraHealing", 0.5, 0.0, 100.0);
-        MOON_XP = builder.defineInRange("huntingXpMultiplier", 1.5, 0.0, 100.0);
-        MOON_COOLDOWN = builder.defineInRange("cooldownMultiplier", 0.8, 0.0, 1.0);
         builder.pop();
         SPEC = builder.build();
     }

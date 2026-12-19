@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.client.animation.FormTransitionTiming;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.util.Mth;
@@ -18,7 +20,7 @@ final class ClientSkillScenes {
     static final int SOUL_WHITE = 0xC9F3FF;
     static final int BEAST_PURPLE = 0x811C91;
     static final int FROST = 0xD6E2EE;
-    static final int CLAW_TICKS = 6;
+    static final int CLAW_TICKS = com.howlingwerewolf.client.vfx.VfxTuning.CLAW_TICKS;
 
     static int formColor(WerewolfForm form) {
         return switch (form) {
@@ -39,19 +41,21 @@ final class ClientSkillScenes {
     }
 
     static void moonblood(Layers layers, Vec3 feet, double age, boolean firstPerson) {
-        double fade = fade(age, 28);
+        double duration = com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_BURST_DURATION;
+        double shatter = com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+        double fade = fade(age, duration);
         Vec3 ground = feet.add(0, 0.075, 0);
-        double growth = 0.30 + 0.70 * ease(age / 6);
-        moonPhase(layers, ground, 4.5 * growth, age * 0.064, CRIMSON, BLOOD_WHITE, fade);
+        double growth = 0.30 + 0.70 * ease(age / 10);
+        moonPhase(layers, ground, 4.5 * growth, age * 0.048, CRIMSON, BLOOD_WHITE, fade);
         groundGouges(layers, ground.add(0, 0.025, 0), Vec3.directionFromRotation(0, 26), 4,
                 3.8 * growth, 0.58 * growth, DARK_BLOOD, SCARLET, fade * 0.85);
-        waves(layers, ground, age, 5.9, CRIMSON, SCARLET, 3, 2.6);
-        column(layers, ground, 14, 0.77, age, CRIMSON, BLOOD_WHITE, fade(age, 20), firstPerson);
-        Vec3 moon = feet.add(0, 3.5, 0);
-        if (age < 12) {
-            moonOrb(layers, moon, 0.80 + 0.34 * ease(age / 5), age, CRIMSON, BLOOD_WHITE, fade(age, 13));
+        waves(layers, ground, age, 5.9, CRIMSON, SCARLET, 4, 2.8);
+        column(layers, ground, 14, 0.77, age, CRIMSON, BLOOD_WHITE, fade(age, 88), firstPerson);
+        Vec3 moon = feet.add(0, 3.65, 0);
+        if (age < shatter) {
+            moonOrb(layers, moon, 0.80 + 0.38 * ease(age / 14), age, CRIMSON, BLOOD_WHITE, fade(age, shatter + 2));
         } else {
-            shards(layers.glow(), moon, age - 12, 0.8, 3.1, SCARLET, 24, 13);
+            shards(layers.glow(), moon, age - shatter, 0.8, 3.4, SCARLET, 28, (int) (duration - shatter));
         }
     }
 
@@ -109,7 +113,7 @@ final class ClientSkillScenes {
         double tearFade = fade(strikeAge, 7);
         Vec3 slash = face.subtract(strike.scale(0.09));
         slashArcs(layers, slash, strike, 3, width * 1.38, height * 0.60, -0.72, height * 0.15,
-                CRIMSON, SCARLET, BLOOD_WHITE, 0, false, tearFade, ease((strikeAge + 0.8) / 1.9));
+                CRIMSON, SCARLET, BLOOD_WHITE, 0, false, tearFade, ease((strikeAge + 0.8) / 1.9), null);
         ring(layers.glow(), slash, side, UP, width * (0.48 + ease(strikeAge / 7)),
                 0.13, SCARLET, tearFade * 0.72, 32);
     }
@@ -132,30 +136,36 @@ final class ClientSkillScenes {
         if (blood) base = beast ? 0x7A1031 : CRIMSON;
         Vec3 direction = strike.direction();
         Vec3 face = center.subtract(direction.scale(Mth.clamp(targetWidth * 0.55, 0.30, 0.94)));
+        ClawSlashTrail trail = HWClientConfig.enhancedCombatAnimation() ? ClawSlashTrail.atTarget(strike, center, targetWidth) : null;
         double opacity = fade(age, CLAW_TICKS);
+        double u = Mth.clamp(age / (CLAW_TICKS * .34), 0, 1);
         slashArcs(layers, face, direction, beast ? 4 : 3, halfSpan * strength, sweep ? 0.43 : 0.36,
                 tilt, beast ? 0.19 : 0.105, base, blade, tip,
                 strike.has(ClawStrike.FIRE_CLAWS) ? 0xFF9B28 : 0, reversed, opacity,
-                ease((age + 0.72) / 2.05));
+                trail == null ? ease((age + 0.72) / 2.05) : u * u * (3 - 2 * u), trail);
     }
 
     private static void slashArcs(Layers layers, Vec3 center, Vec3 strike, int count, double span, double bend,
                                   double tilt, double width, int base, int blade, int highlight, int flame,
-                                  boolean reversed, double opacity, double revealed) {
+                                  boolean reversed, double opacity, double revealed, ClawSlashTrail trail) {
         Vec3 across = UP.cross(strike).normalize();
         Vec3 along = across.scale(Math.cos(tilt)).add(0, Math.sin(tilt), 0);
         Vec3 normal = across.scale(-Math.sin(tilt)).add(0, Math.cos(tilt), 0);
         if (reversed) along = along.scale(-1);
+        if (trail != null) {
+            normal = trail.transverse();
+            width = trail.width();
+        }
         for (int claw = 0; claw < count; claw++) {
             double offset = claw - (count - 1) * 0.5;
             Vec3 root = center.add(normal.scale(offset * width * 1.9));
             double length = span * (1 - Math.abs(offset) * 0.09);
-            Vec3 previous = root.add(along.scale(-length));
+            Vec3 previous = trail == null ? root.add(along.scale(-length)) : trail.point(0, offset);
             double previousWidth = 0;
             for (int i = 1; i <= 16; i++) {
                 double progress = Math.min(revealed, i / 16.0);
                 double taper = Math.sin(Math.PI * progress);
-                Vec3 point = root.add(along.scale((2 * progress - 1) * length))
+                Vec3 point = trail != null ? trail.point(progress, offset) : root.add(along.scale((2 * progress - 1) * length))
                         .add(normal.scale(taper * bend)).subtract(strike.scale(taper * bend * 0.68));
                 double nextWidth = width * taper;
                 feather(layers.aura(), previous, point, normal.scale(previousWidth), normal.scale(nextWidth),

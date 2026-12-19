@@ -1,0 +1,46 @@
+{
+  "vertex": "howlingwerewolf:hw_post",
+  "fragment": "howlingwerewolf:hw_post",
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": [
+    {
+      "name": "Transform",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    },
+    {
+      "name": "ViewProjection",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    },
+    {
+      "name": "Frame",
+      "type": "float",
+      "count": 4,
+      "values": [0, 1, 0, 1.777]
+    },
+    { "name": "LightPos0", "type": "float", "count": 4, "values": [0, 0, 0, 1] },
+    { "name": "LightCol0", "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "LightPos1", "type": "float", "count": 4, "values": [0, 0, 0, 1] },
+    { "name": "LightCol1", "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "LightPos2", "type": "float", "count": 4, "values": [0, 0, 0, 1] },
+    { "name": "LightCol2", "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "LightPos3", "type": "float", "count": 4, "values": [0, 0, 0, 1] },
+    { "name": "LightCol3", "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "WavePos0",  "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "WaveParam0","type": "float", "count": 4, "values": [0, 1, 0, 0] },
+    { "name": "WavePos1",  "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "WaveParam1","type": "float", "count": 4, "values": [0, 1, 0, 0] },
+    { "name": "ScentOrigin","type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "ScentParam", "type": "float", "count": 4, "values": [0, 1, 0, 0] },
+    { "name": "ScreenA",   "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "ScreenB",   "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "FlashCol",  "type": "float", "count": 4, "values": [0, 0, 0, 0] },
+    { "name": "FlashDir",  "type": "float", "count": 4, "values": [0.5, 0.5, 0, 0] }
+  ]
+}

@@ -1,5 +1,8 @@
 package com.howlingwerewolf.trial;
 
+import com.howlingwerewolf.moonfall.MoonfallHints;
+import com.howlingwerewolf.moonfall.MoonfallRitual;
+
 import com.howlingwerewolf.companion.CompanionRitual;
 import com.howlingwerewolf.trial.stage.StageTrialController;
 import com.howlingwerewolf.trial.stage.StageTrialType;
@@ -72,13 +75,17 @@ public final class RitualAltarBlock extends BaseEntityBlock {
         }
 
         boolean validOffering = !altar.isTrialActive() && !altar.isCompanionRitualActive()
-                && MoonOathRitual.acceptsOffering(held, central);
+                && (MoonOathRitual.acceptsOffering(held, central) || MoonfallRitual.accepts(held, central));
+        if (validOffering && MoonfallRitual.reserved(player, pos)) return ItemInteractionResult.CONSUME;
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME,
                         SoundSource.BLOCKS, 0.8F, central ? 0.72F : 1.15F);
+                if (level instanceof net.minecraft.server.level.ServerLevel world) {
+                    MoonfallHints.onOfferingPlaced(world, pos, central, altar.getOffering());
+                }
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -100,7 +107,9 @@ public final class RitualAltarBlock extends BaseEntityBlock {
             if (!level.isClientSide && !altar.isCompanionRitualActive()) altar.returnOffering(player);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!central || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
+        if (!central) return InteractionResult.PASS;
+        if (MoonfallRitual.activate(player, altar)) return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
         if (altar.isTrialActive() || altar.isCompanionRitualActive()) {
             AlphaTrialManager.reject(serverPlayer, "message.howlingwerewolf.trial.already_active");
         } else if (altar.hasExpectedOffering()) {

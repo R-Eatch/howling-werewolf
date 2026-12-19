@@ -34,6 +34,7 @@ public final class WerewolfPlayerModel<T extends LivingEntity> extends EntityMod
     private final ModelPart root;
 
     ModelPart root() { return root; }
+    boolean posedForCombat;
     private final ModelPart torso;
     private final ModelPart chest;
     private final ModelPart head;
@@ -133,6 +134,7 @@ public final class WerewolfPlayerModel<T extends LivingEntity> extends EntityMod
     @Override
     public void setupAnim(T player, float limbSwing, float limbAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
+        posedForCombat = false;
         root.getAllParts().forEach(ModelPart::resetPose);
 
         boolean fallFlying = player.getFallFlyingTicks() > 4;

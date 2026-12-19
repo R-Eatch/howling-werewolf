@@ -6,13 +6,24 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.6.8** |
+| Mod version | **1.7.0** |
 | Minecraft Java Edition | 1.21.1 |
 | Fabric Loader | 0.16.14 or later |
 | Fabric API | 0.116.4+1.21.1 or later |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.6.8-fabric-1.21.1.jar`. Install the same version on the server and on every client (protocol 34).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.7.0-fabric-1.21.1.jar`. Install the same version on the server and on every client (protocol 37).
+
+## v1.7.0
+
+- Werewolves can start Moonfall even in human form, before defeating the Alpha. Protection after going Feral now starts when the episode ends, including while offline.
+- Added Enhanced third-person combat and active-ability animations (`effects.combatAnimationStyle = "enhanced"` by default; `"classic"` restores original poses). Unarmed swings match the vanilla first-person swing pace and alternate right claw first, then left claw, with form-specific motions, synchronized claw-slash trails, and distinct third-person poses for active abilities while keeping first-person hands unchanged.
+- Added `/werewolf nocooldown [target] [state]` (permission level 2) to toggle zero active-ability cooldowns for testing and debugging.
+- Simplified Full Moon's Might config to fixed default bonuses while keeping its enable and sleep-prevention switches, added subtle altar discovery cues for Alphas, and updated `CREDITS.txt`.
+- Overhauled Enhanced visuals with core shaders and decoupled VFX modules: combat skills, terrain-hugging Scent Tracking, Minecraft-flavored particle transformations, dust-driven Feral Pounce landings, original non-Moonfall trial centerpieces, and a grand celebratory Victory finale.
+- Redesigned the Instinct HUD badge with a modern curved claw emblem, radial progress/countdown gauge, and rounded timer pill.
+- Fixed both knees coming apart during the Modern Beast gallop.
+- Alphas can find a star-marked line in the Beast chapter.
 
 ## v1.6.8
 

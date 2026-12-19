@@ -223,7 +223,7 @@ public final class ClientFormPresentation {
             }
         }
         // The vanilla input already includes the player's scale and is clipped after this hook.
-        return distance * (1.0F + (float) extra / 4.0F);
+        return distance + (float) extra;
     }
 
     private ClientFormPresentation() {}

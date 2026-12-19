@@ -205,6 +205,7 @@ public final class ClientEvents {
     public static boolean renderWerewolfHand(AbstractClientPlayer player, ItemStack renderedStack, float partialTick,
                                              float swing, float equipProgress,
                                              PoseStack pose, MultiBufferSource buffers, int light) {
+        if (renderedStack.isEmpty() && MoonfallActor.hands(player, partialTick, equipProgress, pose, buffers, light)) return true;
         var hand = emptyMainHandPresentation(player, renderedStack, partialTick);
         if (hand == null) return false;
         var frame = hand.frame();

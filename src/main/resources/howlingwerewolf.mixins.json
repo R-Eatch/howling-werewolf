@@ -3,6 +3,7 @@
   "package": "com.howlingwerewolf.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "MoonfallSleepMixin",
     "CompanionBedUseMixin",
     "LivingEntityMixin",
     "PlayerMixin",

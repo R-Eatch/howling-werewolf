@@ -35,7 +35,7 @@ public final class WolfSpiritAbility {
             if (InstinctService.rejectSkill(player, data)) return;
             MinecraftServer server = player.level().getServer();
             long gameTime = server.overworld().getGameTime();
-            if (gameTime < data.getWolfSpiritCooldownEnd()) {
+            if (!data.isNoCooldown() && gameTime < data.getWolfSpiritCooldownEnd()) {
                 long seconds = (data.getWolfSpiritCooldownEnd() - gameTime + 19L) / 20L;
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.spirit_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY));
