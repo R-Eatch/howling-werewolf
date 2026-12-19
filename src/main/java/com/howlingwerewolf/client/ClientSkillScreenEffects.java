@@ -101,7 +101,9 @@ final class ClientSkillScreenEffects {
                 double burst = ClientSkillVisuals.burstAge(now);
                 double bite = ClientSkillVisuals.biteAge(now);
                 double crash = ClientSkillVisuals.crashAge(now);
-                if (burst < 15) scale += 0.089 * fade(burst, 15) * Math.cos(burst * 0.33);
+                if (burst < 18) scale += 0.089 * fade(burst, 18) * Math.cos(burst * 0.28);
+                double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+                if (burstClimax >= 0 && burstClimax < 14) scale += 0.062 * fade(burstClimax, 14) * Math.cos(burstClimax * 0.34);
                 if (bite < 6) scale -= 0.095 * fade(bite, 6) * Math.cos(bite * 0.81);
                 if (crash < 13) scale -= 0.043 * fade(crash, 13);
                 if (ClientPouncePose.inFlight(mc.player)) scale += 0.040 * fadeAtLanding(now);
@@ -136,7 +138,9 @@ final class ClientSkillScreenEffects {
         if (firstPerson) {
             double bite = ClientSkillVisuals.biteAge(now), burst = ClientSkillVisuals.burstAge(now);
             if (bite < 5) shake += 1.57 * fade(bite, 5) * Math.cos(bite * 2.25);
-            if (burst < 8) shake += 1.26 * fade(burst, 8) * Math.sin((burst + 0.30) * 1.72);
+            if (burst < 10) shake += 1.26 * fade(burst, 10) * Math.sin((burst + 0.30) * 1.65);
+            double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+            if (burstClimax >= 0 && burstClimax < 8) shake += 0.75 * fade(burstClimax, 8) * Math.sin((burstClimax + 0.20) * 1.75);
         }
         event.setPitch(event.getPitch() + (float) (lift + Mth.clamp(shake, -2.5, 2.5)));
         event.setRoll(event.getRoll() + (float) (Mth.clamp(shake, -2.5, 2.5) * 0.31));
@@ -163,7 +167,8 @@ final class ClientSkillScreenEffects {
         double bite = ClientSkillVisuals.biteAge(now);
         boolean wind = firstPerson && ClientPouncePose.inFlight(mc.player);
         ScentTracking.Mode scent = ClientScentTracking.activeMode();
-        if (!surge && !exhausted && !(firstPerson && (crash < 16 || burst < 15 || bite < 6)) && !wind
+        double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+        if (!surge && !exhausted && !(firstPerson && (crash < 16 || burst < 18 || (burstClimax >= 0 && burstClimax < 14) || bite < 6)) && !wind
                 && scent == null && !visible(transform, now) && !visible(spirit, now)
                 && !visible(landing, now) && !visible(trial, now)) return;
 
@@ -192,8 +197,11 @@ final class ClientSkillScreenEffects {
         if (firstPerson && (exhausted || crash < 16)) {
             edge(mesh, width, height, 0.23, FROST, 0.18 + 0.28 * fade(crash, 16));
         }
-        if (firstPerson && burst < 15) {
-            edge(mesh, width, height, 0.26, SCARLET, 0.42 * fade(burst, 15));
+        if (firstPerson && burstClimax >= 0 && burstClimax < 14) {
+            edge(mesh, width, height, 0.22, SCARLET, 0.30 * fade(burstClimax, 14));
+        }
+        if (firstPerson && burst < 18) {
+            edge(mesh, width, height, 0.26, SCARLET, 0.42 * fade(burst, 18));
         }
         if (firstPerson && bite < 6) {
             edge(mesh, width, height, 0.22, SCARLET, 0.48 * fade(bite, 6));

@@ -2,6 +2,7 @@
 package com.howlingwerewolf;
 
 import com.howlingwerewolf.client.ClientEffectStyle;
+import com.howlingwerewolf.client.animation.CombatAnimationStyle;
 import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -11,7 +12,9 @@ public final class HWClientConfig {
     private static final ModConfigSpec.BooleanValue NIGHTFALL;
     private static final ModConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ModConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
+    private static final ModConfigSpec.ConfigValue<String> COMBAT_ANIMATION_STYLE;
     private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
+    private static final ModConfigSpec.BooleanValue MOONFALL_AUDIO;
     private static final ModConfigSpec.BooleanValue PLAY_TRIAL_MUSIC;
     private static final ModConfigSpec.BooleanValue INSTINCT_VISUALS, INSTINCT_AUDIO;
 
@@ -22,6 +25,10 @@ public final class HWClientConfig {
                 .define("progressionNightfall", false);
         builder.pop();
         builder.push("effects");
+        COMBAT_ANIMATION_STYLE = builder.comment(
+                        "Third-person unarmed claw attacks and active ability poses: enhanced or classic. Default is enhanced.")
+                .define("combatAnimationStyle", CombatAnimationStyle.ENHANCED.id(),
+                        value -> value instanceof String name && CombatAnimationStyle.isValid(name));
         VISUAL_STYLE = builder.comment("Skill and ritual presentation: enhanced or classic. Default is enhanced.")
                 .define("visualStyle", ClientEffectStyle.ENHANCED.id(),
                         value -> value instanceof String name && ClientEffectStyle.isValid(name));
@@ -37,6 +44,8 @@ public final class HWClientConfig {
         builder.push("audio");
         INSTINCT_AUDIO = builder.comment("Play Instinct growls, breathing, heartbeat and entry howl.")
                 .define("instinctAudio", true);
+        MOONFALL_AUDIO = builder.comment("Play the built-in Moonfall soundscape and pack howl near the altar.")
+                .define("moonfallAudio", true);
         PLAY_TRIAL_MUSIC = builder.comment("Play background music during the Alpha Trial and Realm Trials. Requires a trial music resource pack.")
                 .define("playTrialMusic", true);
         builder.pop();
@@ -50,9 +59,16 @@ public final class HWClientConfig {
     public static TransformAnimationStyle transformAnimationStyle() {
         return SPEC.isLoaded() ? TransformAnimationStyle.byId(TRANSFORM_ANIMATION_STYLE.get()) : TransformAnimationStyle.DYNAMIC;
     }
+    public static CombatAnimationStyle combatAnimationStyle() {
+        return SPEC.isLoaded() ? CombatAnimationStyle.byId(COMBAT_ANIMATION_STYLE.get()) : CombatAnimationStyle.ENHANCED;
+    }
+    public static boolean enhancedCombatAnimation() {
+        return combatAnimationStyle() == CombatAnimationStyle.ENHANCED;
+    }
     public static boolean skillScreenEffects() { return !SPEC.isLoaded() || SKILL_SCREEN_EFFECTS.get(); }
     public static boolean instinctVisuals() { return !SPEC.isLoaded() || INSTINCT_VISUALS.get(); }
     public static boolean instinctAudio() { return !SPEC.isLoaded() || INSTINCT_AUDIO.get(); }
+    public static boolean moonfallAudio() { return !SPEC.isLoaded() || MOONFALL_AUDIO.get(); }
     public static boolean playTrialMusic() { return !SPEC.isLoaded() || PLAY_TRIAL_MUSIC.get(); }
     public static void setNightfall(boolean value) {
         if (!SPEC.isLoaded()) return;

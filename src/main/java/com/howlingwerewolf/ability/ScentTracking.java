@@ -276,7 +276,7 @@ public final class ScentTracking {
                 }
             }
 
-            if (gameTime < data.getScentTrackingCooldownEnd()) {
+            if (!data.isNoCooldown() && gameTime < data.getScentTrackingCooldownEnd()) {
                 long seconds = (data.getScentTrackingCooldownEnd() - gameTime + 19L) / 20L;
                 player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.scent_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY));

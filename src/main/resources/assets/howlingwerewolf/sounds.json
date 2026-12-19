@@ -1,4 +1,20 @@
 {
+  "moonfall": {
+    "subtitle": "subtitles.howlingwerewolf.moonfall",
+    "sounds": [{ "name": "howlingwerewolf:moonfall", "stream": true }]
+  },
+  "moonfall_dawn": {
+    "subtitle": "subtitles.howlingwerewolf.moonfall_dawn",
+    "sounds": [{ "name": "howlingwerewolf:moonfall_dawn" }]
+  },
+  "moonfall_dusk": {
+    "subtitle": "subtitles.howlingwerewolf.moonfall_dusk",
+    "sounds": [{ "name": "howlingwerewolf:moonfall_dusk" }]
+  },
+  "moonrise": {
+    "subtitle": "subtitles.howlingwerewolf.moonrise",
+    "sounds": [{ "name": "howlingwerewolf:moonrise" }]
+  },
   "feral_howl": {
     "subtitle": "subtitles.howlingwerewolf.feral_howl",
     "sounds": [

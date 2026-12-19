@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.client.vfx.SkillShaderEngine.Batch;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** Depth-tested, color-only geometry using vanilla's position/color shader. */
-final class ClientSkillGeometry {
+public final class ClientSkillGeometry {
     private static final RenderType LAYER = RenderTypes.debugQuads();
     private static final RenderType GLOW = RenderType.create("howlingwerewolf_skill_glow", RenderSetup.builder(
             RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -38,28 +39,30 @@ final class ClientSkillGeometry {
     static final int SILVER = 0xDCEBFF;
     static final int AMBER = 0xE6B85C;
     static final int CYAN = 0x4CE0F5;
-    static final int ICE = 0xD8FBFF;
-    static final Vec3 UP = new Vec3(0, 1, 0);
-    static final double TAU = 2.0 * Math.PI;
+    public static final int ICE = 0xD8FBFF;
+    public static final Vec3 UP = new Vec3(0, 1, 0);
+    public static final double TAU = 2.0 * Math.PI;
 
-    record Layers(Mesh aura, Mesh glow, Vec3 viewForward) {}
+    public record Layers(Mesh aura, Mesh glow, Vec3 viewForward, Batch effects) {}
 
-    record Frame(List<Vertex> aura, List<Vertex> glow) {}
+    public record Frame(List<Vertex> aura, List<Vertex> glow, Batch effects) {}
 
-    static Frame extract(Camera camera, Consumer<Layers> draw) {
+    public static Frame extract(Camera camera, Consumer<Layers> draw) {
         Vec3 view = camera.position();
         var forward = camera.forwardVector();
         Vec3 heading = new Vec3(forward.x(), 0, forward.z()).normalize();
         Mesh aura = new Mesh(view, false);
         Mesh glow = new Mesh(view, true);
-        draw.accept(new Layers(aura, glow, heading));
-        return new Frame(aura.snapshot(), glow.snapshot());
+        var effects = new Batch(view);
+        draw.accept(new Layers(aura, glow, heading, effects));
+        return new Frame(aura.snapshot(), glow.snapshot(), effects);
     }
 
-    static void submit(PoseStack pose, SubmitNodeCollector collector, Frame frame) {
+    public static void submit(PoseStack pose, SubmitNodeCollector collector, Frame frame) {
         if (frame == null) return;
         submit(pose, collector, LAYER, frame.aura());
         submit(pose, collector, GLOW, frame.glow());
+        frame.effects().submit(pose, collector);
     }
 
     private static void submit(PoseStack pose, SubmitNodeCollector collector, RenderType layer, List<Vertex> vertices) {
@@ -72,9 +75,9 @@ final class ClientSkillGeometry {
         });
     }
 
-    record Vertex(float x, float y, float z, int color) {}
+    public record Vertex(float x, float y, float z, int color) {}
 
-    static final class Mesh {
+    public static final class Mesh {
         private final List<Vertex> vertices = new ArrayList<>();
         private final Vec3 camera;
         private final boolean additive;
@@ -88,14 +91,14 @@ final class ClientSkillGeometry {
             return List.copyOf(vertices);
         }
 
-        void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca, int cb, int cc, int cd) {
+        public void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca, int cb, int cc, int cd) {
             vertex(a, ca);
             vertex(b, cb);
             vertex(c, cc);
             vertex(d, cd);
         }
 
-        void triangle(Vec3 a, Vec3 b, Vec3 c, int ca, int cb, int cc) {
+        public void triangle(Vec3 a, Vec3 b, Vec3 c, int ca, int cb, int cc) {
             quad(a, b, c, c, ca, cb, cc, cc);
         }
 
@@ -113,12 +116,12 @@ final class ClientSkillGeometry {
         }
     }
 
-    static int tint(int rgb, double opacity) {
+    public static int tint(int rgb, double opacity) {
         int alpha = Mth.clamp((int) Math.round(opacity * 255.0), 0, 255);
         return (alpha << 24) | rgb;
     }
 
-    static void ring(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
+    public static void ring(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
                      int color, double opacity, int segments) {
         Vec3 last = x;
         for (int i = 1; i <= segments; i++) {
@@ -130,15 +133,15 @@ final class ClientSkillGeometry {
         }
     }
 
-    static final Vec3 EAST = new Vec3(1, 0, 0);
-    static final Vec3 SOUTH = new Vec3(0, 0, 1);
+    public static final Vec3 EAST = new Vec3(1, 0, 0);
+    public static final Vec3 SOUTH = new Vec3(0, 0, 1);
 
-    static void ring(Mesh mesh, Vec3 center, double radius, double width, int color, double opacity) {
+    public static void ring(Mesh mesh, Vec3 center, double radius, double width, int color, double opacity) {
         ring(mesh, center, EAST, SOUTH, radius, width, color, opacity, 48);
     }
 
     /** A curved band with pointed tips, usable on the ground or in a tilted plane. */
-    static void crescent(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
+    public static void crescent(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
                          double angle, double span, int color, double opacity, int segments) {
         Vec3 lastNormal = x.scale(Math.cos(angle)).add(y.scale(Math.sin(angle)));
         double lastWidth = 0;
@@ -157,7 +160,7 @@ final class ClientSkillGeometry {
     }
 
     /** A crossed strip keeps the center of a beam visible from opposing view angles. */
-    static void beam(Mesh mesh, Vec3 from, Vec3 to, double width, int color, double start, double end) {
+    public static void beam(Mesh mesh, Vec3 from, Vec3 to, double width, int color, double start, double end) {
         Vec3 axis = to.subtract(from).normalize();
         Vec3 x = Math.abs(axis.y) > 0.94 ? axis.cross(EAST).normalize() : axis.cross(UP).normalize();
         Vec3 y = axis.cross(x);
@@ -165,7 +168,7 @@ final class ClientSkillGeometry {
         feather(mesh, from, to, y, y, width, color, color, start, end);
     }
 
-    static void sigil(Layers layers, Vec3 center, double radius, int points, double time,
+    public static void sigil(Layers layers, Vec3 center, double radius, int points, double time,
                       int color, int light, double opacity) {
         if (opacity <= 0 || radius <= 0.01) return;
         Mesh glow = layers.glow, aura = layers.aura;
@@ -209,18 +212,18 @@ final class ClientSkillGeometry {
         }
     }
 
-    static void lineOnPlane(Mesh mesh, Vec3 a, Vec3 b, double width, int color, double opacity) {
+    public static void lineOnPlane(Mesh mesh, Vec3 a, Vec3 b, double width, int color, double opacity) {
         ribbon(mesh, a, b, UP.cross(b.subtract(a)).normalize(), width, color, color, opacity);
     }
 
-    static void glint(Mesh glow, Vec3 point, double size, int color, double opacity) {
+    public static void glint(Mesh glow, Vec3 point, double size, int color, double opacity) {
         beam(glow, point.add(0, -size, 0), point, size * 0.42, color, 0, opacity);
         beam(glow, point, point.add(0, size, 0), size * 0.42, color, opacity, 0);
         lineOnPlane(glow, point.add(-size * 0.55, 0, 0), point.add(size * 0.55, 0, 0),
                 size * 0.10, color, opacity * 0.68);
     }
 
-    static void helix(Layers layers, Vec3 from, Vec3 to, double radius, double arc, double time,
+    public static void helix(Layers layers, Vec3 from, Vec3 to, double radius, double arc, double time,
                       int color, int light, double opacity, int segments) {
         if (from.distanceToSqr(to) < 0.001 || opacity <= 0) return;
         Vec3 axis = to.subtract(from).normalize();
@@ -248,7 +251,7 @@ final class ClientSkillGeometry {
         }
     }
 
-    static void column(Layers layers, Vec3 feet, double height, double radius, double time,
+    public static void column(Layers layers, Vec3 feet, double height, double radius, double time,
                        int color, int light, double opacity, boolean firstPerson) {
         if (opacity <= 0) return;
         double hollow = firstPerson ? 1.10 : 0;
@@ -282,7 +285,7 @@ final class ClientSkillGeometry {
         return direction.dot(layers.viewForward) > cosine;
     }
 
-    static void orb(Layers layers, Vec3 center, double radius, double time, int color, int light,
+    public static void orb(Layers layers, Vec3 center, double radius, double time, int color, int light,
                     double opacity, int orbits) {
         if (radius < 0.01 || opacity <= 0) return;
         for (int band = 0; band < 8; band++) {
@@ -308,7 +311,7 @@ final class ClientSkillGeometry {
         }
     }
 
-    static void orbit(Mesh glow, Vec3 center, double radius, double time, double heading, double tilt,
+    public static void orbit(Mesh glow, Vec3 center, double radius, double time, double heading, double tilt,
                       int light, double opacity) {
         double rotation = heading + time * 0.052;
         Vec3 x = new Vec3(Math.cos(rotation), 0, Math.sin(rotation));
@@ -325,7 +328,7 @@ final class ClientSkillGeometry {
         return radial(center, radius * Math.cos(latitude), heading, radius * Math.sin(latitude));
     }
 
-    static void dome(Layers layers, Vec3 center, double radius, double height, int color, int light, double opacity) {
+    public static void dome(Layers layers, Vec3 center, double radius, double height, int color, int light, double opacity) {
         if (opacity <= 0 || radius < 0.02) return;
         for (int band = 0; band < 5; band++) {
             double a = Math.PI * band / 10, b = a + Math.PI / 10;
@@ -345,7 +348,7 @@ final class ClientSkillGeometry {
         }
     }
 
-    static void fissures(Mesh glow, Vec3 feet, double radius, int rays, int color, double opacity) {
+    public static void fissures(Mesh glow, Vec3 feet, double radius, int rays, int color, double opacity) {
         for (int i = 0; i < rays; i++) {
             double heading = TAU * i / rays + Math.sin(i * 2.714) * 0.19;
             double length = radius * (0.74 + 0.24 * Math.cos(i * 2.8));
@@ -363,7 +366,7 @@ final class ClientSkillGeometry {
         }
     }
 
-    static void terrainRing(Mesh mesh, ClientLevel level, Vec3 origin, double radius, double width,
+    public static void terrainRing(Mesh mesh, ClientLevel level, Vec3 origin, double radius, double width,
                             int color, double alpha, int segments) {
         Vec3 last = ringSample(level, origin, radius, 0.0);
         for (int i = 1; i <= segments; i++) {
@@ -381,7 +384,7 @@ final class ClientSkillGeometry {
         return new Vec3(point.x, ClientScentTracking.surfaceY(level, point.x, origin.y, point.z) + 0.028, point.z);
     }
 
-    static void scentWave(Mesh mesh, Vec3 origin, double radius, double range, double age,
+    public static void scentWave(Mesh mesh, Vec3 origin, double radius, double range, double age,
                           boolean marked, boolean moon, boolean rain, double[] ground) {
         double falloff = 1.0 - 0.64 * Mth.clamp(radius / range, 0.0, 1.0);
         int lead = marked ? CYAN : SILVER, echo = marked ? ICE : AMBER;
@@ -438,7 +441,7 @@ final class ClientSkillGeometry {
         }
     }
 
-    static void quarryThread(Mesh mesh, ClientLevel level, Vec3 feet, Vec3 quarry, double clock) {
+    public static void quarryThread(Mesh mesh, ClientLevel level, Vec3 feet, Vec3 quarry, double clock) {
         Vec3 horizontal = quarry.subtract(feet).multiply(1.0, 0.0, 1.0);
         double length = Math.min(11.5, horizontal.length() - 0.25);
         if (length <= 1.2) return;
@@ -464,11 +467,11 @@ final class ClientSkillGeometry {
         return new Vec3(point.x, y + 0.28 + Math.sin(distance * 1.8 - time * 0.21) * 0.12, point.z);
     }
 
-    static void ribbon(Mesh mesh, Vec3 a, Vec3 b, Vec3 side, double width, int edge, int core, double alpha) {
+    public static void ribbon(Mesh mesh, Vec3 a, Vec3 b, Vec3 side, double width, int edge, int core, double alpha) {
         feather(mesh, a, b, side, side, width, edge, core, alpha, alpha);
     }
 
-    static void feather(Mesh mesh, Vec3 a, Vec3 b, Vec3 sideA, Vec3 sideB, double width,
+    public static void feather(Mesh mesh, Vec3 a, Vec3 b, Vec3 sideA, Vec3 sideB, double width,
                                 int edge, int core, double alphaA, double alphaB) {
         Vec3 da = sideA.scale(width / 2), db = sideB.scale(width / 2);
         int ca = tint(core, alphaA), cb = tint(core, alphaB), clear = tint(edge, 0);
@@ -476,7 +479,7 @@ final class ClientSkillGeometry {
         mesh.quad(a, b, b.add(db), a.add(da), ca, cb, clear, clear);
     }
 
-    static Vec3 radial(Vec3 origin, double radius, double angle, double y) {
+    public static Vec3 radial(Vec3 origin, double radius, double angle, double y) {
         return origin.add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
     }
 

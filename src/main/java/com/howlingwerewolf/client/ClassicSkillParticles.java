@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.companion.CompanionRitual;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import com.howlingwerewolf.trial.AlphaTrialManager;
@@ -11,6 +12,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 import static com.howlingwerewolf.client.ClientSkillGeometry.*;
 import static com.howlingwerewolf.client.ClientSkillScenes.ease;
@@ -20,6 +22,14 @@ import static com.howlingwerewolf.client.SkillParticles.*;
 final class ClassicSkillParticles {
     private static final DustParticleOptions BARRIER_DUST =
             new DustParticleOptions(0x850A1A, 1.2F);
+
+    static void clawPass(ClientLevel level, ClawStrike hit, ClawSlashTrail trail, int age) {
+        var type = hit.has(ClawStrike.FIRE_CLAWS) ? ParticleTypes.FLAME : ParticleTypes.CRIT;
+        for (int i = 0; i < 2; i++) {
+            double u = (2 * age + i + .5) / 6;
+            emit(level, type, trail.point(u, 0), trail.tangent().scale(.06));
+        }
+    }
 
     static void present(ClientLevel level, Effect effect) {
         switch (effect) {

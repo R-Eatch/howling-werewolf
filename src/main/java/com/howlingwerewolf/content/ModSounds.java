@@ -27,6 +27,14 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> FERAL_HOWL = SOUNDS.register("feral_howl",
             SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFALL = SOUNDS.register("moonfall",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFALL_DAWN = SOUNDS.register("moonfall_dawn",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFALL_DUSK = SOUNDS.register("moonfall_dusk",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONRISE = SOUNDS.register("moonrise",
+            SoundEvent::createVariableRangeEvent);
     private static final Map<TrialMusicTrack, DeferredHolder<SoundEvent, SoundEvent>> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
 
     static {

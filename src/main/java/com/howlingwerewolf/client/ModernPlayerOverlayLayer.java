@@ -50,6 +50,7 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AvatarRenderStat
             ModernPlayerModel.swayTail(parts.tail(), 1, state.ageInTicks, state.walkAnimationPos, state.walkAnimationSpeed, strength);
             ModernPlayerModel.swayTail(parts.tailTip(), 2, state.ageInTicks, state.walkAnimationPos, state.walkAnimationSpeed, strength);
             if (frame != null && frame.authoredOverlay()) frame.clip().apply(parts.bones(), frame.clipTime());
+            if (frame == null) WerewolfCombatRig.overlayDetails(data.combat(), parts);
             draw(model.head, parts.head(), pose, collector, type, light, overlay, head);
             draw(model.body, parts.tail(), pose, collector, type, light, overlay, tail);
             draw(model.rightArm, parts.rightArm(), pose, collector, type, light, overlay, right);

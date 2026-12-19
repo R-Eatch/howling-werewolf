@@ -80,9 +80,14 @@ public final class ClientPacketHandlers {
 
         final boolean[] applied = {false};
         WerewolfApi.get(player).ifPresent(data -> {
+            boolean wasTransformed = data.isTransformed();
+            boolean vision = data.isNightVisionEnabled();
             data.deserializeNBT(tag);
+            if (wasTransformed && data.isTransformed() && vision != data.isNightVisionEnabled())
+                ClientCombatAnimator.start(player, com.howlingwerewolf.client.animation.WerewolfCombatMotion.FOCUS);
             if (tag.contains("NetworkInstinct") && tag.contains("NetworkMoonBlessing")) {
-                data.setSyncedRules(tag.getBooleanOr("NetworkInstinct", true), tag.getBooleanOr("NetworkMoonBlessing", true));
+                data.setSyncedRules(tag.getBooleanOr("NetworkInstinct", true), tag.getBooleanOr("NetworkMoonBlessing", true),
+                        tag.getBooleanOr("NetworkMoonfall", true));
             }
             player.refreshDimensions();
             applied[0] = true;

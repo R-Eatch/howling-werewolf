@@ -26,8 +26,14 @@ final class WerewolfEyeGlowLayer<S extends HumanoidRenderState, M extends Entity
         if (state.isInvisible || !appearance.glowingEyes()) return;
         var texture = WerewolfEyeTextures.resolve(appearance.skinId(), appearance.modelSet(), form);
         if (texture != null) {
-            var type = RenderTypes.eyes(texture);
-            int color = appearance.moonbloodEyes() ? 0xFFFF2B43 : -1;
+            // Avoid mixing Feral red additively with the yellow iris in daylight.
+            var type = appearance.eyeEffect() == WerewolfRenderData.EyeEffect.FERAL
+                    ? RenderTypes.entityTranslucentEmissive(texture, false) : RenderTypes.eyes(texture);
+            int color = switch (appearance.eyeEffect()) {
+                case FERAL -> 0xFFFF0C18;
+                case MOONBLOOD -> 0xFFFF2B43;
+                case NORMAL -> -1;
+            };
             if (FormTransitionRender.isTransitionPass(state)) {
                 FormTransitionRender.submitPart(getParentModel().root(), pose, collector.order(1), type,
                         LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color);

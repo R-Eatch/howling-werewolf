@@ -11,6 +11,7 @@
     "WolfSpiritMixin"
   ],
   "client": [
+    "client.PlayerGestureMixin",
     "client.ScentEntityMixin",
     "client.ScentMinecraftMixin",
     "client.FormCameraMixin",

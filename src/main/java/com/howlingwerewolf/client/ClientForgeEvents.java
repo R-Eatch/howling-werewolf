@@ -141,6 +141,9 @@ public final class ClientForgeEvents {
     public static void renderSkillGeometry(SubmitCustomGeometryEvent event) {
         var pose = event.getPoseStack();
         var collector = event.getSubmitNodeCollector();
+        var client = Minecraft.getInstance();
+        com.howlingwerewolf.moonfall.client.ClientMoonfall.render(pose, client.gameRenderer.getMainCamera(), collector,
+                client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         ClientPounceTarget.draw(pose, Minecraft.getInstance().gameRenderer.getMainCamera(), collector);
         ClientSkillGeometry.submit(pose, collector, event.getLevelRenderState().getRenderData(ClientSkillVisuals.RENDER_FRAME));
     }
@@ -155,6 +158,10 @@ public final class ClientForgeEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void skillFov(ViewportEvent.ComputeFov event) {
         ClientSkillScreenEffects.fov(event);
+        if (event.usedConfiguredFov()) {
+            com.howlingwerewolf.moonfall.client.ClientMoonfall.beginFrame((float) event.getPartialTick());
+            event.setFOV((float) com.howlingwerewolf.moonfall.client.ClientMoonfall.fov(event.getFOV(), event.getCamera()));
+        }
     }
 
     @SubscribeEvent

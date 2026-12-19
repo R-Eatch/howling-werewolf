@@ -53,7 +53,7 @@ final class MoonUi {
         return 1 + t * t * (2.2F * t + 1.2F);
     }
 
-    private static void textured(GuiGraphicsExtractor graphics, Identifier texture, float x, float y, float width, float height,
+    static void textured(GuiGraphicsExtractor graphics, Identifier texture, float x, float y, float width, float height,
                                  int u, int v, int size, int textureWidth, int textureHeight, int color) {
         var pose = graphics.pose();
         pose.pushMatrix();
