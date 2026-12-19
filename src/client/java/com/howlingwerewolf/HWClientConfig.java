@@ -65,7 +65,8 @@ public final class HWClientConfig {
             }
             if (!config.has("effects.visualStyle") || !config.has("effects.transformAnimationStyle")
                     || !config.has("effects.skillScreenEffects") || !config.has("effects.instinctVisuals")
-                    || !config.has("audio.instinctAudio") || !config.has("audio.playTrialMusic")) save();
+                    || !config.has("audio.instinctAudio") || !config.has("audio.playTrialMusic")
+                    || !config.has("effects.combatAnimationStyle") || !config.has("audio.moonfallAudio")) save();
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using defaults.", path(), error);
         }
