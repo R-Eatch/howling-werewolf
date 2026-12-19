@@ -278,6 +278,27 @@ public final class ClientForgeEvents {
     public static void renderWerewolfHand(RenderHandEvent event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         AbstractClientPlayer player = Minecraft.getInstance().player;
+        if (player != null && event.getItemStack().isEmpty()
+                && MoonfallActor.hands(event.getPoseStack(), event.getPartialTick(), event.getEquipProgress(),
+                event.getPackedLight(), (side, lit) -> {
+                    var matrices = event.getPoseStack();
+                    var collector = event.getSubmitNodeCollector();
+                    var armEvent = new RenderArmEvent(matrices, collector, lit, player, side);
+                    renderWerewolfArm(armEvent);
+                    if (armEvent.isCanceled()) return;
+                    var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
+                    var texture = player.getSkin().body().texturePath();
+                    if (side == net.minecraft.world.entity.HumanoidArm.RIGHT) {
+                        renderer.renderRightHand(matrices, collector, lit, texture,
+                                player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.RIGHT_SLEEVE));
+                    } else {
+                        renderer.renderLeftHand(matrices, collector, lit, texture,
+                                player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.LEFT_SLEEVE));
+                    }
+                })) {
+            event.setCanceled(true);
+            return;
+        }
         var hand = emptyMainHandPresentation(player, event.getItemStack(), event.getPartialTick());
         if (hand == null) return;
         var frame = hand.frame();
