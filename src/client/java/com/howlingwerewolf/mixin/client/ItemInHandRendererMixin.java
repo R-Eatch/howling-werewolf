@@ -19,6 +19,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class ItemInHandRendererMixin {
+    @org.spongepowered.asm.mixin.Shadow
+    private void renderPlayerHand(PoseStack pose, SubmitNodeCollector collector, int light,
+                                  HumanoidArm arm, PlayerRenderState player) {
+        throw new AssertionError();
+    }
+
     @Inject(method = "submitHandsWithItems", at = @At("HEAD"))
     private void howling$trackMainHand(float partialTick, PoseStack pose, SubmitNodeCollector collector,
                                        PlayerRenderState player, FirstPersonHandsAndItemsRenderState handState,
@@ -32,6 +38,12 @@ abstract class ItemInHandRendererMixin {
                                         ItemStack stack, float equipProgress, PoseStack pose,
                                         SubmitNodeCollector collector, int light, CallbackInfo ci) {
         if (hand != InteractionHand.MAIN_HAND) return;
+        if (stack.isEmpty() && player.avatarRenderState != null
+                && com.howlingwerewolf.client.MoonfallActor.hands(pose, partialTick, equipProgress, light,
+                (arm, lit) -> renderPlayerHand(pose, collector, lit, arm, player))) {
+            ci.cancel();
+            return;
+        }
         if (WerewolfRenderHooks.renderEmptyMainHand(pose, collector, light, swingProgress, equipProgress, stack, partialTick)) {
             ci.cancel();
         }

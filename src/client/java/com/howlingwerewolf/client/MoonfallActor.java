@@ -92,4 +92,45 @@ public final class MoonfallActor {
         if (right != null) right.xRot -= curl;
         if (left != null) left.xRot -= curl;
     }
+
+    public static boolean hands(com.mojang.blaze3d.vertex.PoseStack pose, float partialTick, float equipProgress,
+                                int ambient, java.util.function.BiConsumer<HumanoidArm, Integer> draw) {
+        var mc = Minecraft.getInstance();
+        var player = mc.player;
+        if (player == null || player != mc.getCameraEntity()) return false;
+        var g = gesture(player);
+        if (g == null || WerewolfSkinRenderContext.getForm(player) == WerewolfForm.QUADRUPED
+                || com.howlingwerewolf.client.animation.FirstPersonTransformAnimator.frame(player, partialTick) != null) return false;
+        hand(pose, player, g, HumanoidArm.RIGHT, equipProgress, ambient, draw);
+        hand(pose, player, g, HumanoidArm.LEFT, equipProgress, ambient, draw);
+        return true;
+    }
+
+    private static void hand(com.mojang.blaze3d.vertex.PoseStack pose, AbstractClientPlayer player, MoonfallPose g,
+                             HumanoidArm arm, float equipProgress, int ambient,
+                             java.util.function.BiConsumer<HumanoidArm, Integer> draw) {
+        float w = g.weight(), side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        float lowered = arm == player.getMainArm() ? equipProgress * .6F : 1.04F;
+        pose.pushPose();
+        try {
+            pose.translate(side * w * (-.075F - .12F * g.draw() + .23F * g.howl()),
+                    w * (.025F * g.breath() - .08F * g.draw()) - (1 - w) * lowered, w * .063F * g.draw());
+            pose.rotate(Axis.XP.rotationDegrees(w * (12 * g.lift() - 5 * g.draw() + 3 * side * g.wave())));
+            pose.rotate(Axis.YP.rotationDegrees(side * w * (3 + 6 * g.draw() - 5 * g.howl())));
+            // The normal empty-hand pivot keeps vanilla sleeves and RenderArmEvent claws aligned.
+            pose.translate(side * .64000005F, -.6F, -.72F);
+            pose.rotate(Axis.YP.rotationDegrees(side * 45));
+            pose.translate(-side, 3.6, 3.5);
+            pose.rotate(Axis.ZP.rotationDegrees(side * 120));
+            pose.rotate(Axis.XP.rotationDegrees(200));
+            pose.rotate(Axis.YP.rotationDegrees(side * -135));
+            pose.translate(side * 5.6, 0, 0);
+            int fire = Math.round(w * (6 + 6 * g.lift() + 3 * g.howl()) * (1 - g.draw()));
+            draw.accept(arm, (ambient & ~0xF0) | Math.max(ambient & 0xF0, Math.min(15, fire) << 4));
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    private MoonfallActor() {}
 }
