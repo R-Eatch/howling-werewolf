@@ -18,7 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.function.Consumer;
 
 /** Depth-tested, color-only geometry using vanilla's position/color shader. */
-final class ClientSkillGeometry {
+public final class ClientSkillGeometry {
     static final RenderType LAYER = RenderType.create("howlingwerewolf_skill_visual", DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS, 8192, false, true, RenderType.CompositeState.builder()
                     .setShaderState(RenderType.POSITION_COLOR_SHADER)
@@ -51,13 +51,13 @@ final class ClientSkillGeometry {
     static final int SILVER = 0xDCEBFF;
     static final int AMBER = 0xE6B85C;
     static final int CYAN = 0x4CE0F5;
-    static final int ICE = 0xD8FBFF;
-    static final Vec3 UP = new Vec3(0, 1, 0);
-    static final double TAU = 2.0 * Math.PI;
+    public static final int ICE = 0xD8FBFF;
+    public static final Vec3 UP = new Vec3(0, 1, 0);
+    public static final double TAU = 2.0 * Math.PI;
 
-    record Layers(Mesh aura, Mesh glow, Vec3 viewForward) {}
+    public record Layers(Mesh aura, Mesh glow, Vec3 viewForward) {}
 
-    static void drawLayers(PoseStack pose, Camera camera, Consumer<Layers> draw) {
+    public static void drawLayers(PoseStack pose, Camera camera, Consumer<Layers> draw) {
         Matrix4f matrix = pose.last().pose();
         Vec3 view = camera.getPosition();
         var forward = camera.getLookVector();
@@ -67,12 +67,12 @@ final class ClientSkillGeometry {
         EFFECT_BUFFERS.endBatch();
     }
 
-    record Mesh(VertexConsumer out, Matrix4f pose, Vec3 camera, boolean additive) {
+    public record Mesh(VertexConsumer out, Matrix4f pose, Vec3 camera, boolean additive) {
         Mesh(VertexConsumer out, Matrix4f pose, Vec3 camera) {
             this(out, pose, camera, false);
         }
 
-        void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca, int cb, int cc, int cd) {
+        public void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca, int cb, int cc, int cd) {
             vertex(a, ca);
             vertex(b, cb);
             vertex(c, cc);
@@ -97,12 +97,12 @@ final class ClientSkillGeometry {
         }
     }
 
-    static int tint(int rgb, double opacity) {
+    public static int tint(int rgb, double opacity) {
         int alpha = Mth.clamp((int) Math.round(opacity * 255.0), 0, 255);
         return (alpha << 24) | rgb;
     }
 
-    static void ring(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
+    public static void ring(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
                      int color, double opacity, int segments) {
         Vec3 last = x;
         for (int i = 1; i <= segments; i++) {
@@ -114,15 +114,15 @@ final class ClientSkillGeometry {
         }
     }
 
-    static final Vec3 EAST = new Vec3(1, 0, 0);
-    static final Vec3 SOUTH = new Vec3(0, 0, 1);
+    public static final Vec3 EAST = new Vec3(1, 0, 0);
+    public static final Vec3 SOUTH = new Vec3(0, 0, 1);
 
-    static void ring(Mesh mesh, Vec3 center, double radius, double width, int color, double opacity) {
+    public static void ring(Mesh mesh, Vec3 center, double radius, double width, int color, double opacity) {
         ring(mesh, center, EAST, SOUTH, radius, width, color, opacity, 48);
     }
 
     /** A curved band with pointed tips, usable on the ground or in a tilted plane. */
-    static void crescent(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
+    public static void crescent(Mesh mesh, Vec3 center, Vec3 x, Vec3 y, double radius, double width,
                          double angle, double span, int color, double opacity, int segments) {
         Vec3 lastNormal = x.scale(Math.cos(angle)).add(y.scale(Math.sin(angle)));
         double lastWidth = 0;
@@ -141,7 +141,7 @@ final class ClientSkillGeometry {
     }
 
     /** A crossed strip keeps the center of a beam visible from opposing view angles. */
-    static void beam(Mesh mesh, Vec3 from, Vec3 to, double width, int color, double start, double end) {
+    public static void beam(Mesh mesh, Vec3 from, Vec3 to, double width, int color, double start, double end) {
         Vec3 axis = to.subtract(from).normalize();
         Vec3 x = Math.abs(axis.y) > 0.94 ? axis.cross(EAST).normalize() : axis.cross(UP).normalize();
         Vec3 y = axis.cross(x);
@@ -197,14 +197,14 @@ final class ClientSkillGeometry {
         ribbon(mesh, a, b, UP.cross(b.subtract(a)).normalize(), width, color, color, opacity);
     }
 
-    static void glint(Mesh glow, Vec3 point, double size, int color, double opacity) {
+    public static void glint(Mesh glow, Vec3 point, double size, int color, double opacity) {
         beam(glow, point.add(0, -size, 0), point, size * 0.42, color, 0, opacity);
         beam(glow, point, point.add(0, size, 0), size * 0.42, color, opacity, 0);
         lineOnPlane(glow, point.add(-size * 0.55, 0, 0), point.add(size * 0.55, 0, 0),
                 size * 0.10, color, opacity * 0.68);
     }
 
-    static void helix(Layers layers, Vec3 from, Vec3 to, double radius, double arc, double time,
+    public static void helix(Layers layers, Vec3 from, Vec3 to, double radius, double arc, double time,
                       int color, int light, double opacity, int segments) {
         if (from.distanceToSqr(to) < 0.001 || opacity <= 0) return;
         Vec3 axis = to.subtract(from).normalize();
@@ -266,7 +266,7 @@ final class ClientSkillGeometry {
         return direction.dot(layers.viewForward) > cosine;
     }
 
-    static void orb(Layers layers, Vec3 center, double radius, double time, int color, int light,
+    public static void orb(Layers layers, Vec3 center, double radius, double time, int color, int light,
                     double opacity, int orbits) {
         if (radius < 0.01 || opacity <= 0) return;
         for (int band = 0; band < 8; band++) {
@@ -460,7 +460,7 @@ final class ClientSkillGeometry {
         mesh.quad(a, b, b.add(db), a.add(da), ca, cb, clear, clear);
     }
 
-    static Vec3 radial(Vec3 origin, double radius, double angle, double y) {
+    public static Vec3 radial(Vec3 origin, double radius, double angle, double y) {
         return origin.add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
     }
 

@@ -1,6 +1,7 @@
 package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.ability.PounceAbility;
+import com.howlingwerewolf.moonfall.MoonfallPacket;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
 import net.minecraft.core.BlockPos;
@@ -19,11 +20,12 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "34";
+    private static final String PROTOCOL = "37";
 
     /** Registers all gameplay payloads; handlers run on the main game thread by default. */
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL);
+        registrar.playToClient(MoonfallPacket.TYPE, MoonfallPacket.STREAM_CODEC, MoonfallPacket::handle);
         registrar.playToServer(CompanionActionPacket.TYPE, CompanionActionPacket.STREAM_CODEC, CompanionActionPacket::handle);
         registrar.playToClient(CompanionViewPacket.TYPE, CompanionViewPacket.STREAM_CODEC, CompanionViewPacket::handle);
         registrar.playToClient(SyncWerewolfDataPacket.TYPE, SyncWerewolfDataPacket.STREAM_CODEC,
@@ -77,6 +79,7 @@ public final class ModNetwork {
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
         syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
         syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
+        syncData.putBoolean("NetworkMoonfall", data.moonfallEnabled());
         return new SyncWerewolfDataPacket(entityId, syncData);
     }
 

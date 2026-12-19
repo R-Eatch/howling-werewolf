@@ -54,22 +54,22 @@ final class ClientSkillScreenEffects {
         if (local && effect instanceof Transform change) {
             boolean fullMoon = change.cause() == TransformCause.FULL_MOON;
             boolean heavy = fullMoon || change.to() == WerewolfForm.BEAST;
-            transform = new Flash(now, fullMoon ? 0xC7CFFF : formLight(change.to()),
-                    heavy ? 0.56 : 0.44, heavy ? 1.52 : 0.79, 17);
+            transform = new Flash(now, fullMoon ? 0xB8C8FF : formLight(change.to()),
+                    heavy ? 0.20 : 0.14, heavy ? 1.15 : 0.55, 14);
         } else if (local && effect instanceof WolfSpiritSummon) {
-            spirit = new Flash(now, 0x9BD9FF, 0.39, 0.20, 10);
+            spirit = new Flash(now, 0x9BD9FF, 0.34, 0.20, 10);
         } else if (local && effect instanceof PounceImpact impact) {
             boolean beast = impact.form() == WerewolfForm.BEAST;
-            landing = new Flash(now, formLight(impact.form()), beast ? 0.45 : 0.27, beast ? 1.65 : 0.67, 10);
+            landing = new Flash(now, formLight(impact.form()), beast ? 0.18 : 0.10, beast ? 1.45 : 0.65, 9);
         } else if (effect instanceof TrialCue cue) {
             Vec3 delta = viewer.position().subtract(cue.center());
             if (Math.hypot(delta.x, delta.z) > AlphaTrialManager.BARRIER_RADIUS + 0.6 || Math.abs(delta.y) > 12) return;
             trial = switch (cue.moment()) {
-                case HUNTERS_ARRIVE -> new Flash(now, 0xE8F8FF, 0.38, 0.66, 13);
-                case ALPHA_ARRIVES -> new Flash(now, 0xDC8DFF, 0.54, 2.00, 16);
-                case ALPHA_REVIVES -> new Flash(now, 0xF2F7FF, 0.52, 1.83, 15);
-                case VICTORY -> new Flash(now, 0xFFE9BD, 0.32, 0.29, 17);
-                case BROTHER_COMPLETE -> new Flash(now, 0xC3FFE7, 0.27, 0.22, 12);
+                case HUNTERS_ARRIVE -> new Flash(now, 0xDCEEFF, 0.14, 0.55, 12);
+                case ALPHA_ARRIVES -> new Flash(now, 0xD85A82, 0.22, 1.55, 14);
+                case ALPHA_REVIVES -> new Flash(now, 0xC8E4FF, 0.24, 1.45, 14);
+                case VICTORY -> new Flash(now, 0xFFE8A8, 0.24, 0.42, 26);
+                case BROTHER_COMPLETE -> new Flash(now, 0xC3FFE7, 0.12, 0.20, 11);
                 default -> trial;
             };
         }
@@ -96,7 +96,9 @@ final class ClientSkillScreenEffects {
                 double burst = ClientSkillVisuals.burstAge(now);
                 double bite = ClientSkillVisuals.biteAge(now);
                 double crash = ClientSkillVisuals.crashAge(now);
-                if (burst < 15) scale += 0.089 * fade(burst, 15) * Math.cos(burst * 0.33);
+                if (burst < 18) scale += 0.089 * fade(burst, 18) * Math.cos(burst * 0.28);
+                double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+                if (burstClimax >= 0 && burstClimax < 14) scale += 0.062 * fade(burstClimax, 14) * Math.cos(burstClimax * 0.34);
                 if (bite < 6) scale -= 0.095 * fade(bite, 6) * Math.cos(bite * 0.81);
                 if (crash < 13) scale -= 0.043 * fade(crash, 13);
                 if (ClientPouncePose.inFlight(mc.player)) scale += 0.040 * fadeAtLanding(now);
@@ -131,7 +133,9 @@ final class ClientSkillScreenEffects {
         if (firstPerson) {
             double bite = ClientSkillVisuals.biteAge(now), burst = ClientSkillVisuals.burstAge(now);
             if (bite < 5) shake += 1.57 * fade(bite, 5) * Math.cos(bite * 2.25);
-            if (burst < 8) shake += 1.26 * fade(burst, 8) * Math.sin((burst + 0.30) * 1.72);
+            if (burst < 10) shake += 1.26 * fade(burst, 10) * Math.sin((burst + 0.30) * 1.65);
+            double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+            if (burstClimax >= 0 && burstClimax < 8) shake += 0.75 * fade(burstClimax, 8) * Math.sin((burstClimax + 0.20) * 1.75);
         }
         event.setPitch(event.getPitch() + (float) (lift + Mth.clamp(shake, -2.5, 2.5)));
         event.setRoll(event.getRoll() + (float) (Mth.clamp(shake, -2.5, 2.5) * 0.31));
@@ -143,10 +147,85 @@ final class ClientSkillScreenEffects {
         return flash.tremor * decay * decay * Math.sin((flash.age(now) + 0.28) * 1.83);
     }
 
+    static void feedPost(Minecraft mc, float partialTick) {
+        if (!active(mc) || mc.options.hideGui) return;
+        double now = mc.level.getGameTime() + partialTick;
+        long surgeEnd = ClientSkillVisuals.moonbloodEnd(mc.player);
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+        boolean surge = firstPerson && now < surgeEnd;
+        long crashEnd = WerewolfApi.get(mc.player).map(data -> data.getMoonbloodCrashVisualEnd()).orElse(0L);
+        boolean exhausted = firstPerson && now < crashEnd;
+        double crash = ClientSkillVisuals.crashAge(now);
+        double burst = ClientSkillVisuals.burstAge(now);
+        double bite = ClientSkillVisuals.biteAge(now);
+        boolean wind = firstPerson && ClientPouncePose.inFlight(mc.player);
+        ScentTracking.Mode scent = ClientScentTracking.activeMode();
+
+        if (scent != null) {
+            double breath = 0.5 + 0.5 * Math.sin(now * 0.13);
+            com.howlingwerewolf.client.vfx.SkillPostFrame.setScreenScentEdge(
+                    0.32 + 0.24 * breath, scent == ScentTracking.Mode.TARGET);
+        }
+        if (surge) {
+            double age = now - surgeEnd + MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS;
+            double phase = Math.max(0.0, age) % HEARTBEAT_INTERVAL;
+            double wrap = Math.min(Math.abs(phase - 2.0), HEARTBEAT_INTERVAL - Math.abs(phase - 2.0));
+            double beat = Math.exp(-Math.pow(wrap / 2.8, 2.0))
+                    + 0.67 * Math.exp(-Math.pow((phase - 8.0) / 3.05, 2.0));
+            boolean peak = age < MoonbloodSurgeAbility.MOONBLOOD_RESISTANCE_III_TICKS;
+            com.howlingwerewolf.client.vfx.SkillPostFrame.setScreenMoonblood(peak ? 0.96 : 0.64, beat);
+        }
+        if (firstPerson && (exhausted || crash < 16.0)) {
+            com.howlingwerewolf.client.vfx.SkillPostFrame.setScreenCrashFrost(0.45 + 0.55 * fade(crash, 16.0));
+        }
+        if (firstPerson && burst < 18.0) {
+            com.howlingwerewolf.client.vfx.SkillPostFrame.addScreenFlash(SCARLET, 0.85 * fade(burst, 18.0));
+        }
+        double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+        if (firstPerson && burstClimax >= 0.0 && burstClimax < 14.0) {
+            com.howlingwerewolf.client.vfx.SkillPostFrame.addScreenFlash(SCARLET, 0.58 * fade(burstClimax, 14.0));
+        }
+        if (firstPerson && bite < 6.0) {
+            com.howlingwerewolf.client.vfx.SkillPostFrame.addScreenFlash(SCARLET, 0.90 * fade(bite, 6.0));
+        }
+        if (wind) {
+            com.howlingwerewolf.client.vfx.SkillPostFrame.setScreenPounceWind(0.95);
+            com.howlingwerewolf.client.vfx.SkillPostFrame.addScreenFlash(
+                    formLight(ClientFormPresentation.form(mc.player)), 0.12);
+        }
+        feedFlash(transform, now);
+        feedFlash(spirit, now);
+        feedFlash(landing, now);
+        feedFlash(trial, now);
+    }
+
+    private static void feedFlash(Flash flash, double now) {
+        if (!visible(flash, now)) return;
+        double f = flash.fadeAt(now);
+        com.howlingwerewolf.client.vfx.SkillPostFrame.addScreenFlash(flash.color, flash.intensity * f * f * 1.05);
+    }
+
     static void draw(GuiGraphics gui, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         if (!active(mc) || mc.options.hideGui) return;
         double now = mc.level.getGameTime() + partialTick;
+        ScentTracking.Mode scent = ClientScentTracking.activeMode();
+        if (com.howlingwerewolf.client.vfx.SkillPostFrame.renderedPostThisFrame()) {
+            // GPU post shader already rendered procedural blood veins, frost shatter, speed lines & flashes.
+            // Only keep the razor-sharp 2D HUD directional arrow when Target Scent is active.
+            if (scent == ScentTracking.Mode.TARGET) {
+                LivingEntity quarry = ClientScentTracking.nearestQuarry();
+                if (quarry != null) {
+                    gui.flush();
+                    var buffers = mc.renderBuffers().bufferSource();
+                    Mesh mesh = new Mesh(buffers.getBuffer(HUD_LAYER), gui.pose().last().pose(), Vec3.ZERO);
+                    double breath = 0.5 + 0.5 * Math.sin(now * 0.13);
+                    drawDirection(mesh, mc, quarry, gui.guiWidth(), gui.guiHeight(), partialTick, breath);
+                    buffers.endBatch(HUD_LAYER);
+                }
+            }
+            return;
+        }
         long surgeEnd = ClientSkillVisuals.moonbloodEnd(mc.player);
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         boolean surge = firstPerson && now < surgeEnd;
@@ -157,8 +236,8 @@ final class ClientSkillScreenEffects {
         double burst = ClientSkillVisuals.burstAge(now);
         double bite = ClientSkillVisuals.biteAge(now);
         boolean wind = firstPerson && ClientPouncePose.inFlight(mc.player);
-        ScentTracking.Mode scent = ClientScentTracking.activeMode();
-        if (!surge && !exhausted && !(firstPerson && (crash < 16 || burst < 15 || bite < 6)) && !wind
+        double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
+        if (!surge && !exhausted && !(firstPerson && (crash < 16 || burst < 18 || (burstClimax >= 0 && burstClimax < 14) || bite < 6)) && !wind
                 && scent == null && !visible(transform, now) && !visible(spirit, now)
                 && !visible(landing, now) && !visible(trial, now)) return;
 
@@ -190,8 +269,11 @@ final class ClientSkillScreenEffects {
         if (firstPerson && (exhausted || crash < 16)) {
             edge(mesh, width, height, 0.23, FROST, 0.18 + 0.28 * fade(crash, 16));
         }
-        if (firstPerson && burst < 15) {
-            edge(mesh, width, height, 0.26, SCARLET, 0.42 * fade(burst, 15));
+        if (firstPerson && burst < 18) {
+            edge(mesh, width, height, 0.26, SCARLET, 0.42 * fade(burst, 18));
+        }
+        if (firstPerson && burstClimax >= 0 && burstClimax < 14) {
+            edge(mesh, width, height, 0.22, SCARLET, 0.30 * fade(burstClimax, 14));
         }
         if (firstPerson && bite < 6) {
             edge(mesh, width, height, 0.22, SCARLET, 0.48 * fade(bite, 6));

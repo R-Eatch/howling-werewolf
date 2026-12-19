@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.8-blue?style=flat-square" alt="Latest source: 1.6.8"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.7.0-blue?style=flat-square" alt="Latest source: 1.7.0"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="Published GitHub release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge downloads"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth downloads"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README-zh.md">简体中文</a></p>
 
-> This page serves as the project's public documentation and wiki, updated for **v1.6.8** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
+> This page serves as the project's public documentation and wiki, updated for **v1.7.0** (NeoForge 1.21.1 source baseline). Download builds for each Minecraft edition from the releases page.
 
 > A werewolf transformation and progression Mod for Minecraft Java Edition, centered on infection, lunar transformations, two progression systems, three werewolf forms, Hunters and Silver, Wolfsbane, and the Alpha Trial.
 
@@ -40,9 +40,20 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 3. **Master your shift and the full moon.** Press `J` to shift between Human and Werewolf form whenever the rules allow it; under a full moon, however, your bloodline will force the beast out.
 4. **Conquer the realm trials and challenge the Alpha.** Follow the trial flowchart in the progression screen to clear the three realm trials, then build the Moon-Oath altar to defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, awakening Beast Form.
 
-## What's new in v1.6.8 (since v1.6.5)
+## v1.7.0
 
-**Update server and clients together for network protocol 34.**
+**Update server and clients together for network protocol 37.**
+
+- Werewolves can start Moonfall even in human form, before defeating the Alpha. Protection after going Feral now starts when the episode ends, including while offline.
+- Added Enhanced third-person combat and active-ability animations (`effects.combatAnimationStyle = "enhanced"` by default; `"classic"` restores original poses). Unarmed swings match the vanilla first-person swing pace and alternate right claw first, then left claw, with form-specific motions, synchronized claw-slash trails, and distinct third-person poses for active abilities while keeping first-person hands unchanged.
+- Added `/werewolf nocooldown [target] [state]` (permission level 2) to toggle zero active-ability cooldowns for testing and debugging.
+- Simplified Full Moon's Might config to fixed default bonuses while keeping its enable and sleep-prevention switches, added subtle altar discovery cues for Alphas, and updated `CREDITS.txt`.
+- Overhauled Enhanced visuals with core shaders and decoupled VFX modules: combat skills, terrain-hugging Scent Tracking, Minecraft-flavored particle transformations, dust-driven Feral Pounce landings, original non-Moonfall trial centerpieces, and a grand celebratory Victory finale.
+- Redesigned the Instinct HUD badge with a modern curved claw emblem, radial progress/countdown gauge, and rounded timer pill.
+- Fixed both knees coming apart during the Modern Beast gallop.
+- Alphas can find a star-marked line in the Beast chapter.
+
+## What's new in v1.6.8 (since v1.6.5)
 
 - Hunger, low health and incoming attacks build Instinct while transformed. At 40 you become Restless. Bloodlust starts at 70. At 100, bipedal werewolves and Quadruped Wolves go Feral for 15 seconds. Beast Form grants Primal Fury and leaves you in control. Use `/werewolf status` to check your stage.
 - **Keep a hotbar slot free.** With a full hotbar, a Feral attack drops the entire stack in slot 2. You pursue visible targets within 24 blocks. Each qualifying kill restores 1 food point and 2 health points. [Instinct and the full moon](docs/CONFIG.md#instinct-and-the-full-moon)
@@ -315,7 +326,7 @@ When reporting an issue, provide:
 
 ## Source and building
 
-The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.6.8**, network protocol `34`). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
+The project maintains **NeoForge for Minecraft 1.21.1** (now the `main` branch source baseline), **Fabric for Minecraft 1.21.1**, **Forge for Minecraft 1.20.1**, **NeoForge for Minecraft 26.1.2**, and **Fabric for Minecraft 26.3** (all synchronized at **1.7.0**, network protocol `37`). Updates for **Fabric on Minecraft 1.21.11** are paused at **1.3.8**.
 
 [GitHub project and latest news](https://github.com/R-Eatch/howling-werewolf) · [Release notes and available files](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [Report an issue](https://github.com/R-Eatch/howling-werewolf/issues)
 

@@ -40,7 +40,7 @@ public final class MoonbloodSurgeAbility {
             if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.MOONBLOOD_SURGE)) return;
             if (InstinctService.rejectSkill(player, data)) return;
             long gameTime = player.serverLevel().getGameTime();
-            if (gameTime < data.getMoonbloodSurgeCooldownEnd()) {
+            if (!data.isNoCooldown() && gameTime < data.getMoonbloodSurgeCooldownEnd()) {
                 long seconds = (data.getMoonbloodSurgeCooldownEnd() - gameTime + 19L) / 20L;
                 player.sendSystemMessage(Component.translatable(
                                 "message.howlingwerewolf.moonblood_cooldown", seconds)
@@ -69,7 +69,8 @@ public final class MoonbloodSurgeAbility {
             }
             level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT,
                     SoundSource.PLAYERS, 1.35F, 0.72F);
-            float howlPitch = 0.94F + player.getRandom().nextFloat() * 0.12F;
+            // Keep the howl peak aligned with the fixed client animation and shatter cue.
+            float howlPitch = 1.0F;
             level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), ModSounds.MOONBLOOD_HOWL.get(),
                     SoundSource.PLAYERS, 2.2F, howlPitch);
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.moonblood_on")

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.6.8-blue?style=flat-square" alt="最新源码： 1.6.8"></a>
+  <a href="https://github.com/R-Eatch/howling-werewolf/tree/main"><img src="https://img.shields.io/badge/latest_source-1.7.0-blue?style=flat-square" alt="最新源码： 1.7.0"></a>
   <a href="https://github.com/R-Eatch/howling-werewolf/releases/latest"><img src="https://img.shields.io/github/v/release/R-Eatch/howling-werewolf?display_name=tag&amp;label=published%20release&amp;style=flat-square" alt="已发布的 GitHub Release"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/howling-werewolf"><img src="https://img.shields.io/curseforge/dt/1672944?style=flat-square&amp;logo=curseforge&amp;label=CurseForge&amp;color=F16436" alt="CurseForge 下载量"></a>
   <a href="https://modrinth.com/mod/howling-werewolf"><img src="https://img.shields.io/modrinth/dt/howling-werewolf?style=flat-square&amp;logo=modrinth&amp;label=Modrinth&amp;color=1BD96A" alt="Modrinth 下载量"></a>
@@ -17,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
-> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.6.8**（`main` 分支源码基线采用 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
+> 本页面作为项目公开文档与 Wiki 使用，内容已更新至 **v1.7.0**（`main` 分支源码基线采用 NeoForge 1.21.1）。各 Minecraft 版本分支的对应发布包请前往发布页获取。
 
 > 一款面向 Minecraft Java 版的狼人变身与成长 Mod，围绕感染、月相变身、两套成长体系、三种狼人形态、猎人与银、狼毒花以及 Alpha 试炼展开。
 
@@ -40,9 +40,21 @@
 3. **学会掌控变身与月圆。** 规则允许时，按 `J` 即可在人形与狼人形态间自由切换；但当满月高悬时，血脉会迫使你显露兽性。
 4. **历经三界试炼，挑战旧日 Alpha。** 循着进阶界面中的试炼指引依次通过三界前置试炼，再构筑月誓祭坛击败守夜人与月冠 Alpha，最终唤醒野兽形态。
 
-## v1.6.8 更新摘要（自 v1.6.5 以来）
+## v1.7.0
 
-**服务端和客户端请一同升级，网络协议为 34。**
+**服务端和客户端请一同升级，网络协议为 37。**
+
+- 只有拥有狼人血脉的玩家可以发动噬昼，人形也可发动，无需击败 Alpha。野性失控结束后的保护期按实际结束时间计算。
+- 新增增强第三人称战斗与主动技能动作（`effects.combatAnimationStyle` 默认 `"enhanced"`，填 `"classic"` 恢复原有动作）。空手挥击与第一人称原版挥击同速，按“先右爪、后左爪”交替出爪，支持三形态专属动作、同步出爪方向的爪芒与各主动技能第三人称施法姿态，第一人称保持原版视角不变。
+- 新增无冷却调试命令 `/werewolf nocooldown [target] [state]`（需 2 级权限），便于测试和调试主动技能。
+- 精简满月赐福配置项（战斗/回复/冷却加成固定采用原默认值，保留总开关与满月禁睡开关），为成为 Alpha 的玩家补充克制的祭坛提示，并更新 `CREDITS.txt`。
+
+- 全面重制增强（Enhanced）视觉特效并完成模块化架构解耦：引入核心着色器升级战斗技能与贴地气味追踪，重制以原版粒子风味为主导的变身与尘土扑杀落地特效，打造各具特色的原创试炼视觉体系与华丽的多层次胜利终曲。
+- 重绘现代风格野性值 HUD 徽标，新增平滑环形进度/倒计时槽与圆角倒计时胶囊。
+- 修复 Modern 野兽四足奔跑时两侧膝盖分离的问题。
+- 成为 Alpha 后，野兽章节会多出一行星芒标记的文字。
+
+## v1.6.8 更新摘要（自 v1.6.5 以来）
 
 - 变身后饥饿、残血或受到攻击会积累野性值。40 点进入躁动，70 点进入嗜血。100 点时，双足狼人和四足狼会失控 15 秒，野兽形态触发原始狂怒并保留操作权。用 `/werewolf status` 查看当前阶段。
 - **快捷栏请留一个空格。** 失控时若九格全满，自动攻击会丢出第 2 格的整组物品。狼人会追击 24 格内的可见目标，每次有效击杀恢复 1 点饱食度和 2 点生命值。[野性值与满月](docs/CONFIG-zh.md#野性值与满月)
@@ -315,7 +327,7 @@ Alpha 试炼在狼人 **15 级**且通过三场界域前置试炼后开放（旧
 
 ## 源码与构建
 
-项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.6.8**，网络协议 `34`）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
+项目维护 **Minecraft 1.21.1 NeoForge**（现为 `main` 分支源码基线）、**Minecraft 1.21.1 Fabric**、**Minecraft 1.20.1 Forge**、**Minecraft 26.1.2 NeoForge** 与 **Minecraft 26.3 Fabric**（全部同步至 **1.7.0**，网络协议 `37`）。**Minecraft 1.21.11 Fabric** 在 **1.3.8** 暂停更新。
 
 [GitHub 项目与最新动态](https://github.com/R-Eatch/howling-werewolf) · [版本说明与已发布文件](https://github.com/R-Eatch/howling-werewolf/releases) · [Modrinth](https://modrinth.com/mod/howling-werewolf) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/howling-werewolf) · [反馈问题](https://github.com/R-Eatch/howling-werewolf/issues)
 
