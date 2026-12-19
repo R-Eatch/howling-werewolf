@@ -86,7 +86,11 @@ abstract class FormCameraMixin {
 
     @ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
     private float howling$skillFov(float base, float partialTick) {
-        return isPanoramicMode ? base : ClientSkillScreenEffects.fov(base, (Camera) (Object) this, partialTick);
+        if (isPanoramicMode) return base;
+        com.howlingwerewolf.moonfall.client.ClientMoonfall.beginFrame(partialTick);
+        Camera camera = (Camera) (Object) this;
+        return (float) com.howlingwerewolf.moonfall.client.ClientMoonfall.fov(
+                ClientSkillScreenEffects.fov(base, camera, partialTick), camera);
     }
 
     @Inject(method = "tick", at = @At("TAIL"))

@@ -14,6 +14,7 @@ public final class HowlingWerewolfClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         ClientConfigurationNetworking.registerGlobalReceiver(ModNetwork.Protocol.TYPE, (packet, context) -> {});
         ClientModEvents.initialize();
+        com.howlingwerewolf.moonfall.client.ClientMoonfall.register();
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> PunchyCompat.register());
         ClientTickEvents.END_CLIENT_TICK.register(ClientEvents::clientTick);
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
@@ -21,8 +22,9 @@ public final class HowlingWerewolfClient implements ClientModInitializer {
             var camera = context.gameRenderer().mainCamera();
             var pose = context.poseStack();
             var collector = context.submitNodeCollector();
-            ClientPounceTarget.draw(pose, camera, collector);
             float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            com.howlingwerewolf.moonfall.client.ClientMoonfall.render(pose, camera, collector, partialTick);
+            ClientPounceTarget.draw(pose, camera, collector);
             ClientSkillGeometry.submit(pose, collector, ClientSkillVisuals.extract(camera, client.level, partialTick));
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, ModRegistry.id("skill_effects"),

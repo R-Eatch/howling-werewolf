@@ -52,7 +52,7 @@ public final class ClientPounceTarget {
             return;
         }
         long remaining = data.getPounceCooldownEnd() - player.level().getGameTime();
-        if (remaining > 0) {
+        if (!data.isNoCooldown() && remaining > 0) {
             minecraft.gui.hud.setOverlayMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", (remaining + 19) / 20), false);
             return;
         }
@@ -161,19 +161,35 @@ public final class ClientPounceTarget {
         List<Vec3> arcSnapshot = List.copyOf(previewArc);
         Vec3 blockedSnapshot = blockedAt;
 
-        Vec3 center = point.subtract(camPos).add(0, 0.032, 0);
-        poses.pushPose();
-        poses.translate(center.x, center.y, center.z);
-        collector.submitCustomGeometry(poses, RenderTypes.debugQuads(),
-                (pose, vertices) -> drawReticle(vertices, pose.pose(), radius, ringOffsets, tint, accent, pulse));
-        poses.popPose();
-
-        if (arcSnapshot.size() >= 2) {
+        boolean enhanced = ClientEffectStyle.current().usesWorldGeometry();
+        if (enhanced) {
+            double timeSec = (caster.level().getGameTime() + Minecraft.getInstance().getDeltaTracker()
+                    .getGameTimeDeltaPartialTick(false)) / 20.0;
+            var viewProj = new com.howlingwerewolf.client.vfx.SkillShaderEngine.Batch(camPos);
+            com.howlingwerewolf.client.vfx.PounceVfx.reticle(
+                    viewProj, camPos, point, radius, timeSec, reachable);
+            if (previewArc.size() >= 2) {
+                java.util.List<Vec3> lifted = new java.util.ArrayList<>(previewArc.size());
+                for (Vec3 p : previewArc) lifted.add(p.add(0.0, 0.24, 0.0));
+                com.howlingwerewolf.client.vfx.SkillShaderEngine.drawCrossedStream(
+                        viewProj, camPos, lifted, 0.095, timeSec, 0.85, 0.5,
+                        com.howlingwerewolf.client.vfx.SkillShaderEngine.SLASH_FLIGHT, tint, 0.0, accent, 0.0);
+            }
+            viewProj.submit(poses, collector);
+        } else {
+            Vec3 center = point.subtract(camPos).add(0, 0.032, 0);
+            poses.pushPose();
+            poses.translate(center.x, center.y, center.z);
+            collector.submitCustomGeometry(poses, RenderTypes.debugQuads(),
+                    (pose, vertices) -> drawReticle(vertices, pose.pose(), radius, ringOffsets, tint, accent, pulse));
+            poses.popPose();
+        }
+        if (arcSnapshot.size() >= 2 && (!enhanced || blockedSnapshot != null)) {
             poses.pushPose();
             poses.translate(-camPos.x, -camPos.y, -camPos.z);
             collector.submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, vertices) -> {
                 Matrix4f matrix = pose.pose();
-                drawTrajectoryArc(vertices, matrix, camPos, arcSnapshot, tint, accent, pulse);
+                if (!enhanced) drawTrajectoryArc(vertices, matrix, camPos, arcSnapshot, tint, accent, pulse);
                 if (!isReachable && blockedSnapshot != null) {
                     drawBlockedMarker(vertices, matrix, blockedSnapshot, tint, accent, pulse);
                 }

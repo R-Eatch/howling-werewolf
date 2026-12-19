@@ -245,6 +245,7 @@ public final class BeastPlayerModel<S extends HumanoidRenderState> extends Entit
         tailMid.yRot = wag * 1.35F;
         tailTip.yRot = wag * 1.7F;
         ClientPouncePose.apply(player, com.howlingwerewolf.WerewolfForm.BEAST, torso, head, rightUpperArm, leftUpperArm, rightThigh, leftThigh);
+        WerewolfRenderData.pose(player, this);
     }
 
     private void applySpecialMovementPose(S player, float ageInTicks, float swimAmount,

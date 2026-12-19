@@ -104,11 +104,12 @@ public final class InstinctState {
             end = now + DURATION_TICKS;
             return true;
         }
+        // Offline time counts towards natural recovery. A forced early exit starts it now.
+        protectedUntil = Math.min(now, end) + PROTECTION_TICKS;
         value = RECOVERY_VALUE;
         end = 0;
         quarryId = -1;
         fury = false;
-        protectedUntil = now + PROTECTION_TICKS;
         return true;
     }
 

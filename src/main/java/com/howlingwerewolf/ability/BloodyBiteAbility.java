@@ -50,7 +50,7 @@ public final class BloodyBiteAbility {
                 return;
             }
             long gameTime = player.level().getGameTime();
-            if (gameTime < data.getBloodyBiteCooldownEnd()) {
+            if (!data.isNoCooldown() && gameTime < data.getBloodyBiteCooldownEnd()) {
                 long seconds = (data.getBloodyBiteCooldownEnd() - gameTime + 19L) / 20L;
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.bloody_bite_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY));

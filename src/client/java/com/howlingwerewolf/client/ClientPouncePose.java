@@ -22,6 +22,12 @@ public final class ClientPouncePose {
         var minecraft = Minecraft.getInstance();
         var level = minecraft.level;
         if (level == null || !(level.getEntity(packet.entityId()) instanceof Player player)) return;
+        switch (packet.motion()) {
+            case FLIGHT -> ClientCombatAnimator.start(player, com.howlingwerewolf.client.animation.WerewolfCombatMotion.LAUNCH);
+            case LAND -> ClientCombatAnimator.start(player, com.howlingwerewolf.client.animation.WerewolfCombatMotion.LAND);
+            case WINDUP -> ClientCombatAnimator.start(player, com.howlingwerewolf.client.animation.WerewolfCombatMotion.COIL);
+            case CLEAR -> ClientCombatAnimator.clear(player);
+        }
         // Vanilla's entity motion packet clips each component to 3.9 blocks per tick.
         if (packet.motion() == PounceAbility.Motion.FLIGHT && player == minecraft.player) {
             player.setDeltaMovement(packet.velocity());

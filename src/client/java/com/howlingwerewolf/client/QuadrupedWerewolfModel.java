@@ -116,6 +116,7 @@ public final class QuadrupedWerewolfModel<S extends HumanoidRenderState> extends
         realHead.zRot = Mth.sin(ageInTicks * 0.09F) * 0.025F;
         realTail.zRot = Mth.sin(ageInTicks * 0.16F) * 0.08F;
         ClientPouncePose.apply(player, com.howlingwerewolf.WerewolfForm.QUADRUPED, body, head, rightFrontLeg, leftFrontLeg, rightHindLeg, leftHindLeg);
+        WerewolfRenderData.pose(player, this);
     }
 
     public void translateToMouth(PoseStack poseStack) {

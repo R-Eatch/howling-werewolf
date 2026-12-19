@@ -49,7 +49,7 @@ public final class PounceAbility {
         if (!data.hasAbility(WerewolfAbility.POUNCE) || !data.isTransformed() || !player.onGround() || invalid(player)) return;
         if (InstinctService.rejectSkill(player, data)) return;
         long now = player.level().getGameTime();
-        if (data.getPounceFlight() != null || now < data.getPounceCooldownEnd()) {
+        if (data.getPounceFlight() != null || (!data.isNoCooldown() && now < data.getPounceCooldownEnd())) {
             long seconds = Math.max(1, (data.getPounceCooldownEnd() - now + 19) / 20);
             player.sendOverlayMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", seconds));
             return;
@@ -128,7 +128,7 @@ public final class PounceAbility {
             if (wolf) {
                 target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 64, 0), player);
             } else if (target.hurtServer(level, damage, landingDamage) && beast) {
-                target.knockback(1.1, -horizontal.x, -horizontal.z, damage, 12.375F);
+                target.knockback(1.1, -horizontal.x, -horizontal.z, damage, landingDamage);
             }
         }
         ModNetwork.showSkill(player, new SkillVisualPacket.PounceImpact(player.position(), flight.form(), (float) radius));

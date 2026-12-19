@@ -1,0 +1,142 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+package com.howlingwerewolf.moonfall.client;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.howlingwerewolf.client.ClientEffectStyle;
+import com.howlingwerewolf.moonfall.MoonfallClock;
+import com.howlingwerewolf.moonfall.MoonfallPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
+
+import static com.howlingwerewolf.moonfall.client.MoonfallScene.smooth;
+
+/** The subscription lives here, not in the shared trial, skill, or player tick loops. */
+public final class ClientMoonfall {
+    private static ClientMoonfall active;
+
+    private final ClientLevel world;
+    private final MoonfallClock clock;
+    private final UUID caster;
+    private final Vec3 origin;
+    private final MoonfallAudio audio = new MoonfallAudio();
+    private long lastSync;
+    private MoonfallScene frame;
+
+    private ClientMoonfall(ClientLevel level, MoonfallPacket packet) {
+        world = level;
+        clock = packet.clock();
+        caster = packet.caster();
+        origin = Vec3.atBottomCenterOf(packet.center());
+    }
+
+    public static void accept(MoonfallPacket packet) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || level.dimension() != Level.OVERWORLD) return;
+        if (packet.ended()) {
+            if (active != null && packet.clock().equals(active.clock)) clear();
+            return;
+        }
+        if (active == null || active.world != level || !packet.clock().equals(active.clock)) {
+            clear();
+            active = new ClientMoonfall(level, packet);
+        }
+        active.lastSync = level.getGameTime();
+    }
+
+    private static void clear() {
+        if (active == null) return;
+        active.audio.silence();
+        active = null;
+    }
+
+    public static void register() {
+        ClientPlayNetworking.registerGlobalReceiver(MoonfallPacket.TYPE, (packet, context) ->
+                context.client().execute(() -> accept(packet)));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (active != null) active.advance(client);
+        });
+    }
+
+    private void advance(Minecraft mc) {
+        long age = world.getGameTime() - clock.startedAt();
+        if (mc.level != world || mc.player == null || world.getGameTime() - lastSync > 40
+                || age >= clock.duration() + MoonfallClock.ECHO) {
+            clear();
+            return;
+        }
+        if (mc.isPaused() || age < 0) return;
+        sample(0);
+        double distance = mc.player.position().distanceTo(origin);
+        audio.update(clock, age, distance, origin);
+        if (distance < 64 && (!ClientEffectStyle.current().usesWorldGeometry())) {
+            double seconds = clock.seconds(age);
+            for (int i = 0; i < 4; i++) {
+                double a = i * Math.PI / 2 + seconds * (.15 + seconds * .033);
+                double radius = 3 * (1 - smooth(23, 30, seconds)) + 7 * smooth(30, 33, seconds);
+                world.addParticle(seconds < 30 ? ParticleTypes.ENCHANT : ParticleTypes.END_ROD,
+                        origin.x + radius * Math.cos(a), origin.y + 1.1 + age % 40 * .06,
+                        origin.z + radius * Math.sin(a), -.16 * Math.cos(a), .15, -.16 * Math.sin(a));
+            }
+        }
+    }
+
+    public static void beginFrame(float partial) {
+        if (active != null && active.world == Minecraft.getInstance().level) {
+            active.sample(partial);
+        }
+    }
+
+    private void sample(float partial) {
+        long age = world.getGameTime() - clock.startedAt();
+        if (age < 0) return;
+        double day = clock.dayAt(age) + (clock.dayAt(age + 1) - clock.dayAt(age)) * (double) partial;
+        double angle = day / 24000.0 - .25;
+        angle -= Math.floor(angle);
+        frame = MoonfallScene.sample(clock, age + (double) partial,
+                (2 * angle + .5 - .5 * Math.cos(Math.PI * angle)) / 3);
+    }
+
+    public static void render(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.Camera camera,
+                              net.minecraft.client.renderer.SubmitNodeCollector collector, float partial) {
+        beginFrame(partial);
+        if (active == null || active.frame == null || active.world != Minecraft.getInstance().level
+                || !ClientEffectStyle.current().usesWorldGeometry()) return;
+        double distance = camera.position().distanceTo(active.origin);
+        double fade = active.frame.brightness() * (1 - smooth(96, 224, distance));
+        if (fade > 0) MoonfallRenderer.draw(pose, camera, collector, active.origin, active.frame, fade);
+    }
+
+    public static double fov(double base, net.minecraft.client.Camera camera) {
+        if (active == null || active.frame == null
+                || !ClientEffectStyle.current().usesScreenEffects()) return base;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != active.world || mc.player == null || mc.player.isScoping() || camera.entity() != mc.player) return base;
+        return base * active.frame.focalLength(mc.player.position().distanceTo(active.origin));
+    }
+
+    /** Altar ticks occur outside the render frame. Scope the ritual to its client world. */
+    static boolean isRunning(ClientLevel level) {
+        return active != null && active.world == level;
+    }
+
+    /** Post-processing only blends with Moonfall while the current frame is sampled. */
+    public static boolean isActive() {
+        return active != null && active.frame != null;
+    }
+
+    public static @Nullable MoonfallPose pose(Entity actor) {
+        if (active == null || active.frame == null || actor.level() != active.world
+                || !active.caster.equals(actor.getUUID()) || !ClientEffectStyle.current().usesWorldGeometry()) return null;
+        return MoonfallPose.at(active.frame.time(), actor.position().distanceTo(active.origin));
+    }
+}

@@ -69,15 +69,20 @@ public final class WerewolfData {
     private int syncedMaxLevel;
 
     // Client-side only. Never write server settings to a save or to the client's common config.
-    private Boolean syncedInstinct, syncedMoonBlessing;
+    private Boolean syncedInstinct, syncedMoonBlessing, syncedMoonfall;
 
-    public void setSyncedRules(boolean instinct, boolean moonBlessing) {
+    public void setSyncedRules(boolean instinct, boolean moonBlessing, boolean moonfall) {
         syncedInstinct = instinct;
         syncedMoonBlessing = moonBlessing;
+        syncedMoonfall = moonfall;
     }
 
     public boolean instinctEnabled() {
         return syncedInstinct != null ? syncedInstinct : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_INSTINCT.get();
+    }
+
+    public boolean moonfallEnabled() {
+        return syncedMoonfall != null ? syncedMoonfall : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_MOONFALL.get();
     }
 
     public boolean moonBlessingEnabled() {
@@ -88,6 +93,7 @@ public final class WerewolfData {
     /** Learned switchable abilities the player has turned off; everything else stays on. */
     private final EnumSet<WerewolfAbility> disabledAbilities = EnumSet.noneOf(WerewolfAbility.class);
     private boolean equipmentShown = true;
+    private boolean noCooldown;
     private boolean spiritRegistryInitialized;
     private final List<UUID> spiritWolfIds = new ArrayList<>();
 
@@ -108,6 +114,16 @@ public final class WerewolfData {
     /** Whether worn armour and elytra show on the transformed werewolf model; a cosmetic preference like the coat. */
     public boolean showsEquipment() { return equipmentShown; }
     public void setEquipmentShown(boolean value) { equipmentShown = value; }
+    /** Debug mode toggled by /werewolf nocooldown: active abilities incur zero cooldown. */
+    public boolean isNoCooldown() { return noCooldown; }
+    public void setNoCooldown(boolean value) { noCooldown = value; }
+    public void clearAbilityCooldowns() {
+        wolfSpiritCooldownEnd = 0L;
+        bloodyBiteCooldownEnd = 0L;
+        pounceCooldownEnd = 0L;
+        scentTrackingCooldownEnd = 0L;
+        moonbloodSurgeCooldownEnd = 0L;
+    }
     public boolean isBeastMode() { return form == WerewolfForm.BEAST; }
     public boolean isQuadrupedMode() { return form == WerewolfForm.QUADRUPED; }
     public boolean hasDefeatedAlpha() { return alphaDefeated; }
@@ -392,7 +408,7 @@ public final class WerewolfData {
                 && pounceCooldownEnd == 0L && scentTrackingCooldownEnd == 0L && scentTrackingExpireTime == 0L
                 && scentMode == com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES && scentTrackedEntityId.isEmpty()
                 && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L && moonbloodCrashVisualEnd == 0L
-                && totemExperienceTicks == 0 && getSpentTreePoints() == 0 && abilities.isEmpty()
+                && totemExperienceTicks == 0 && !noCooldown && getSpentTreePoints() == 0 && abilities.isEmpty()
                 && disabledAbilities.isEmpty()
                 && spiritWolfIds.isEmpty();
     }
@@ -427,6 +443,7 @@ public final class WerewolfData {
         moonbloodCrashTime = 0L;
         moonbloodCrashVisualEnd = 0L;
         totemExperienceTicks = 0;
+        noCooldown = false;
         treeSkills.clear();
         abilities.clear();
         disabledAbilities.clear();
@@ -469,6 +486,7 @@ public final class WerewolfData {
         moonbloodCrashTime = other.moonbloodCrashTime;
         moonbloodCrashVisualEnd = other.moonbloodCrashVisualEnd;
         totemExperienceTicks = other.totemExperienceTicks;
+        noCooldown = other.noCooldown;
         syncedMaxLevel = other.syncedMaxLevel;
         treeSkills.clear(); treeSkills.putAll(other.treeSkills);
         abilities.clear(); abilities.addAll(other.abilities);
@@ -513,6 +531,7 @@ public final class WerewolfData {
         tag.putLong("MoonbloodCrashTime", moonbloodCrashTime);
         if (moonbloodCrashVisualEnd != 0L) tag.putLong("MoonbloodCrashVisualEnd", moonbloodCrashVisualEnd);
         tag.putInt("TotemExperienceTicks", totemExperienceTicks);
+        if (noCooldown) tag.putBoolean("NoCooldown", true);
         CompoundTag treeTag = new CompoundTag();
         for (Map.Entry<WerewolfTreeSkill, Integer> entry : treeSkills.entrySet()) {
             treeTag.putInt(entry.getKey().id(), entry.getValue());
@@ -578,6 +597,7 @@ public final class WerewolfData {
         moonbloodCrashTime = Math.max(0L, tag.getLongOr("MoonbloodCrashTime", 0L));
         moonbloodCrashVisualEnd = Math.max(0L, tag.getLongOr("MoonbloodCrashVisualEnd", 0L));
         totemExperienceTicks = Math.max(0, Math.min(1200, tag.getIntOr("TotemExperienceTicks", 0)));
+        noCooldown = tag.getBooleanOr("NoCooldown", false);
         treeSkills.clear();
         CompoundTag treeTag = tag.getCompoundOrEmpty("TreeSkills");
         for (WerewolfTreeSkill skill : WerewolfTreeSkill.values()) setTreeSkillRank(skill, treeTag.getIntOr(skill.id(), 0));

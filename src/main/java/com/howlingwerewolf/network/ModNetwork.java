@@ -1,6 +1,7 @@
 package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.moonfall.MoonfallPacket;
 import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    public static final String PROTOCOL = "34";
+    public static final String PROTOCOL = "37";
 
     // Fabric advertises configuration channels before gameplay payloads can be sent.
     public record Protocol() implements CustomPacketPayload {
@@ -42,6 +43,7 @@ public final class ModNetwork {
                     metadata.getName() + " " + metadata.getVersion().getFriendlyString()));
         });
         PayloadTypeRegistry.clientboundPlay().register(InstinctSyncPacket.TYPE, InstinctSyncPacket.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(MoonfallPacket.TYPE, MoonfallPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(FeralPursuitPacket.TYPE, FeralPursuitPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SkillVisualPacket.TYPE, SkillVisualPacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BadgeActivationPacket.TYPE, BadgeActivationPacket.STREAM_CODEC);
@@ -101,6 +103,7 @@ public final class ModNetwork {
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
         syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
         syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
+        syncData.putBoolean("NetworkMoonfall", data.moonfallEnabled());
         return new SyncWerewolfDataPacket(entityId, syncData);
     }
 

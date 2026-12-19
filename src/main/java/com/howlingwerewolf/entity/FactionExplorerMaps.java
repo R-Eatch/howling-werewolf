@@ -1,6 +1,7 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.HWConfig;
+import com.howlingwerewolf.content.ModRegistry;
 import com.howlingwerewolf.entity.WerewolfTrades.MerchantRole;
 import com.howlingwerewolf.world.SettlementPositions;
 import com.howlingwerewolf.world.VillageWatchtower;
@@ -11,6 +12,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -67,6 +69,13 @@ final class FactionExplorerMaps {
             return result.is(Items.FILLED_MAP) && mapName().equals(result.get(DataComponents.ITEM_NAME));
         }
 
+        private void applyMapModel(ItemStack map) {
+            // 26.3 moved map icon colors from MAP_COLOR to item models.
+            if (Identifier.withDefaultNamespace("filled_map").equals(map.get(DataComponents.ITEM_MODEL))) {
+                map.set(DataComponents.ITEM_MODEL, ModRegistry.id(id + "_explorer_map"));
+            }
+        }
+
         private void addOffer(ServerLevel level, BlockPos origin, MerchantOffers offers) {
             var structuresInTag = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(structures);
             if (structuresInTag.isEmpty()) return;
@@ -82,6 +91,7 @@ final class FactionExplorerMaps {
             MapItem.renderBiomePreviewMap(level, map);
             MapItemSavedData.addTargetDecoration(map, target, "+", decoration);
             map.set(DataComponents.ITEM_NAME, mapName());
+            applyMapModel(map);
             offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, EMERALDS),
                     Optional.of(new ItemCost(Items.COMPASS)), map, MAX_USES, 0, 0.0F));
         }
@@ -98,8 +108,12 @@ final class FactionExplorerMaps {
                     || !destination.generationEnabled.getAsBoolean()) {
                 offers.removeIf(destination::matches);
                 searched.remove(destination);
-            } else if (searched.add(destination) && offers.stream().noneMatch(destination::matches)) {
-                destination.addOffer(level, origin, offers);
+            } else {
+                var existing = offers.stream().filter(destination::matches).findFirst();
+                existing.ifPresent(offer -> destination.applyMapModel(offer.getResult()));
+                if (searched.add(destination) && existing.isEmpty()) {
+                    destination.addOffer(level, origin, offers);
+                }
             }
         }
     }

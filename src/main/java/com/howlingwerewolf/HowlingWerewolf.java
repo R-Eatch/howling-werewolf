@@ -53,6 +53,7 @@ public final class HowlingWerewolf implements ModInitializer {
         addToVanillaCreativeTabs();
         ModEntityEvents.register();
         ModNetwork.register();
+        com.howlingwerewolf.moonfall.MoonfallRitual.register();
         FabricEvents.register();
         com.howlingwerewolf.companion.CompanionEvents.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->

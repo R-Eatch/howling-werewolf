@@ -2,11 +2,18 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.ClawSlashTrail;
+import com.howlingwerewolf.ability.BloodyBiteWound;
 import com.howlingwerewolf.client.animation.FormTransitionTiming;
+import com.howlingwerewolf.client.vfx.PounceVfx;
+import com.howlingwerewolf.client.vfx.RitualVfx;
+import com.howlingwerewolf.client.vfx.TransformVfx;
+import com.howlingwerewolf.network.SkillVisualPacket;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -33,9 +40,9 @@ final class EnhancedSkillParticles {
                     Vec3 point = radial(feet, 0.50 + level.getRandom().nextDouble() * 1.3, angle, 0.12 + level.getRandom().nextDouble());
                     Vec3 drift = new Vec3(Math.cos(angle) * 0.18, 0.09 + level.getRandom().nextDouble() * 0.26,
                             Math.sin(angle) * 0.18);
-                    emit(level, i % 4 == 0 ? BLOOD_DROP : embers, point, drift);
+                    emit(level, i % 4 == 0 ? BloodyBiteWound.BLOOD_DROP : embers, point, drift);
                 }
-                yield 28;
+                yield com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_BURST_DURATION;
             }
             case MoonbloodResonance link -> {
                 fogRing(level, link.feet(), 12, 0.58, BLOOD_MIST, 0.84F, 0.07, 0.13);
@@ -50,7 +57,7 @@ final class EnhancedSkillParticles {
             }
             case BloodyBite ignored -> 10; // The bite lands when the jaws close on tick three.
             case Transform change -> {
-                transformation(level, change);
+                TransformVfx.presentParticles(level, change);
                 yield FormTransitionTiming.worldEffectTicks(change.from(), change.to());
             }
             case WolfSpiritSummon summon -> {
@@ -61,20 +68,12 @@ final class EnhancedSkillParticles {
                 yield 30;
             }
             case PounceLaunch launch -> {
-                debris(level, launch.feet(), launch.form() == WerewolfForm.BEAST ? 34 : 26, 0.81, 0.29);
-                leapDust(level, launch.feet(), launch.form(), 23, 0.8, 0.24);
+                PounceVfx.presentLaunchParticles(level, launch);
                 yield 17;
             }
             case PounceImpact impact -> {
-                boolean beast = impact.form() == WerewolfForm.BEAST;
-                debris(level, impact.feet(), beast ? 58 : 42, impact.radius() * 0.42, beast ? 0.49 : 0.39);
-                leapDust(level, impact.feet(), impact.form(), beast ? 48 : 36, impact.radius() * 0.35, 0.30);
-                if (beast) {
-                    fogRing(level, impact.feet(), 22, impact.radius() * 0.51, BLOOD_MIST, 1.0F, 0.25, 0.04);
-                    scatter(level, dust(SCARLET, DARK_BLOOD, 0.86F), impact.feet().add(0, 0.46, 0),
-                            28, 1.15, 0.42, 0.24);
-                }
-                yield 24;
+                PounceVfx.presentImpactParticles(level, impact);
+                yield 20;
             }
             case ClawStrike slash -> {
                 clawSparks(level, slash);
@@ -92,13 +91,26 @@ final class EnhancedSkillParticles {
         };
     }
 
-    static void continueCue(ClientLevel level, Effect effect, long age) {
-        switch (effect) {
+    static void continueCue(ClientLevel level, SkillVisualPacket packet, long age, boolean localFirstPerson) {
+        switch (packet.effect()) {
             case BloodyBite bite when age == 3 -> bite(level, bite);
-            case MoonbloodBurst burst when age == 12 -> {
-                Vec3 moon = burst.feet().add(0, 3.5, 0);
-                scatter(level, dust(SCARLET, DARK_BLOOD, 0.68F), moon, 26, 0.68, 0.68, 0.21);
-                fogRing(level, moon, 12, 0.75, BLOOD_MIST, 0.85F, 0.19, -0.05);
+            case MoonbloodBurst burst when age >= 12 && age < (long) com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK && age % 8 == 0 -> {
+                Entity caster = level.getEntity(packet.casterId());
+                Vec3 feet = caster == null ? burst.feet() : caster.position();
+                var embers = dust(SCARLET, DARK_BLOOD, 0.68F);
+                for (int i = 0; i < 8; i++) {
+                    double angle = TAU * i / 8.0 + age * 0.19;
+                    Vec3 point = radial(feet, 0.85 + level.getRandom().nextDouble() * 1.6, angle, 0.25 + level.getRandom().nextDouble() * 1.4);
+                    emit(level, i % 3 == 0 ? BloodyBiteWound.BLOOD_DROP : embers, point,
+                            new Vec3(-Math.cos(angle) * 0.03, 0.14 + level.getRandom().nextDouble() * 0.10, -Math.sin(angle) * 0.03));
+                }
+                if (age % 16 == 0) fogRing(level, feet, 12, 1.1, BLOOD_MIST, 0.88F, 0.12, 0.09);
+            }
+            case MoonbloodBurst burst when age == (long) com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK -> {
+                Entity caster = level.getEntity(packet.casterId());
+                Vec3 moon = (caster == null ? burst.feet() : caster.position()).add(0, 3.65, 0);
+                scatter(level, dust(SCARLET, DARK_BLOOD, 0.72F), moon, 32, 0.72, 0.72, 0.24);
+                fogRing(level, moon, 16, 0.85, BLOOD_MIST, 0.90F, 0.22, -0.05);
             }
             case WolfSpiritSummon summon when age >= 3 && age < 3 + summon.arrivals().size() -> {
                 Vec3 arrival = summon.arrivals().get((int) age - 3);
@@ -106,6 +118,14 @@ final class EnhancedSkillParticles {
                 scatter(level, ParticleTypes.SOUL, arrival.add(0, 0.50, 0), 10, 0.36, 0.40, 0.08);
                 scatter(level, ParticleTypes.END_ROD, arrival.add(0, 0.72, 0), 5, 0.27, 0.45, 0.075);
             }
+            case Transform change -> {
+                Entity caster = level.getEntity(packet.casterId());
+                Vec3 feet = caster == null ? change.feet() : caster.position();
+                Vec3 heading = caster == null ? EAST : Vec3.directionFromRotation(0, caster.getYRot());
+                TransformVfx.tickParticles(level, feet, heading, change, age, localFirstPerson);
+            }
+            case PounceImpact impact -> PounceVfx.tickImpactParticles(level, impact, age);
+            case TrialCue trial when trial.moment() == TrialMoment.VICTORY -> RitualVfx.tickVictoryParticles(level, trial, age);
             default -> {}
         }
     }
@@ -122,11 +142,28 @@ final class EnhancedSkillParticles {
             Vec3 direction = strike.add(side.scale(spread)).normalize();
             Vec3 motion = direction.scale(0.17 + level.getRandom().nextDouble() * 0.41);
             if (i % 2 == 0) {
-                emit(level, BLOOD_DROP, point, motion.add(0, 0.16 + level.getRandom().nextDouble() * 0.22, 0));
+                emit(level, BloodyBiteWound.BLOOD_DROP, point, motion.add(0, 0.16 + level.getRandom().nextDouble() * 0.22, 0));
             } else {
                 mist(level, point, motion.add(0, 0.02, 0), i % 3 == 0 ? DARK_BLOOD : BLOOD_MIST, 0.88F, 0.60F, 19);
             }
         }
+    }
+
+    static void clawPass(ClientLevel level, ClawStrike hit, ClawSlashTrail trail, int age) {
+        int color = hit.has(ClawStrike.MOONBLOOD) || hit.form() == WerewolfForm.BEAST
+                ? SCARLET : formLight(hit.form());
+        var sparks = dust(color, formColor(hit.form()), .48F);
+        for (int i = 0; i < 2; i++) {
+            double u = (2 * age + i + .5) / 6;
+            Vec3 point = trail.point(u, i - .5);
+            Vec3 drift = trail.tangent().scale(.095).add(0, .055, 0).add(hit.direction().scale(.025));
+            emit(level, sparks, point, drift);
+            if (hit.has(ClawStrike.FIRE_CLAWS)) emit(level, ParticleTypes.FLAME, point, drift);
+            if (hit.has(ClawStrike.CRITICAL) && i == 0) emit(level, ParticleTypes.END_ROD, point, drift.scale(1.7));
+        }
+        if (age != 1) return;
+        if (hit.has(ClawStrike.MOONBLOOD)) fogRing(level, trail.center(), 4, .33, BLOOD_MIST, .54F, .09, .08);
+        else emit(level, ParticleTypes.POOF, trail.center(), hit.direction().scale(.11));
     }
 
     private static void clawSparks(ClientLevel level, ClawStrike slash) {
@@ -152,49 +189,6 @@ final class EnhancedSkillParticles {
         else emit(level, ParticleTypes.POOF, origin, facing.scale(0.11));
     }
 
-    private static void transformation(ClientLevel level, Transform change) {
-        Vec3 feet = change.feet();
-        WerewolfForm form = change.to();
-        if (change.cause() == TransformCause.FULL_MOON) {
-            fogRing(level, feet, 32, 1.4, SOUL_MIST, 1.15F, 0.10, 0.15);
-            fogRing(level, feet.add(0, 1.1, 0), 18, 1.05, 0xA8C0EB, 0.93F, 0.055, 0.18);
-            starRain(level, feet, 31, 1.5, 0xCDE4FF);
-            return;
-        }
-        switch (form) {
-            case WEREWOLF -> {
-                for (int i = 0; i < 33; i++) {
-                    double angle = i * 0.64;
-                    Vec3 point = radial(feet, 0.58 + i % 5 * 0.12, angle, 0.13 + i * 0.066);
-                    Vec3 drift = new Vec3(-Math.sin(angle) * 0.12, 0.078, Math.cos(angle) * 0.12);
-                    mist(level, point, drift, i % 3 == 0 ? 0x91B0D7 : NIGHT_MIST, 1.0F, 0.58F, 25);
-                }
-                scatter(level, ParticleTypes.ASH, feet.add(0, 1.06, 0), 28, 0.64, 0.49, 0.12);
-                starRain(level, feet, 22, 1.03, SILVER);
-            }
-            case QUADRUPED -> {
-                debris(level, feet, 29, 0.70, 0.28);
-                leapDust(level, feet, form, 31, 0.75, 0.34);
-                starRain(level, feet, 14, 0.85, CYAN);
-            }
-            case BEAST -> {
-                debris(level, feet, 51, 1.22, 0.46);
-                fogRing(level, feet, 34, 1.26, BEAST_MIST, 1.22F, 0.24, 0.12);
-                fogRing(level, feet.add(0, 0.84, 0), 26, 0.93, BLOOD_MIST, 1.0F, 0.14, 0.21);
-                scatter(level, dust(SCARLET, BEAST_PURPLE, 0.85F), feet.add(0, 1.2, 0),
-                        34, 0.92, 0.78, 0.26);
-            }
-            case HUMAN -> {
-                fogRing(level, feet.add(0, 0.53, 0), 34, 1.38, 0xB6C9E6, 1.0F, -0.135, 0.039);
-                for (int i = 0; i < 18; i++) {
-                    double angle = TAU * i / 18;
-                    Vec3 point = radial(feet, 1.08, angle, 0.25 + level.getRandom().nextDouble() * 1.3);
-                    emit(level, ParticleTypes.ASH, point, feet.add(0, 1, 0).subtract(point).scale(0.13));
-                }
-            }
-        }
-    }
-
     static void flight(ClientLevel level, Vec3 position, Vec3 movement, WerewolfForm form) {
         Vec3 back = movement.normalize().scale(-0.30);
         Vec3 side = UP.cross(back).normalize().scale(0.36);
@@ -218,25 +212,6 @@ final class EnhancedSkillParticles {
         Vec3 point = spirit.position().add(0, 0.28, 0).subtract(spirit.getLookAngle().scale(0.40));
         mist(level, point, new Vec3(0, 0.035, 0), SOUL_MIST, 0.59F, 0.49F, 19);
         emit(level, ParticleTypes.SOUL_FIRE_FLAME, point, new Vec3(0, 0.04, 0));
-    }
-
-    private static void starRain(ClientLevel level, Vec3 feet, int count, double radius, int color) {
-        var moonDust = dust(SILVER, color, 0.72F);
-        for (int i = 0; i < count; i++) {
-            double angle = level.getRandom().nextDouble() * TAU;
-            Vec3 point = radial(feet, radius * level.getRandom().nextDouble(), angle, level.getRandom().nextDouble() * 2.6);
-            Vec3 drift = new Vec3(Math.cos(angle) * 0.027, 0.06 + level.getRandom().nextDouble() * 0.14, Math.sin(angle) * 0.027);
-            emit(level, i % 5 == 0 ? ParticleTypes.END_ROD : moonDust, point, drift);
-        }
-    }
-
-    private static void leapDust(ClientLevel level, Vec3 feet, WerewolfForm form, int count, double radius, double speed) {
-        fogRing(level, feet, count, radius, flightColor(form), 1.03F, speed, 0.033);
-        for (int i = 0; i < count / 3; i++) {
-            double angle = TAU * i / (count / 3);
-            Vec3 point = radial(feet, radius * 0.85, angle, 0.16);
-            emit(level, ParticleTypes.POOF, point, new Vec3(Math.cos(angle) * speed, 0.07, Math.sin(angle) * speed));
-        }
     }
 
     private static int flightColor(WerewolfForm form) {

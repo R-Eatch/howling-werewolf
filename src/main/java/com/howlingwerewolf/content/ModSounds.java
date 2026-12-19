@@ -25,6 +25,14 @@ public final class ModSounds {
 
     private static final SoundEvent FERAL = register("feral_howl");
     public static final Supplier<SoundEvent> FERAL_HOWL = () -> FERAL;
+    private static final SoundEvent MOONFALL_EVENT = register("moonfall");
+    public static final Supplier<SoundEvent> MOONFALL = () -> MOONFALL_EVENT;
+    private static final SoundEvent MOONFALL_DAWN_EVENT = register("moonfall_dawn");
+    public static final Supplier<SoundEvent> MOONFALL_DAWN = () -> MOONFALL_DAWN_EVENT;
+    private static final SoundEvent MOONFALL_DUSK_EVENT = register("moonfall_dusk");
+    public static final Supplier<SoundEvent> MOONFALL_DUSK = () -> MOONFALL_DUSK_EVENT;
+    private static final SoundEvent MOONRISE_EVENT = register("moonrise");
+    public static final Supplier<SoundEvent> MOONRISE = () -> MOONRISE_EVENT;
     private static final Map<TrialMusicTrack, SoundEvent> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
 
     static {

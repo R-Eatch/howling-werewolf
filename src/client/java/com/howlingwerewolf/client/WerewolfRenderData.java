@@ -4,7 +4,9 @@ import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfSkinIds;
 import com.howlingwerewolf.WerewolfModelSet;
+import com.howlingwerewolf.capability.InstinctState;
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.form.InstinctRules;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -15,12 +17,17 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 /** Cosmetic and animation inputs captured on the extraction thread. */
-record WerewolfRenderData(WerewolfForm form, WerewolfModelSet modelSet, String skinId, boolean preview,
-                          boolean modernPlayerModel, boolean glowingEyes, boolean moonbloodEyes, boolean armoredInstinct, boolean sprinting, float beastRunAmount, float beastProwlAmount,
-                          float beastLeapAmount, ItemStackRenderState mouthItem, @Nullable ClientPouncePose.Sample pounce, FormTransitionRender.ArmHandoff arms) {
+public record WerewolfRenderData(WerewolfForm form, WerewolfModelSet modelSet, String skinId, boolean preview,
+                          boolean modernPlayerModel, boolean glowingEyes, EyeEffect eyeEffect, boolean armoredInstinct, boolean sprinting,
+                          float beastRunAmount, float beastProwlAmount,
+                          float beastLeapAmount, ItemStackRenderState mouthItem, @Nullable ClientPouncePose.Sample pounce, FormTransitionRender.ArmHandoff arms,
+                          @Nullable ClientCombatAnimator.SampledPose combat,
+                          @Nullable com.howlingwerewolf.moonfall.client.MoonfallPose moonfall) {
     private static final RenderStateDataKey<WerewolfRenderData> KEY = RenderStateDataKey.create(() -> "howlingwerewolf:werewolf_render");
+    enum EyeEffect { NORMAL, MOONBLOOD, FERAL }
+
     private static final WerewolfRenderData EMPTY = new WerewolfRenderData(WerewolfForm.HUMAN,
-            WerewolfModelSet.CLASSIC, WerewolfSkinIds.DEFAULT_ID, false, false, false, false, false, false, 0, 0, 0, new ItemStackRenderState(), null, null);
+            WerewolfModelSet.CLASSIC, WerewolfSkinIds.DEFAULT_ID, false, false, false, EyeEffect.NORMAL, false, false, 0, 0, 0, new ItemStackRenderState(), null, null, null, null);
 
     static WerewolfRenderData get(HumanoidRenderState state) {
         return ((FabricRenderState) state).getDataOrDefault(KEY, EMPTY);
@@ -30,8 +37,25 @@ record WerewolfRenderData(WerewolfForm form, WerewolfModelSet modelSet, String s
         ((FabricRenderState) state).setData(KEY, data);
     }
 
+    public static void pose(HumanoidRenderState state, net.minecraft.client.model.EntityModel<?> model) {
+        if (state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar
+                && FormTransitionRender.frame(avatar) != null) return;
+        var data = get(state);
+        if (data.combat != null) WerewolfCombatRig.apply(state, model, data.combat);
+        MoonfallActor.pose(data, model, state.walkAnimationSpeed);
+    }
+
     static HumanoidArm swingArm(HumanoidRenderState state) {
         return state.currentSwing == null ? state.mainArm : state.currentSwing.hand().asArm(state.mainArm);
+    }
+
+    private static EyeEffect eyeEffect(LivingEntity entity) {
+        if (entity instanceof AbstractClientPlayer player && player.isAlive()
+                && WerewolfApi.get(player).map(data -> data.isTransformed()
+                && InstinctRules.stage(player, data) == InstinctState.Stage.FERAL).orElse(false)) {
+            return EyeEffect.FERAL;
+        }
+        return ClientSkillVisuals.hasMoonbloodEyes(entity) ? EyeEffect.MOONBLOOD : EyeEffect.NORMAL;
     }
 
     static WerewolfRenderData forEntity(LivingEntity entity) {
@@ -42,7 +66,7 @@ record WerewolfRenderData(WerewolfForm form, WerewolfModelSet modelSet, String s
         if (entity instanceof com.howlingwerewolf.entity.WerewolfNpcAppearance npc) {
             return new WerewolfRenderData(npc.getNpcForm(), npc.getNpcModelSet(), npc.getNpcSkinId(),
                     false, false, !entity.isSleeping() && com.howlingwerewolf.HWConfig.NPC_GLOWING_EYES.get(),
-                    ClientSkillVisuals.hasMoonbloodEyes(entity), false, entity.isSprinting(), 0, 0, 0, new ItemStackRenderState(), null, null);
+                    eyeEffect(entity), false, entity.isSprinting(), 0, 0, 0, new ItemStackRenderState(), null, null, null, null);
         }
         if (entity instanceof AbstractClientPlayer player) {
             boolean preview = WerewolfSkinRenderContext.isPreview(player);
@@ -50,14 +74,14 @@ record WerewolfRenderData(WerewolfForm form, WerewolfModelSet modelSet, String s
             return new WerewolfRenderData(WerewolfSkinRenderContext.getForm(player),
                     WerewolfSkinRenderContext.getModelSet(player), WerewolfSkinRenderContext.getSkinId(player), preview,
                     WerewolfSkinRenderContext.usesModernPlayerModel(player), WerewolfSkinRenderContext.glowsEyes(player),
-                    !preview && (ClientSkillVisuals.hasMoonbloodEyes(player) || WerewolfApi.get(player)
-                            .map(data -> data.isTransformed() && com.howlingwerewolf.form.InstinctRules.stage(player, data)
-                                    == com.howlingwerewolf.capability.InstinctState.Stage.FERAL).orElse(false)),
+                    preview ? EyeEffect.NORMAL : eyeEffect(player),
                     preview || WerewolfApi.get(player).map(data -> data.hasAbility(WerewolfAbility.ARMORED_INSTINCT) && data.showsEquipment()).orElse(false),
                     player.isSprinting(), motion.run(), motion.prowl(), motion.leap(), new ItemStackRenderState(),
-                    preview ? null : ClientPouncePose.sample(player, partialTick), new FormTransitionRender.ArmHandoff());
+                    preview ? null : ClientPouncePose.sample(player, partialTick), new FormTransitionRender.ArmHandoff(),
+                    preview ? null : ClientCombatAnimator.sample(player, WerewolfSkinRenderContext.getForm(player), partialTick),
+                    preview ? null : MoonfallActor.gesture(player));
         }
         return new WerewolfRenderData(WerewolfForm.HUMAN, WerewolfModelSet.CLASSIC, WerewolfSkinIds.DEFAULT_ID,
-                false, false, false, false, false, entity.isSprinting(), 0, 0, 0, new ItemStackRenderState(), null, null);
+                false, false, false, EyeEffect.NORMAL, false, entity.isSprinting(), 0, 0, 0, new ItemStackRenderState(), null, null, null, null);
     }
 }

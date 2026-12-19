@@ -2,13 +2,17 @@
 package com.howlingwerewolf.form;
 
 import com.howlingwerewolf.HWConfig;
-import com.howlingwerewolf.HWServerConfig;
 import com.howlingwerewolf.capability.WerewolfData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /** Lunar conditions are shared by both sides. Only the blessing depends on the buff setting. */
 public final class FullMoonService {
+    private static final CombatBonuses BLESSING_COMBAT_BONUSES = new CombatBonuses(1.15 - 1.0, 1.08 - 1.0);
+    private static final float BLESSING_EXTRA_HEALING = 0.5F;
+    private static final double BLESSING_HUNTING_XP_MULTIPLIER = 1.5;
+    private static final double BLESSING_COOLDOWN_MULTIPLIER = 0.8;
+
     static boolean night(long dayTime) {
         long time = Math.floorMod(dayTime, 24000L);
         return time >= 13000L && time < 23000L;
@@ -45,20 +49,20 @@ public final class FullMoonService {
     }
 
     static CombatBonuses combatBonuses(Player player, WerewolfData data) {
-        if (!hasBlessing(player, data)) return CombatBonuses.NONE;
-        return new CombatBonuses(HWServerConfig.MOON_DAMAGE.get() - 1, HWServerConfig.MOON_SPEED.get() - 1);
+        return hasBlessing(player, data) ? BLESSING_COMBAT_BONUSES : CombatBonuses.NONE;
     }
 
     static float extraHealing(Player player, WerewolfData data) {
-        return hasBlessing(player, data) ? HWServerConfig.MOON_HEALING.get().floatValue() : 0;
+        return hasBlessing(player, data) ? BLESSING_EXTRA_HEALING : 0;
     }
 
     static double huntingXpMultiplier(Player player, WerewolfData data) {
-        return hasBlessing(player, data) ? HWServerConfig.MOON_XP.get() : 1.0;
+        return hasBlessing(player, data) ? BLESSING_HUNTING_XP_MULTIPLIER : 1.0;
     }
 
     public static int cooldown(Player player, WerewolfData data, int ticks) {
-        return hasBlessing(player, data) ? (int) Math.round(ticks * HWServerConfig.MOON_COOLDOWN.get()) : ticks;
+        if (data.isNoCooldown()) return 0;
+        return hasBlessing(player, data) ? (int) Math.round(ticks * BLESSING_COOLDOWN_MULTIPLIER) : ticks;
     }
 
     private FullMoonService() {}

@@ -22,10 +22,8 @@ public enum MoonOathRitual {
     NETHER_TRIAL("nether_trial", () -> ModItems.MOONBANE_PEARL.get()),
     END_TRIAL("end_trial", () -> ModItems.MOONBANE_PEARL.get());
 
-    public static final int OUTER_DISTANCE = 3;
-    public static final List<BlockPos> OUTER_OFFSETS = List.of(
-            new BlockPos(0, 0, -OUTER_DISTANCE), new BlockPos(OUTER_DISTANCE, 0, 0),
-            new BlockPos(0, 0, OUTER_DISTANCE), new BlockPos(-OUTER_DISTANCE, 0, 0));
+    public static final int OUTER_DISTANCE = RitualAltarLayout.OUTER_DISTANCE;
+    public static final List<BlockPos> OUTER_OFFSETS = RitualAltarLayout.OUTER_OFFSETS;
 
     private final String id;
     private final Supplier<? extends ItemLike> center;
@@ -72,13 +70,6 @@ public enum MoonOathRitual {
     }
 
     public static List<RitualAltarBlockEntity> findOuterAltars(ServerLevel level, BlockPos center) {
-        List<RitualAltarBlockEntity> altars = new ArrayList<>(OUTER_OFFSETS.size());
-        for (BlockPos offset : OUTER_OFFSETS) {
-            BlockPos pos = center.offset(offset);
-            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(ModBlocks.RITUAL_ALTAR.get())
-                    || !(level.getBlockEntity(pos) instanceof RitualAltarBlockEntity altar)) return List.of();
-            altars.add(altar);
-        }
-        return altars;
+        return RitualAltarLayout.findOuterAltars(level, center);
     }
 }

@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.howlingwerewolf.client.ClientEffectStyle;
+import com.howlingwerewolf.client.animation.CombatAnimationStyle;
 import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -21,6 +22,8 @@ public final class HWClientConfig {
     private static boolean skillScreenEffects = true;
     private static boolean instinctVisuals = true;
     private static boolean instinctAudio = true;
+    private static CombatAnimationStyle combatAnimationStyle = CombatAnimationStyle.ENHANCED;
+    private static boolean moonfallAudio = true;
     private static boolean playTrialMusic = true;
     private static TransformAnimationStyle transformAnimationStyle = TransformAnimationStyle.DYNAMIC;
 
@@ -46,8 +49,12 @@ public final class HWClientConfig {
             }
             if (root.get("effects.instinctVisuals") instanceof JsonPrimitive v && v.isBoolean()) instinctVisuals = v.getAsBoolean();
             if (root.get("audio.instinctAudio") instanceof JsonPrimitive v && v.isBoolean()) instinctAudio = v.getAsBoolean();
+            if (root.get("effects.combatAnimationStyle") instanceof JsonPrimitive v && v.isString())
+                combatAnimationStyle = CombatAnimationStyle.byId(v.getAsString());
+            if (root.get("audio.moonfallAudio") instanceof JsonPrimitive v && v.isBoolean()) moonfallAudio = v.getAsBoolean();
             if (root.get("audio.playTrialMusic") instanceof JsonPrimitive v && v.isBoolean()) playTrialMusic = v.getAsBoolean();
             if (!root.has("effects.instinctVisuals") || !root.has("audio.instinctAudio") || !root.has("audio.playTrialMusic")
+                    || !root.has("audio.moonfallAudio") || !root.has("effects.combatAnimationStyle")
                     || !root.has("effects.visualStyle") || !root.has("effects.skillScreenEffects")
                     || !root.has("effects.transformAnimationStyle")) save();
         } catch (Exception error) {
@@ -63,6 +70,8 @@ public final class HWClientConfig {
             root.addProperty("effects.instinctVisuals", instinctVisuals);
             root.addProperty("audio.instinctAudio", instinctAudio);
             root.addProperty("audio.playTrialMusic", playTrialMusic);
+            root.addProperty("audio.moonfallAudio", moonfallAudio);
+            root.addProperty("effects.combatAnimationStyle", combatAnimationStyle.id());
             root.addProperty("effects.transformAnimationStyle", transformAnimationStyle.id());
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             Files.createDirectories(path().getParent());
@@ -83,6 +92,10 @@ public final class HWClientConfig {
     public static boolean instinctVisuals() { load(); return instinctVisuals; }
     public static boolean instinctAudio() { load(); return instinctAudio; }
     public static boolean playTrialMusic() { load(); return playTrialMusic; }
+
+    public static boolean moonfallAudio() { load(); return moonfallAudio; }
+    public static CombatAnimationStyle combatAnimationStyle() { load(); return combatAnimationStyle; }
+    public static boolean enhancedCombatAnimation() { return combatAnimationStyle() == CombatAnimationStyle.ENHANCED; }
 
     private HWClientConfig() {}
 }
