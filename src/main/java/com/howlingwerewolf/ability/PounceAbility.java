@@ -48,7 +48,7 @@ public final class PounceAbility {
         if (data == null || !data.hasAbility(WerewolfAbility.POUNCE) || !data.isTransformed() || !player.onGround() || invalid(player)) return;
         if (InstinctService.rejectSkill(player, data)) return;
         long now = player.level().getGameTime();
-        if (data.getPounceFlight() != null || now < data.getPounceCooldownEnd()) {
+        if (data.getPounceFlight() != null || (!data.isNoCooldown() && now < data.getPounceCooldownEnd())) {
             long seconds = Math.max(1, (data.getPounceCooldownEnd() - now + 19) / 20);
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", seconds), true);
             return;

@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.companion.CompanionRitual;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import com.howlingwerewolf.trial.AlphaTrialManager;
@@ -21,6 +22,14 @@ import static com.howlingwerewolf.client.SkillParticles.*;
 final class ClassicSkillParticles {
     private static final DustParticleOptions BARRIER_DUST =
             new DustParticleOptions(new Vector3f(0.52F, 0.04F, 0.10F), 1.2F);
+
+    static void clawPass(ClientLevel level, ClawStrike hit, ClawSlashTrail trail, int age) {
+        var type = hit.has(ClawStrike.FIRE_CLAWS) ? ParticleTypes.FLAME : ParticleTypes.CRIT;
+        for (int i = 0; i < 2; i++) {
+            double u = (2 * age + i + .5) / 6;
+            emit(level, type, trail.point(u, 0), trail.tangent().scale(.06));
+        }
+    }
 
     static void present(ClientLevel level, Effect effect) {
         if (effect instanceof MoonbloodBurst burst) {

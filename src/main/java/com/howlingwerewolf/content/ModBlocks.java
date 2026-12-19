@@ -21,7 +21,7 @@ public final class ModBlocks {
 
     public static final RegistryObject<Block> SETTLEMENT_MARKER = BLOCKS.register("settlement_marker",
             () -> new SettlementMarkerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
-                    .strength(2.0F, 6.0F).sound(SoundType.STONE)));
+                    .strength(3.5F, 6.0F).sound(SoundType.STONE)));
 
     public static final RegistryObject<Block> SILVER_ORE = register("silver_ore", () -> new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(SoundType.STONE)));

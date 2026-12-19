@@ -58,8 +58,11 @@ public final class WerewolfEquipmentRenderer
             @Override
             public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                                float limb, float amount, float partialTick, float age, float yaw, float pitch) {
-                if (!FormTransitionRender.isTransitionPass(renderer, player) || !showsEquipment(player)) return;
                 var wolf = getParentModel();
+                // Use the same joint matrices for combat and form transitions. The separate
+                // vanilla carrier cannot reconstruct a shoulder turn or an interrupted cut.
+                if (!(wolf.posedForCombat || FormTransitionRender.isTransitionPass(renderer, player))
+                        || !showsEquipment(player)) return;
                 Runnable restore = alignTransition(model, wolf);
                 float attackTime = model.attackTime;
                 boolean riding = model.riding, young = model.young, crouching = model.crouching;

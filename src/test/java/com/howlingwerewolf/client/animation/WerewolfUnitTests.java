@@ -88,8 +88,110 @@ final class WerewolfUnitTests {
         InstinctTests.hotbar();
         FeralWanderTests.run();
         FullMoonTests.run();
+        com.howlingwerewolf.moonfall.MoonfallTests.run();
+        combatAnimationChoreography();
+        noCooldownDebugMode();
         animationResourcePaths();
-        System.out.println("28 werewolf unit checks passed");
+        System.out.println("31 werewolf unit checks passed");
+    }
+
+    private static void combatAnimationChoreography() {
+        if (!CombatAnimationStyle.isValid("enhanced") || !CombatAnimationStyle.isValid("classic")
+                || CombatAnimationStyle.isValid("dynamic") || CombatAnimationStyle.isValid("moonfang"))
+            throw new AssertionError("CombatAnimationStyle values");
+        equal(CombatAnimationStyle.ENHANCED, CombatAnimationStyle.byId("enhanced"), "Default enhanced combat style");
+        equal(CombatAnimationStyle.CLASSIC, CombatAnimationStyle.byId("classic"), "Classic combat style");
+
+        for (var motion : WerewolfCombatMotion.values()) {
+            equal(WerewolfCombatMotion.Pose.REST, motion.sample(0), "Action starts at rest");
+            equal(WerewolfCombatMotion.Pose.REST, motion.sample(1), "Action ends at rest");
+            for (int frame = 1; frame < 100; frame++) {
+                var pose = motion.sample(frame / 100F);
+                if (!Float.isFinite(pose.reach()) || !Float.isFinite(pose.twist()) || pose.jaw() < 0)
+                    throw new AssertionError("Invalid joint sample in " + motion);
+            }
+        }
+        if (WerewolfCombatMotion.RAKE.ticks != 1 || WerewolfCombatMotion.REACH.ticks != 1
+                || WerewolfCombatMotion.HARROW.ticks != 1)
+            throw new AssertionError("Attack clips must normalize to vanilla first-person swing progress");
+        equal(com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_BURST_DURATION, WerewolfCombatMotion.SURGE.ticks,
+                "Moonblood Surge animation must match Enhanced burst duration");
+        var surgePeak = WerewolfCombatMotion.SURGE.sample(0.72F);
+        if (surgePeak.look() >= -25F || surgePeak.jaw() < 35F)
+            throw new AssertionError("Moonblood Surge must hold an elevated howl pose through the climax");
+
+        var rake = WerewolfCombatMotion.attack(WEREWOLF).sample(.43F);
+        var reach = WerewolfCombatMotion.attack(QUADRUPED).sample(.42F);
+        var sweep = WerewolfCombatMotion.attack(BEAST).sample(.49F);
+        if (reach.reach() >= rake.reach() || Math.abs(reach.cross()) >= Math.abs(rake.cross())
+                || sweep.twist() <= rake.twist()) throw new AssertionError("Form-specific contact silhouettes");
+
+        // Verify right-first, left-second alternation locked to vanilla swing progress and idle reset.
+        var combo = new ClawComboState();
+        combo.update(10, WEREWOLF, 0F, 1F / 6F, true);
+        var first = combo.sample(WEREWOLF, 0.12F);
+        if (first == null || !first.rightPaw()) throw new AssertionError("First claw attack must use right paw");
+        combo.update(13, WEREWOLF, 3F / 6F, 4F / 6F, true);
+        combo.update(14, WEREWOLF, 4F / 6F, 0F, true); // rapid re-swing wrap tick finishes right paw
+        var wrap = combo.sample(WEREWOLF, 0.85F);
+        if (wrap == null || !wrap.rightPaw()) throw new AssertionError("Wrap tick must finish right paw");
+        combo.update(15, WEREWOLF, 0F, 1F / 6F, true); // next swing begins on left paw
+        var second = combo.sample(WEREWOLF, 0.12F);
+        if (second == null || second.rightPaw()) throw new AssertionError("Second claw attack must alternate to left paw");
+        combo.update(20, WEREWOLF, 5F / 6F, 0F, true);
+        combo.update(21, WEREWOLF, 0F, 0F, true); // swing ended
+        combo.update(25, WEREWOLF, 0F, 1F / 6F, true); // within combo window -> right paw
+        var third = combo.sample(WEREWOLF, 0.12F);
+        if (third == null || !third.rightPaw()) throw new AssertionError("Third claw attack must alternate back to right paw");
+        combo.update(31, WEREWOLF, 0F, 0F, true);
+        // After remaining idle past COMBO_RESET_TICKS, restart with right paw.
+        combo.update(100, WEREWOLF, 0F, 1F / 6F, true);
+        var afterIdle = combo.sample(WEREWOLF, 0.12F);
+        if (afterIdle == null || !afterIdle.rightPaw()) throw new AssertionError("Combo must reset to right paw after idle");
+
+        for (var form : List.of(WEREWOLF, QUADRUPED, BEAST)) {
+            var origin = net.minecraft.world.phys.Vec3.ZERO;
+            var hit = new com.howlingwerewolf.network.SkillVisualPacket.ClawStrike(1, origin, 0, form, 0);
+            var left = new com.howlingwerewolf.network.SkillVisualPacket.ClawStrike(1, origin, 0, form,
+                    com.howlingwerewolf.network.SkillVisualPacket.ClawStrike.REVERSE);
+            var a = ClawSlashTrail.contact(hit, origin, 1);
+            var b = ClawSlashTrail.contact(left, origin, 1);
+            if (form == QUADRUPED) {
+                if (a.tangent().dot(hit.direction()) < .95 || !a.tangent().equals(b.tangent())
+                        || a.center().equals(b.center())) throw new AssertionError("Forepaw thrust alignment");
+            } else if (a.tangent().z * b.tangent().z >= 0 || a.tangent().y >= 0 || b.tangent().y >= 0)
+                throw new AssertionError("Mirrored downward contact strokes");
+        }
+    }
+
+    private static void noCooldownDebugMode() {
+        var data = new com.howlingwerewolf.capability.WerewolfData();
+        if (data.isNoCooldown() || !data.isDefaultState())
+            throw new AssertionError("noCooldown must default to false");
+        data.setBloodyBiteCooldownEnd(500L);
+        data.setPounceCooldownEnd(600L);
+        data.setScentTrackingCooldownEnd(700L);
+        data.setWolfSpiritCooldownEnd(800L);
+        data.setMoonbloodSurgeCooldownEnd(900L);
+        data.setNoCooldown(true);
+        data.clearAbilityCooldowns();
+        if (!data.isNoCooldown() || data.isDefaultState()
+                || data.getBloodyBiteCooldownEnd() != 0L || data.getPounceCooldownEnd() != 0L
+                || data.getScentTrackingCooldownEnd() != 0L || data.getWolfSpiritCooldownEnd() != 0L
+                || data.getMoonbloodSurgeCooldownEnd() != 0L)
+            throw new AssertionError("Enabling noCooldown must clear all ability cooldowns");
+        equal(0, com.howlingwerewolf.form.FullMoonService.cooldown(null, data, 1200),
+                "FullMoonService.cooldown must return 0 when noCooldown is enabled");
+        var serialized = data.serializeNBT();
+        serialized.putInt("NetworkMaxLevel", com.howlingwerewolf.capability.WerewolfData.DEFAULT_MAX_LEVEL);
+        var loaded = new com.howlingwerewolf.capability.WerewolfData();
+        loaded.deserializeNBT(serialized);
+        if (!loaded.isNoCooldown()) throw new AssertionError("noCooldown must survive NBT round-trip");
+        var copied = new com.howlingwerewolf.capability.WerewolfData();
+        copied.copyFrom(loaded);
+        if (!copied.isNoCooldown()) throw new AssertionError("noCooldown must survive copyFrom");
+        copied.reset();
+        if (copied.isNoCooldown()) throw new AssertionError("reset must clear noCooldown");
     }
 
     private static void trialMusicSelection() {
@@ -156,7 +258,7 @@ final class WerewolfUnitTests {
 
     private static void trialMusicAssets() throws Exception {
         JsonObject bundled = json("sounds.json");
-        equal(Set.of("moonblood_howl", "feral_howl"), bundled.keySet(), "Both howls ship with the mod");
+        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise", "moonfall_dawn", "moonfall_dusk"), bundled.keySet(), "Built-in sounds");
         for (String id : bundled.keySet()) {
             var event = bundled.getAsJsonObject(id);
             equal("subtitles.howlingwerewolf." + id, event.get("subtitle").getAsString(), id + " subtitle");

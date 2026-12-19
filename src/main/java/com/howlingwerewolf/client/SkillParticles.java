@@ -17,12 +17,12 @@ import org.joml.Vector3f;
 
 import static com.howlingwerewolf.client.ClientSkillGeometry.TAU;
 
-final class SkillParticles {
-    static void emit(ClientLevel level, ParticleOptions particle, Vec3 position, Vec3 velocity) {
+public final class SkillParticles {
+    public static void emit(ClientLevel level, ParticleOptions particle, Vec3 position, Vec3 velocity) {
         level.addParticle(particle, position.x, position.y, position.z, velocity.x, velocity.y, velocity.z);
     }
 
-    static void scatter(ClientLevel level, ParticleOptions particle, Vec3 center, int count,
+    public static void scatter(ClientLevel level, ParticleOptions particle, Vec3 center, int count,
                         double radius, double height, double speed) {
         RandomSource random = level.random;
         for (int i = 0; i < count; i++) {
@@ -33,7 +33,7 @@ final class SkillParticles {
         }
     }
 
-    static void debris(ClientLevel level, Vec3 feet, int count, double radius, double force) {
+    public static void debris(ClientLevel level, Vec3 feet, int count, double radius, double force) {
         BlockPos base = BlockPos.containing(feet.add(0, -0.21, 0));
         if (!level.hasChunkAt(base)) return;
         BlockState surface = level.getBlockState(base);
@@ -56,7 +56,7 @@ final class SkillParticles {
     }
 
     /** Uses vanilla cloud sprites with effect-specific color and drift. */
-    static void mist(ClientLevel level, Vec3 point, Vec3 drift, int color, float scale, float alpha, int lifetime) {
+    public static void mist(ClientLevel level, Vec3 point, Vec3 drift, int color, float scale, float alpha, int lifetime) {
         Minecraft mc = Minecraft.getInstance();
         ParticleStatus status = mc.options.particles().get();
         if (status == ParticleStatus.MINIMAL || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(point) > 32 * 32
@@ -72,7 +72,7 @@ final class SkillParticles {
         particle.setLifetime(lifetime);
     }
 
-    static DustColorTransitionOptions dust(int from, int to, float size) {
+    public static DustColorTransitionOptions dust(int from, int to, float size) {
         return new DustColorTransitionOptions(color(from), color(to), size);
     }
 

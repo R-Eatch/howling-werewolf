@@ -2,7 +2,7 @@
 
 [简体中文](ADMIN_COMMANDS-zh.md)
 
-This guide applies to Howling Werewolf `1.6.8` for Minecraft 1.20.1 / Forge 47.4.16. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 34). Commands that change a player’s form also trigger the corresponding client animation.
+This guide applies to Howling Werewolf `1.7.0` for Minecraft 1.20.1 / Forge 47.4.16. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 37). Commands that change a player’s form also trigger the corresponding client animation.
 
 ## Requirements
 
@@ -34,7 +34,8 @@ This guide applies to Howling Werewolf `1.6.8` for Minecraft 1.20.1 / Forge 47.4
 | `/werewolf reset <target>` | Restores all werewolf data to new-player defaults. |
 | `/werewolf forcemoon <target> <state>` | `true` forces and locks Werewolf form; `false` only removes the lock and neither returns to human form nor grants the bloodline to an ordinary human. |
 | `/werewolf setinstinct <target> <value>` | Set Instinct to 0–100, including fractions. Clears the current duration, protection and combat timers. The target must be a living, non-spectating werewolf and must be transformed to set 100. |
-| `/werewolf status [target]` | Shows identity, infection, form, Alpha state, realm trial stage, title, level, experience, available points, dimension and persistent-mirror state. Output is always in English. Werewolves also see Instinct, stage, time remaining, current gain and the duration for their form. The console must specify a target. |
+| `/werewolf nocooldown [target] [state]` | Debug no-cooldown mode (CD = 0). Toggles for the executing player when omitted, toggles for `<target>`, or sets `true`/`false` explicitly. Enabling immediately clears all active ability cooldowns and sets future active ability cooldowns to 0 for debugging. |
+| `/werewolf status [target]` | Shows identity, infection, form, Alpha state, realm trial stage, title, level, experience, available points, no-cooldown flag, dimension and persistent-mirror state. Output is always in English. Werewolves also see Instinct, stage, time remaining, current gain and the duration for their form. The console must specify a target. |
 
 ## Skill-tree IDs and maximum ranks
 
@@ -59,20 +60,6 @@ The `persistedMirror` field reported by `/werewolf status [target]` means:
 - `match` means live data and the recovery mirror agree. The comparison skips the totem XP timer and Instinct, which advance between saves.
 - `DIFF`: the snapshots differ; inspect saving, dimension changes, or synchronization.
 - `missing`: no persistent recovery mirror was found yet.
-
-## Testing Instinct
-
-Transform and leave a hotbar slot empty. **A full hotbar drops the entire stack in slot 2 during a Feral attack.** Go Feral in an open area without targets and check that you run and change direction on your own. Then place a cow 18 blocks to one side with a clear line of sight. Check that your view turns toward it and you close the gap before striking. If your food and health bars have room, check that the kill restores 1 food point and 2 health points.
-
-```mcfunction
-/werewolf setinstinct @s 40
-/werewolf setinstinct @s 70
-/werewolf status
-/werewolf setinstinct @s 100
-/werewolf setinstinct @s 0
-```
-
-Run each command separately to see Restless, Bloodlust, English status output, Feral and a full reset. Wait 15 seconds after setting 100 to check that Instinct falls to 30 and protection begins. Use `/werewolf unlockalpha @s` to unlock Beast Form. Press H while transformed and set 100 again. Primal Fury also lasts 15 seconds and leaves you in control.
 
 ## Common test flow
 

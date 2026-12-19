@@ -46,6 +46,8 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         float tailStrength = player.isCrouching() ? 0.55F : 1.0F;
         ModernPlayerModel.swayTail(parts.tail(), 1, age, limbSwing, limbAmount, tailStrength);
         ModernPlayerModel.swayTail(parts.tailTip(), 2, age, limbSwing, limbAmount, tailStrength);
+        if (frame == null && WerewolfSkinRenderContext.usesModernPlayerModel(player))
+            WerewolfCombatRig.overlayDetails(player, parts, partialTick);
         if (frame != null && frame.authoredOverlay()) {
             frame.clip().apply(parts.bones(), frame.clipTime());
         }

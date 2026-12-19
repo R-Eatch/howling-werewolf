@@ -138,8 +138,16 @@ public final class ClientForgeEvents {
     public static void renderSkillGeometry(RenderLevelStageEvent event) {
         // Forge folds the event pose into RenderSystem's model-view stack after this stage.
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            ClientPounceTarget.draw(event.getPoseStack(), event.getCamera());
-            ClientSkillVisuals.draw(event.getPoseStack(), event.getCamera(), event.getPartialTick());
+            float partialTick = event.getPartialTick();
+            Minecraft mc = Minecraft.getInstance();
+            if (ClientEffectStyle.current().usesWorldGeometry() && mc.level != null) {
+                com.howlingwerewolf.client.vfx.SkillPostFrame.beginWorldFrame(
+                        event.getCamera().getPosition(), (mc.level.getGameTime() + partialTick) / 20.0);
+                ClientSkillScreenEffects.feedPost(mc, partialTick);
+                ClientInstinct.feedPost(mc, partialTick);
+            }
+            ClientPounceTarget.draw(event, partialTick);
+            ClientSkillVisuals.draw(event, partialTick);
         }
     }
 

@@ -1,5 +1,8 @@
 package com.howlingwerewolf.trial;
 
+import com.howlingwerewolf.moonfall.MoonfallHints;
+import com.howlingwerewolf.moonfall.MoonfallRitual;
+
 import com.howlingwerewolf.companion.CompanionRitual;
 import com.howlingwerewolf.trial.stage.StageTrialController;
 import com.howlingwerewolf.trial.stage.StageTrialType;
@@ -60,19 +63,24 @@ public final class RitualAltarBlock extends BaseEntityBlock {
         }
 
         boolean validOffering = !altar.isTrialActive() && !altar.isCompanionRitualActive()
-                && MoonOathRitual.acceptsOffering(held, central);
+                && (MoonOathRitual.acceptsOffering(held, central) || MoonfallRitual.accepts(held, central));
+        if (validOffering && MoonfallRitual.reserved(player, pos)) return InteractionResult.CONSUME;
         if (altar.getOffering().isEmpty() && validOffering) {
             if (!level.isClientSide) {
                 altar.setOffering(held.copyWithCount(1));
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME,
                         SoundSource.BLOCKS, 0.8F, central ? 0.72F : 1.15F);
+                if (level instanceof net.minecraft.server.level.ServerLevel world) {
+                    MoonfallHints.onOfferingPlaced(world, pos, central, altar.getOffering());
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         // Forge 1.20.1 retries PASS with the offhand. Claim an empty main-hand ritual click
         // on both sides, while leaving offhand offerings and unrelated item use available.
         if (!central || hand != InteractionHand.MAIN_HAND || !held.isEmpty()) return InteractionResult.PASS;
+        if (MoonfallRitual.activate(player, altar)) return InteractionResult.sidedSuccess(level.isClientSide);
         boolean occupied = altar.isTrialActive() || altar.isCompanionRitualActive();
         boolean alpha = altar.hasExpectedOffering();
         if (!occupied && !alpha && !MoonOathRitual.SUMMON_BROTHER.matchesOffering(altar.getOffering(), true)) {

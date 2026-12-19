@@ -113,6 +113,12 @@ public final class FormTransitionRender {
         return new Pass(frame, !frame.vanilla(frame.to()));
     }
 
+    public static java.util.Iterator<RenderLayer<?, ?>> transitionLayers(Object renderer, Entity entity,
+                                                                          java.util.Iterator<RenderLayer<?, ?>> layers) {
+        if (!isTransitionPass(renderer, entity)) return layers;
+        return com.google.common.collect.Iterators.filter(layers, layer -> drawsLayer(renderer, entity, layer));
+    }
+
     public static boolean drawsLayer(Object renderer, Entity entity, RenderLayer<?, ?> layer) {
         if (layer instanceof ModernPlayerOverlayLayer) return true;
         Pass pass = pass(renderer, entity);

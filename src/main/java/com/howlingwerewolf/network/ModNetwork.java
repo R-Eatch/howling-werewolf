@@ -1,6 +1,7 @@
 package com.howlingwerewolf.network;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.moonfall.MoonfallPacket;
 import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfPersistence;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "34";
+    private static final String PROTOCOL = "37";
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(HowlingWerewolf.MOD_ID, "main"))
             .networkProtocolVersion(() -> PROTOCOL)
@@ -101,6 +102,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(InstinctSyncPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(InstinctSyncPacket::encode).decoder(InstinctSyncPacket::decode)
                 .consumerMainThread(InstinctSyncPacket::handle).add();
+        CHANNEL.messageBuilder(MoonfallPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(MoonfallPacket::encode).decoder(MoonfallPacket::decode)
+                .consumerMainThread(MoonfallPacket::handle).add();
     }
 
     public static void syncToSelf(ServerPlayer player, WerewolfData data) {
@@ -119,6 +123,7 @@ public final class ModNetwork {
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
         syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
         syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
+        syncData.putBoolean("NetworkMoonfall", data.moonfallEnabled());
         return new SyncWerewolfDataPacket(entityId, syncData);
     }
 
