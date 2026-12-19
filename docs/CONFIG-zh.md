@@ -127,7 +127,7 @@
 | `combatAnimationStyle` | `"enhanced"` | 增强第三人称空手挥爪与主动技能动作，不影响第一人称视角与伤害判定。仅接受小写 `"enhanced"` 或 `"classic"`；填 `"classic"` 恢复原有动作。 |
 | `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式和结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
 | `transformAnimationStyle` | `"dynamic"` | 仅接受小写 `"dynamic"` 或 `"classic"`。动态模式使用现代模型关键帧变身、玩家叠层倒放退毛收爪、野兽与四足切换的旋转演出，以及第一人称手臂的狼毛与利爪过渡（从 `assets/howlingwerewolf/werewolf_animations/dynamic/` 载入，支持资源包覆盖并按 **F3+T** 重载）。经典模式使用第三人称程序化过渡与第一人称手臂即时切换。 |
-| `skillScreenEffects` | `true` | 同时控制噬昼的地形光照、折射与视野变化。仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
+| `skillScreenEffects` | `true` | 同时控制噬昼的视野变化。此版本在世界中绘制仪式光效和冲击波。仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
 | `instinctVisuals` | `true` | 显示野性值爪印计时、屏幕泛红和阶段提醒。 |
 
 另见：[进阶与伤害](PROGRESSION-zh.md)
