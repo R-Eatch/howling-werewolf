@@ -12,6 +12,7 @@
   ],
   "client": [
     "client.PlayerGestureMixin",
+    "client.MoonbloodScreenMixin",
     "client.ScentEntityMixin",
     "client.ScentMinecraftMixin",
     "client.FormCameraMixin",
