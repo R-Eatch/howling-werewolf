@@ -1,12 +1,106 @@
-# Combat and progression
+# Levels, skill tree and skills: the numbers
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.7.0 on NeoForge 1.21.1. The K progression screen shows your level, ranks and skill bonuses. Related switches and multipliers live in [the common configuration](CONFIG.md#gameplay-gameplay).
+These values apply to Howling Werewolf 1.7.0 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it. The `K` progression screen shows your level, ranks and skill bonuses.
+
+## Experience sources
+
+| Source | Experience |
+|---|---|
+| Killing a mob while transformed | Target's maximum health × 50%, rounded up, at least 1; 60% with Hunting Mastery rank 1 and 75% with rank 2. Players and armor stands give none. |
+| Alpha Werewolf Badge in the hotbar (or Curios Charm / Trinkets Necklace slot) | 10 per minute, also in human form. |
+
+All of it is multiplied by the `werewolfExperienceGainMultiplier` setting (1.0 by default). Administrator XP commands ignore the multiplier. No experience builds up once you reach the level cap.
+
+## Levels
+
+- Going from level L to L+1 takes `25 × (2L + 1)` experience.
+- Level 1 gives 2 Skill Points and 5 Skill-tree Points; each further level adds 1 Skill Point and 2 Skill-tree Points.
+
+| Level | Total XP | To next level | Skill Points (total) | Skill-tree Points (total) |
+|---|---:|---:|---:|---:|
+| 1 | 0 | 75 | 2 | 5 |
+| 2 | 75 | 125 | 3 | 7 |
+| 3 | 200 | 175 | 4 | 9 |
+| 4 | 375 | 225 | 5 | 11 |
+| 5 | 600 | 275 | 6 | 13 |
+| 6 | 875 | 325 | 7 | 15 |
+| 7 | 1200 | 375 | 8 | 17 |
+| 8 | 1575 | 425 | 9 | 19 |
+| 9 | 2000 | 475 | 10 | 21 |
+| 10 | 2475 | 525 | 11 | 23 |
+| 11 | 3000 | 575 | 12 | 25 |
+| 12 | 3575 | 625 | 13 | 27 |
+| 13 | 4200 | 675 | 14 | 29 |
+| 14 | 4875 | 725 | 15 | 31 |
+| 15 | 5600 | 775 | 16 | 33 |
+| 16 | 6375 | 825 | 17 | 35 |
+| 17 | 7200 | 875 | 18 | 37 |
+| 18 | 8075 | 925 | 19 | 39 |
+| 19 | 9000 | 975 | 20 | 41 |
+| 20 | 9975 | 1025 | 21 | 43 |
+| 21 | 11000 | 1075 | 22 | 45 |
+| 22 | 12075 | 1125 | 23 | 47 |
+| 23 | 13200 | 1175 | 24 | 49 |
+| 24 | 14375 | 1225 | 25 | 51 |
+| 25 | 15600 | 1275 | 26 | 53 |
+
+The "To next level" column no longer applies once you are at the current level cap. Clearing the three realm trials for the first time grants an extra `+6` Skill Points and `+4` Skill-tree Points (`+1/+1`, `+2/+1`, `+3/+2`), bringing a level-20 werewolf to `27/30` Skill Points and `47/50` Skill-tree Points. Each repeat Alpha Trial victory on Hard gives 1 extra Skill Point and 1 extra Skill-tree Point (3 Hard clears max out everything at level 20).
+
+## Skill tree
+
+The skill tree has 14 entries and takes 50 points to max out; level 20 gives 43 by default. Unless noted otherwise, the effects apply only while transformed.
+
+| Skill | Max rank | Per rank |
+|---|---:|---|
+| Claw Damage | 6 | Claw damage +30% (multiplies base claw damage; 2.8× at max rank). |
+| Moonrend Claws | 3 | Claw attacks deal extra damage equal to 0.6% of the target's maximum health (1.8% at max rank). |
+| Natural Defense | 5 | Natural damage reduction +8%. |
+| Speed | 5 | Movement speed +0.02 (a player's base speed is 0.1). |
+| Resistance | 5 | Ranks 1–3: clear Weakness, Poison and Slowness; rank 4: also Mining Fatigue and Blindness; rank 5: also Wither and Darkness. |
+| Regeneration | 5 | Heals 0.5 health every 2.5 seconds. |
+| Enhanced Jump | 3 | Jump height +1.2 blocks (about 1.25 blocks base). |
+| Knockback Resistance | 2 | Knockback resistance +50%; max rank removes knockback entirely. |
+| Landing Control | 2 | Rank 1 halves fall damage; rank 2 removes it. |
+| Lifesteal | 3 | Heals 10% / 15% / 20% of final melee damage, up to maximum health. Long Claws splash and Bloody Bite do not trigger it. |
+| Satiety | 3 | Lowers transformed hunger use from 1.5× to 1.33× / 1.16× / 1.0×. |
+| Claw Efficiency | 3 | Empty-hand block and entity reach +0.8 blocks, and claw kills gain 1 level of Looting. |
+| Hunting Mastery | 2 | Kill experience rises from 50% of the target's maximum health to 60% / 75%. |
+| Pack Oath | 3 | Unlocks recruitment; a companion's highest tier equals your Pack Oath rank. Before the Alpha Trial you can keep 1 companion; afterwards you get as many as your rank (up to 3). Companion stats are in the [companion guide](COMPANIONS.md). |
+
+**Extra damage taken while transformed**: fire damage ×1.5; hits from an enemy holding a silver weapon ×1.5, plus Weakness II for 5 seconds.
+
+## Skills
+
+Skills are unlocked with Skill Points, once each; unlocking all of them takes 30 points. Beast Form costs no points and is unlocked by the first Alpha Trial victory.
+
+| Skill | Cost | Key | Numbers |
+|---|---:|---|---|
+| Night Vision | 1 | V | Toggleable automatic Night Vision while transformed. |
+| Summon Wolf Spirits | 3 | N | Summons 5 wolf spirits that follow and assist you for 4 minutes; 120-second cooldown. |
+| Wildstride Form | 4 | G | Switches between normal Werewolf and Quadruped Wolf. As a Quadruped Wolf, speed and jumping rise sharply, attack damage drops slightly, and no equipment can be worn. |
+| Moonblood Surge | 3 | R | Regeneration III for 45 s, Absorption IV for 60 s, decaying Resistance (III for 10 s → II for 15 s → I for 35 s), and Strength II / Speed II / Jump Boost I / Fire Resistance for 90 s. Afterwards: Weakness II, Mining Fatigue III and Slowness I for 60 s. 4-minute cooldown. |
+| Armored Instinct | 2 | — | Lets you wear armor and elytra in normal Werewolf form only. Each piece with an armor value: natural reduction −25%, movement and jump bonuses −17.5%; zero-armor pieces such as elytra do not count. |
+| Hard Life | 2 | — | Lets you eat non-meat food while transformed. |
+| Empty Claw | 1 | — | Keeps one hotbar slot empty. |
+| Long Claws | 2 | — | Empty-hand attacks deal half damage to nearby enemies. Can be switched on the Abilities page. |
+| Tool Claws | 2 | — | While transformed and empty-handed, your claws work like iron pickaxes, axes and shovels and can harvest iron-tier blocks. Can be switched on the Abilities page. |
+| Fire Claws | 2 | — | Transformed empty-hand attacks work like Fire Aspect II (8 seconds of fire). Can be switched on the Abilities page. |
+| Bloody Bite | 3 | B | Bites the aimed target for 1.8× your current claw damage and applies Weakness II, Slowness III, Hunger I and Poison I for 15 seconds each; 60-second cooldown. |
+| Feral Leap | 3 | Z | Press `Z` to aim a landing marker, left-click to leap, or right-click to cancel. Max horizontal range: 25 / 30 / 27 blocks (biped / quadruped / Beast). Grants Speed I for 5 s on landing. Biped (3-block radius, base damage 7) and Beast (4-block radius, base damage 10, plus knockback) deal area damage scaled by Claw Damage; Quadruped applies Slowness. Shared 15-second cooldown. |
+| Scent Tracking | 2 | X / Shift+X | While transformed, sweep an outward scent wave that reveals creatures with sudden particle bursts and glowing outlines: **Wild Winds** senses disposition within 32 blocks, while **Marked Quarry** remembers a watched creature's scent and tracks its kind within 64 blocks. Quadruped Wolf gains +25% range (40 / 80 blocks); Overworld full-moon nights add +20% and rain reduces range by 25%. Shift+X shifts focus. Lasts 12 seconds with a 40-second cooldown. |
+
+## Reset
+
+- Requires level 6 or higher and costs 5 levels.
+- Clears every skill-tree rank and skill, and points are handed out again for the new level.
+- Realm trial progress, title, and extra points from realm trials or Hard Alpha Trial victories are cleared too (prior Alpha defeat / Beast Form unlock is preserved).
+- Companions and their belongings are kept.
 
 ## Claw damage
 
-You need an empty main hand to use claws in Werewolf, Quadruped Wolf or Beast form.
+You need an empty main hand to use claws in Werewolf, Quadruped Wolf or Beast form. The server can tune claw damage via `werewolfClawDamageMultiplier` in [the common configuration](CONFIG.md#gameplay-gameplay) (default `1.0`, range `0.1–10.0`).
 
 | Component | Calculation |
 |---|---|
@@ -16,7 +110,7 @@ You need an empty main hand to use claws in Werewolf, Quadruped Wolf or Beast fo
 | Feral Leap | `7 × Claw Damage skill multiplier × werewolfClawDamageMultiplier` as a normal Werewolf and the same formula with base `10` as a Beast. Quadruped Wolf landings apply Slowness. |
 | Moonrend Claws | An additional `0.6% × rank` of the primary target's maximum health, calculated independently of the server claw multiplier. |
 
-The server multiplier defaults to `1.0` and accepts values from `0.1` to `10.0`. It is read again on attack and attribute refresh. Beast void melee inherits the empty-hand attribute before the damage type changes. Holding a weapon removes the claw attribute modifier.
+It is read again on attack and attribute refresh. Beast void melee inherits the empty-hand attribute before the damage type changes. Holding a weapon removes the claw attribute modifier so weapons are unaffected.
 
 ## Instinct
 
@@ -42,7 +136,7 @@ Instinct runs from `0` to `100` (configured under `[instinct]`). With level prog
 | Bloodlust | `70` to `< 100` | `+10%` melee damage and `+10%` movement speed (multiplicative) while transformed; blocks voluntary reversion to human form unless the Alpha has been defeated (full-moon lock still applies). |
 | Feral | Werewolf / Quadruped Wolf at `100` | Lasts **15 s** (Instinct locked at `100`), replacing Bloodlust: **Haste III**, `+10%` melee damage, `+40%` movement speed. Locks form changes and locks active skills until the Alpha is defeated. Locks onto and pursues the nearest visible foe or `#howlingwerewolf:feral_prey` within **24 blocks**, striking empty-handed at full charge within **1.5 blocks** of the target's hitbox (a full 9-slot hotbar drops the stack in slot 2). Each credited mob kill restores **1 food point** (0 saturation) and **2 health (1 heart)**. |
 | Primal Fury | Beast Form at `100` | Lasts **15 s** (Instinct locked at `100`). Grants the same **Haste III**, `+10%` melee damage and `+40%` movement speed as Feral while retaining full control, with no kill recovery. |
-| Recovery grace | After Feral or Primal Fury ends | Resets Instinct to **30** and blocks gains for **15 s** while recovery continues. |
+| Recovery grace | After Feral or Primal Fury ends | Resets Instinct to **30** and blocks gains for **15 s** (counted from the actual end of the episode, including offline) while recovery continues. |
 
 ## Full Moon rules and Full Moon's Might
 

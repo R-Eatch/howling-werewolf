@@ -51,7 +51,7 @@
 
 ## 能力 ID
 
-`night_vision`、`summon_wolf_spirit`、`quadruped_form`、`moonblood_surge`、`armored_instinct`、`hard_life`、`empty_claw_slot`、`long_claws`、`tool_claws`、`fire_claws`、`bloody_bite`。
+`night_vision`、`summon_wolf_spirit`、`quadruped_form`、`moonblood_surge`、`armored_instinct`、`hard_life`、`empty_claw_slot`、`long_claws`、`tool_claws`、`fire_claws`、`bloody_bite`、`pounce`、`scent_tracking`。
 
 ## 状态诊断
 

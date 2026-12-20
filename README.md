@@ -40,26 +40,15 @@ The Mod was inspired by several outstanding werewolf Mods created by the Minecra
 3. **Master your shift and the full moon.** Press `J` to shift between Human and Werewolf form whenever the rules allow it; under a full moon, however, your bloodline will force the beast out.
 4. **Conquer the realm trials and challenge the Alpha.** Follow the trial flowchart in the progression screen to clear the three realm trials, then build the Moon-Oath altar to defeat the Silver-Oath Watchers and the Moon-Crowned Alpha Werewolf, awakening Beast Form.
 
-## v1.7.0
+## What's new in v1.7.0 (since v1.6.5)
 
 **Update server and clients together for network protocol 37.**
 
-- Werewolves can start Moonfall even in human form, before defeating the Alpha. Protection after going Feral now starts when the episode ends, including while offline.
-- Added Enhanced third-person combat and active-ability animations (`effects.combatAnimationStyle = "enhanced"` by default; `"classic"` restores original poses). Unarmed swings match the vanilla first-person swing pace and alternate right claw first, then left claw, with form-specific motions, synchronized claw-slash trails, and distinct third-person poses for active abilities while keeping first-person hands unchanged.
-- Added `/werewolf nocooldown [target] [state]` (permission level 2) to toggle zero active-ability cooldowns for testing and debugging.
-- Simplified Full Moon's Might config to fixed default bonuses while keeping its enable and sleep-prevention switches, added subtle altar discovery cues for Alphas, and updated `CREDITS.txt`.
-- Overhauled Enhanced visuals with core shaders and decoupled VFX modules: combat skills, terrain-hugging Scent Tracking, Minecraft-flavored particle transformations, dust-driven Feral Pounce landings, original non-Moonfall trial centerpieces, and a grand celebratory Victory finale.
-- Redesigned the Instinct HUD badge with a modern curved claw emblem, radial progress/countdown gauge, and rounded timer pill.
-- Fixed both knees coming apart during the Modern Beast gallop.
-- Alphas can find a star-marked line in the Beast chapter.
-
-## What's new in v1.6.8 (since v1.6.5)
-
-- Hunger, low health and incoming attacks build Instinct while transformed. At 40 you become Restless. Bloodlust starts at 70. At 100, bipedal werewolves and Quadruped Wolves go Feral for 15 seconds. Beast Form grants Primal Fury and leaves you in control. Use `/werewolf status` to check your stage.
-- **Keep a hotbar slot free.** With a full hotbar, a Feral attack drops the entire stack in slot 2. You pursue visible targets within 24 blocks. Each qualifying kill restores 1 food point and 2 health points. [Instinct and the full moon](docs/CONFIG.md#instinct-and-the-full-moon)
-- Full Moon's Might displays a short message and boosts melee damage, movement, healing and hunting XP while reducing skill cooldowns. Press **K** for the transformation chapter.
-- Servers can disable Beast Form independently. Classic and Modern models share a dedicated held-item layer, resolving a transformation crash with Scorched Guns on Forge 1.20.1. Beast hip alignment and the human-to-werewolf arm transition have been corrected.
-- Look upstairs in new chiefs' houses for a clue to the third trial. All five editions use the same optional [trial music resource pack](docs/CONFIG.md#trial-music-audio), installed separately.
+- **Enhanced Visuals & Third-Person Combat Animations**: Overhauled Enhanced visuals with core shaders and decoupled VFX modules—upgrading combat skills (including Moonblood Surge synced to its 5.2 s howl and tracking the caster), terrain-hugging Scent Tracking, Minecraft-flavored particle transformations, dust-driven Feral Leap landings, original non-Moonfall trial centerpieces, and a multi-act celebratory Victory finale. Added Enhanced third-person unarmed claw attacks and active-ability animations (`effects.combatAnimationStyle = "enhanced"` by default; `"classic"` restores original poses), matching the vanilla first-person swing pace and alternating right claw first, then left claw, while keeping first-person hands unchanged.
+- **Instinct System & Modern HUD**: Hunger, low health, and combat hits build Instinct while transformed (40: **Restless**; 70: **Bloodlust** with +10% melee damage & speed). At 100, bipedal werewolves and Quadruped Wolves go **Feral** for 15 s (pursuing visible targets within 24 blocks; each kill restores 1 food and 2 health), while Beast Form triggers controllable **Primal Fury**—followed by a 15 s recovery grace period counted from the actual end of the episode. Redesigned the Instinct HUD with a modern curved claw emblem, radial gauge, and rounded timer pill. [Instinct and the full moon](docs/PROGRESSION.md#instinct)
+- **Full Moon's Might**: On Overworld full-moon nights, transformed players receive fixed **Full Moon's Might** bonuses (+15% melee damage, +8% speed, +0.5 health every 2.5 s, +50% hunting XP, −20% active skill cooldowns) with a brief notice; simplified config keeps the enable and sleep-lock switches.
+- **Trial Music Pack & Exploration**: Added optional cross-edition **Trial Music** support (`audio.playTrialMusic`, installed via a separate universal resource pack with four crossfading Alpha Trial tracks and three looping Realm Trial tracks; resource packs can override tracks and hot-reload with **F3 + T**). Look upstairs in newly generated chiefs' houses for a clue to the third Realm Trial; Alphas can also find a star-marked line in the Beast chapter and subtle altar cues (any werewolf can start Moonfall, even in human form, before defeating the Alpha). [Trial music configuration](docs/CONFIG.md#trial-music-audio)
+- **Compatibility, Admin Tools & Bug Fixes**: Unified Beast Form, Instinct, and Full Moon rules into the global common config (`forms.enableBeastForm` can disable Beast Form independently); added `/werewolf nocooldown [target] [state]` and `/werewolf setinstinct`; unified held-item rendering across Classic and Modern models (fixing Forge 1.20.1 Scorched Guns crashes, duplicate altar clicks, and Apoli render-layer conflicts); fixed Modern Beast gallop knees & hip alignment, human-to-werewolf arm transitions, and 26.x Moonfall clock / pounce / first-person Moonblood rendering; updated `CREDITS.txt`.
 
 ## Installation
 
@@ -336,9 +325,11 @@ Changelogs for each version are on the [releases page](https://github.com/R-Eatc
 
 Special thanks to [**Leo (thewolfulti)**](https://www.curseforge.com/members/thewolfulti/projects) for designing, creating, and sharing all four Modern models and nine skins for each model.
 
-Special thanks to [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for creating and sharing the third-person animations of the Dynamic animation series for all four Modern models.
+Special thanks to [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for creating and sharing the original third-person transformation animations of the Dynamic series for all four Modern models; the in-game Dynamic transformation animations are adapted and refined from their work by **R_Eatch**.
 
-These models, skins, and animations follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit [**Leo (thewolfulti)**](https://www.curseforge.com/members/thewolfulti/projects) for the Modern models and skins and [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for the third-person animations of the Dynamic animation series, identify your changes, and follow the ShareAlike requirements. Unless otherwise stated, all other assets—including the Classic models, artwork, and other animations—are by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) for the terms.
+The Feral and Moonblood Surge howls use separate calls from [betchkal's Cooper Creek recording](https://freesound.org/people/betchkal/sounds/500646/) (CC0). Moonfall combines an original instrumental score with a layered reprise of the Moonblood Surge call, and the two horizon cues are original synthesized effects.
+
+These models, skins, and animations follow the project's existing **CC BY-SA 4.0** asset license. When sharing or adapting them, credit [**Leo (thewolfulti)**](https://www.curseforge.com/members/thewolfulti/projects) for the Modern models and skins and [**PastaPangolin**](https://www.curseforge.com/members/pastapangolin) for the original third-person transformation animations of the Dynamic series, identify your changes, and follow the ShareAlike requirements. Unless otherwise stated, all other content—including the Classic models, artwork, combat and active-skill animations, all other animations, and visual effects—is original work by **R_Eatch**. See [LICENSE-ASSETS.md](LICENSE-ASSETS.md) and [CREDITS.txt](CREDITS.txt) for details.
 
 ## License and copyright
 

@@ -51,7 +51,7 @@ This guide applies to Howling Werewolf `1.7.0` for Minecraft 1.21.1 / NeoForge 2
 
 ## Ability IDs
 
-`night_vision`, `summon_wolf_spirit`, `quadruped_form`, `moonblood_surge`, `armored_instinct`, `hard_life`, `empty_claw_slot`, `long_claws`, `tool_claws`, `fire_claws`, and `bloody_bite`.
+`night_vision`, `summon_wolf_spirit`, `quadruped_form`, `moonblood_surge`, `armored_instinct`, `hard_life`, `empty_claw_slot`, `long_claws`, `tool_claws`, `fire_claws`, `bloody_bite`, `pounce`, and `scent_tracking`.
 
 ## Status diagnostics
 
