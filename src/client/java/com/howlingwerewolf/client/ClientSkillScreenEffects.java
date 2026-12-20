@@ -9,6 +9,8 @@ import com.howlingwerewolf.network.SkillVisualPacket.*;
 import com.howlingwerewolf.ability.ScentTracking;
 import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import com.howlingwerewolf.client.ClientSkillGeometry.Mesh;
+import com.howlingwerewolf.client.vfx.MoonbloodScreenEffect;
+import com.howlingwerewolf.client.vfx.VfxTuning;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
@@ -25,6 +27,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
@@ -154,23 +157,49 @@ public final class ClientSkillScreenEffects {
         return flash.tremor * decay * decay * Math.sin((flash.age(now) + 0.28) * 1.83);
     }
 
+    public static @Nullable MoonbloodScreenEffect.Frame moonbloodFrame(Minecraft mc, float partialTick) {
+        if (!active(mc) || mc.gui.hud.isHidden() || !mc.options.getCameraType().isFirstPerson()) return null;
+        double now = mc.level.getGameTime() + partialTick;
+        long surgeEnd = ClientSkillVisuals.moonbloodEnd(mc.player);
+        long crashEnd = WerewolfApi.get(mc.player).map(data -> data.getMoonbloodCrashVisualEnd()).orElse(0L);
+        double burst = ClientSkillVisuals.burstAge(now);
+        double shatter = burst - VfxTuning.MOONBLOOD_SHATTER_TICK;
+        double crash = ClientSkillVisuals.crashAge(now);
+        double surgeAge = now - surgeEnd + MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS;
+        float surge = now < surgeEnd ? (surgeAge < MoonbloodSurgeAbility.MOONBLOOD_RESISTANCE_III_TICKS ? 0.96F : 0.64F) : 0;
+        float frost = now < crashEnd || crash < 16 ? (float) (0.45 + 0.55 * fade(crash, 16)) : 0;
+        double flash = Math.max(0.85 * fade(burst, 18), shatter >= 0 ? 0.58 * fade(shatter, 14) : 0);
+        if (surge == 0 && frost == 0 && flash == 0) return null;
+        return new MoonbloodScreenEffect.Frame((float) (now / 20), surge, (float) heartbeat(surgeAge), frost, (float) flash);
+    }
+
+    private static double heartbeat(double surgeAge) {
+        double phase = Math.max(0.0, surgeAge) % HEARTBEAT_INTERVAL;
+        double wrap = Math.min(Math.abs(phase - 2), HEARTBEAT_INTERVAL - Math.abs(phase - 2));
+        return Math.exp(-Math.pow(wrap / 2.8, 2)) + 0.67 * Math.exp(-Math.pow((phase - 8) / 3.05, 2));
+    }
+
     static void draw(GuiGraphicsExtractor gui, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         if (!active(mc)) return;
         double now = mc.level.getGameTime() + partialTick;
         long surgeEnd = ClientSkillVisuals.moonbloodEnd(mc.player);
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
-        boolean surge = firstPerson && now < surgeEnd;
+        boolean moonbloodFallback = firstPerson && MoonbloodScreenEffect.usesHudFallback();
+        boolean surge = moonbloodFallback && now < surgeEnd;
         long crashEnd = WerewolfApi.get(mc.player)
                 .map(data -> data.getMoonbloodCrashVisualEnd()).orElse(0L);
-        boolean exhausted = firstPerson && now < crashEnd;
         double crash = ClientSkillVisuals.crashAge(now);
         double burst = ClientSkillVisuals.burstAge(now);
+        double burstClimax = burst - VfxTuning.MOONBLOOD_SHATTER_TICK;
+        boolean frost = moonbloodFallback && (now < crashEnd || crash < 16);
+        boolean burstFlash = moonbloodFallback && burst < 18;
+        boolean shatterFlash = moonbloodFallback && burstClimax >= 0 && burstClimax < 14;
         double bite = ClientSkillVisuals.biteAge(now);
+        boolean biteFlash = firstPerson && bite < 6;
         boolean wind = firstPerson && ClientPouncePose.inFlight(mc.player);
         ScentTracking.Mode scent = ClientScentTracking.activeMode();
-        double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
-        if (!surge && !exhausted && !(firstPerson && (crash < 16 || burst < 18 || (burstClimax >= 0 && burstClimax < 14) || bite < 6)) && !wind
+        if (!surge && !frost && !burstFlash && !shatterFlash && !biteFlash && !wind
                 && scent == null && !visible(transform, now) && !visible(spirit, now)
                 && !visible(landing, now) && !visible(trial, now)) return;
 
@@ -185,10 +214,7 @@ public final class ClientSkillScreenEffects {
         }
         if (surge) {
             double age = now - surgeEnd + MoonbloodSurgeAbility.MOONBLOOD_SURGE_TICKS;
-            double phase = Math.max(0.0, age) % HEARTBEAT_INTERVAL;
-            double wrap = Math.min(Math.abs(phase - 2), HEARTBEAT_INTERVAL - Math.abs(phase - 2));
-            double beat = Math.exp(-Math.pow(wrap / 2.8, 2))
-                    + 0.67 * Math.exp(-Math.pow((phase - 8.0) / 3.05, 2));
+            double beat = heartbeat(age);
             boolean peak = age < MoonbloodSurgeAbility.MOONBLOOD_RESISTANCE_III_TICKS;
             double opacity = peak ? 0.36 + 0.22 * beat : 0.22 + 0.16 * beat;
             edge(mesh, width, height, 0.21 + 0.032 * beat, CRIMSON, opacity);
@@ -196,16 +222,16 @@ public final class ClientSkillScreenEffects {
             veins(mesh, width, height, age, beat, Math.min(0.85, opacity + 0.14));
             embers(mesh, width, height, now, Math.min(0.95, opacity + 0.22));
         }
-        if (firstPerson && (exhausted || crash < 16)) {
+        if (frost) {
             edge(mesh, width, height, 0.23, FROST, 0.18 + 0.28 * fade(crash, 16));
         }
-        if (firstPerson && burstClimax >= 0 && burstClimax < 14) {
+        if (shatterFlash) {
             edge(mesh, width, height, 0.22, SCARLET, 0.30 * fade(burstClimax, 14));
         }
-        if (firstPerson && burst < 18) {
+        if (burstFlash) {
             edge(mesh, width, height, 0.26, SCARLET, 0.42 * fade(burst, 18));
         }
-        if (firstPerson && bite < 6) {
+        if (biteFlash) {
             edge(mesh, width, height, 0.22, SCARLET, 0.48 * fade(bite, 6));
         }
         if (wind) windLines(mesh, width, height, now, formLight(ClientFormPresentation.form(mc.player)));
