@@ -17,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -74,6 +75,8 @@ public final class MoonfallRitual extends SavedData {
             reject(player, KEY + "requires_wolf");
         } else if (level.dimension() != Level.OVERWORLD) {
             reject(player, KEY + "sky");
+        } else if (level.registryAccess().get(WorldClocks.OVERWORLD).isEmpty()) {
+            reject(player, KEY + "disabled");
         } else if (get(level).clock != null) {
             reject(player, KEY + "busy");
         } else if (!level.canSeeSky(pos.above())) {
@@ -132,10 +135,13 @@ public final class MoonfallRitual extends SavedData {
 
     private void tick(ServerLevel level) {
         if (clock == null || !level.tickRateManager().runsNormally()) return;
+        // Advance the same clock that getOverworldClockTime() and the full-moon rules read.
+        var overworldClock = level.registryAccess().get(WorldClocks.OVERWORLD).orElse(null);
         long age = level.getGameTime() - clock.startedAt();
         int duration = clock.duration();
-        if (age < 0 || age >= duration + MoonfallClock.ECHO
-                || (age <= duration && level.getOverworldClockTime() > clock.target())) {
+        long dayTime = level.getOverworldClockTime();
+        if (overworldClock == null || age < 0 || age >= duration + MoonfallClock.ECHO
+                || (age <= duration && dayTime > clock.target())) {
             // Never wind time back over an administrator's jump past moonrise.
             sync(level, true);
             clock = null;
@@ -146,7 +152,7 @@ public final class MoonfallRitual extends SavedData {
         }
         if (age <= duration) {
             long day = clock.dayAt(age);
-            if (day > level.getOverworldClockTime()) level.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), day);
+            if (day > dayTime) level.clockManager().setTotalTicks(overworldClock, day);
             if (age > 0) {
                 if (field == null) field = new MoonfallTimeField();
                 field.tick(level, center, age, day - clock.dayAt(age - 1));
