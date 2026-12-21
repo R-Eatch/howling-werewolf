@@ -6,12 +6,16 @@ This is the source of Howling Werewolf for **Minecraft 1.20.1**, branch `1.20.1-
 
 | | |
 |---|---|
-| Mod version | **1.7.0** |
+| Mod version | **1.7.0.1** |
 | Minecraft Java Edition | 1.20.1 |
 | Forge | 47.4.16 or later |
 | Java | 17 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.7.0-forge.jar`. Install the same version on the server and on every client (network protocol 37).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.7.0.1-forge.jar`. Install the same version on the server and on every client (network protocol 37).
+
+## v1.7.0.1 · Forge rendering hotfix
+
+Fixed black rectangles behind transformation effects, Feral Pounce landing markers and Scent Tracking paw prints when Enhanced effects are enabled. Gameplay, saves, configuration and network protocol 37 are unchanged.
 
 ## v1.7.0
 

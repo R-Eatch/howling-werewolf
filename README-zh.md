@@ -6,12 +6,16 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.7.0** |
+| Mod 版本 | **1.7.0.1** |
 | Minecraft Java 版 | 1.20.1 |
 | Forge | 47.4.16 或更新版本 |
 | Java | 17 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.7.0-forge.jar`。服务端和客户端需安装同一版本（网络协议 37）。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.7.0.1-forge.jar`。服务端和客户端需安装同一版本（网络协议 37）。
+
+## v1.7.0.1 · Forge 渲染热修复
+
+修复开启增强特效时变身法阵、扑击落点标记和气味追踪脚印出现矩形黑底的问题。玩法、存档、配置和网络协议 37 均未改动。
 
 ## v1.7.0
 

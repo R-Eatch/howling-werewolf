@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.7.0 for Minecraft 1.20.1 / Forge.
+This guide covers Howling Werewolf 1.7.0.1 for Minecraft 1.20.1 / Forge.
 
 ## Where the files are
 

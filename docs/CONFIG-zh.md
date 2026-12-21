@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.7.0（Minecraft 1.20.1 / Forge）。
+本页适用于月厄狼人 1.7.0.1（Minecraft 1.20.1 / Forge）。
 
 ## 文件位置
 

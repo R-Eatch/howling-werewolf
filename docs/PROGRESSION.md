@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.7.0 on Forge 1.20.1. The K progression screen shows your level, ranks and skill bonuses. Related switches and multipliers live in [the common configuration](CONFIG.md#gameplay-gameplay).
+These values apply to Howling Werewolf 1.7.0.1 on Forge 1.20.1. The K progression screen shows your level, ranks and skill bonuses. Related switches and multipliers live in [the common configuration](CONFIG.md#gameplay-gameplay).
 
 ## Claw damage
 

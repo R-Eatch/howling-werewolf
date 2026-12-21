@@ -25,14 +25,18 @@ import com.howlingwerewolf.client.music.TrialMusicFade;
 import com.howlingwerewolf.client.music.TrialMusicTrack;
 import com.howlingwerewolf.trial.WerewolfTitle;
 import com.howlingwerewolf.trial.stage.StageTrialType;
+import com.mojang.blaze3d.shaders.BlendMode;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -92,7 +96,24 @@ final class WerewolfUnitTests {
         combatAnimationChoreography();
         noCooldownDebugMode();
         animationResourcePaths();
-        System.out.println("31 werewolf unit checks passed");
+        shaderBlendModes();
+        System.out.println("32 werewolf unit checks passed");
+    }
+
+    private static void shaderBlendModes() throws Exception {
+        // In 1.20.1 ShaderInstance applies its own blend mode after the RenderType sets up transparency.
+        var premultiplied = new BlendMode(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL14.GL_FUNC_ADD);
+        for (String name : List.of("hw_sigil", "hw_celestial", "hw_slash", "hw_field",
+                "moonfall", "moonfall_dial", "moonfall_sky")) {
+            var shader = json("shaders/core/" + name + ".json");
+            equal(premultiplied, ShaderInstance.parseBlendNode(shader.getAsJsonObject("blend")),
+                    name + " must preserve premultiplied blending on the first draw");
+        }
+        for (String name : List.of("hw_post", "moonfall_light")) {
+            var shader = json("shaders/core/" + name + ".json");
+            equal(true, ShaderInstance.parseBlendNode(shader.getAsJsonObject("blend")).isOpaque(),
+                    name + " already includes the original scene");
+        }
     }
 
     private static void combatAnimationChoreography() {

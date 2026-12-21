@@ -1,4 +1,5 @@
 {
+  "blend": {"func": "add", "srcrgb": "1", "dstrgb": "1-srcalpha"},
   "attributes": ["Position", "UV0"],
   "vertex": "howlingwerewolf:moonfall",
   "fragment": "howlingwerewolf:moonfall",

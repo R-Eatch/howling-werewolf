@@ -2,7 +2,7 @@
 
 [简体中文](ADMIN_COMMANDS-zh.md)
 
-This guide applies to Howling Werewolf `1.7.0` for Minecraft 1.20.1 / Forge 47.4.16. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 37). Commands that change a player’s form also trigger the corresponding client animation.
+This guide applies to Howling Werewolf `1.7.0.1` for Minecraft 1.20.1 / Forge 47.4.16. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 37). Commands that change a player’s form also trigger the corresponding client animation.
 
 ## Requirements
 
