@@ -86,6 +86,7 @@ public final class ClientForgeEvents {
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
             ClientPacketHandlers.clearPendingSyncs();
+            com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.clearPendingSyncs();
             // Server-side dimension events may sync before the client has finished swapping its
             // LocalPlayer/Level. Request authoritative state shortly afterwards, then once more
             // after one second as a safety net for slower integrated/dedicated servers.
@@ -94,11 +95,14 @@ public final class ClientForgeEvents {
         }
         if (dimensionResyncTicks >= 0 && --dimensionResyncTicks == 0) {
             PacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
+            PacketDistributor.sendToServer(new com.howlingwerewolf.hunter.network.RequestHunterSyncPacket());
         }
         if (secondDimensionResyncTicks >= 0 && --secondDimensionResyncTicks == 0) {
             PacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
+            PacketDistributor.sendToServer(new com.howlingwerewolf.hunter.network.RequestHunterSyncPacket());
         }
         ClientPacketHandlers.applyPendingSyncs();
+        com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.applyPendingSyncs();
         while (ClientModEvents.OPEN_PROGRESSION.consumeClick()) {
             minecraft.setScreen(new WerewolfProgressionScreen());
         }

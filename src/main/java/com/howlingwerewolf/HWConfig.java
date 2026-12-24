@@ -37,6 +37,15 @@ public final class HWConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_INSTINCT;
     public static final ModConfigSpec.DoubleValue GAIN;
     public static final ModConfigSpec.BooleanValue ENABLE_FULL_MOON_BUFF;
+    public static final ModConfigSpec.BooleanValue ENABLE_ALPHA_INTIMIDATION;
+    public static final ModConfigSpec.DoubleValue ALPHA_INTIMIDATION_RADIUS;
+    public static final ModConfigSpec.DoubleValue BEAST_ALPHA_INTIMIDATION_RADIUS;
+    public static final ModConfigSpec.BooleanValue ENABLE_HUNTER_PATH;
+    public static final ModConfigSpec.BooleanValue ENABLE_VILLAGE_WOLF_SIEGE;
+    public static final ModConfigSpec.DoubleValue VILLAGE_SIEGE_NATURAL_CHANCE;
+    public static final ModConfigSpec.IntValue VILLAGE_SIEGE_COOLDOWN_DAYS;
+    public static final ModConfigSpec.IntValue VILLAGE_SIEGE_MANUAL_COOLDOWN_DAYS;
+    public static final ModConfigSpec.IntValue HUNTER_TRIAL_COOLDOWN_DAYS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -79,7 +88,7 @@ public final class HWConfig {
                         "Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Alpha-summoned werewolves do not use this chance. Default is 20%.")
                 .defineInRange("feralWerewolfInfectionChance", 0.20D, 0.0D, 1.0D);
         WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER = builder.comment(
-                        "Final multiplier applied to normal werewolf experience gains. Does not affect administrator XP commands. Default is 1.0.")
+                        "Final multiplier applied to normal werewolf experience gains (base XP pace is scaled by 0.7x since v1.7.1; 1.0 represents the current standard rate). Does not affect administrator XP commands. Default is 1.0.")
                 .defineInRange("werewolfExperienceGainMultiplier", 1.0D, 0.0D, 100.0D);
         WEREWOLF_CLAW_DAMAGE_MULTIPLIER = builder.comment(
                         "Multiplies empty-hand werewolf claw damage and damaging Feral Leap landings. Long Claws and Bloody Bite inherit the adjusted claw damage. Held weapons and Moon Rend's percentage are independent.")
@@ -105,6 +114,15 @@ public final class HWConfig {
         PREVENT_FULL_MOON_SLEEP = builder.comment(
                         "Werewolves cannot sleep through a full moon in the Overworld, from dusk until dawn, so the night cannot be skipped. Default is false: the choice stays with the player.")
                 .define("preventWerewolfFullMoonSleep", false);
+        ENABLE_ALPHA_INTIMIDATION = builder.comment(
+                        "Allow transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. Controlled strictly via config. Default is true.")
+                .define("enableAlphaIntimidation", true);
+        ALPHA_INTIMIDATION_RADIUS = builder.comment(
+                        "Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. Default is 10.0.")
+                .defineInRange("alphaIntimidationRadius", 10.0D, 2.0D, 32.0D);
+        BEAST_ALPHA_INTIMIDATION_RADIUS = builder.comment(
+                        "Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in Beast Form. Default is 16.0.")
+                .defineInRange("beastAlphaIntimidationRadius", 16.0D, 2.0D, 48.0D);
         builder.pop();
         builder.push("worldGeneration");
         GENERATE_HUNTER_WATCHTOWERS = builder.comment(
@@ -145,6 +163,26 @@ public final class HWConfig {
         builder.pop();
         builder.push("fullMoon");
         ENABLE_FULL_MOON_BUFF = builder.define("enableFullMoonBuff", true);
+        builder.pop();
+        builder.push("hunter");
+        ENABLE_HUNTER_PATH = builder.comment(
+                        "Allow pure humans who drink a Wolfsbane Potion to awaken as Silver-Oath Hunters (immune to werewolf infection) and progress through tiers, forging, skills, and village sieges. Default is true.")
+                .define("enableHunterPath", true);
+        ENABLE_VILLAGE_WOLF_SIEGE = builder.comment(
+                        "Enable Village Wolf Sieges for Silver-Oath Hunters (both bell/warden-triggered and optional night encounters). Default is true.")
+                .define("enableVillageWolfSiege", true);
+        VILLAGE_SIEGE_NATURAL_CHANCE = builder.comment(
+                        "Chance per night check (every 2 minutes) for a wolf siege to begin naturally while a Hunter stays inside a village (doubled on full moons). Set to 0 to keep sieges strictly player-triggered. Default is 0.03.")
+                .defineInRange("villageSiegeNaturalChance", 0.03D, 0.0D, 1.0D);
+        VILLAGE_SIEGE_COOLDOWN_DAYS = builder.comment(
+                        "Minimum Minecraft days between natural wolf sieges in the same village (independent of manual siege cooldown). Default is 5.")
+                .defineInRange("villageSiegeCooldownDays", 5, 0, 30);
+        VILLAGE_SIEGE_MANUAL_COOLDOWN_DAYS = builder.comment(
+                        "Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell (pelt/silver) or Moonwarden coordination. Does not affect natural sieges. Set to 0 to disable. Default is 1.")
+                .defineInRange("villageSiegeManualCooldownDays", 1, 0, 30);
+        HUNTER_TRIAL_COOLDOWN_DAYS = builder.comment(
+                        "Shared cooldown in Minecraft days after activating any Hunting Contract trial. Set to 0 to disable. Default is 1.")
+                .defineInRange("trialContractCooldownDays", 1, 0, 30);
         builder.pop();
         SPEC = builder.build();
     }

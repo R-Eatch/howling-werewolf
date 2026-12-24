@@ -36,6 +36,182 @@
         "firework": 1
       },
       "model": "howlingwerewolf:item/hunter_crossbow_firework"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t1_standby"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 1,
+        "pulling": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t1_pulling_0"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 1,
+        "pulling": 1,
+        "pull": 0.58
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t1_pulling_1"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 1,
+        "pulling": 1,
+        "pull": 1.0
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t1_pulling_2"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 1,
+        "charged": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t1_arrow"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 1,
+        "charged": 1,
+        "firework": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t1_firework"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 2
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t2_standby"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 2,
+        "pulling": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t2_pulling_0"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 2,
+        "pulling": 1,
+        "pull": 0.58
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t2_pulling_1"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 2,
+        "pulling": 1,
+        "pull": 1.0
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t2_pulling_2"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 2,
+        "charged": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t2_arrow"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 2,
+        "charged": 1,
+        "firework": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t2_firework"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 3
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t3_standby"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 3,
+        "pulling": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t3_pulling_0"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 3,
+        "pulling": 1,
+        "pull": 0.58
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t3_pulling_1"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 3,
+        "pulling": 1,
+        "pull": 1.0
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t3_pulling_2"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 3,
+        "charged": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t3_arrow"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 3,
+        "charged": 1,
+        "firework": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t3_firework"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 4
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t4_standby"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 4,
+        "pulling": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t4_pulling_0"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 4,
+        "pulling": 1,
+        "pull": 0.58
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t4_pulling_1"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 4,
+        "pulling": 1,
+        "pull": 1.0
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t4_pulling_2"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 4,
+        "charged": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t4_arrow"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 4,
+        "charged": 1,
+        "firework": 1
+      },
+      "model": "howlingwerewolf:item/hunter_crossbow_t4_firework"
     }
   ]
 }

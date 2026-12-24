@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FMF",
+    "SDS",
+    "FMF"
+  ],
+  "key": {
+    "S": { "item": "howlingwerewolf:silver_ingot" },
+    "F": { "item": "howlingwerewolf:wolf_fang" },
+    "M": { "item": "howlingwerewolf:moonbane_pearl" },
+    "D": { "item": "minecraft:diamond" }
+  },
+  "result": {
+    "id": "howlingwerewolf:contract_moon_reckoning",
+    "count": 1
+  }
+}

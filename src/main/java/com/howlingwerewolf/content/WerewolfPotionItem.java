@@ -2,6 +2,8 @@ package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.form.WerewolfFormService;
+import com.howlingwerewolf.hunter.HunterApi;
+import com.howlingwerewolf.hunter.HunterService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +41,8 @@ public final class WerewolfPotionItem extends Item {
                 .withStyle(ChatFormatting.DARK_PURPLE));
         tooltip.add(Component.translatable("item.howlingwerewolf.werewolf_potion.desc2")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.howlingwerewolf.werewolf_potion.hunter_warning")
+                .withStyle(ChatFormatting.RED));
     }
 
     @Override
@@ -59,6 +63,9 @@ public final class WerewolfPotionItem extends Item {
                 if (data.isWerewolf()) {
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.already_werewolf")
                             .withStyle(ChatFormatting.GRAY));
+                } else if (HunterApi.isHunter(player)) {
+                    // 1st Werewolf Potion neutralizes Wolfsbane and reverts the Hunter to an ordinary human.
+                    HunterService.breakOath(player, true);
                 } else {
                     WerewolfFormService.awakenFromPotion(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.potion_awakened")

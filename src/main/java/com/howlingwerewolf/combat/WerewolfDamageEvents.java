@@ -138,7 +138,8 @@ public final class WerewolfDamageEvents {
                             || infectionSource instanceof TribeWerewolfEntity
                             || infectionSource instanceof SettlementLeaderEntity leader && !leader.isWarden())
                     ? HWConfig.FERAL_WEREWOLF_INFECTION_CHANCE.get() : -1.0D;
-            if (!data.isWerewolf() && !data.isInfected() && event.getAmount() > 0.0F
+            if (!data.isWerewolf() && !data.isInfected() && !com.howlingwerewolf.hunter.HunterApi.isHunter(victim)
+                    && event.getAmount() > 0.0F
                     && infectionChance >= 0.0D
                     && victim.getRandom().nextDouble() < infectionChance) {
                 WerewolfFormService.infectFromBite(victim, data);
@@ -201,18 +202,31 @@ public final class WerewolfDamageEvents {
         if (victim instanceof ServerPlayer player) {
             WerewolfData data = WerewolfApi.get(player).orElse(null);
             if (data != null && data.isWerewolf() && data.isTransformed()) {
+                boolean judgmentBurst = com.howlingwerewolf.hunter.ability.HunterAbilityService.isApplyingJudgmentBurst();
                 if (source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
-                if (!HunterCrossbowItem.firedArrow(source) && source.getEntity() instanceof LivingEntity attacker
+                if (!judgmentBurst && !HunterCrossbowItem.firedArrow(source) && source.getEntity() instanceof LivingEntity attacker
                         && attacker.getMainHandItem().is(ModTags.SILVER_WEAPONS)) {
                     damage *= 1.5F;
                     if (damage > 0.0F) player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
                 }
                 if (!source.is(DamageTypes.GENERIC_KILL)) {
                     double reduction = naturalReduction(player, data, source);
+                    if (reduction < 1.0D && com.howlingwerewolf.hunter.ability.HunterAbilityService.isHawkeyePiercing(event.getContainer())) {
+                        reduction *= 0.5D;
+                    }
                     damage = reduction >= 1.0D ? 0.0F : damage * (float) (1.0D - reduction);
                 }
                 if (source.is(DamageTypes.FALL)
                         && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) == 1) damage *= 0.5F;
+            } else if (!source.is(DamageTypes.GENERIC_KILL)) {
+                var hunter = com.howlingwerewolf.hunter.HunterApi.get(player).orElse(null);
+                if (hunter != null && hunter.isHunter() && hunter.hunterPathEnabled()) {
+                    double hunterDr = hunter.getTier().naturalDamageReduction();
+                    if (hunterDr > 0.0D) {
+                        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) hunterDr *= 0.5D;
+                        damage *= (float) (1.0D - hunterDr);
+                    }
+                }
             }
         }
         damage = PeltArmor.reduce(victim, source, damage);
@@ -223,6 +237,9 @@ public final class WerewolfDamageEvents {
     public static void afterLivingDamage(LivingDamageEvent.Post event) {
         if (event.getNewDamage() <= 0) return;
         HunterCrossbowItem.onDamage(event.getEntity(), event.getSource());
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            AlphaIntimidationService.onAlphaAttacked(attacker, event.getEntity());
+        }
         if (event.getEntity() instanceof ServerPlayer player)
             com.howlingwerewolf.entity.SettlementCombat.defendPlayer(player, event.getSource().getEntity());
     }

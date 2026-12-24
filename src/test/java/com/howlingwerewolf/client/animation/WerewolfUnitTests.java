@@ -82,7 +82,8 @@ final class WerewolfUnitTests {
         animationResourcePaths();
         combatAnimationChoreography();
         noCooldownDebugMode();
-        System.out.println("30 werewolf unit checks passed");
+        com.howlingwerewolf.hunter.HunterUnitTests.run();
+        System.out.println("31 werewolf + hunter unit checks passed");
     }
 
     private static void combatAnimationChoreography() {

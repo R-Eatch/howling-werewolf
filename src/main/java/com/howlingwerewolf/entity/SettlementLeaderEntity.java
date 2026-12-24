@@ -264,8 +264,25 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!isAlive() || getTarget() != null && getTarget().isAlive() || isTrading() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer visitor) {
+            if (!isWarden()) {
+                var hunterData = com.howlingwerewolf.hunter.HunterApi.get(visitor).orElse(null);
+                if (hunterData != null && hunterData.isHunter() && hunterData.getVillageSiegeWins() >= 1) {
+                    level().playSound(null, blockPosition(), SoundEvents.WOLF_GROWL,
+                            net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 0.85F);
+                    dialogue.refuseSiegeHunter(visitor);
+                    return InteractionResult.sidedSuccess(level().isClientSide);
+                }
+            }
+            if (isWarden() && visitor.isShiftKeyDown() && com.howlingwerewolf.hunter.HunterApi.isHunter(visitor)) {
+                com.howlingwerewolf.hunter.siege.VillageSiegeManager.tryStart(
+                        visitor, blockPosition(), com.howlingwerewolf.hunter.siege.VillageSiegeManager.TriggerSource.MANUAL);
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
             MerchantOffers offers = getOffers();
             explorerMaps.prepare(visitor.serverLevel(), blockPosition(), offers, merchantRole());
+            if (isWarden()) {
+                com.howlingwerewolf.hunter.siege.HunterReputationService.prepareWardenOffers(visitor, offers);
+            }
             if (offers.isEmpty()) return InteractionResult.CONSUME;
             dialogue.greet(visitor);
             setTradingPlayer(player);
@@ -300,6 +317,9 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     @Override public void notifyTrade(MerchantOffer offer) {
         super.notifyTrade(offer);
         if (getTradingPlayer() instanceof ServerPlayer player) {
+            if (isWarden()) {
+                com.howlingwerewolf.hunter.siege.HunterReputationService.onWardenTradeCompleted(player, this, offer);
+            }
             ModSounds.playTradeConfirmation(player, isWarden());
             dialogue.traded(player);
         }

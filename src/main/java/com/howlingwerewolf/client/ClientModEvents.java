@@ -15,6 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, value = Dist.CLIENT)
@@ -87,6 +88,12 @@ public final class ClientModEvents {
     }
 
     @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(com.howlingwerewolf.hunter.forge.HunterMenus.SILVER_FORGE.get(),
+                com.howlingwerewolf.hunter.client.SilverForgeScreen::new);
+    }
+
+    @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(HUNTER_LAYER, HunterModel::fallbackLayer);
         event.registerLayerDefinition(QUADRUPED_WEREWOLF_LAYER,
@@ -117,6 +124,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SQUAD_HEALING_POTION.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_ALTAR.get(),
                 RitualAltarRenderer::new);
+        event.registerBlockEntityRenderer(com.howlingwerewolf.hunter.content.HunterBlockEntities.SILVER_FORGE_ANVIL.get(),
+                com.howlingwerewolf.hunter.client.SilverForgeAnvilRenderer::new);
     }
 
     private ClientModEvents() {}
