@@ -81,7 +81,7 @@ public final class SnareTargeting {
     /** Computes a parabolic silver-snare throw arc from the player's eye/hand to {@code target}. */
     public static Preview preview(Player player, Vec3 target) {
         Vec3 start = player.getEyePosition().add(player.getLookAngle().scale(0.35D)).subtract(0, 0.18D, 0);
-        Vec3 end = target.add(0, 0.14D, 0);
+        Vec3 end = target.add(0, 0.18D, 0);
         double horizDist = Math.hypot(end.x - start.x, end.z - start.z);
         double arcHeight = Mth.clamp(0.75D + horizDist * 0.13D, 0.75D, 3.2D);
 
@@ -92,13 +92,11 @@ public final class SnareTargeting {
             double t = (double) i / ARC_STEPS;
             double lift = 4.0D * arcHeight * t * (1.0D - t);
             Vec3 next = start.lerp(end, t).add(0, lift, 0);
-            if (i < ARC_STEPS) {
-                var clip = player.level().clip(new ClipContext(prev, next,
-                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-                if (clip.getType() == HitResult.Type.BLOCK) {
-                    pts.add(clip.getLocation());
-                    return new Preview(false, pts, clip.getLocation());
-                }
+            var clip = player.level().clip(new ClipContext(prev, next,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (clip.getType() == HitResult.Type.BLOCK) {
+                pts.add(clip.getLocation());
+                return new Preview(false, pts, clip.getLocation());
             }
             pts.add(next);
             prev = next;
@@ -112,10 +110,12 @@ public final class SnareTargeting {
         if (requested != null
                 && Double.isFinite(requested.x) && Double.isFinite(requested.y) && Double.isFinite(requested.z)) {
             Vec3 delta = requested.subtract(player.position());
+            double clampedY = Mth.clamp(delta.y, -MAX_DROP, MAX_RISE);
+            Vec3 vertClamped = new Vec3(delta.x, clampedY, delta.z);
             double maxDist = MAX_RANGE + 2.0D;
-            Vec3 clamped = delta.lengthSqr() > maxDist * maxDist
-                    ? player.position().add(delta.normalize().scale(MAX_RANGE))
-                    : requested;
+            Vec3 clamped = vertClamped.lengthSqr() > maxDist * maxDist
+                    ? player.position().add(vertClamped.normalize().scale(MAX_RANGE))
+                    : player.position().add(vertClamped);
             Preview prev = preview(player, clamped);
             if (prev.reachable()) return clamped;
             if (prev.blockedAt() != null) return prev.blockedAt();

@@ -2,18 +2,43 @@
 
 [简体中文](ADMIN_COMMANDS-zh.md)
 
-This guide applies to Howling Werewolf `1.7.0` for Minecraft 1.21.1 / NeoForge 21.1.248. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 37). Commands that change a player’s form also trigger the corresponding client animation.
+This guide applies to Howling Werewolf `1.8.0` for Minecraft 1.21.1 / NeoForge 21.1.248. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 43). Commands that change a player’s form also trigger the corresponding client animation.
 
 ## Requirements
 
-- The root command is `/werewolf`.
+- The root commands are `/werewolf` and `/hunter`.
 - All players can run `/werewolf status` for themselves. Giving a target or changing data requires permission level 2, normally an operator, a command block or a single-player world with cheats enabled.
 - `<target>` must resolve to one online player. A player name or a single-target selector such as `@s` or `@p` can be used.
 - `true` enables a state and `false` disables it.
 - State-changing commands run on the server, refresh the affected attributes and synchronize the result to the client.
 - `settree` and `setability` provide completion suggestions for valid IDs.
 
-## Command reference
+## Hunter commands (`/hunter`)
+
+All players can run `/hunter status` for themselves. All other `/hunter` commands require permission level 2. Omit `[target]` to act on yourself.
+
+- **`/hunter join [target]` permanently clears werewolf progress and infection.** Other state-changing `/hunter` commands reject werewolves and infected players. Setting a hunter tier, reputation, wins, skill, or starting a trial can enroll an ordinary human automatically.
+
+| Command | Behavior and notes |
+|---|---|
+| `/hunter join [target]` | Enrolls the target as a Tier 0 Silver-Oath Hunter (permanently clears werewolf progress and infection). |
+| `/hunter leave [target]` | Clears all Hunter membership, tier, trial, siege, reputation, and skill progress. |
+| `/hunter settier [target] <0..3>` | Sets Hunter rank (cannot exceed `maxHunterTier`). Lowering tier also clears higher trial completion flags and Alpha victory flag. |
+| `/hunter setskill [target] <hawkeye\|silver_snare\|moon_judgment\|all> <1..3>` | Sets one or all active Hunter skills to Lv.1–3, automatically promoting the target to the skill's required tier if needed. |
+| `/hunter setreputation [target] <0..5>` | Sets Silver-Oath Reputation rank, syncs minimum siege wins for that rank, and refills siege discount charges. |
+| `/hunter setwins [target] <0..999>` | Sets accumulated Village Wolf Siege victory count and updates reputation rank accordingly. |
+| `/hunter setcharges [target] <0..10>` | Sets remaining Village Siege trade discount charges (clamped to `villageSiegeMaxDiscountCharges`). |
+| `/hunter resetcd [all\|siege\|trial\|skills] [target]` | Resets active cooldowns: all Hunter cooldowns (`all`, default), manual/village siege cooldowns (`siege`), shared Hunting Contract cooldown (`trial`), or active skill cooldowns (`skills`). |
+| `/hunter nocooldown [target] [state]` | Toggles or sets Hunter debug no-cooldown mode (`true`/`false`), clearing active skill, trial, and siege cooldowns when enabled. |
+| `/hunter startsiege [target]` | Forces a Village Wolf Siege at the target's position (bypasses manual cooldown and night checks). |
+| `/hunter starttrial <forest_purge\|tribe_crackdown\|moon_reckoning> [target]` | Forces the specified Hunting Contract promotion trial for the target. |
+| `/hunter setalpha [target] <true\|false>` | Sets the Tempering Anvil Alpha Trial victory flag (enabling Tier 4 weapons and Grand Silver Inquisitor title). Setting `true` also promotes to Tier 3. |
+| `/hunter startalpha [target]` | Starts a debug Hunter Alpha Trial at a nearby Tempering Anvil (placing one in air 2 blocks ahead if needed). Leaves pre-existing offerings untouched. |
+| `/hunter givegear [target] <tier 0..4> <level 0..8>` | Gives a full set of Silver Sword, Hunter Crossbow, and 4 Silverhide Armor pieces at the specified tier and tempering level (armor caps at Tier 3). |
+| `/hunter givemats [target]` | Gives a testing bundle of Silver Ingots, Werewolf Pelts, Wolfsbane, Wolf Fangs, Eclipse Silver Cores, Lunar Quench Dust, Repair Kits, Moonbane Pearls, Alpha Badge, Nether Stars, Diamonds, and skill catalysts. |
+| `/hunter status [target]` | Prints Hunter path toggle, oath/active status, tier, Alpha flag, skill levels, cleared trials, siege wins, reputation, discount charges, cooldowns, and no-cooldown state. |
+
+## Werewolf command reference (`/werewolf`)
 
 | Command | Behavior and notes |
 |---|---|

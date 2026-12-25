@@ -13,11 +13,11 @@ package com.howlingwerewolf.hunter;
  * - Tier 4: 0 rolls (Weapons only; stats rival maxed Beast Form)
  */
 public enum HunterTier {
-    INITIATE(0, "initiate", 0, 5, 1.0F, 6.0D, 1.60D, 1.50F, 1.00F, 25, 1.25F, 0.00D, 0.00D, 11, 0.0F, 0.03F, 250, 465, 2, 0),
-    SILVER_HUNTER(1, "silver_hunter", 1, 7, 2.0F, 8.0D, 1.65D, 1.55F, 1.25F, 22, 1.35F, 0.00D, 0.00D, 14, 2.0F, 0.05F, 650, 900, 4, 10),
-    MOONSLAYER(2, "moonslayer", 2, 8, 3.8F, 10.5D, 1.75D, 1.65F, 1.55F, 18, 1.45F, 0.00D, 0.00D, 17, 5.0F, 0.07F, 1350, 1600, 6, 18),
-    GRAND_INQUISITOR(3, "grand_inquisitor", 3, 0, 6.5F, 13.5D, 1.85D, 1.75F, 1.95F, 15, 1.60F, 0.00D, 0.00D, 20, 8.0F, 0.09F, 2400, 2600, 0, 28),
-    SOVEREIGN_ECLIPSE(4, "sovereign_eclipse", 4, 0, 6.5F, 24.0D, 2.40D, 2.00F, 3.20F, 10, 1.90F, 0.25D, 0.12D, 20, 8.0F, 0.09F, 4096, 4096, 0, 30);
+    INITIATE(0, "initiate", 0, 5, 1.0F, 6.0D, 1.60D, 1.30F, 1.00F, 25, 1.30F, 0.00D, 0.00D, 15, 0.0F, 0.015F, 250, 465, 2, 0),
+    SILVER_HUNTER(1, "silver_hunter", 1, 7, 2.0F, 8.0D, 1.65D, 1.33F, 1.15F, 22, 1.33F, 0.00D, 0.00D, 17, 3.0F, 0.020F, 650, 900, 4, 10),
+    MOONSLAYER(2, "moonslayer", 2, 8, 3.8F, 10.0D, 1.72D, 1.36F, 1.35F, 19, 1.36F, 0.00D, 0.00D, 19, 7.0F, 0.025F, 1350, 1600, 6, 18),
+    GRAND_INQUISITOR(3, "grand_inquisitor", 3, 0, 6.5F, 12.5D, 1.82D, 1.40F, 1.60F, 16, 1.40F, 0.00D, 0.00D, 20, 12.0F, 0.030F, 2400, 2600, 0, 28),
+    SOVEREIGN_ECLIPSE(4, "sovereign_eclipse", 4, 0, 6.5F, 16.5D, 2.18D, 1.45F, 2.15F, 12, 1.45F, 0.18D, 0.08D, 20, 12.0F, 0.030F, 4096, 4096, 0, 30);
 
     /** Maximum Hunter rank tier and Silverhide armor tier. */
     public static final int MAX_TIER = 3;
@@ -93,8 +93,10 @@ public enum HunterTier {
     public float armorWerewolfDrPerPiece() { return armorWerewolfDrPerPiece; }
     public int swordDurability() { return swordDurability; }
     public int crossbowDurability() { return crossbowDurability; }
-    public int enhanceXpLevelCost() { return enhanceXpLevelCost; }
-    public int ascendXpLevelCost() { return ascendXpLevelCost; }
+    public int defaultEnhanceXpLevelCost() { return enhanceXpLevelCost; }
+    public int defaultAscendXpLevelCost() { return ascendXpLevelCost; }
+    public int enhanceXpLevelCost() { return HunterApi.enhanceXpLevels(level); }
+    public int ascendXpLevelCost() { return HunterApi.ascendXpLevels(level); }
 
     /** Exact number of tempering rolls allowed inside the given gear tier (5 / 7 / 8 / 0 / 0). */
     public static int maxEnhanceForTier(int gearTier) {
@@ -111,14 +113,14 @@ public enum HunterTier {
         return sum;
     }
 
-    /** Passive damage bonus granted to all hostile mobs while wielding silver weapons (0% / +10% / +20% / +30%). */
+    /** Passive damage bonus granted to all hostile mobs while wielding silver weapons (default 0% / +5% / +10% / +15%). */
     public float passiveHostileDamageBonus() {
-        return Math.min(MAX_TIER, level) * 0.10F;
+        return HunterApi.tierHostileDamageBonus(Math.min(MAX_TIER, level));
     }
 
-    /** Werewolf-style innate natural damage reduction: 6% per Hunter tier (0% / 6% / 12% / 18%). */
+    /** Werewolf-style innate natural damage reduction (default 0% / 2% / 4% / 6%). */
     public double naturalDamageReduction() {
-        return Math.min(MAX_TIER, level) * 0.06D;
+        return HunterApi.tierNaturalDamageReduction(Math.min(MAX_TIER, level));
     }
 
     public String translationKey() {
@@ -162,17 +164,17 @@ public enum HunterTier {
         };
     }
 
-    /** Per-piece base armor defense for a given slot at this tier (11 / 14 / 17 / 20 total). */
+    /** Per-piece base armor defense for a given slot at this tier (15 / 17 / 19 / 20 total; T0 matches Vanilla Iron). */
     public int armorDefenseForSlot(net.minecraft.world.item.ArmorItem.Type type) {
         return switch (this) {
             case INITIATE -> switch (type) {
-                case HELMET -> 2; case CHESTPLATE -> 4; case LEGGINGS -> 3; case BOOTS -> 2; default -> 0;
+                case HELMET -> 2; case CHESTPLATE -> 6; case LEGGINGS -> 5; case BOOTS -> 2; default -> 0;
             };
             case SILVER_HUNTER -> switch (type) {
-                case HELMET -> 2; case CHESTPLATE -> 5; case LEGGINGS -> 4; case BOOTS -> 3; default -> 0;
+                case HELMET -> 3; case CHESTPLATE -> 6; case LEGGINGS -> 5; case BOOTS -> 3; default -> 0;
             };
             case MOONSLAYER -> switch (type) {
-                case HELMET -> 3; case CHESTPLATE -> 6; case LEGGINGS -> 5; case BOOTS -> 3; default -> 0;
+                case HELMET -> 3; case CHESTPLATE -> 7; case LEGGINGS -> 6; case BOOTS -> 3; default -> 0;
             };
             case GRAND_INQUISITOR, SOVEREIGN_ECLIPSE -> switch (type) {
                 case HELMET -> 3; case CHESTPLATE -> 8; case LEGGINGS -> 6; case BOOTS -> 3; default -> 0;

@@ -77,6 +77,8 @@ public final class HunterClientAnimator {
             case CONTRACT_IGNITE, VILLAGE_BELL -> 16;
             case CROSSBOW_RECOIL, CROSSBOW_RECOIL_OFFHAND -> 8;
             case SWORD_SLASH_1, SWORD_SLASH_2, SWORD_SLASH_3 -> 8;
+            case SWORD_PARRY -> 10;
+            case SKILL_UPGRADE -> 18;
         };
         if (cue == HunterNetwork.Cue.SWORD_SLASH_1 || cue == HunterNetwork.Cue.SWORD_SLASH_2
                 || cue == HunterNetwork.Cue.SWORD_SLASH_3) {
@@ -90,10 +92,19 @@ public final class HunterClientAnimator {
         return combo == null ? 0 : combo.step;
     }
 
+    /** Aligns the local/remote combo step with the server's authoritative SWORD_SLASH broadcast. */
+    public static void syncComboStep(Player player, int step) {
+        if (player == null) return;
+        SwordCombo combo = COMBOS.computeIfAbsent(player, ignored -> new SwordCombo());
+        combo.step = Math.floorMod(step, 3);
+        combo.lastSwingTick = player.tickCount;
+    }
+
     public static void tick(Player player) {
         if (!HWClientConfig.enhancedCombatAnimation()) return;
         if (!isHumanHunter(player)) {
             COMBOS.remove(player);
+            CUES.remove(player);
             return;
         }
         SwordCombo combo = COMBOS.computeIfAbsent(player, ignored -> new SwordCombo());
@@ -124,6 +135,12 @@ public final class HunterClientAnimator {
     /** Applied at the tail of HumanoidModel#setupAnim for human-form Silver-Oath Hunters. */
     public static void applyThirdPersonPose(HumanoidModel<?> model, AbstractClientPlayer player, float partialTick) {
         if (!HWClientConfig.enhancedCombatAnimation() || !isHumanHunter(player) || isSpecialLocomotion(player)) return;
+        applyThirdPersonPoseInner(model, player, partialTick);
+        // Keep the player's outer head skin layer (hair/hood/visor) locked to the animated head pose.
+        model.hat.copyFrom(model.head);
+    }
+
+    private static void applyThirdPersonPoseInner(HumanoidModel<?> model, AbstractClientPlayer player, float partialTick) {
         boolean rightMain = player.getMainArm() == HumanoidArm.RIGHT;
         ModelPart mainArm = rightMain ? model.rightArm : model.leftArm;
         ModelPart offArm = rightMain ? model.leftArm : model.rightArm;
@@ -146,6 +163,39 @@ public final class HunterClientAnimator {
             model.head.xRot -= 0.05F * ease;
             mainArm.xRot -= 0.08F * ease;
             offArm.xRot -= 0.12F * ease;
+            return;
+        }
+
+        // 0b. Tier 4 Silver Sword Right-Click Guard Block stance (crisp cross-body parry guard + impact recoil)
+        if (!hasExternalSwordAnimationMod() && player.isUsingItem() && player.getUseItem().is(ModItems.SILVER_SWORD.get())) {
+            boolean offhandGuard = player.getUsedItemHand() == InteractionHand.OFF_HAND;
+            ModelPart guardArm = offhandGuard ? offArm : mainArm;
+            ModelPart supportArm = offhandGuard ? mainArm : offArm;
+            float gSide = offhandGuard ? -side : side;
+            boolean otherEmpty = (offhandGuard ? main : off).isEmpty();
+            int used = player.getTicksUsingItem();
+            float raise = smooth(Mth.clamp((used + partialTick) / 4.0F, 0.0F, 1.0F));
+            float parryKick = 0.0F;
+            ActiveCue parryCue = CUES.get(player);
+            if (parryCue != null && parryCue.cue() == HunterNetwork.Cue.SWORD_PARRY) {
+                float el = (player.tickCount - parryCue.startTick()) + partialTick;
+                if (el >= 0.0F && el < parryCue.durationTicks()) {
+                    float pr = 1.0F - (el / parryCue.durationTicks());
+                    parryKick = pr * pr;
+                }
+            }
+            model.body.xRot += 0.08F * raise - 0.09F * parryKick;
+            model.body.yRot += gSide * (-0.28F * raise + 0.14F * parryKick);
+            guardArm.xRot = Mth.lerp(raise, guardArm.xRot, -1.28F - 0.18F * parryKick);
+            guardArm.yRot = gSide * Mth.lerp(raise, 0.0F, -0.74F + 0.16F * parryKick);
+            guardArm.zRot = gSide * (0.42F * raise + 0.14F * parryKick);
+            if (otherEmpty) {
+                supportArm.xRot = Mth.lerp(raise, supportArm.xRot, -0.82F - 0.10F * parryKick);
+                supportArm.yRot = -gSide * Mth.lerp(raise, 0.0F, 0.45F);
+                supportArm.zRot = -gSide * (0.18F * raise);
+            }
+            leadLeg.xRot -= 0.14F * raise;
+            trailLeg.xRot += 0.12F * raise;
             return;
         }
 
@@ -246,9 +296,9 @@ public final class HunterClientAnimator {
                     // Radiant skyward thrust & heroic hold
                     float u = smooth(Math.min(1.0F, (p - 0.24F) / 0.20F));
                     float tremor = Mth.sin(p * 34.0F) * 0.03F;
-                    model.body.xRot = Mth.lerp(u, 0.22F, -0.14F);
+                    model.body.xRot += Mth.lerp(u, 0.22F, -0.14F);
                     model.body.yRot += side * (-0.16F * u);
-                    model.head.xRot = Mth.lerp(u, 0.14F, -0.34F);
+                    model.head.xRot += Mth.lerp(u, 0.14F, -0.34F);
                     mainArm.xRot = Mth.lerp(u, -0.85F, -2.76F) + tremor;
                     mainArm.yRot = side * Mth.lerp(u, 0.0F, -0.36F);
                     mainArm.zRot = side * (0.14F * u);
@@ -330,6 +380,15 @@ public final class HunterClientAnimator {
                 mainArm.zRot += side * 0.22F * env;
                 model.head.xRot -= 0.12F * env;
             }
+            case SKILL_UPGRADE -> {
+                float lift = Mth.sin(p * Mth.PI);
+                model.body.xRot -= 0.10F * lift;
+                model.head.xRot -= 0.16F * lift;
+                mainArm.xRot = Mth.lerp(lift, mainArm.xRot, -2.10F);
+                offArm.xRot = Mth.lerp(lift, offArm.xRot, -1.95F);
+                mainArm.zRot += side * 0.30F * lift;
+                offArm.zRot -= side * 0.30F * lift;
+            }
             default -> {}
         }
     }
@@ -410,7 +469,7 @@ public final class HunterClientAnimator {
             } else {
                 float s = smooth((swing - 0.28F) / 0.72F);
                 float snap = snapCurve(s);
-                model.body.xRot = Mth.lerp(snap, -0.18F, 0.34F) * (1.0F - s * 0.38F);
+                model.body.xRot += Mth.lerp(snap, -0.18F, 0.34F) * (1.0F - s * 0.38F);
                 model.body.yRot += side * (0.28F * arc);
                 model.head.xRot += 0.12F * arc;
                 mainArm.xRot = Mth.lerp(snap, -2.72F, -0.08F);
@@ -433,22 +492,41 @@ public final class HunterClientAnimator {
         float mainSide = player.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F;
         float handSide = hand == InteractionHand.MAIN_HAND ? mainSide : -mainSide;
 
-        if (!hasExternalSwordAnimationMod() && hand == InteractionHand.MAIN_HAND && stack.is(ModItems.SILVER_SWORD.get())) {
-            float swing = player.getAttackAnim(partialTick);
-            SwordCombo combo = COMBOS.get(player);
-            if (swing > 0.001F && combo != null) {
-                float arc = Mth.sin(swing * Mth.PI);
-                if (combo.step == 1) {
-                    // Rising backhand sweep
-                    pose.translate(-handSide * 0.11F * arc, 0.05F * arc, -0.04F * arc);
-                    pose.mulPose(Axis.ZP.rotationDegrees(handSide * 32.0F * arc));
-                    pose.mulPose(Axis.XP.rotationDegrees(10.0F * arc));
-                } else if (combo.step == 2) {
-                    // Heavy overhead finisher cleave
-                    float raise = swing < 0.30F ? smooth(swing / 0.30F) : 1.0F - smooth((swing - 0.30F) / 0.70F);
-                    pose.translate(-handSide * 0.14F * arc, 0.16F * raise - 0.08F * arc, -0.10F * arc);
-                    pose.mulPose(Axis.XP.rotationDegrees(-28.0F * arc));
-                    pose.mulPose(Axis.ZP.rotationDegrees(handSide * 18.0F * raise));
+        if (!hasExternalSwordAnimationMod() && stack.is(ModItems.SILVER_SWORD.get())) {
+            if (player.isUsingItem() && player.getUsedItemHand() == hand) {
+                float raise = smooth(Mth.clamp((player.getTicksUsingItem() + partialTick) / 4.0F, 0.0F, 1.0F));
+                float parryKick = 0.0F;
+                ActiveCue parryCue = CUES.get(player);
+                if (parryCue != null && parryCue.cue() == HunterNetwork.Cue.SWORD_PARRY) {
+                    float el = (player.tickCount - parryCue.startTick()) + partialTick;
+                    if (el >= 0.0F && el < parryCue.durationTicks()) {
+                        float pr = 1.0F - (el / parryCue.durationTicks());
+                        parryKick = pr * pr;
+                    }
+                }
+                pose.translate(-handSide * (0.20F * raise), 0.05F * raise + 0.035F * parryKick, -0.06F * raise + 0.075F * parryKick);
+                pose.mulPose(Axis.YP.rotationDegrees(handSide * (52.0F * raise - 10.0F * parryKick)));
+                pose.mulPose(Axis.ZP.rotationDegrees(handSide * (46.0F * raise + 12.0F * parryKick)));
+                pose.mulPose(Axis.XP.rotationDegrees(-24.0F * raise + 14.0F * parryKick));
+                return;
+            }
+            if (hand == InteractionHand.MAIN_HAND) {
+                float swing = player.getAttackAnim(partialTick);
+                SwordCombo combo = COMBOS.get(player);
+                if (swing > 0.001F && combo != null) {
+                    float arc = Mth.sin(swing * Mth.PI);
+                    if (combo.step == 1) {
+                        // Rising backhand sweep
+                        pose.translate(-handSide * 0.11F * arc, 0.05F * arc, -0.04F * arc);
+                        pose.mulPose(Axis.ZP.rotationDegrees(handSide * 32.0F * arc));
+                        pose.mulPose(Axis.XP.rotationDegrees(10.0F * arc));
+                    } else if (combo.step == 2) {
+                        // Heavy overhead finisher cleave
+                        float raise = swing < 0.30F ? smooth(swing / 0.30F) : 1.0F - smooth((swing - 0.30F) / 0.70F);
+                        pose.translate(-handSide * 0.14F * arc, 0.16F * raise - 0.08F * arc, -0.10F * arc);
+                        pose.mulPose(Axis.XP.rotationDegrees(-28.0F * arc));
+                        pose.mulPose(Axis.ZP.rotationDegrees(handSide * 18.0F * raise));
+                    }
                 }
             }
         }

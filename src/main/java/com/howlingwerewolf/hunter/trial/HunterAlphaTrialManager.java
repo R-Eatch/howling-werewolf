@@ -11,6 +11,7 @@ import com.howlingwerewolf.hunter.HunterAdvancements;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterTier;
+import com.howlingwerewolf.hunter.HunterService;
 import com.howlingwerewolf.hunter.content.HunterBlocks;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.forge.SilverForgeBlockEntity;
@@ -30,7 +31,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -50,13 +50,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * - Strictly requires a Tier 3 Silver-Oath Hunter (Overworld, night, non-Peaceful, solo within 20m barrier)
  * - Runs a 10-second (200-tick) summoning ceremony with a live 20-block Silver-Eclipse Barrier
  * - Spawns the real AlphaWerewolfEntity inside the barrier, keeping challenger, boss, and pack contained
- * - Safely refunds the Alpha Werewolf Badge on failure (deferred if dead so it is never lost)
+ * - Consumes offerings at ignition. Victory loot is independent of the cost.
  * - Crowns victorious hunters as Grand Silver Inquisitor and unlocks Tier 4 Weapon ascension!
  */
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class HunterAlphaTrialManager {
     public static final double BARRIER_RADIUS = 20.0D;
     public static final int ACTIVATION_TICKS = 20 * 10;
+    private static final int MAX_MISSING_TICKS = 100;
     public static final int CONVERGENCE_START = 70;
     public static final String HUNTER_ALPHA_TAG = "howlingwerewolf.hunter_alpha_trial";
 
@@ -66,6 +67,16 @@ public final class HunterAlphaTrialManager {
 
     private static final Map<UUID, TrialLocation> ACTIVE_TRIALS = new ConcurrentHashMap<>();
 
+    /** A boss or pack member can reload after the anvil has already ended its trial.
+     * Avoid loading chunks from entity callbacks. Recheck once the anvil is available. */
+    public static boolean isOrphaned(ServerLevel level, BlockPos center, UUID alphaId) {
+        if (center == null || alphaId == null || level.dimension() != Level.OVERWORLD) return true;
+        if (!level.hasChunkAt(center)) return false;
+        return !(level.getBlockEntity(center) instanceof SilverForgeBlockEntity anvil)
+                || anvil.getTrialPhase() != SilverForgeBlockEntity.PHASE_ALPHA
+                || !alphaId.equals(anvil.getAlphaId());
+    }
+
     public static boolean hasActiveTrial(UUID playerId) {
         return ACTIVE_TRIALS.containsKey(playerId);
     }
@@ -74,17 +85,21 @@ public final class HunterAlphaTrialManager {
         return tryStart(player, anvil, false);
     }
 
-    public static boolean tryStart(ServerPlayer player, SilverForgeBlockEntity anvil, boolean adminForced) {
+    /** Check before an admin command places a block or changes the target's progression. */
+    public static boolean canStartHere(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        BlockPos center = anvil.getBlockPos();
-
-        HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.isHunter() || !data.hunterPathEnabled()) {
-            reject(player, "message.howlingwerewolf.hunter.alpha_trial.not_hunter");
+        if (!com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
+            reject(player, "message.howlingwerewolf.hunter.path_disabled");
             return false;
         }
-        if (!adminForced && data.getTierLevel() < HunterTier.MAX_TIER) {
-            reject(player, "message.howlingwerewolf.hunter.alpha_trial.tier_required");
+        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
+                || !com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
+                || com.howlingwerewolf.HWConfig.maxHunterTier() < HunterTier.MAX_TIER) {
+            reject(player, "message.howlingwerewolf.hunter.alpha_trial.disabled");
+            return false;
+        }
+        if (!HunterApi.canParticipate(player) || HunterService.hasWolfBlood(player)) {
+            reject(player, "message.howlingwerewolf.hunter.alpha_trial.not_hunter");
             return false;
         }
         if (level.getDifficulty() == Difficulty.PEACEFUL) {
@@ -95,12 +110,33 @@ public final class HunterAlphaTrialManager {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.overworld_only");
             return false;
         }
+        if (hasActiveTrial(player.getUUID())) {
+            reject(player, "message.howlingwerewolf.hunter.alpha_trial.already_active");
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean tryStart(ServerPlayer player, SilverForgeBlockEntity anvil, boolean adminForced) {
+        if (!canStartHere(player)) return false;
+        ServerLevel level = player.serverLevel();
+        BlockPos center = anvil.getBlockPos();
+        if (anvil.getLevel() != level || level.getBlockEntity(center) != anvil) return false;
+        HunterData data = HunterApi.get(player).orElseThrow();
+        if (!adminForced && !data.isHunter()) {
+            reject(player, "message.howlingwerewolf.hunter.alpha_trial.not_hunter");
+            return false;
+        }
+        if (!adminForced && data.getTierLevel() < HunterTier.MAX_TIER) {
+            reject(player, "message.howlingwerewolf.hunter.alpha_trial.tier_required");
+            return false;
+        }
         long tod = Math.floorMod(level.getDayTime(), 24000L);
         if (!adminForced && (tod < 13000L || tod >= 23000L)) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.night_only");
             return false;
         }
-        if (anvil.isTrialActive() || ACTIVE_TRIALS.containsKey(player.getUUID())) {
+        if (anvil.isTrialActive()) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.already_active");
             return false;
         }
@@ -113,7 +149,13 @@ public final class HunterAlphaTrialManager {
             return false;
         }
 
-        if (!adminForced) {
+        if (adminForced) {
+            if (!data.isHunter()) HunterService.ensureHunter(player);
+            if (data.getTierLevel() < HunterTier.MAX_TIER) {
+                data.setTier(HunterTier.MAX_TIER);
+                HunterNetwork.sync(player, data);
+            }
+        } else {
             anvil.consumeOfferingsForTrial();
         }
         anvil.startTrial(player.getUUID());
@@ -140,10 +182,17 @@ public final class HunterAlphaTrialManager {
             anvil.resetTrial();
             return;
         }
-        ACTIVE_TRIALS.put(ownerId, new TrialLocation(level.dimension(), anvil.getBlockPos().immutable()));
+        TrialLocation location = new TrialLocation(level.dimension(), anvil.getBlockPos());
+        TrialLocation existing = ACTIVE_TRIALS.putIfAbsent(ownerId, location);
+        if (existing != null && !existing.equals(location)) {
+            fail(anvil, FailureReason.OWNER_MISSING);
+            return;
+        }
 
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
-        if (owner == null || !owner.isAlive() || owner.serverLevel() != level || !HunterApi.isHunter(owner)) {
+        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
+                || !com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
+                || !HunterApi.canParticipate(owner) || owner.serverLevel() != level || !HunterApi.isHunter(owner)) {
             fail(anvil, FailureReason.OWNER_MISSING);
             return;
         }
@@ -153,7 +202,8 @@ public final class HunterAlphaTrialManager {
             return;
         }
         double dist = horizontalDistance(owner.position(), Vec3.atCenterOf(center));
-        if (dist > BARRIER_RADIUS + 1.5D) {
+        double vertDist = Math.abs(owner.getY() - center.getY());
+        if (dist > BARRIER_RADIUS + 1.5D || vertDist > BARRIER_RADIUS + 1.5D) {
             fail(anvil, FailureReason.OWNER_LEFT);
             return;
         }
@@ -179,13 +229,14 @@ public final class HunterAlphaTrialManager {
         } else if (anvil.getTrialPhase() == SilverForgeBlockEntity.PHASE_ALPHA) {
             UUID alphaId = anvil.getAlphaId();
             Entity alphaEnt = alphaId == null ? null : level.getEntity(alphaId);
-            if (alphaEnt instanceof AlphaWerewolfEntity alpha) {
-                if (alpha.isAlive()) {
-                    if (alpha.getTarget() != owner) alpha.setTarget(owner);
-                    if (!anvil.isAlphaRevived() && alpha.hasRevived()) {
-                        anvil.markAlphaRevived();
-                    }
-                }
+            // Entity sections can arrive after the block entity during world load.
+            if (alphaEnt instanceof AlphaWerewolfEntity alpha && alpha.isAlive()
+                    && ownerId.equals(alpha.getTrialOwner()) && center.equals(alpha.getTrialCenter())) {
+                anvil.resetMissingAlphaTicks();
+                if (alpha.getTarget() != owner) alpha.setTarget(owner);
+                if (alpha.hasRevived()) anvil.markAlphaRevived();
+            } else if (anvil.incrementMissingAlphaTicks() >= MAX_MISSING_TICKS) {
+                fail(anvil, FailureReason.SPAWN_REJECTED);
             }
         }
     }
@@ -247,24 +298,26 @@ public final class HunterAlphaTrialManager {
             return;
         }
         UUID ownerId = anvil.getTrialOwner();
-        if (ownerId != null) ACTIVE_TRIALS.remove(ownerId);
+        if (ownerId != null) ACTIVE_TRIALS.remove(ownerId, new TrialLocation(level.dimension(), anvil.getBlockPos()));
 
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
-        if (owner == null || !owner.isAlive()) {
+        if (!HunterApi.canParticipate(owner) || owner.serverLevel() != level || !HunterApi.isHunter(owner)
+                || !ownerId.equals(alpha.getTrialOwner()) || level.getDifficulty() == Difficulty.PEACEFUL) {
             fail(anvil, FailureReason.OWNER_MISSING);
             return;
         }
-
-        HunterData data = HunterApi.get(owner).orElse(null);
-        boolean firstClear = data != null && !data.hasDefeatedHunterAlpha();
-        if (data != null && data.isHunter()) {
-            data.setHunterAlphaDefeated(true);
-            HunterAdvancements.alphaDefeated(owner);
-            HunterNetwork.sync(owner, data);
+        if (horizontalDistance(owner.position(), Vec3.atCenterOf(anvil.getBlockPos())) > BARRIER_RADIUS + 1.5D) {
+            fail(anvil, FailureReason.OWNER_LEFT);
+            return;
         }
 
+        HunterData data = HunterApi.get(owner).orElseThrow();
+        boolean firstClear = !data.hasDefeatedHunterAlpha();
+        data.setHunterAlphaDefeated(true);
+        HunterAdvancements.alphaDefeated(owner);
+        HunterNetwork.sync(owner, data);
+
         if (firstClear) {
-            give(owner, new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get(), 1));
             give(owner, new ItemStack(HunterItems.ECLIPSE_SILVER_CORE.get(), 2));
             give(owner, new ItemStack(ModItems.MOONBANE_PEARL.get(), 2));
             owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.alpha_trial.victory_first")
@@ -290,7 +343,7 @@ public final class HunterAlphaTrialManager {
     public static void fail(SilverForgeBlockEntity anvil, FailureReason reason) {
         if (!(anvil.getLevel() instanceof ServerLevel level) || !anvil.isTrialActive()) return;
         UUID ownerId = anvil.getTrialOwner();
-        if (ownerId != null) ACTIVE_TRIALS.remove(ownerId);
+        if (ownerId != null) ACTIVE_TRIALS.remove(ownerId, new TrialLocation(level.dimension(), anvil.getBlockPos()));
 
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
         if (owner != null) {
@@ -301,19 +354,6 @@ public final class HunterAlphaTrialManager {
                 default -> "message.howlingwerewolf.hunter.alpha_trial.failed";
             };
             owner.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.DARK_RED));
-        }
-
-        if (reason == FailureReason.SPAWN_REJECTED) {
-            Block.popResource(level, anvil.getBlockPos().above(),
-                    new ItemStack(HunterItems.ECLIPSE_SILVER_CORE.get(), SilverForgeBlockEntity.REQUIRED_CORES));
-        }
-        // Always protect the Alpha Werewolf Badge on failure (deferred on death so never lost!).
-        if (owner != null && !owner.isAlive()) {
-            HunterApi.get(owner).ifPresent(d -> d.addPendingBadgeRefund(1));
-        } else if (owner != null && reason != FailureReason.OWNER_MISSING) {
-            give(owner, new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get(), 1));
-        } else {
-            Block.popResource(level, anvil.getBlockPos().above(), new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get(), 1));
         }
 
         discardTrialEntities(level, anvil);
@@ -328,7 +368,7 @@ public final class HunterAlphaTrialManager {
             pushRadially(level, anvil, owner, middle, false, 1.05D);
         }
 
-        AABB boundaryArea = new AABB(center).inflate(BARRIER_RADIUS + 3.0D, 8.0D, BARRIER_RADIUS + 3.0D);
+        AABB boundaryArea = new AABB(center).inflate(BARRIER_RADIUS + 3.0D, BARRIER_RADIUS + 4.0D, BARRIER_RADIUS + 3.0D);
         for (ServerPlayer other : level.getEntitiesOfClass(ServerPlayer.class, boundaryArea,
                 p -> p != owner && !p.isSpectator())) {
             if (horizontalDistance(other.position(), middle) < BARRIER_RADIUS + 1.5D) {
@@ -373,7 +413,8 @@ public final class HunterAlphaTrialManager {
         UUID alphaId = anvil.getAlphaId();
         if (alphaId != null) {
             Entity alpha = level.getEntity(alphaId);
-            if (alpha != null) alpha.discard();
+            if (alpha instanceof AlphaWerewolfEntity boss && boss.isHunterTrialAlpha()
+                    && anvil.getBlockPos().equals(boss.getTrialCenter())) boss.discard();
             AABB arena = new AABB(anvil.getBlockPos()).inflate(BARRIER_RADIUS + 8.0D);
             for (WerewolfEntity minion : level.getEntitiesOfClass(WerewolfEntity.class, arena,
                     w -> alphaId.equals(w.getAlphaOwner()))) {
@@ -384,7 +425,7 @@ public final class HunterAlphaTrialManager {
 
     private static boolean hasOtherPlayerInside(ServerLevel level, BlockPos center, ServerPlayer owner) {
         Vec3 middle = Vec3.atCenterOf(center);
-        AABB arena = new AABB(center).inflate(BARRIER_RADIUS, 8.0D, BARRIER_RADIUS);
+        AABB arena = new AABB(center).inflate(BARRIER_RADIUS, BARRIER_RADIUS + 4.0D, BARRIER_RADIUS);
         return !level.getEntitiesOfClass(ServerPlayer.class, arena,
                 p -> p != owner && !p.isSpectator() && horizontalDistance(p.position(), middle) < BARRIER_RADIUS).isEmpty();
     }
@@ -417,13 +458,49 @@ public final class HunterAlphaTrialManager {
         }
     }
 
+    /** Sweeps ACTIVE_TRIALS so chunk-unloaded anvils or teleported/dead owners never soft-lock the player. */
+    @SubscribeEvent
+    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (ACTIVE_TRIALS.isEmpty()) return;
+        var server = event.getServer();
+        for (var entry : new java.util.ArrayList<>(ACTIVE_TRIALS.entrySet())) {
+            UUID ownerId = entry.getKey();
+            TrialLocation loc = entry.getValue();
+            ServerLevel level = server.getLevel(loc.dimension());
+            ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
+            boolean configAllowed = com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
+                    && com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
+                    && com.howlingwerewolf.HWConfig.maxHunterTier() >= HunterTier.MAX_TIER;
+            boolean ownerValid = level != null && configAllowed
+                    && HunterApi.canParticipate(owner) && owner.serverLevel() == level && HunterApi.isHunter(owner);
+            boolean inside = ownerValid
+                    && horizontalDistance(owner.position(), Vec3.atCenterOf(loc.center())) <= BARRIER_RADIUS + 1.5D
+                    && Math.abs(owner.getY() - loc.center().getY()) <= BARRIER_RADIUS + 1.5D;
+            if (!ownerValid || !inside) {
+                FailureReason reason = ownerValid ? FailureReason.OWNER_LEFT : FailureReason.OWNER_MISSING;
+                if (level != null && level.hasChunkAt(loc.center())
+                        && level.getBlockEntity(loc.center()) instanceof SilverForgeBlockEntity anvil
+                        && anvil.isTrialActive() && ownerId.equals(anvil.getTrialOwner())) {
+                    fail(anvil, reason);
+                } else {
+                    ACTIVE_TRIALS.remove(ownerId);
+                    if (owner != null && reason == FailureReason.OWNER_LEFT) {
+                        owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.alpha_trial.failed_left")
+                                .withStyle(ChatFormatting.DARK_RED));
+                    }
+                }
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         TrialLocation loc = ACTIVE_TRIALS.remove(player.getUUID());
         if (loc == null) return;
         ServerLevel level = player.getServer().getLevel(loc.dimension());
-        if (level != null && level.getBlockEntity(loc.center()) instanceof SilverForgeBlockEntity anvil
+        if (level != null && level.hasChunkAt(loc.center())
+                && level.getBlockEntity(loc.center()) instanceof SilverForgeBlockEntity anvil
                 && anvil.isTrialActive() && player.getUUID().equals(anvil.getTrialOwner())) {
             fail(anvil, FailureReason.OWNER_MISSING);
         }
@@ -431,6 +508,15 @@ public final class HunterAlphaTrialManager {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
+        var server = event.getServer();
+        for (var entry : new java.util.ArrayList<>(ACTIVE_TRIALS.entrySet())) {
+            ServerLevel level = server.getLevel(entry.getValue().dimension());
+            if (level != null && level.hasChunkAt(entry.getValue().center())
+                    && level.getBlockEntity(entry.getValue().center()) instanceof SilverForgeBlockEntity anvil
+                    && anvil.isTrialActive() && entry.getKey().equals(anvil.getTrialOwner())) {
+                fail(anvil, FailureReason.OWNER_MISSING);
+            }
+        }
         ACTIVE_TRIALS.clear();
     }
 

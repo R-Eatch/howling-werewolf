@@ -44,7 +44,8 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -148,9 +149,24 @@ public final class VillageSiegeManager {
     }
 
     public static boolean tryStart(ServerPlayer player, BlockPos center, TriggerSource source) {
+        if (!HunterApi.canParticipate(player)) return false;
         boolean adminForced = source == TriggerSource.ADMIN;
         HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.isHunter() || !data.villageSiegeEnabled()) {
+        if (data == null || !data.hunterPathEnabled()) {
+            if (source != TriggerSource.NATURAL) {
+                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                        .withStyle(ChatFormatting.RED));
+            }
+            return false;
+        }
+        if (!data.villageSiegeEnabled()) {
+            if (source != TriggerSource.NATURAL) {
+                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.siege.disabled")
+                        .withStyle(ChatFormatting.RED));
+            }
+            return false;
+        }
+        if (!data.isHunter()) {
             if (source != TriggerSource.NATURAL) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.siege.not_hunter")
                         .withStyle(ChatFormatting.RED));
@@ -206,6 +222,12 @@ public final class VillageSiegeManager {
 
         ActiveSiege siege = new ActiveSiege(player, center, data.getTierLevel(), adminForced);
         ACTIVE.put(player.getUUID(), siege);
+        spawnAlliedReinforcements(siege, player, siege.hunterTier >= 2 ? 2 : 1, true);
+        if (!spawnWave(siege, player, 1)) {
+            ACTIVE.remove(player.getUUID());
+            failSiege(siege, player, "message.howlingwerewolf.hunter.siege.failed_generic");
+            return false;
+        }
         if (source == TriggerSource.MANUAL) {
             data.setLastManualSiegeDay(day);
             HunterNetwork.sync(player, data);
@@ -221,8 +243,7 @@ public final class VillageSiegeManager {
                 36, 1.2, 2.2, 1.2, 0.08);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.siege.begin", siege.totalWaves)
                 .withStyle(ChatFormatting.AQUA));
-        spawnAlliedReinforcements(siege, player, siege.hunterTier >= 2 ? 2 : 1, true);
-        spawnWave(siege, player, 1);
+        announceWave(siege, player);
         return true;
     }
 
@@ -235,7 +256,18 @@ public final class VillageSiegeManager {
     }
 
     @SubscribeEvent
-    public static void onSiegeMobDeath(LivingDeathEvent event) {
+    public static void onMobReload(EntityJoinLevelEvent event) {
+        Entity mob = event.getEntity();
+        if (!event.loadedFromDisk() || event.getLevel().isClientSide
+                || !(mob.getTags().contains(SIEGE_MOB_TAG) || mob.getTags().contains(SIEGE_ALLY_TAG))) return;
+        if (ACTIVE.values().stream().noneMatch(s -> s.level == event.getLevel()
+                && (s.activeMobIds.contains(mob.getUUID()) || s.alliedHunterIds.contains(mob.getUUID())))) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onSiegeMobDeath(LivingDropsEvent event) {
         if (event.getEntity().level().isClientSide) return;
         if (!event.getEntity().getTags().contains(SIEGE_MOB_TAG)) return;
         UUID id = event.getEntity().getUUID();
@@ -271,8 +303,7 @@ public final class VillageSiegeManager {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         for (ActiveSiege siege : ACTIVE.values()) {
-            siege.bossBar.removeAllPlayers();
-            dismissAllies(siege, false);
+            failSiege(siege, null, "message.howlingwerewolf.hunter.siege.failed_generic");
         }
         ACTIVE.clear();
         NATURAL_COOLDOWN_UNTIL_DAY.clear();
@@ -283,7 +314,7 @@ public final class VillageSiegeManager {
         ServerLevel overworld = event.getServer().overworld();
         long time = overworld.getGameTime();
 
-        if (time % 2400 == 0 && HWConfig.ENABLE_VILLAGE_WOLF_SIEGE.get()
+        if (time % 2400 == 0 && HWConfig.isVillageWolfSiegeEnabled()
                 && HWConfig.VILLAGE_SIEGE_NATURAL_CHANCE.get() > 0.0D
                 && overworld.getDifficulty() != Difficulty.PEACEFUL) {
             long tod = overworld.getDayTime() % 24000L;
@@ -292,7 +323,7 @@ public final class VillageSiegeManager {
                 double baseChance = HWConfig.VILLAGE_SIEGE_NATURAL_CHANCE.get();
                 if (HunterEquipmentEvents.isOverworldFullMoonNight(overworld)) baseChance = Math.min(1.0D, baseChance * 1.5D);
                 for (ServerPlayer player : overworld.players()) {
-                    if (ACTIVE.containsKey(player.getUUID()) || !HunterApi.isHunter(player)) continue;
+                    if (!HunterApi.canParticipate(player) || ACTIVE.containsKey(player.getUUID()) || !HunterApi.isHunter(player)) continue;
                     BlockPos pos = player.blockPosition();
                     long key = regionKey(pos);
                     if (day < NATURAL_COOLDOWN_UNTIL_DAY.getOrDefault(key, Long.MIN_VALUE)) continue;
@@ -314,7 +345,8 @@ public final class VillageSiegeManager {
 
     private static boolean tickSiege(ActiveSiege siege) {
         ServerPlayer player = siege.level.getServer().getPlayerList().getPlayer(siege.leaderPlayerId);
-        if (player == null || !player.isAlive() || player.serverLevel() != siege.level
+        if (!HWConfig.isVillageWolfSiegeEnabled()
+                || !HunterApi.canParticipate(player) || player.serverLevel() != siege.level
                 || siege.level.getDifficulty() == Difficulty.PEACEFUL
                 || !HunterApi.isHunter(player)) {
             failSiege(siege, player, "message.howlingwerewolf.hunter.siege.failed_generic");
@@ -354,7 +386,7 @@ public final class VillageSiegeManager {
                         mob.setTarget(nearest != null ? nearest : player);
                     }
                 } else {
-                    mobIt.remove();
+                    missing = true; // Wait for a confirmed death, never infer it from zero health.
                 }
             } else {
                 missing = true;
@@ -387,7 +419,11 @@ public final class VillageSiegeManager {
 
         if (siege.activeMobIds.isEmpty()) {
             if (siege.wave < siege.totalWaves) {
-                spawnWave(siege, player, siege.wave + 1);
+                if (!spawnWave(siege, player, siege.wave + 1)) {
+                    failSiege(siege, player, "message.howlingwerewolf.hunter.siege.failed_generic");
+                    return false;
+                }
+                announceWave(siege, player);
             } else {
                 completeVictory(siege, player);
                 return false;
@@ -396,36 +432,39 @@ public final class VillageSiegeManager {
         return true;
     }
 
-    private static void spawnWave(ActiveSiege siege, ServerPlayer player, int wave) {
+    private static void announceWave(ActiveSiege siege, ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.siege.wave",
+                siege.wave, siege.totalWaves).withStyle(ChatFormatting.GOLD));
+        siege.level.playSound(null, siege.center, SoundEvents.WOLF_HOWL, SoundSource.HOSTILE, 1.5F, 0.78F);
+    }
+
+    private static boolean spawnWave(ActiveSiege siege, ServerPlayer player, int wave) {
         siege.wave = wave;
         siege.activeMobIds.clear();
         Difficulty diff = siege.level.getDifficulty();
         double diffScale = diff == Difficulty.HARD ? 1.25D : (diff == Difficulty.EASY ? 0.80D : 1.0D);
-        double tierHpScale = 1.0D + siege.hunterTier * 0.42D;
-        double tierDmgScale = 1.0D + siege.hunterTier * 0.30D;
+        double tierHpScale = 1.0D + siege.hunterTier * 0.36D;
+        double tierDmgScale = 1.0D + siege.hunterTier * 0.26D;
         double raiderArmor = siege.hunterTier * 2.5D;
 
         int count = 4 + wave + siege.hunterTier * 2;
         boolean finalWave = (wave == siege.totalWaves);
-
-        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.siege.wave",
-                wave, siege.totalWaves).withStyle(ChatFormatting.GOLD));
-        siege.level.playSound(null, siege.center, SoundEvents.WOLF_HOWL, SoundSource.HOSTILE, 1.5F, 0.78F);
 
         for (int i = 0; i < count; i++) {
             boolean tribe = (siege.hunterTier >= 2 && i % 3 != 0)
                     || (siege.hunterTier == 1 && i % 2 == 0)
                     || (wave >= 2 && i % 2 == 0);
             Mob raider = spawnRaider(siege, player, tribe,
-                    38.0D * diffScale * tierHpScale,
-                    6.8D * diffScale * tierDmgScale,
+                    34.0D * diffScale * tierHpScale,
+                    6.2D * diffScale * tierDmgScale,
                     1.0D + (tribe && siege.hunterTier >= 2 ? 0.05D : 0.0D),
                     null);
-            if (raider != null && raiderArmor > 0.0D) {
+            if (raider == null) return false;
+            if (raiderArmor > 0.0D) {
                 setAttr(raider, Attributes.ARMOR, raiderArmor);
             }
-            if (raider != null && siege.hunterTier >= 2 && i == 0 && !finalWave) {
-                setAttr(raider, Attributes.MAX_HEALTH, (75.0D + siege.hunterTier * 30.0D) * diffScale);
+            if (siege.hunterTier >= 2 && i == 0 && !finalWave) {
+                setAttr(raider, Attributes.MAX_HEALTH, (68.0D + siege.hunterTier * 26.0D) * diffScale);
                 raider.setHealth(raider.getMaxHealth());
                 setAttr(raider, Attributes.SCALE, 1.18D);
                 raider.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 300, 0));
@@ -437,47 +476,39 @@ public final class VillageSiegeManager {
                 spawnAlliedReinforcements(siege, player, 1, false);
             }
             Mob boss = spawnRaider(siege, player, true,
-                    (130.0D + siege.hunterTier * 60.0D) * diffScale,
-                    (9.0D + siege.hunterTier * 3.0D) * diffScale,
+                    (115.0D + siege.hunterTier * 52.0D) * diffScale,
+                    (8.5D + siege.hunterTier * 2.5D) * diffScale,
                     1.32D + siege.hunterTier * 0.04D,
                     Component.translatable("entity.howlingwerewolf.siege_packleader").withStyle(ChatFormatting.RED));
-            if (boss != null) {
-                siege.bossId = boss.getUUID();
-                setAttr(boss, Attributes.ARMOR, 6.0D + siege.hunterTier * 3.0D);
-                boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 300, siege.hunterTier >= 2 ? 1 : 0));
-                boss.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 300, 0));
-                if (siege.hunterTier >= 3) {
-                    boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 300, 0));
-                }
+            if (boss == null) return false;
+            siege.bossId = boss.getUUID();
+            setAttr(boss, Attributes.ARMOR, 5.0D + siege.hunterTier * 2.5D);
+            boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 300, siege.hunterTier >= 2 ? 1 : 0));
+            boss.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 300, 0));
+            if (siege.hunterTier >= 3) {
+                boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 300, 0));
             }
             for (int b = 0; b < siege.hunterTier; b++) {
                 Mob guard = spawnRaider(siege, player, true,
-                        (70.0D + siege.hunterTier * 22.0D) * diffScale,
-                        (8.0D + siege.hunterTier * 1.6D) * diffScale,
+                        (62.0D + siege.hunterTier * 20.0D) * diffScale,
+                        (7.2D + siege.hunterTier * 1.4D) * diffScale,
                         1.14D,
                         null);
-                if (guard != null) {
-                    setAttr(guard, Attributes.ARMOR, 4.0D + siege.hunterTier * 2.0D);
-                    guard.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 300, 0));
-                }
+                if (guard == null) return false;
+                setAttr(guard, Attributes.ARMOR, 4.0D + siege.hunterTier * 2.0D);
+                guard.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 300, 0));
             }
         }
-        siege.waveInitialCount = Math.max(1, siege.activeMobIds.size());
+        siege.waveInitialCount = siege.activeMobIds.size();
+        return siege.waveInitialCount > 0 && (!finalWave || siege.bossId != null);
     }
 
     private static void spawnAlliedReinforcements(ActiveSiege siege, ServerPlayer player, int count, boolean announce) {
         int spawned = 0;
         for (int i = 0; i < count; i++) {
-            double angle = siege.level.getRandom().nextDouble() * Mth.TWO_PI;
-            double dist = 7.0D + siege.level.getRandom().nextDouble() * 5.0D;
-            int sx = Mth.floor(siege.center.getX() + Math.cos(angle) * dist);
-            int sz = Mth.floor(siege.center.getZ() + Math.sin(angle) * dist);
-            int sy = siege.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
-            if (Math.abs(sy - siege.center.getY()) > 10) sy = siege.center.getY();
-
             HunterEntity ally = ModEntities.HUNTER.get().create(siege.level);
             if (ally == null) continue;
-            ally.moveTo(sx + 0.5D, sy + 0.1D, sz + 0.5D, siege.level.getRandom().nextFloat() * 360.0F, 0.0F);
+            if (!placeMobSafely(siege.level, siege.center, ally, 7.0D, 12.0D)) continue;
             ally.setPersistenceRequired();
             ally.addTag(SIEGE_ALLY_TAG);
             ally.setCustomName(Component.translatable("entity.howlingwerewolf.siege_hunter_ally")
@@ -536,13 +567,6 @@ public final class VillageSiegeManager {
 
     private static Mob spawnRaider(ActiveSiege siege, ServerPlayer player, boolean tribe,
                                    double hp, double dmg, double scale, Component name) {
-        double angle = siege.level.getRandom().nextDouble() * Mth.TWO_PI;
-        double dist = 14.0D + siege.level.getRandom().nextDouble() * 10.0D;
-        int sx = Mth.floor(siege.center.getX() + Math.cos(angle) * dist);
-        int sz = Mth.floor(siege.center.getZ() + Math.sin(angle) * dist);
-        int sy = siege.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
-        if (Math.abs(sy - siege.center.getY()) > 10) sy = siege.center.getY();
-
         Mob mob;
         if (tribe) {
             TribeWerewolfEntity t = ModEntities.TRIBE_WEREWOLF.get().create(siege.level);
@@ -553,14 +577,17 @@ public final class VillageSiegeManager {
             if (w == null) return null;
             mob = w;
         }
-        mob.moveTo(sx + 0.5D, sy + 0.1D, sz + 0.5D, siege.level.getRandom().nextFloat() * 360.0F, 0.0F);
+        setAttr(mob, Attributes.SCALE, scale);
+        mob.refreshDimensions();
+        if (!placeMobSafely(siege.level, siege.center, mob, 14.0D, 24.0D)) {
+            return null;
+        }
         mob.setPersistenceRequired();
         mob.addTag(SIEGE_MOB_TAG);
         mob.addTag(AlphaIntimidationService.EXEMPT_TAG);
         setAttr(mob, Attributes.MAX_HEALTH, hp);
         mob.setHealth((float) hp);
         setAttr(mob, Attributes.ATTACK_DAMAGE, dmg);
-        setAttr(mob, Attributes.SCALE, scale);
         mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 20 * 400, 0, false, false));
         if (name != null) {
             mob.setCustomName(name);
@@ -570,6 +597,42 @@ public final class VillageSiegeManager {
         if (!siege.level.addFreshEntity(mob)) return null;
         siege.activeMobIds.add(mob.getUUID());
         return mob;
+    }
+
+    /** Probes collision-free, non-lava floor positions so underground/cliffside sieges cannot suffocate raiders. */
+    private static boolean placeMobSafely(ServerLevel level, BlockPos center, Mob mob, double minDist, double maxDist) {
+        var rng = level.getRandom();
+        double[][] bands = { {minDist, maxDist}, {6.0D, minDist}, {1.5D, 6.0D} };
+        for (double[] band : bands) {
+            int attempts = band[0] >= minDist ? 28 : 14;
+            for (int i = 0; i < attempts; i++) {
+                double angle = rng.nextDouble() * Mth.TWO_PI;
+                double dist = band[0] + rng.nextDouble() * (band[1] - band[0]);
+                int sx = Mth.floor(center.getX() + Math.cos(angle) * dist);
+                int sz = Mth.floor(center.getZ() + Math.sin(angle) * dist);
+                int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
+                if (Math.abs(surfaceY - center.getY()) <= 10 && tryPlaceAt(level, mob, sx, surfaceY, sz, rng.nextFloat() * 360.0F)) {
+                    return true;
+                }
+                for (int dy = 0; dy <= 6; dy++) {
+                    if (tryPlaceAt(level, mob, sx, center.getY() + dy, sz, rng.nextFloat() * 360.0F)) return true;
+                    if (dy > 0 && tryPlaceAt(level, mob, sx, center.getY() - dy, sz, rng.nextFloat() * 360.0F)) return true;
+                }
+            }
+        }
+        return tryPlaceAt(level, mob, center.getX(), center.getY(), center.getZ(), rng.nextFloat() * 360.0F);
+    }
+
+    private static boolean tryPlaceAt(ServerLevel level, Mob mob, int x, int y, int z, float yaw) {
+        if (y <= level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 3) return false;
+        BlockPos pos = new BlockPos(x, y, z);
+        if (!level.hasChunkAt(pos)) return false;
+        BlockPos below = pos.below();
+        if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
+        if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)
+                || level.getFluidState(below).is(net.minecraft.tags.FluidTags.LAVA)) return false;
+        mob.moveTo(x + 0.5D, y + 0.05D, z + 0.5D, yaw, 0.0F);
+        return level.noCollision(mob);
     }
 
     private static void completeVictory(ActiveSiege siege, ServerPlayer player) {
@@ -611,7 +674,7 @@ public final class VillageSiegeManager {
 
     private static void failSiege(ActiveSiege siege, ServerPlayer player, String reasonKey) {
         siege.bossBar.removeAllPlayers();
-        dismissAllies(siege, true);
+        dismissAllies(siege, player != null);
         for (UUID id : siege.activeMobIds) {
             Entity e = siege.level.getEntity(id);
             if (e != null) e.discard();

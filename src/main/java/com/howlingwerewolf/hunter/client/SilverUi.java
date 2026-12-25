@@ -273,11 +273,14 @@ public final class SilverUi {
             dispatcher.overrideCameraOrientation(new Quaternionf(camera).conjugate());
         }
         dispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F, stack, graphics.bufferSource(), 15728880));
-        graphics.flush();
-        dispatcher.setRenderShadow(true);
-        stack.popPose();
-        Lighting.setupFor3DItems();
+        try {
+            RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F, stack, graphics.bufferSource(), 15728880));
+            graphics.flush();
+        } finally {
+            dispatcher.setRenderShadow(true);
+            stack.popPose();
+            Lighting.setupFor3DItems();
+        }
     }
 
     public static void centered(GuiGraphics graphics, Font font, Component text, int cx, int y, int color) {

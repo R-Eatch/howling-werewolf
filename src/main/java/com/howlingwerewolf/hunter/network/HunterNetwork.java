@@ -25,7 +25,9 @@ public final class HunterNetwork {
         FORGE_REPAIR,
         SWORD_SLASH_1,
         SWORD_SLASH_2,
-        SWORD_SLASH_3
+        SWORD_SLASH_3,
+        SWORD_PARRY,
+        SKILL_UPGRADE
     }
 
     public static void register(PayloadRegistrar registrar) {
@@ -34,6 +36,7 @@ public final class HunterNetwork {
         registrar.playToClient(HunterCuePacket.TYPE, HunterCuePacket.STREAM_CODEC, HunterCuePacket::handle);
         registrar.playToServer(HunterForgeActionPacket.TYPE, HunterForgeActionPacket.STREAM_CODEC, HunterForgeActionPacket::handle);
         registrar.playToServer(UseHunterSkillPacket.TYPE, UseHunterSkillPacket.STREAM_CODEC, UseHunterSkillPacket::handle);
+        registrar.playToServer(UpgradeHunterSkillPacket.TYPE, UpgradeHunterSkillPacket.STREAM_CODEC, UpgradeHunterSkillPacket::handle);
         registrar.playToClient(HunterSkillVisualPacket.TYPE, HunterSkillVisualPacket.STREAM_CODEC, HunterSkillVisualPacket::handle);
     }
 
@@ -41,7 +44,45 @@ public final class HunterNetwork {
         CompoundTag tag = data.serializeNBT();
         tag.putBoolean("NetworkHunterEnabled", data.hunterPathEnabled());
         tag.putBoolean("NetworkSiegeEnabled", data.villageSiegeEnabled());
+        tag.putBoolean("NetworkSkillsEnabled", data.skillsEnabled());
+        tag.putBoolean("NetworkForgingEnabled", data.forgingEnabled());
+        tag.putBoolean("NetworkTrialsEnabled", data.trialsEnabled());
+        tag.putBoolean("NetworkTier4Enabled", data.tier4WeaponsEnabled());
+        tag.putBoolean("NetworkTier4VoidEnabled", data.tier4SwordVoidEnabled());
+        tag.putBoolean("NetworkTier4BlockEnabled", data.tier4SwordBlockEnabled());
+        tag.putInt("NetworkMaxTier", data.maxHunterTier());
+        tag.putInt("NetworkMaxDiscountCharges", data.maxDiscountCharges());
+        tag.put("NetworkTuning", buildTuningTag());
         return new SyncHunterDataPacket(entityId, tag);
+    }
+
+    private static CompoundTag buildTuningTag() {
+        CompoundTag t = new CompoundTag();
+        CompoundTag affixes = new CompoundTag();
+        for (var affix : com.howlingwerewolf.hunter.gear.HunterAffix.values()) {
+            affixes.putDouble(affix.id(), com.howlingwerewolf.HWConfig.hunterAffixPerRank(affix));
+        }
+        t.put("Affixes", affixes);
+        t.putIntArray("EnhanceXp", new int[]{
+                com.howlingwerewolf.HWConfig.hunterEnhanceXpLevels(0),
+                com.howlingwerewolf.HWConfig.hunterEnhanceXpLevels(1),
+                com.howlingwerewolf.HWConfig.hunterEnhanceXpLevels(2),
+                0, 0
+        });
+        t.putIntArray("AscendXp", new int[]{
+                0,
+                com.howlingwerewolf.HWConfig.hunterAscendXpLevels(1),
+                com.howlingwerewolf.HWConfig.hunterAscendXpLevels(2),
+                com.howlingwerewolf.HWConfig.hunterAscendXpLevels(3),
+                com.howlingwerewolf.HWConfig.hunterAscendXpLevels(4)
+        });
+        CompoundTag passives = new CompoundTag();
+        for (int tier = 1; tier <= com.howlingwerewolf.hunter.HunterTier.MAX_TIER; tier++) {
+            passives.putFloat("Hostile" + tier, com.howlingwerewolf.HWConfig.hunterTierHostileDamageBonus(tier));
+            passives.putDouble("Dr" + tier, com.howlingwerewolf.HWConfig.hunterTierNaturalDamageReduction(tier));
+        }
+        t.put("Passives", passives);
+        return t;
     }
 
     public static void syncToSelf(ServerPlayer player, HunterData data) {

@@ -41,6 +41,7 @@ public final class SilverForgeBlockEntity extends BlockEntity {
     private int ritualTicks;
     private @Nullable UUID alphaId;
     private boolean alphaRevived;
+    private int missingAlphaTicks;
 
     private final Map<Integer, Long> barrierRipples = new HashMap<>();
     private long lastRippleCleanup;
@@ -119,6 +120,8 @@ public final class SilverForgeBlockEntity extends BlockEntity {
     public int getRitualTicks() { return ritualTicks; }
     public @Nullable UUID getAlphaId() { return alphaId; }
     public boolean isAlphaRevived() { return alphaRevived; }
+    public int incrementMissingAlphaTicks() { return ++missingAlphaTicks; }
+    public void resetMissingAlphaTicks() { missingAlphaTicks = 0; }
 
     public void startTrial(UUID owner) {
         trialOwner = owner;
@@ -126,6 +129,7 @@ public final class SilverForgeBlockEntity extends BlockEntity {
         ritualTicks = 0;
         alphaId = null;
         alphaRevived = false;
+        missingAlphaTicks = 0;
         barrierRipples.clear();
         changedAndSync();
     }
@@ -154,6 +158,7 @@ public final class SilverForgeBlockEntity extends BlockEntity {
         ritualTicks = 0;
         alphaId = null;
         alphaRevived = false;
+        missingAlphaTicks = 0;
         barrierRipples.clear();
         changedAndSync();
     }

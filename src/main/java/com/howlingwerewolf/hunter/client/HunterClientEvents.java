@@ -51,6 +51,11 @@ public final class HunterClientEvents {
     }
 
     @SubscribeEvent
+    public static void onClientLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        HunterClientPacketHandlers.onLogout();
+    }
+
+    @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             HunterSkillVisuals.tick();
@@ -64,13 +69,31 @@ public final class HunterClientEvents {
                 mc.setScreen(new HunterHandbookScreen());
             }
             while (SKILL_HAWKEYE.consumeClick()) {
-                PacketDistributor.sendToServer(new UseHunterSkillPacket(HunterSkill.HAWKEYE));
+                HunterData data = HunterApi.get(mc.player).orElse(null);
+                if (data != null && data.hasHunterOath() && !data.hunterPathEnabled()) {
+                    mc.player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                            .withStyle(net.minecraft.ChatFormatting.RED), true);
+                } else if (data != null && data.isHunter() && !data.skillsEnabled()) {
+                    mc.player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.skills_disabled")
+                            .withStyle(net.minecraft.ChatFormatting.RED), true);
+                } else if (data != null && data.isHunter()) {
+                    PacketDistributor.sendToServer(new UseHunterSkillPacket(HunterSkill.HAWKEYE));
+                }
             }
             while (SKILL_SILVER_SNARE.consumeClick()) {
                 ClientSnareTarget.toggle();
             }
             while (SKILL_MOON_JUDGMENT.consumeClick()) {
-                PacketDistributor.sendToServer(new UseHunterSkillPacket(HunterSkill.MOON_JUDGMENT));
+                HunterData data = HunterApi.get(mc.player).orElse(null);
+                if (data != null && data.hasHunterOath() && !data.hunterPathEnabled()) {
+                    mc.player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                            .withStyle(net.minecraft.ChatFormatting.RED), true);
+                } else if (data != null && data.isHunter() && !data.skillsEnabled()) {
+                    mc.player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.skills_disabled")
+                            .withStyle(net.minecraft.ChatFormatting.RED), true);
+                } else if (data != null && data.isHunter()) {
+                    PacketDistributor.sendToServer(new UseHunterSkillPacket(HunterSkill.MOON_JUDGMENT));
+                }
             }
         }
 
@@ -108,9 +131,10 @@ public final class HunterClientEvents {
             float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
             HunterSkillVisuals.drawScreenEdge(event.getGuiGraphics(), partial);
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.level == null || mc.options.hideGui) return;
+            if (mc.player == null || mc.level == null || mc.options.hideGui
+                    || !com.howlingwerewolf.HWClientConfig.hunterHudOverlay()) return;
             HunterData data = HunterApi.get(mc.player).orElse(null);
-            if (data == null || !data.isHunter() || data.getTierLevel() <= 0) return;
+            if (data == null || !data.isHunter() || !data.skillsEnabled() || data.getTierLevel() <= 0) return;
 
             long now = mc.level.getGameTime();
             boolean hawk = data.isHawkeyeActive(now);

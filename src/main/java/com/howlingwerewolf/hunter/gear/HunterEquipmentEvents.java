@@ -46,10 +46,12 @@ public final class HunterEquipmentEvents {
     };
     private static final ResourceLocation HELD_SPEED_MOD = id("player_held_speed");
     private static final ResourceLocation HELD_ATK_SPEED_MOD = id("player_held_atk_speed");
+    private static final ResourceLocation UNQUALIFIED_ATK_MOD = id("player_unqualified_atk");
     private static final Map<ServerPlayer, Long> LAST_REJECT_NOTICE = new WeakHashMap<>();
 
     @SubscribeEvent
     public static void applyGearAttributes(ItemAttributeModifierEvent event) {
+        if (!HunterApi.isPathEnabledOnCurrentSide()) return;
         ItemStack stack = event.getItemStack();
         HunterGearKind kind = HunterGearKind.of(stack);
         if (kind == null) return;
@@ -169,9 +171,63 @@ public final class HunterEquipmentEvents {
             if (!player.getInventory().add(removed)) {
                 player.drop(removed, false);
             }
+            stripSlotArmorModifiers(player, slot);
             notifyTierBlocked(player, reqTier);
         }
         return true;
+    }
+
+    /** Scrubs stale hunter_gear_* attribute modifiers and re-applies live config modifiers on hot-reload. */
+    public static void refreshEquippedGearAttributes(ServerPlayer player) {
+        if (player == null) return;
+        removeModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), id("sword_tier_damage"));
+        removeModifier(player.getAttribute(Attributes.ATTACK_SPEED), id("sword_tier_speed"));
+        removeModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), UNQUALIFIED_ATK_MOD);
+        removeModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), HELD_SPEED_MOD);
+        removeModifier(player.getAttribute(Attributes.ATTACK_SPEED), HELD_ATK_SPEED_MOD);
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            stripSlotArmorModifiers(player, slot);
+        }
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (stack.isEmpty() || HunterGearKind.of(stack) == null) continue;
+            stack.forEachModifier(slot, (attr, mod) -> {
+                if (mod.id().getNamespace().equals(HowlingWerewolf.MOD_ID)
+                        && mod.id().getPath().startsWith("hunter_gear_")) {
+                    AttributeInstance inst = player.getAttribute(attr);
+                    if (inst != null) {
+                        inst.removeModifier(mod.id());
+                        inst.addTransientModifier(mod);
+                    }
+                }
+            });
+        }
+        syncHeldWeaponModifiers(player, HunterApi.get(player).orElse(null));
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
+    private static void stripSlotArmorModifiers(ServerPlayer player, EquipmentSlot slot) {
+        String slotName = switch (slot) {
+            case HEAD -> ArmorItem.Type.HELMET.getName();
+            case CHEST -> ArmorItem.Type.CHESTPLATE.getName();
+            case LEGS -> ArmorItem.Type.LEGGINGS.getName();
+            case FEET -> ArmorItem.Type.BOOTS.getName();
+            default -> null;
+        };
+        if (slotName == null) return;
+        removeModifier(player.getAttribute(Attributes.ARMOR), id("armor_bonus_" + slotName));
+        removeModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), id("toughness_bonus_" + slotName));
+        removeModifier(player.getAttribute(Attributes.MAX_HEALTH), id("health_bonus_" + slotName));
+        removeModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), id("speed_bonus_" + slotName));
+        removeModifier(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), id("kb_bonus_" + slotName));
+    }
+
+    private static void removeModifier(AttributeInstance inst, ResourceLocation key) {
+        if (inst != null && inst.getModifier(key) != null) {
+            inst.removeModifier(key);
+        }
     }
 
     private static void syncHeldWeaponModifiers(ServerPlayer player, HunterData hunter) {
@@ -179,8 +235,10 @@ public final class HunterEquipmentEvents {
         HunterGearKind kind = HunterGearKind.of(main);
         double desiredSpeed = 0.0D;
         double desiredAtkSpeed = 0.0D;
+        double unqualifiedAtkPenalty = 0.0D;
 
-        if (kind == HunterGearKind.SWORD || kind == HunterGearKind.CROSSBOW) {
+        if ((kind == HunterGearKind.SWORD || kind == HunterGearKind.CROSSBOW)
+                && com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
             HunterGearData data = HunterForgeRules.getData(main);
             boolean allowed = data.tier() == 0 || (hunter != null && hunter.canUseEquipmentTier(data.tier()));
             if (allowed) {
@@ -193,6 +251,13 @@ public final class HunterEquipmentEvents {
                 } else {
                     desiredSpeed = data.hunterTier().weaponInnateHeldSpeed() + data.stat(HunterAffix.CROSSBOW_HELD_SPEED);
                 }
+            } else if (kind == HunterGearKind.SWORD && data.tier() > 0) {
+                // Cancel baked sword ATTACK_DAMAGE bonus so unqualified holders / Beast Werewolves cannot siphon it.
+                double extraDmg = (data.hunterTier().swordBaseDamage() - HunterTier.INITIATE.swordBaseDamage())
+                        + data.stat(HunterAffix.ATTACK_DAMAGE);
+                if (extraDmg > 0.001D) {
+                    unqualifiedAtkPenalty = -extraDmg;
+                }
             }
         }
 
@@ -200,6 +265,21 @@ public final class HunterEquipmentEvents {
                 desiredSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         updateTransientModifier(player.getAttribute(Attributes.ATTACK_SPEED), HELD_ATK_SPEED_MOD,
                 desiredAtkSpeed, AttributeModifier.Operation.ADD_VALUE);
+        updateSignedTransientModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), UNQUALIFIED_ATK_MOD,
+                unqualifiedAtkPenalty, AttributeModifier.Operation.ADD_VALUE);
+    }
+
+    private static void updateSignedTransientModifier(AttributeInstance inst, ResourceLocation key,
+                                                      double value, AttributeModifier.Operation op) {
+        if (inst == null) return;
+        AttributeModifier existing = inst.getModifier(key);
+        if (Math.abs(value) <= 0.0001D) {
+            if (existing != null) inst.removeModifier(key);
+            return;
+        }
+        if (existing != null && Math.abs(existing.amount() - value) < 1e-5 && existing.operation() == op) return;
+        inst.removeModifier(key);
+        inst.addTransientModifier(new AttributeModifier(key, value, op));
     }
 
     private static void updateTransientModifier(AttributeInstance inst, ResourceLocation key,
@@ -217,8 +297,8 @@ public final class HunterEquipmentEvents {
 
     public static void notifyTierBlocked(ServerPlayer player, int requiredTier) {
         long now = player.level().getGameTime();
-        long last = LAST_REJECT_NOTICE.getOrDefault(player, Long.MIN_VALUE);
-        if (now - last < 40) return;
+        Long last = LAST_REJECT_NOTICE.get(player);
+        if (last != null && now >= last && now - last < 40) return;
         LAST_REJECT_NOTICE.put(player, now);
         if (requiredTier >= HunterTier.MAX_WEAPON_TIER) {
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.gear_tier4_required")
@@ -279,6 +359,7 @@ public final class HunterEquipmentEvents {
 
         if (data.tier() >= HunterTier.MAX_WEAPON_TIER) {
             Player viewer = event.getEntity();
+            HunterData viewerData = viewer != null ? HunterApi.get(viewer).orElse(null) : null;
             boolean allowed = viewer != null && HunterApi.canUseEquipmentTier(viewer, data.tier());
             event.getToolTip().add(Component.translatable("tooltip.howlingwerewolf.hunter_gear.requires_alpha")
                     .withStyle(allowed ? ChatFormatting.GREEN : ChatFormatting.RED));
@@ -286,6 +367,18 @@ public final class HunterEquipmentEvents {
                     Math.round(data.hunterTier().weaponInnateHeldSpeed() * 100),
                     Math.round(data.hunterTier().weaponInnateLifesteal() * 100))
                     .withStyle(ChatFormatting.GOLD));
+            if (kind == HunterGearKind.SWORD) {
+                boolean blockEnabled = viewerData != null ? viewerData.tier4SwordBlockEnabled() : HunterApi.isTier4BlockEnabledOnCurrentSide();
+                boolean voidEnabled = viewerData != null ? viewerData.tier4SwordVoidEnabled() : HunterApi.isTier4VoidEnabledOnCurrentSide();
+                if (blockEnabled) {
+                    event.getToolTip().add(Component.translatable("tooltip.howlingwerewolf.hunter_gear.tier4_sword_guard")
+                            .withStyle(ChatFormatting.AQUA));
+                }
+                if (voidEnabled) {
+                    event.getToolTip().add(Component.translatable("tooltip.howlingwerewolf.hunter_gear.tier4_sword_void")
+                            .withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            }
         } else if (data.tier() > 0) {
             Player viewer = event.getEntity();
             boolean allowed = viewer != null && HunterApi.canUseEquipmentTier(viewer, data.tier());

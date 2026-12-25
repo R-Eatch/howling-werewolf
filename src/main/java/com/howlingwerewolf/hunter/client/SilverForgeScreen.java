@@ -74,6 +74,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
     private final List<EnergyOrb> orbs = new ArrayList<>();
     private final List<FloatingToast> toasts = new ArrayList<>();
     private final Random sparkRng = new Random(7711);
+    private int displayedRevision;
 
     private final float[] cardHover = new float[3];
     private final float[] cardFlip = {1.0F, 1.0F, 1.0F};
@@ -87,6 +88,8 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
 
     private int lastSeenProgress = -1;
     private int lastSeenDamage = -1;
+    private @Nullable net.minecraft.world.item.Item lastSlottedItem;
+    private int lastSentRevision = -1;
     private String lastChoicesSig = "";
     private long lastFrame = Util.getMillis();
     private long openedAt = Util.getMillis();
@@ -109,6 +112,16 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         super.init();
         openedAt = Util.getMillis();
         addRenderableWidget(new SilverUi.ThemeToggle(leftPos + PANEL_W - 22, topPos + 6, this::rebuildWidgets));
+    }
+
+    private static int effectiveMaxTier(@Nullable HunterData hunter, @Nullable HunterGearKind kind) {
+        if (kind == null) return HunterTier.MAX_TIER;
+        if (hunter == null) return kind.maxTier();
+        int maxRank = hunter.maxHunterTier();
+        if (kind.isWeapon() && hunter.tier4WeaponsEnabled() && maxRank >= HunterTier.MAX_TIER) {
+            return HunterTier.MAX_WEAPON_TIER;
+        }
+        return Math.min(kind.maxTier(), maxRank);
     }
 
     private void triggerCardFlip() {
@@ -261,6 +274,14 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                 && hunter.canUseEquipmentTier(data.tier());
 
         if (hasGear) {
+            net.minecraft.world.item.Item curItem = stack.getItem();
+            if (lastSlottedItem != null && lastSlottedItem != curItem) {
+                // Direct gear swap inside slot: reset state without firing false reroll/ascend/repair VFX.
+                lastSeenProgress = -1;
+                lastSeenDamage = -1;
+                lastChoicesSig = "";
+            }
+            lastSlottedItem = curItem;
             int progressHash = data.tier() * 10 + data.level();
             int curDmg = stack.getDamageValue();
             String sig = data.tier() + ":" + data.level() + ":" + data.pendingChoices();
@@ -307,6 +328,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         } else {
             lastSeenProgress = -1;
             lastSeenDamage = -1;
+            lastSlottedItem = null;
             lastChoicesSig = "";
             displayedDurRatio = 1.0F;
         }
@@ -358,6 +380,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                 theme.bottom(), hasGear ? pedestalColor : theme.line());
 
         // 2. Render Right Stage (sets hoveredChoice & hoveringReroll)
+        int effMaxTier = (hasGear && hunter != null) ? effectiveMaxTier(hunter, kind) : (kind != null ? kind.maxTier() : HunterTier.MAX_TIER);
         if (!hasGear) {
             int cx = stageX + STAGE_W / 2;
             SilverUi.anvilRune(graphics, cx, stageY + 56, 36.0F, -runeAngle * 0.5F, SilverUi.alpha(theme.line(), 0.28F));
@@ -368,7 +391,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         } else if (hunter == null || !hunter.isHunter()) {
             drawWrappedCentered(graphics, Component.translatable("screen.howlingwerewolf.hunter_forge.not_hunter"),
                     stageX + STAGE_W / 2, stageY + 46, STAGE_W - 24, SilverUi.DANGER);
-        } else if (data.isFullyMaxed(kind)) {
+        } else if (data.isMaxLevelInTier() && data.tier() >= effMaxTier) {
             int cx = stageX + STAGE_W / 2;
             float pulse = 0.5F + 0.5F * Mth.sin(now / 340.0F);
             boolean t4 = data.tier() >= HunterTier.MAX_WEAPON_TIER;
@@ -387,7 +410,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                 renderCostStrip(graphics, theme, HunterForgeRules.repairCost(stack), stageX + 8, stageY + STAGE_H - 18,
                         mouseX, mouseY, Component.translatable("screen.howlingwerewolf.hunter_forge.repair_cost_tag"));
             }
-        } else if (data.canAscend(kind)) {
+        } else if (data.canAscend(kind) && data.tier() < effMaxTier) {
             renderAscensionCeremony(graphics, theme, hunter, stack, kind, data, stageX, stageY, mouseX, mouseY, dtUi, now);
         } else {
             renderEnhanceCards(graphics, theme, hunter, stack, data, stageX, stageY, mouseX, mouseY, dtUi);
@@ -510,7 +533,9 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         int dustHave = minecraft != null && minecraft.player != null
                 ? HunterForgeRules.countItem(minecraft.player.getInventory(), HunterItems.LUNAR_QUENCH_DUST.get()) : 0;
         boolean creative = minecraft != null && minecraft.player != null && minecraft.player.getAbilities().instabuild;
-        boolean rerollAfford = tierAllowed && (creative || dustHave >= dustNeed);
+        HunterGearKind kind = HunterGearKind.of(stack);
+        boolean canReroll = kind != null && HunterForgeRules.eligibleAffixes(kind, data).size() > 3;
+        boolean rerollAfford = tierAllowed && canReroll && (creative || dustHave >= dustNeed);
         Component rerollLbl = Component.translatable("screen.howlingwerewolf.hunter_forge.reroll_btn", dustNeed);
         int rerollW = Math.max(66, 20 + font.width(rerollLbl) + 8);
         int rerollH = 15;
@@ -523,6 +548,11 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
             SilverUi.text(graphics, font, SilverUi.fit(font, header.getString(), Math.max(40, lockX - (stageX + 9) - 8)),
                     stageX + 9, stageY + 6, theme.ink());
             SilverUi.text(graphics, font, lock, lockX, stageY + 6, SilverUi.DANGER);
+        } else if (!canReroll) {
+            SilverUi.text(graphics, font, SilverUi.fit(font, header.getString(), STAGE_W - 18),
+                    stageX + 9, stageY + 6, theme.ink());
+            hoveringReroll = false;
+            rerollHover = Mth.clamp(rerollHover - dtUi, 0, 1);
         } else {
             SilverUi.text(graphics, font, SilverUi.fit(font, header.getString(), Math.max(40, rerollX - (stageX + 9) - 8)),
                     stageX + 9, stageY + 6, theme.ink());
@@ -687,6 +717,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
 
         ItemStack nextPreview = currentStack.copyWithCount(1);
         nextPreview.set(HunterDataComponents.HUNTER_GEAR.get(), data.ascended(List.of()));
+        HunterForgeRules.syncDurabilityForTier(nextPreview, nextTier, true);
 
         int pedY = stageY + 20;
         int leftPedX = midX - 48;
@@ -761,7 +792,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         if (kind == null) return null;
         return switch (kind) {
             case SWORD -> Component.translatable("screen.howlingwerewolf.hunter_forge.stat_sword",
-                    (int) cur.swordBaseDamage(), (int) next.swordBaseDamage(),
+                    trimZero((float) cur.swordBaseDamage()), trimZero((float) next.swordBaseDamage()),
                     Math.round(cur.swordWerewolfMultiplier() * 100), Math.round(next.swordWerewolfMultiplier() * 100));
             case CROSSBOW -> Component.translatable("screen.howlingwerewolf.hunter_forge.stat_crossbow",
                     Math.round(cur.crossbowDamageMultiplier() * 100), Math.round(next.crossbowDamageMultiplier() * 100),
@@ -786,8 +817,22 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         if (minecraft == null || minecraft.player == null) return;
         Inventory inv = minecraft.player.getInventory();
         boolean creative = minecraft.player.getAbilities().instabuild;
+        int maxStripW = STAGE_W - 16;
+        int tailW = 0;
+        if (modeTag != null) {
+            tailW = font.width(modeTag) + 12;
+        } else if (cost.xpLevels() > 0) {
+            Component xpLabel = Component.translatable("screen.howlingwerewolf.hunter_forge.xp_cost", cost.xpLevels());
+            tailW = font.width(xpLabel) + 12;
+        }
+        int fullW = tailW;
+        for (HunterForgeRules.MaterialCost mat : cost.materials()) {
+            int have = HunterForgeRules.countItem(inv, mat.asItem());
+            String fullLbl = (have > 99 ? "99+" : Integer.toString(have)) + "/" + mat.count();
+            fullW += 19 + font.width(fullLbl) + 3 + 4;
+        }
         int cursor = x;
-        boolean compact = cost.materials().size() >= 5;
+        boolean compact = cost.materials().size() >= 5 || fullW > maxStripW;
         int chipGap = compact ? 2 : 4;
 
         for (HunterForgeRules.MaterialCost mat : cost.materials()) {
@@ -920,7 +965,8 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         if (button == 0 && minecraft != null && minecraft.player != null) {
             ItemStack stack = menu.gearStack();
             HunterData hunter = HunterApi.get(minecraft.player).orElse(null);
-            if (!stack.isEmpty() && HunterForgeRules.isForgeable(stack) && hunter != null && hunter.isHunter()) {
+            if (displayedRevision > 0 && displayedRevision == menu.offerRevision() && displayedRevision != lastSentRevision
+                    && !stack.isEmpty() && HunterForgeRules.isForgeable(stack) && hunter != null && hunter.isHunter()) {
                 HunterGearData data = HunterForgeRules.getData(stack);
                 int leftX = leftPos + LEFT_X, leftY = topPos + LEFT_Y;
                 int stageX = leftPos + STAGE_X, stageY = topPos + STAGE_Y;
@@ -932,35 +978,41 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                     int rx = leftX + 7, ry = leftY + LEFT_H - 22, rw = LEFT_W - 14, rh = 17;
                     if (mouseX >= rx && mouseX <= rx + rw && mouseY >= ry && mouseY <= ry + rh) {
                         if (HunterForgeRules.canAfford(minecraft.player, HunterForgeRules.repairCost(stack))) {
-                            PacketDistributor.sendToServer(new HunterForgeActionPacket(HunterForgeActionPacket.Action.REPAIR, 0));
+                            sendAction(HunterForgeActionPacket.Action.REPAIR, 0);
                         }
                         return true;
                     }
                 }
 
                 HunterGearKind kind = HunterGearKind.of(stack);
-                if (!data.isFullyMaxed(kind)) {
-                    if (data.canAscend(kind)) {
+                int effMax = effectiveMaxTier(hunter, kind);
+                if (!(data.isMaxLevelInTier() && data.tier() >= effMax)) {
+                    if (data.canAscend(kind) && data.tier() < effMax) {
                         int btnW = 176, btnH = 20;
                         int bx = stageX + (STAGE_W - btnW) / 2;
                         int by = stageY + 67;
                         if (mouseX >= bx && mouseX <= bx + btnW && mouseY >= by && mouseY <= by + btnH) {
-                            PacketDistributor.sendToServer(new HunterForgeActionPacket(HunterForgeActionPacket.Action.ASCEND, 0));
+                            if (hunter.canAscendEquipmentTo(data.tier() + 1, kind)
+                                    && HunterForgeRules.canAfford(minecraft.player, HunterForgeRules.ascensionCost(data.tier()))) {
+                                sendAction(HunterForgeActionPacket.Action.ASCEND, 0);
+                            }
                             return true;
                         }
                     } else if (!data.isMaxLevelInTier()) {
                         // 2. Reroll button click
-                        int dustNeed = HunterForgeRules.rerollCost(data.tier()).materials().get(0).count();
-                        Component rerollLbl = Component.translatable("screen.howlingwerewolf.hunter_forge.reroll_btn", dustNeed);
-                        int rerollW = Math.max(66, 20 + font.width(rerollLbl) + 8);
-                        int rerollX = stageX + STAGE_W - 8 - rerollW;
-                        int rerollY = stageY + 3;
-                        if (mouseX >= rerollX && mouseX <= rerollX + rerollW && mouseY >= rerollY && mouseY <= rerollY + 15) {
-                            if (hunter.canUseEquipmentTier(data.tier())
-                                    && HunterForgeRules.canAfford(minecraft.player, HunterForgeRules.rerollCost(data.tier()))) {
-                                PacketDistributor.sendToServer(new HunterForgeActionPacket(HunterForgeActionPacket.Action.REROLL, 0));
+                        if (HunterForgeRules.eligibleAffixes(kind, data).size() > 3) {
+                            int dustNeed = HunterForgeRules.rerollCost(data.tier()).materials().get(0).count();
+                            Component rerollLbl = Component.translatable("screen.howlingwerewolf.hunter_forge.reroll_btn", dustNeed);
+                            int rerollW = Math.max(66, 20 + font.width(rerollLbl) + 8);
+                            int rerollX = stageX + STAGE_W - 8 - rerollW;
+                            int rerollY = stageY + 3;
+                            if (mouseX >= rerollX && mouseX <= rerollX + rerollW && mouseY >= rerollY && mouseY <= rerollY + 15) {
+                                if (hunter.canUseEquipmentTier(data.tier())
+                                        && HunterForgeRules.canAfford(minecraft.player, HunterForgeRules.rerollCost(data.tier()))) {
+                                    sendAction(HunterForgeActionPacket.Action.REROLL, 0);
+                                }
+                                return true;
                             }
-                            return true;
                         }
 
                         // 3. Affix Card click (launches curved flying energy orb to gear pedestal!)
@@ -977,7 +1029,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                                             .append(" " + chosen.formatValue(1));
                                     spawnEnergyOrb(cx + CARD_W * 0.5F, cardY + CARD_H * 0.5F, slotCx, slotCy,
                                             SilverUi.tierColor(data.tier(), SilverUi.theme()), toast);
-                                    PacketDistributor.sendToServer(new HunterForgeActionPacket(HunterForgeActionPacket.Action.ENHANCE, i));
+                                    sendAction(HunterForgeActionPacket.Action.ENHANCE, i);
                                 }
                                 return true;
                             }
@@ -989,10 +1041,16 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    private void sendAction(HunterForgeActionPacket.Action action, int choice) {
+        lastSentRevision = displayedRevision;
+        PacketDistributor.sendToServer(new HunterForgeActionPacket(menu.containerId, displayedRevision, action, choice));
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
+        displayedRevision = menu.offerRevision();
         if (!hoveredTooltipStack.isEmpty()) {
             graphics.renderTooltip(font, hoveredTooltipStack, mouseX, mouseY);
         } else {

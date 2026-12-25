@@ -106,9 +106,19 @@ public final class HowlingWerewolf {
             if (server == null) return;
             // File watchers may reload off-thread. Refresh the clients watching each player, too.
             server.execute(() -> {
+                if (!HWConfig.isHunterSkillsEnabled()) {
+                    com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
+                }
                 for (var player : server.getPlayerList().getPlayers()) {
                     com.howlingwerewolf.capability.WerewolfApi.get(player)
                             .ifPresent(data -> ModNetwork.sync(player, data));
+                    com.howlingwerewolf.hunter.HunterApi.get(player).ifPresent(hunterData -> {
+                        if (!hunterData.skillsEnabled()) {
+                            hunterData.clearActiveSkillBuffs();
+                        }
+                        com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
+                        com.howlingwerewolf.hunter.network.HunterNetwork.sync(player, hunterData);
+                    });
                 }
             });
         });

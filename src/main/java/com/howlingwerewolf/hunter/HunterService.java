@@ -2,7 +2,6 @@
 package com.howlingwerewolf.hunter;
 
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.hunter.network.HunterNetwork;
 import net.minecraft.ChatFormatting;
@@ -14,14 +13,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.item.ItemStack;
 
 /** Core authoritative state transitions for the Silver-Oath Hunter path. */
 public final class HunterService {
     public static boolean awakenFromWolfsbane(ServerPlayer player) {
         HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
         if (!data.hunterPathEnabled()) return false;
-        if (data.isHunter()) return false;
+        if (data.hasHunterOath()) return false;
         data.awaken();
         // Brief non-lethal Wolfsbane tempering sensation before silver immunity takes hold (no Poison effect).
         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 20 * 5, 0, false, false, true));
@@ -38,37 +36,27 @@ public final class HunterService {
         return true;
     }
 
-    public static HunterData ensureHunter(ServerPlayer player) {
+    public static boolean hasWolfBlood(ServerPlayer player) {
+        return WerewolfApi.get(player).map(w -> w.isWerewolf() || w.isInfected()).orElse(false);
+    }
+
+    /** Only an explicit /hunter join may discard werewolf progression. */
+    public static void joinDirect(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(w -> {
             if (w.isWerewolf() || w.isInfected()) {
                 WerewolfFormService.resetAll(player, w);
             }
         });
+        ensureHunter(player);
+    }
+
+    public static HunterData ensureHunter(ServerPlayer player) {
         HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
-        if (!data.isHunter()) {
+        if (!data.hasHunterOath()) {
             data.awaken();
         }
         HunterNetwork.sync(player, data);
         return data;
-    }
-
-    public static void joinDirect(ServerPlayer player) {
-        ensureHunter(player);
-    }
-
-    /** Delivers deferred Tier 3 failure badge refunds safely on respawn/login (never lost in death drop). */
-    public static void deliverPendingBadgeRefund(ServerPlayer player) {
-        if (!player.isAlive()) return;
-        HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
-        int count = data.takePendingBadgeRefund();
-        if (count <= 0) return;
-        ItemStack refund = new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get(), count);
-        if (!player.getInventory().add(refund)) {
-            player.drop(refund, false);
-        }
-        HunterNetwork.sync(player, data);
-        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.badge_refunded", count)
-                .withStyle(ChatFormatting.YELLOW));
     }
 
     /**
@@ -77,7 +65,7 @@ public final class HunterService {
      */
     public static boolean breakOath(ServerPlayer player, boolean notify) {
         HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
-        if (!data.isHunter()) return false;
+        if (!data.hasHunterOath()) return false;
         data.clearAllOnOathBreak();
         HunterNetwork.sync(player, data);
         if (notify) {

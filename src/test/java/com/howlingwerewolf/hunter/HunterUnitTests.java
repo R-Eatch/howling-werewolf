@@ -3,7 +3,10 @@ package com.howlingwerewolf.hunter;
 
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.combat.AlphaIntimidationService;
+import com.howlingwerewolf.hunter.ability.HunterAbilityService;
+import com.howlingwerewolf.hunter.ability.HunterSkillRules;
 import com.howlingwerewolf.hunter.gear.HunterAffix;
+import com.howlingwerewolf.hunter.gear.HunterCombatEvents;
 import com.howlingwerewolf.hunter.gear.HunterForgeRules;
 import com.howlingwerewolf.hunter.gear.HunterGearData;
 import com.howlingwerewolf.hunter.gear.HunterGearKind;
@@ -21,8 +24,10 @@ public final class HunterUnitTests {
         hunterLifecycleAndOathBreak();
         affixRollAndAscensionMath();
         reputationThresholdsAndDiscounts();
-        deferredBadgeRefundAndDefaultState();
+        ignoreObsoleteRefundAndCheckDefaultState();
         v180BalanceForgeAndDiscountCharges();
+        v180RebalanceSkillsVoidAndGuard();
+        v180ConfigDisableAndGatingRules();
     }
 
     private static void xpScalingBaseline() {
@@ -176,38 +181,43 @@ public final class HunterUnitTests {
         }
     }
 
-    private static void deferredBadgeRefundAndDefaultState() {
+    private static void ignoreObsoleteRefundAndCheckDefaultState() {
         WerewolfData fresh = new WerewolfData();
         if (!fresh.isDefaultState()) {
             throw new AssertionError("Fresh WerewolfData must be default state");
         }
         HunterData hd = new HunterData();
         hd.awaken();
-        hd.addPendingBadgeRefund(1);
         CompoundTag tag = hd.serializeNBT();
+        tag.putInt("PendingBadgeRefund", 1);
         HunterData restored = new HunterData();
         restored.deserializeNBT(tag);
-        if (restored.getPendingBadgeRefund() != 1 || restored.takePendingBadgeRefund() != 1 || restored.getPendingBadgeRefund() != 0) {
-            throw new AssertionError("Deferred badge refund must survive NBT round-trip and drain once");
+        if (!restored.isHunter() || restored.serializeNBT().contains("PendingBadgeRefund")) {
+            throw new AssertionError("Old trial refunds must be ignored without losing hunter progress");
         }
-        // Verify non-inflated anti-werewolf multiplier math (Tier 3 + max sword affix = 1.75 + 0.48 = 2.23).
+        // Verify non-inflated anti-werewolf multiplier math (Tier 3 + max sword affix = 1.40 + 0.15 = 1.55).
         float expectedT3SwordMax = HunterTier.GRAND_INQUISITOR.swordWerewolfMultiplier()
                 + (float) (HunterAffix.SWORD_WEREWOLF_DMG.maxRanks() * HunterAffix.SWORD_WEREWOLF_DMG.perRank());
-        if (Math.abs(expectedT3SwordMax - 2.23F) > 1e-4F) {
-            throw new AssertionError("Expected Tier 3 max sword wolf multiplier 2.23, got " + expectedT3SwordMax);
+        if (Math.abs(expectedT3SwordMax - 1.55F) > 1e-4F) {
+            throw new AssertionError("Expected Tier 3 max sword wolf multiplier 1.55, got " + expectedT3SwordMax);
         }
     }
 
     private static void v180BalanceForgeAndDiscountCharges() {
-        // 1. Rebalanced armor defense (11/14/17/20), anti-werewolf DR (3% -> 5% -> 7% -> 9%),
-        //    and innate werewolf-style natural DR (0% -> 6% -> 12% -> 18%).
-        int[] expectedDef = {11, 14, 17, 20};
-        float[] expectedDr = {0.03F, 0.05F, 0.07F, 0.09F};
-        double[] expectedNatDr = {0.00D, 0.06D, 0.12D, 0.18D};
+        // 1. Rebalanced armor defense (15/17/19/20 — T0 = Iron, T3 maxed ~= 2x Netherite),
+        //    anti-werewolf DR (1.5% -> 2.0% -> 2.5% -> 3.0%, hard cap 20%),
+        //    and innate werewolf-style natural DR (0% -> 2% -> 4% -> 6%).
+        int[] expectedDef = {15, 17, 19, 20};
+        float[] expectedTgh = {0.0F, 3.0F, 7.0F, 12.0F};
+        float[] expectedDr = {0.015F, 0.020F, 0.025F, 0.030F};
+        double[] expectedNatDr = {0.00D, 0.02D, 0.04D, 0.06D};
         for (int t = 0; t <= HunterTier.MAX_TIER; t++) {
             HunterTier tier = HunterTier.byLevel(t);
             if (tier.armorTotalDefense() != expectedDef[t]) {
                 throw new AssertionError("Tier " + t + " defense expected " + expectedDef[t] + ", got " + tier.armorTotalDefense());
+            }
+            if (Math.abs(tier.armorTotalToughness() - expectedTgh[t]) > 1e-4F) {
+                throw new AssertionError("Tier " + t + " toughness expected " + expectedTgh[t] + ", got " + tier.armorTotalToughness());
             }
             float got = tier.armorWerewolfDrPerPiece();
             if (Math.abs(got - expectedDr[t]) > 1e-5F) {
@@ -218,12 +228,12 @@ public final class HunterUnitTests {
                 throw new AssertionError("Tier " + t + " natural DR expected " + expectedNatDr[t] + ", got " + gotNat);
             }
         }
-        // Tier 4 Sovereign Eclipse weapons must rival maxed Beast Form.
-        if (HunterTier.SOVEREIGN_ECLIPSE.swordBaseDamage() < 24.0D
-                || HunterTier.SOVEREIGN_ECLIPSE.swordAttackSpeed() < 2.35D
-                || HunterTier.SOVEREIGN_ECLIPSE.weaponInnateHeldSpeed() < 0.20D
-                || HunterTier.SOVEREIGN_ECLIPSE.weaponInnateLifesteal() < 0.10D) {
-            throw new AssertionError("Tier 4 Sovereign Eclipse weapon stats fell below Beast-rivaling baseline");
+        // Tier 4 Sovereign Eclipse weapons must hit calibrated PvP/PvE endgame baseline.
+        if (HunterTier.SOVEREIGN_ECLIPSE.swordBaseDamage() < 16.5D
+                || HunterTier.SOVEREIGN_ECLIPSE.swordAttackSpeed() < 2.15D
+                || HunterTier.SOVEREIGN_ECLIPSE.weaponInnateHeldSpeed() < 0.18D
+                || HunterTier.SOVEREIGN_ECLIPSE.weaponInnateLifesteal() < 0.08D) {
+            throw new AssertionError("Tier 4 Sovereign Eclipse weapon stats fell below calibrated baseline");
         }
 
         // 2. Hunter Alpha Trial gating, crowned title, NBT persistence, and oath-break wipe.
@@ -327,6 +337,217 @@ public final class HunterUnitTests {
         if (cdLoaded.remainingManualSiegeCooldownDays(10L, 1) != 0L
                 || cdLoaded.remainingContractCooldownDays(10L, 1) != 0L) {
             throw new AssertionError("Resetting siege & contract cooldowns must clear remaining days");
+        }
+    }
+
+    private static void v180RebalanceSkillsVoidAndGuard() {
+        // 1. Base anti-wolf multipliers (1.30x unified across Silver Sword & Hunter Crossbow) & 20% werewolf armor DR cap.
+        if (Math.abs(HunterTier.INITIATE.swordWerewolfMultiplier() - 1.30F) > 1e-4F) {
+            throw new AssertionError("Base Silver Sword anti-wolf multiplier must be 1.30x");
+        }
+        if (Math.abs(HunterTier.INITIATE.crossbowWerewolfMultiplier() - 1.30F) > 1e-4F
+                || Math.abs(HunterTier.SOVEREIGN_ECLIPSE.crossbowWerewolfMultiplier() - 1.45F) > 1e-4F) {
+            throw new AssertionError("Silver Crossbow anti-wolf multiplier must align with Silver Sword (1.30x -> 1.45x)");
+        }
+        if (Math.abs(HunterCombatEvents.MAX_TOTAL_WEREWOLF_DR - 0.20F) > 1e-4F) {
+            throw new AssertionError("Armor specific werewolf DR cap must be 20%");
+        }
+        // Lowering tier via setTier must also clear higher cleared trial bits.
+        HunterData tierCheck = new HunterData();
+        tierCheck.awaken();
+        tierCheck.setTier(3);
+        tierCheck.setTier(1);
+        if (!tierCheck.hasClearedTrial(HunterTrialType.FOREST_PURGE)
+                || tierCheck.hasClearedTrial(HunterTrialType.TRIBE_CRACKDOWN)
+                || tierCheck.hasClearedTrial(HunterTrialType.MOON_RECKONING)) {
+            throw new AssertionError("Lowering Hunter tier must clear higher trial completion flags");
+        }
+        int armorRankSum = 0;
+        for (HunterAffix a : HunterAffix.poolFor(HunterGearKind.ARMOR)) armorRankSum += a.maxRanks();
+        if (armorRankSum < 20) {
+            throw new AssertionError("Armor affix pool maxRanks sum must support 20 tempering rolls, got " + armorRankSum);
+        }
+
+        // 2. Lv.1-Lv.3 skill upgrade progression, NBT persistence, legacy save backfill & oath-break wipe.
+        HunterData hd = new HunterData();
+        hd.awaken();
+        if (hd.getSkillLevel(HunterSkill.HAWKEYE) != 0 || hd.canUpgradeSkill(HunterSkill.HAWKEYE)) {
+            throw new AssertionError("Locked skills must report level 0 and cannot be upgraded");
+        }
+        hd.setTier(3);
+        for (HunterSkill s : HunterSkill.values()) {
+            if (hd.getSkillLevel(s) != 1 || !hd.canUpgradeSkill(s)) {
+                throw new AssertionError("Unlocked skill " + s + " must initialize at Lv.1");
+            }
+        }
+        hd.upgradeSkillLevel(HunterSkill.HAWKEYE);
+        hd.upgradeSkillLevel(HunterSkill.HAWKEYE);
+        hd.upgradeSkillLevel(HunterSkill.HAWKEYE); // clamp at Lv.3
+        hd.setSkillLevel(HunterSkill.MOON_JUDGMENT, 2);
+        if (hd.getSkillLevel(HunterSkill.HAWKEYE) != 3 || hd.canUpgradeSkill(HunterSkill.HAWKEYE)
+                || hd.getSkillLevel(HunterSkill.MOON_JUDGMENT) != 2) {
+            throw new AssertionError("Skill upgrade levels failed to advance or clamp at Lv.3");
+        }
+        CompoundTag saved = hd.serializeNBT();
+        HunterData restored = new HunterData();
+        restored.deserializeNBT(saved);
+        if (restored.getSkillLevel(HunterSkill.HAWKEYE) != 3
+                || restored.getSkillLevel(HunterSkill.SILVER_SNARE) != 1
+                || restored.getSkillLevel(HunterSkill.MOON_JUDGMENT) != 2) {
+            throw new AssertionError("Skill levels must persist cleanly across NBT round-trip");
+        }
+        // Legacy save (Tier 2 without skill-level tags) must backfill unlocked skills to Lv.1.
+        CompoundTag legacy = new CompoundTag();
+        legacy.putBoolean("Hunter", true);
+        legacy.putInt("Tier", 2);
+        HunterData fromLegacy = new HunterData();
+        fromLegacy.deserializeNBT(legacy);
+        if (fromLegacy.getSkillLevel(HunterSkill.HAWKEYE) != 1
+                || fromLegacy.getSkillLevel(HunterSkill.SILVER_SNARE) != 1
+                || fromLegacy.getSkillLevel(HunterSkill.MOON_JUDGMENT) != 0) {
+            throw new AssertionError("Legacy saves must backfill unlocked skills to Lv.1 and keep locked skills at 0");
+        }
+        restored.clearAllOnOathBreak();
+        for (HunterSkill s : HunterSkill.values()) {
+            if (restored.getSkillLevel(s) != 0) {
+                throw new AssertionError("Oath break must reset skill level for " + s);
+            }
+        }
+
+        // 3. Calibrated Lv.1-Lv.3 skill stats (Hawkeye nerf, Snare partial anti-heal, Judgment Counter-Beast Aegis).
+        var h1 = HunterSkillRules.hawkeye(1);
+        var h3 = HunterSkillRules.hawkeye(3);
+        if (h1.charges() != 2 || h3.charges() != 3
+                || Math.abs(h1.naturalDrStripCap() - 0.08F) > 1e-4F
+                || Math.abs(h3.naturalDrStripCap() - 0.16F) > 1e-4F) {
+            throw new AssertionError("Hawkeye Lv.1/Lv.3 stat calibration mismatch");
+        }
+        // Without a Hawkeye container, natural DR must stay untouched (and Lv.20 Beast 1.0 immunity is always preserved).
+        if (HunterAbilityService.applyHawkeyeNaturalDrPierce(null, 1.0D) != 1.0D) {
+            throw new AssertionError("Lv.20 Beast 100% immunity must never be reduced by Hawkeye");
+        }
+        var s1 = HunterSkillRules.snare(1);
+        var s3 = HunterSkillRules.snare(3);
+        if (Math.abs(s1.healReduction() - 0.50F) > 1e-4F || Math.abs(s3.healReduction() - 0.85F) > 1e-4F
+                || s1.radius() >= s3.radius()) {
+            throw new AssertionError("Silver Snare Lv.1/Lv.3 partial anti-heal or radius scaling mismatch");
+        }
+        var j1 = HunterSkillRules.judgment(1);
+        var j3 = HunterSkillRules.judgment(3);
+        if (Math.abs(j1.werewolfDr() - 0.20F) > 1e-4F || Math.abs(j3.werewolfDr() - 0.35F) > 1e-4F
+                || Math.abs(j1.beastVoidDr() - 0.30F) > 1e-4F || Math.abs(j3.beastVoidDr() - 0.55F) > 1e-4F
+                || Math.abs(j3.detonateHeal() - 3.5F) > 1e-4F) {
+            throw new AssertionError("Moon Judgment Counter-Werewolf/Beast Aegis or heal scaling mismatch");
+        }
+    }
+
+    private static void v180ConfigDisableAndGatingRules() {
+        // 1. Setup a fully progressed Tier 3 post-Alpha Hunter with Lv.3 skills and reputation.
+        HunterData hd = new HunterData();
+        hd.awaken();
+        hd.setTier(3);
+        hd.setHunterAlphaDefeated(true);
+        hd.setSkillLevel(HunterSkill.HAWKEYE, 3);
+        hd.setSkillLevel(HunterSkill.SILVER_SNARE, 2);
+        hd.setSkillLevel(HunterSkill.MOON_JUDGMENT, 3);
+        hd.recordVillageSiegeVictory();
+        hd.startHawkeye(100L);
+        hd.startJudgment(100L);
+
+        // 2. Simulate hunter.disableHunterPath = true (hunterEnabled = false): everything active suspends cleanly.
+        hd.setSyncedRules(false, true, true, true, true, true, true, true, 3, 3);
+        if (hd.hunterPathEnabled() || hd.isHunter() || hd.getTierLevel() != 0 || hd.hasDefeatedHunterAlpha()
+                || hd.hasSkill(HunterSkill.HAWKEYE) || hd.getSkillLevel(HunterSkill.HAWKEYE) != 0
+                || hd.isHawkeyeActive(120L) || hd.isJudgmentActive(120L)
+                || hd.canUseEquipmentTier(1) || hd.canUseEquipmentTier(4)
+                || hd.canAscendEquipmentTo(1) || hd.canAscendEquipmentTo(4, HunterGearKind.SWORD)
+                || hd.hasDiscountCharges() || hd.villagerDiscountRate() != 0.0F || hd.wardenDiscountRate() != 0.0F
+                || hd.villageSiegeEnabled() || hd.skillsEnabled() || hd.forgingEnabled()
+                || hd.trialsEnabled() || hd.tier4WeaponsEnabled() || hd.tier4SwordVoidEnabled() || hd.tier4SwordBlockEnabled()) {
+            throw new AssertionError("disableHunterPath = true must suspend every active Hunter feature");
+        }
+        // Saved progress MUST remain intact and survive NBT round-trip even while disabled!
+        if (!hd.hasHunterOath() || hd.getRawTierLevel() != 3 || !hd.hasRawDefeatedHunterAlpha()
+                || hd.getRawSkillLevel(HunterSkill.HAWKEYE) != 3 || hd.getRawSkillLevel(HunterSkill.MOON_JUDGMENT) != 3) {
+            throw new AssertionError("disableHunterPath = true must preserve saved Hunter progress");
+        }
+        CompoundTag savedWhileDisabled = hd.serializeNBT();
+        HunterData reloaded = new HunterData();
+        reloaded.setSyncedRules(false, true, true, true, true, true, true, true, 3, 3);
+        reloaded.deserializeNBT(savedWhileDisabled);
+        if (!reloaded.hasHunterOath() || reloaded.getRawTierLevel() != 3 || !reloaded.hasRawDefeatedHunterAlpha()
+                || reloaded.getRawSkillLevel(HunterSkill.HAWKEYE) != 3
+                || reloaded.getRawSkillLevel(HunterSkill.SILVER_SNARE) != 2
+                || reloaded.getRawSkillLevel(HunterSkill.MOON_JUDGMENT) != 3) {
+            throw new AssertionError("Reloading NBT while disableHunterPath = true must never wipe saved ranks or skill levels");
+        }
+
+        // 3. Re-enabling hunterPath (disableHunterPath = false) must seamlessly restore full progression!
+        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 3, 3);
+        if (!reloaded.isHunter() || reloaded.getTierLevel() != 3 || !reloaded.hasDefeatedHunterAlpha()
+                || reloaded.getSkillLevel(HunterSkill.HAWKEYE) != 3
+                || !reloaded.canUseEquipmentTier(4) || !reloaded.hasDiscountCharges()) {
+            throw new AssertionError("Re-enabling Hunter path must seamlessly restore saved progression");
+        }
+
+        // 4. Granular switches: maxHunterTier = 1, enableHunterSkills = false, enableHunterGearForging = false,
+        //    enableTier4Weapons = false, villageSiegeMaxDiscountCharges = 0.
+        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 1, 3);
+        if (reloaded.getTierLevel() != 1 || !reloaded.hasSkill(HunterSkill.HAWKEYE) || reloaded.hasSkill(HunterSkill.SILVER_SNARE)
+                || !reloaded.canUseEquipmentTier(1) || reloaded.canUseEquipmentTier(2) || reloaded.canUseEquipmentTier(4)) {
+            throw new AssertionError("maxHunterTier = 1 must clamp active tier, skills, and gear eligibility");
+        }
+        reloaded.setSyncedRules(true, true, false, true, true, true, true, true, 3, 3);
+        if (reloaded.hasSkill(HunterSkill.HAWKEYE) || reloaded.getSkillLevel(HunterSkill.HAWKEYE) != 0
+                || reloaded.isHawkeyeActive(120L) || reloaded.getRawSkillLevel(HunterSkill.HAWKEYE) != 3) {
+            throw new AssertionError("enableHunterSkills = false must suspend skills without wiping saved ranks");
+        }
+        reloaded.setSyncedRules(true, true, true, false, true, true, true, true, 3, 3);
+        if (reloaded.forgingEnabled() || reloaded.canAscendEquipmentTo(1, HunterGearKind.SWORD)) {
+            throw new AssertionError("enableHunterGearForging = false must block equipment ascension");
+        }
+        reloaded.setSyncedRules(true, true, true, true, true, false, true, true, 3, 3);
+        if (reloaded.tier4WeaponsEnabled() || reloaded.tier4SwordVoidEnabled() || reloaded.tier4SwordBlockEnabled()
+                || reloaded.canUseEquipmentTier(4) || reloaded.canAscendEquipmentTo(4, HunterGearKind.SWORD)
+                || !reloaded.canUseEquipmentTier(3)) {
+            throw new AssertionError("enableTier4Weapons = false must gate Tier 4 weapons without affecting Tier 3");
+        }
+        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 3, 0);
+        if (reloaded.hasDiscountCharges() || reloaded.getDiscountCharges() != 0 || reloaded.villagerDiscountRate() != 0.0F) {
+            throw new AssertionError("villageSiegeMaxDiscountCharges = 0 must disable siege trade discounts");
+        }
+
+        // 5. Verify synced tuning overrides for single affixes, forge/ascension XP costs, and Hunter tier passives.
+        double[] customAffixes = new double[HunterAffix.values().length];
+        for (HunterAffix a : HunterAffix.values()) customAffixes[a.ordinal()] = a.defaultPerRank();
+        customAffixes[HunterAffix.ATTACK_DAMAGE.ordinal()] = 1.25D;
+        HunterApi.setClientSyncedTuning(new HunterApi.SyncedTuning(
+                customAffixes,
+                new int[]{1, 3, 5, 0, 0},
+                new int[]{0, 8, 14, 22, 25},
+                new float[]{0.0F, 0.08F, 0.16F, 0.24F},
+                new double[]{0.0D, 0.03D, 0.06D, 0.09D}));
+        try {
+            if (Math.abs(HunterAffix.ATTACK_DAMAGE.perRank() - 1.25D) > 1e-6D
+                    || !"+2.5".equals(HunterAffix.ATTACK_DAMAGE.formatValue(2))) {
+                throw new AssertionError("Synced affix per-rank override failed");
+            }
+            if (HunterTier.INITIATE.enhanceXpLevelCost() != 1 || HunterTier.MOONSLAYER.enhanceXpLevelCost() != 5
+                    || HunterTier.GRAND_INQUISITOR.ascendXpLevelCost() != 22
+                    || HunterTier.SOVEREIGN_ECLIPSE.ascendXpLevelCost() != 25) {
+                throw new AssertionError("Synced forge/ascension XP override failed");
+            }
+            if (Math.abs(HunterTier.GRAND_INQUISITOR.passiveHostileDamageBonus() - 0.24F) > 1e-5F
+                    || Math.abs(HunterTier.GRAND_INQUISITOR.naturalDamageReduction() - 0.09D) > 1e-6D) {
+                throw new AssertionError("Synced tier passive override failed");
+            }
+        } finally {
+            HunterApi.clearClientSyncedToggles();
+        }
+        if (Math.abs(HunterAffix.ATTACK_DAMAGE.perRank() - 0.55D) > 1e-6D
+                || HunterTier.GRAND_INQUISITOR.ascendXpLevelCost() != 28
+                || Math.abs(HunterTier.GRAND_INQUISITOR.passiveHostileDamageBonus() - 0.15F) > 1e-5F) {
+            throw new AssertionError("Clearing synced tuning must restore default values");
         }
     }
 

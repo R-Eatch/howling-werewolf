@@ -8,12 +8,14 @@ import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterSkill;
 import com.howlingwerewolf.hunter.HunterTier;
 import com.howlingwerewolf.hunter.HunterTrialType;
+import com.howlingwerewolf.hunter.ability.HunterSkillRules;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.gear.HunterAffix;
 import com.howlingwerewolf.hunter.gear.HunterDataComponents;
 import com.howlingwerewolf.hunter.gear.HunterForgeRules;
 import com.howlingwerewolf.hunter.gear.HunterGearData;
 import com.howlingwerewolf.hunter.gear.HunterGearKind;
+import com.howlingwerewolf.hunter.network.UpgradeHunterSkillPacket;
 import com.howlingwerewolf.hunter.network.UseHunterSkillPacket;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
@@ -81,6 +83,7 @@ public final class HunterHandbookScreen extends Screen {
     private final List<ArticleLine> article = new ArrayList<>();
 
     private @Nullable SilverUi.Pill castPill;
+    private @Nullable SilverUi.Pill upgradePill;
     private List<HunterCodexBook.ShownRecipe> activeRecipes = List.of();
     private int recipeIndex;
     private ItemStack hoveredStack = ItemStack.EMPTY;
@@ -109,6 +112,7 @@ public final class HunterHandbookScreen extends Screen {
         trialButtons.clear();
         tierButtons.clear();
         castPill = null;
+        upgradePill = null;
 
         float fit = Math.min((float) width / MIN_WIDTH, (float) height / MIN_HEIGHT);
         uiScale = fit < 1 ? fit : Math.max(1, (int) Math.min((float) width / COMFORT_WIDTH, (float) height / COMFORT_HEIGHT));
@@ -134,7 +138,11 @@ public final class HunterHandbookScreen extends Screen {
     private void layout(@Nullable HunterData data) {
         boolean isStage = page != Page.CODEX;
         if (isStage) {
-            band = (data != null && data.isHunter()) ? 64 : 58;
+            if (data != null && data.isHunter()) {
+                band = page == Page.OATH_PATH ? 72 : 64;
+            } else {
+                band = 58;
+            }
         } else {
             band = THIN_BAND;
         }
@@ -236,7 +244,7 @@ public final class HunterHandbookScreen extends Screen {
         }
         int right = wide - MARGIN;
         int top = stageBottom + 10;
-        castPill = addRenderableWidget(new SilverUi.Pill(right - 84, top, 84, 20,
+        castPill = addRenderableWidget(new SilverUi.Pill(right - 88, top, 88, 20,
                 Component.translatable(KEY + "skill.cast"), true, false, () -> {
             OrbitNode sel = selectedNode();
             if (sel != null && sel.skill != null) {
@@ -247,6 +255,13 @@ public final class HunterHandbookScreen extends Screen {
                 } else {
                     PacketDistributor.sendToServer(new UseHunterSkillPacket(chosen));
                 }
+            }
+        }));
+        upgradePill = addRenderableWidget(new SilverUi.Pill(right - 88, top + 26, 88, 22,
+                Component.translatable(KEY + "skill.upgrade", 2), true, true, () -> {
+            OrbitNode sel = selectedNode();
+            if (sel != null && sel.skill != null) {
+                PacketDistributor.sendToServer(new UpgradeHunterSkillPacket(sel.skill));
             }
         }));
     }
@@ -316,11 +331,17 @@ public final class HunterHandbookScreen extends Screen {
                 for (int i = 0; i < skills.length; i++) {
                     HunterSkill s = skills[i];
                     boolean owned = data != null && data.hasSkill(s);
+                    int lvl = owned ? data.getSkillLevel(s) : 1;
                     Component title = Component.translatable(s.translationKey()).copy()
                             .append(Component.literal("  ·  "))
                             .append(Component.translatable(KEY + "skill.tier_key", s.requiredTier(), keys[i].getTranslatedKeyMessage()));
+                    if (owned) {
+                        title = title.copy().append(Component.literal("  ·  "))
+                                .append(Component.translatable(KEY + "skill.level_badge", lvl, HunterSkillRules.MAX_LEVEL));
+                    }
                     write(title, owned ? SilverUi.tierColor(s.requiredTier(), theme) : theme.ink(), 2);
-                    write(Component.translatable(KEY + "skill.timing", s.durationTicks() / 20, s.cooldownTicks() / 20), theme.faint(), 3);
+                    write(Component.translatable(KEY + "skill.timing", s.durationTicks(lvl) / 20, s.cooldownTicks(lvl) / 20), theme.faint(), 2);
+                    write(skillStatsLine(s, lvl), theme.accent(), 3);
                     writeBullet(Component.translatable(s.translationKey() + ".desc"), theme.sub(), 3);
                     writeBullet(Component.translatable(s.translationKey() + ".guide",
                             keys[i].getTranslatedKeyMessage()), theme.ink(), 8);
@@ -452,13 +473,36 @@ public final class HunterHandbookScreen extends Screen {
         if (castPill == null) return;
         HunterData data = getData();
         OrbitNode sel = selectedNode();
-        boolean show = page == Page.OATH_PATH && sel != null && sel.skill != null && data != null && data.isHunter();
+        boolean show = page == Page.OATH_PATH && sel != null && sel.skill != null
+                && data != null && data.isHunter() && data.skillsEnabled();
         castPill.visible = show;
+        if (upgradePill != null) upgradePill.visible = show;
         if (show) {
             long now = minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0L;
-            boolean ready = data.hasSkill(sel.skill) && now >= data.cooldownEnd(sel.skill);
+            boolean owned = data.hasSkill(sel.skill);
+            boolean ready = owned && (data.isNoCooldown() || now >= data.cooldownEnd(sel.skill));
             castPill.active = ready;
             castPill.gold(sel.skill == HunterSkill.MOON_JUDGMENT);
+
+            if (upgradePill != null) {
+                if (!owned) {
+                    upgradePill.visible = false;
+                } else {
+                    int curLvl = data.getSkillLevel(sel.skill);
+                    if (curLvl >= HunterSkillRules.MAX_LEVEL) {
+                        upgradePill.setMessage(Component.translatable(KEY + "skill.maxed"));
+                        upgradePill.active = false;
+                        upgradePill.gold(true);
+                    } else {
+                        HunterForgeRules.ForgeCost cost = HunterSkillRules.upgradeCost(sel.skill, curLvl);
+                        boolean canAfford = minecraft != null && minecraft.player != null
+                                && HunterForgeRules.canAfford(minecraft.player, cost);
+                        upgradePill.setMessage(Component.translatable(KEY + "skill.upgrade", curLvl + 1));
+                        upgradePill.active = canAfford;
+                        upgradePill.gold(canAfford);
+                    }
+                }
+            }
         }
     }
 
@@ -484,6 +528,7 @@ public final class HunterHandbookScreen extends Screen {
         HunterData data = getData();
         hoveredStack = ItemStack.EMPTY;
 
+        boolean hoverThemeToggle = false;
         graphics.pose().pushPose();
         graphics.pose().scale(uiScale, uiScale, 1.0F);
         try {
@@ -503,17 +548,21 @@ public final class HunterHandbookScreen extends Screen {
             drawCinemaBands(graphics, theme, data, lx, ly, now);
             super.render(graphics, Math.round(lx), Math.round(ly), partialTick);
 
-            if (!hoveredStack.isEmpty()) {
-                graphics.renderTooltip(font, hoveredStack, Math.round(lx), Math.round(ly));
-            }
             for (var child : children()) {
                 if (child instanceof SilverUi.ThemeToggle toggle && toggle.isHovered()) {
-                    graphics.renderTooltip(font, font.split(Component.translatable("screen.howlingwerewolf.theme"), 160),
-                            Math.round(lx), Math.round(ly));
+                    hoverThemeToggle = true;
+                    break;
                 }
             }
         } finally {
             graphics.pose().popPose();
+        }
+        // Render tooltips in unscaled screen coordinates so vanilla edge-clamping never clips off-screen.
+        if (!hoveredStack.isEmpty()) {
+            graphics.renderTooltip(font, hoveredStack, mouseX, mouseY);
+        } else if (hoverThemeToggle) {
+            graphics.renderTooltip(font, font.split(Component.translatable("screen.howlingwerewolf.theme"), 160),
+                    mouseX, mouseY);
         }
     }
 
@@ -885,7 +934,9 @@ public final class HunterHandbookScreen extends Screen {
 
         if (page == Page.CODEX) {
             int fy = stageBottom + 5;
-            if (data != null && data.isHunter()) {
+            if (data != null && !data.hunterPathEnabled()) {
+                SilverUi.text(graphics, font, Component.translatable(KEY + "footer.disabled"), MARGIN, fy, SilverUi.DANGER);
+            } else if (data != null && data.isHunter()) {
                 Component left = Component.translatable(KEY + "footer.active",
                         data.getTierLevel(), Component.translatable(data.titleTranslationKey()), data.getReputationLevel());
                 SilverUi.text(graphics, font, left, MARGIN, fy, SilverUi.BAND_SUB);
@@ -898,7 +949,21 @@ public final class HunterHandbookScreen extends Screen {
             return;
         }
 
-        // Stage pages: non-hunter poetic awakening strip vs hunter live focus inspector
+        // Stage pages: server-disabled strip, non-hunter poetic awakening strip, or live focus inspector
+        if (data != null && !data.hunterPathEnabled()) {
+            int y = stageBottom + 7;
+            SilverUi.centered(graphics, font, Component.translatable(KEY + "disabled.title"), wide / 2, y, SilverUi.DANGER);
+            int room = Math.max(180, wide - MARGIN * 2);
+            y += 12;
+            for (FormattedCharSequence line : font.split(Component.translatable(KEY + "disabled.body"), room)) {
+                if (y > tall - 18) break;
+                graphics.drawString(font, line, wide / 2 - font.width(line) / 2, y, SilverUi.BAND_SUB, false);
+                y += 10;
+            }
+            SilverUi.centered(graphics, font, Component.literal(SilverUi.fit(font,
+                    Component.translatable(KEY + "disabled.note").getString(), room)), wide / 2, tall - 12, SilverUi.BAND_FAINT);
+            return;
+        }
         if (data == null || !data.isHunter()) {
             int y = stageBottom + 7;
             SilverUi.centered(graphics, font, Component.translatable(KEY + "not_hunter.title"), wide / 2, y, SilverUi.BAND_TEXT);
@@ -918,9 +983,9 @@ public final class HunterHandbookScreen extends Screen {
     }
 
     private void drawFocusBand(GuiGraphics graphics, SilverUi.Theme theme, HunterData data, float mouseX, float mouseY) {
-        int top = stageBottom + 8;
+        int top = stageBottom + 7;
         boolean hasCastRoom = page == Page.OATH_PATH && castPill != null && castPill.visible;
-        int room = wide - MARGIN * 2 - (hasCastRoom ? 96 : 6);
+        int room = wide - MARGIN * 2 - (hasCastRoom ? 100 : 6);
 
         OrbitNode hovered = null;
         for (OrbitNode n : nodes) if (n.isMouseOver(mouseX, mouseY)) hovered = n;
@@ -930,7 +995,12 @@ public final class HunterHandbookScreen extends Screen {
 
         if (castPill != null) {
             boolean previewingOther = hovered != null && !hovered.isSelected();
-            castPill.visible = page == Page.OATH_PATH && !previewingOther && shown != null && shown.skill != null;
+            boolean showPills = page == Page.OATH_PATH && !previewingOther && shown != null && shown.skill != null
+                    && data.skillsEnabled();
+            castPill.visible = showPills;
+            if (upgradePill != null) {
+                upgradePill.visible = showPills && data.hasSkill(shown.skill);
+            }
         }
 
         if (hoveringProgress) {
@@ -987,12 +1057,13 @@ public final class HunterHandbookScreen extends Screen {
                     : Component.literal(affixLine.toString());
             int after = drawBandLines(graphics, line2, MARGIN, top + 14, room, SilverUi.BAND_SUB, 2);
 
-            // Status footer line (Ascend ready / T4 ready / Maxed)
-            if (gd.isFullyMaxed(shown.gearKind)) {
+            // Status footer line (Ascend ready / T4 ready / Maxed / Server-capped)
+            int effMaxTier = effectiveMaxTier(data, shown.gearKind);
+            if (gd.isMaxLevelInTier() && gd.tier() >= effMaxTier) {
                 boolean t4 = gd.tier() >= HunterTier.MAX_WEAPON_TIER;
                 SilverUi.text(graphics, font, Component.translatable(t4 ? KEY + "stage.maxed_gear_t4" : KEY + "stage.maxed_gear"),
                         MARGIN, Math.min(tall - 12, after + 1), t4 ? SilverUi.SOVEREIGN_CRIMSON : SilverUi.GOLD_BRIGHT);
-            } else if (gd.canAscend(shown.gearKind)) {
+            } else if (gd.canAscend(shown.gearKind) && gd.tier() < effMaxTier) {
                 int nextTier = gd.tier() + 1;
                 SilverUi.text(graphics, font, Component.translatable(nextTier >= 4 ? KEY + "stage.ready_ascend_t4" : KEY + "stage.ready_ascend", nextTier),
                         MARGIN, Math.min(tall - 12, after + 1), nextTier >= 4 ? SilverUi.SOVEREIGN_CRIMSON : SilverUi.GOLD_BRIGHT);
@@ -1019,20 +1090,37 @@ public final class HunterHandbookScreen extends Screen {
         } else if (shown.skill != null) {
             HunterSkill s = shown.skill;
             boolean owned = data.hasSkill(s);
+            int curLvl = owned ? data.getSkillLevel(s) : 1;
             long gameTime = minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0L;
             Component name = Component.translatable(s.translationKey());
             SilverUi.text(graphics, font, name, MARGIN, top, SilverUi.BAND_TEXT);
-            int x = MARGIN + font.width(name) + 10;
+            int x = MARGIN + font.width(name) + 8;
+
+            // Lv.1-3 pips + rank tag
+            int lvlCol = s == HunterSkill.MOON_JUDGMENT ? SilverUi.GOLD_BRIGHT : SilverUi.SILVER_BRIGHT;
+            for (int pip = 0; pip < HunterSkillRules.MAX_LEVEL; pip++) {
+                int pc = (owned && pip < curLvl) ? lvlCol : 0xFF343B48;
+                graphics.fill(x, top + 2, x + 7, top + 6, pc);
+                x += 9;
+            }
+            if (owned) {
+                Component lvBadge = Component.translatable(KEY + "skill.level_badge", curLvl, HunterSkillRules.MAX_LEVEL);
+                SilverUi.text(graphics, font, lvBadge, x + 2, top, lvlCol);
+                x += font.width(lvBadge) + 10;
+            } else {
+                x += 4;
+            }
+
             Component keyMeta = Component.translatable(KEY + "skill.tier_key",
                     s.requiredTier(), skillKeyFor(s).getTranslatedKeyMessage());
             SilverUi.text(graphics, font, keyMeta, x, top, SilverUi.GOLD_BRIGHT);
-            x += font.width(keyMeta) + 10;
+            x += font.width(keyMeta) + 8;
             Component state;
             int stCol;
             if (!owned) {
                 state = Component.translatable(KEY + "skill.locked");
                 stCol = SilverUi.DANGER;
-            } else if (gameTime < data.cooldownEnd(s)) {
+            } else if (!data.isNoCooldown() && gameTime < data.cooldownEnd(s)) {
                 state = Component.translatable(KEY + "skill.cooling", (int) Math.ceil((data.cooldownEnd(s) - gameTime) / 20.0D));
                 stCol = SilverUi.DANGER;
             } else {
@@ -1040,8 +1128,112 @@ public final class HunterHandbookScreen extends Screen {
                 stCol = SilverUi.OK_GREEN;
             }
             SilverUi.text(graphics, font, state, x, top, stCol);
-            drawBandLines(graphics, Component.translatable(s.translationKey() + ".desc"), MARGIN, top + 14, room, SilverUi.BAND_SUB, 3);
+
+            // Row 2: Live level-specific combat stats line
+            Component statLine = skillStatsLine(s, curLvl);
+            int afterStats = drawBandLines(graphics, statLine, MARGIN, top + 12, room,
+                    owned ? SilverUi.SILVER_BRIGHT : SilverUi.BAND_SUB, 2);
+
+            // Row 3: Upgrade material & XP chips (for Lv.1/Lv.2), mastered ribbon (Lv.3), or locked desc
+            if (!owned) {
+                drawBandLines(graphics, Component.translatable(s.translationKey() + ".desc"),
+                        MARGIN, afterStats + 1, room, SilverUi.BAND_SUB, 2);
+            } else if (curLvl < HunterSkillRules.MAX_LEVEL) {
+                drawSkillUpgradeCostStrip(graphics, s, curLvl, MARGIN, Math.max(stageBottom + 41, afterStats + 2), room, mouseX, mouseY);
+            } else {
+                SilverUi.text(graphics, font, Component.translatable(KEY + "skill.mastered_line"),
+                        MARGIN, Math.max(stageBottom + 44, afterStats + 4), SilverUi.GOLD_BRIGHT);
+            }
         }
+    }
+
+    private Component skillStatsLine(HunterSkill skill, int level) {
+        return switch (skill) {
+            case HAWKEYE -> {
+                var st = HunterSkillRules.hawkeye(level);
+                yield Component.translatable(KEY + "skill.stats.hawkeye",
+                        Math.round(st.damageBonus() * 100),
+                        Math.round(st.vanillaPierce() * 100),
+                        Math.round(st.naturalDrStripCap() * 100),
+                        st.charges());
+            }
+            case SILVER_SNARE -> {
+                var st = HunterSkillRules.snare(level);
+                yield Component.translatable(KEY + "skill.stats.silver_snare",
+                        formatCleanNumber(st.radius()),
+                        st.durationTicks() / 20,
+                        Math.round(st.healReduction() * 100),
+                        Math.round(st.damageVulnerability() * 100));
+            }
+            case MOON_JUDGMENT -> {
+                var st = HunterSkillRules.judgment(level);
+                yield Component.translatable(KEY + "skill.stats.moon_judgment",
+                        st.durationTicks() / 20,
+                        Math.round(st.werewolfDr() * 100),
+                        Math.round(st.beastVoidDr() * 100),
+                        Math.round(st.wolfMinBurst()),
+                        Math.round(st.wolfMaxBurst()),
+                        formatCleanNumber(st.detonateHeal()));
+            }
+        };
+    }
+
+    private void drawSkillUpgradeCostStrip(GuiGraphics graphics, HunterSkill skill, int curLvl,
+                                           int x, int y, int maxW, float mouseX, float mouseY) {
+        HunterForgeRules.ForgeCost cost = HunterSkillRules.upgradeCost(skill, curLvl);
+        Component lbl = Component.translatable(KEY + "skill.upgrade_label", curLvl + 1);
+        SilverUi.text(graphics, font, lbl, x, y + 5, SilverUi.GOLD_BRIGHT);
+        int cx = x + font.width(lbl) + 6;
+        int limitX = x + maxW;
+        var player = minecraft != null ? minecraft.player : null;
+        boolean creative = player != null && player.getAbilities().instabuild;
+        Component xpTxt = cost.xpLevels() > 0 ? Component.translatable(KEY + "skill.xp_short", cost.xpLevels()) : null;
+        int xpW = xpTxt != null ? font.width(xpTxt) + 10 : 0;
+        int neededFull = xpW;
+        for (HunterForgeRules.MaterialCost mat : cost.materials()) {
+            int have = player != null ? HunterForgeRules.countItem(player.getInventory(), mat.asItem()) : 0;
+            String qty = (have > 99 ? "99+" : Integer.toString(have)) + "/" + mat.count();
+            neededFull += 18 + font.width(qty) + 6 + 4;
+        }
+        boolean compact = cx + neededFull > limitX;
+        int gap = compact ? 2 : 4;
+
+        for (HunterForgeRules.MaterialCost mat : cost.materials()) {
+            ItemStack icon = new ItemStack(mat.asItem());
+            int have = player != null ? HunterForgeRules.countItem(player.getInventory(), mat.asItem()) : 0;
+            boolean ok = creative || have >= mat.count();
+            String qty = compact
+                    ? Integer.toString(mat.count())
+                    : (have > 99 ? "99+" : Integer.toString(have)) + "/" + mat.count();
+            int chipW = (compact ? 17 : 18) + font.width(qty) + (compact ? 4 : 6);
+            if (cx + chipW > limitX - (xpW > 0 ? xpW + gap : 0)) break;
+            SilverUi.round(graphics, cx, y, chipW, 18, 4, ok ? 0x661F3B30 : 0x663A1F24);
+            PoseStack pose = graphics.pose();
+            pose.pushPose();
+            pose.translate(cx + 2, y + 2, 0);
+            pose.scale(0.875F, 0.875F, 1.0F);
+            graphics.renderItem(icon, 0, 0);
+            pose.popPose();
+            SilverUi.text(graphics, font, qty, cx + (compact ? 17 : 18), y + 5, ok ? SilverUi.OK_GREEN : SilverUi.DANGER);
+            if (mouseX >= cx && mouseX < cx + chipW && mouseY >= y && mouseY < y + 18) {
+                hoveredStack = icon;
+            }
+            cx += chipW + gap;
+        }
+        if (xpTxt != null) {
+            boolean xpOk = creative || (player != null && player.experienceLevel >= cost.xpLevels());
+            if (cx + xpW <= limitX) {
+                SilverUi.round(graphics, cx, y, xpW, 18, 4, xpOk ? 0x661F3B30 : 0x663A1F24);
+                SilverUi.text(graphics, font, xpTxt, cx + 5, y + 5, xpOk ? SilverUi.OK_GREEN : SilverUi.DANGER);
+            }
+        }
+    }
+
+    private static String formatCleanNumber(double val) {
+        if (Math.abs(val - Math.rint(val)) < 0.01D) {
+            return Long.toString(Math.round(val));
+        }
+        return String.format(java.util.Locale.ROOT, "%.1f", val);
     }
 
     private int drawBandLines(GuiGraphics graphics, Component text, int x, int y, int maxW, int color, int maxLines) {
@@ -1158,11 +1350,12 @@ public final class HunterHandbookScreen extends Screen {
 
         // Exact base stat readout for selected tier
         int sy = y + 72;
+        String swordDmgStr = formatCleanNumber(ht.swordBaseDamage());
         Component stats = weaponsOnly
                 ? Component.translatable(KEY + "codex.forge.tier4_stats",
-                        (int) ht.swordBaseDamage(), Math.round(ht.crossbowDamageMultiplier() * 100), ht.crossbowChargeTicks())
+                        swordDmgStr, Math.round(ht.crossbowDamageMultiplier() * 100), ht.crossbowChargeTicks())
                 : Component.translatable(KEY + "codex.forge.tier_stats",
-                        (int) ht.swordBaseDamage(), ht.armorTotalDefense(), ht.crossbowChargeTicks());
+                        swordDmgStr, ht.armorTotalDefense(), ht.crossbowChargeTicks());
         for (FormattedCharSequence line : font.split(stats, Math.max(40, figureWidth - 10))) {
             graphics.drawString(font, line, cx - font.width(line) / 2, sy, theme.ink(), false);
             sy += 10;
@@ -1200,9 +1393,10 @@ public final class HunterHandbookScreen extends Screen {
             ny += 10;
         }
 
-        // Remaining Siege Discount Charges badge (max 3 per siege win)
+        // Remaining Siege Discount Charges badge
         int charges = data != null ? data.getDiscountCharges() : 0;
-        Component chargeTxt = Component.translatable(KEY + "rep.charges", charges, HunterData.MAX_DISCOUNT_CHARGES);
+        int maxCharges = data != null ? data.maxDiscountCharges() : HunterData.MAX_DISCOUNT_CHARGES;
+        Component chargeTxt = Component.translatable(KEY + "rep.charges", charges, maxCharges);
         int chargeCol = charges > 0 ? SilverUi.OK_GREEN : SilverUi.DANGER;
         SilverUi.centered(graphics, font, chargeTxt, cx, Math.max(ny + 2, y + 60), chargeCol);
 
@@ -1433,6 +1627,16 @@ public final class HunterHandbookScreen extends Screen {
         return Math.min(122, total);
     }
 
+    private static int effectiveMaxTier(@Nullable HunterData data, @Nullable HunterGearKind kind) {
+        if (kind == null) return HunterTier.MAX_TIER;
+        if (data == null) return kind.maxTier();
+        int maxRank = data.maxHunterTier();
+        if (kind.isWeapon() && data.tier4WeaponsEnabled() && maxRank >= HunterTier.MAX_TIER) {
+            return HunterTier.MAX_WEAPON_TIER;
+        }
+        return Math.min(kind.maxTier(), maxRank);
+    }
+
     private static boolean isTrialUnlocked(@Nullable HunterData data, HunterTrialType t) {
         return data != null && data.isHunter() && data.getTierLevel() >= t.requiredTier()
                 && data.getVillageSiegeWins() >= t.requiredSiegeWins();
@@ -1507,7 +1711,7 @@ public final class HunterHandbookScreen extends Screen {
             this.targetY = stageY + dy;
 
             int room = Math.max(40, Math.round(left ? targetX - NODE_RADIUS - 14 : wide - (targetX + NODE_RADIUS + 14)));
-            this.labelWidth = Math.min(room, Math.max(58, font.width(getMessage()) + 16));
+            this.labelWidth = Math.min(room, Math.max(58, font.width(getMessage()) + 36));
             int nLeft = Math.round(targetX) - NODE_RADIUS - 2;
             int nRight = Math.round(targetX) + NODE_RADIUS + 2;
             int boxLeft = left ? nLeft - 6 - labelWidth : nLeft;
@@ -1592,8 +1796,9 @@ public final class HunterHandbookScreen extends Screen {
                     pipsFilled = gd.level();
                     pipsTotal = gd.maxLevelInTier();
                     tagSuffix = " T" + gd.tier();
-                    pulseRing = gd.canAscend(gearKind);
-                    masterStar = gd.isFullyMaxed(gearKind);
+                    int effMax = effectiveMaxTier(data, gearKind);
+                    pulseRing = gd.canAscend(gearKind) && gd.tier() < effMax;
+                    masterStar = gd.isMaxLevelInTier() && gd.tier() >= effMax;
                 }
             } else if (trial != null) {
                 boolean cleared = data != null && data.hasClearedTrial(trial);
@@ -1603,10 +1808,15 @@ public final class HunterHandbookScreen extends Screen {
                 masterStar = cleared;
             } else if (skill != null) {
                 boolean owned = data != null && data.hasSkill(skill);
+                int lvl = owned ? data.getSkillLevel(skill) : 0;
                 long gt = minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0L;
-                boolean ready = owned && gt >= data.cooldownEnd(skill);
+                boolean ready = owned && (data.isNoCooldown() || gt >= data.cooldownEnd(skill));
                 activeState = owned;
                 pulseRing = ready;
+                pipsTotal = HunterSkillRules.MAX_LEVEL;
+                pipsFilled = lvl;
+                tagSuffix = owned ? " Lv." + lvl : "";
+                masterStar = owned && lvl >= HunterSkillRules.MAX_LEVEL;
             }
 
             int col = accentColor(theme, data);

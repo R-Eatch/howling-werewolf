@@ -15,7 +15,6 @@ public final class HunterLifecycleEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            HunterService.deliverPendingBadgeRefund(player);
             HunterApi.get(player).ifPresent(data -> HunterAdvancements.backfill(player, data));
             sync(player);
         }
@@ -24,8 +23,10 @@ public final class HunterLifecycleEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            HunterService.deliverPendingBadgeRefund(player);
-            sync(player);
+            HunterApi.get(player).ifPresent(data -> {
+                data.clearActiveSkillBuffs();
+                HunterNetwork.sync(player, data);
+            });
         }
     }
 

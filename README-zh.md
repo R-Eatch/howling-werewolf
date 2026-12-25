@@ -6,12 +6,18 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.7.0** |
+| Mod 版本 | **1.8.0** |
 | Minecraft Java 版 | 1.21.1 |
 | NeoForge | 21.1.248 或更新的 21.1.x |
 | Java | 21 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.7.0-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 37）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.8.0-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 43）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+
+## v1.8.0
+
+- 银誓猎人可通过狩猎契约晋升、参与村庄守卫战，并在银誓淬火砧强化装备。战胜淬火砧 Alpha 后可升阶至 4 阶武器。
+- 启动前潜行空手右键取回供品，普通空手右键可重试。试炼启动会消耗 4 枚月蚀银核和 1 枚 Alpha 狼人徽章，胜败均不返还。
+- 淬火砧按本次界面显示的选项处理操作，重复请求不会连续扣费。升级时请同时更新客户端和服务端。
 
 ## v1.7.0
 

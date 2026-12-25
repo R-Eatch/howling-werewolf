@@ -16,6 +16,7 @@ public final class HunterAdvancements {
 
     public static void firstTemper(ServerPlayer player) {
         awakened(player);
+        award(player, "guide/hunter_forge_anvil", "has_anvil");
         award(player, "guide/hunter_first_temper");
     }
 
@@ -81,13 +82,17 @@ public final class HunterAdvancements {
     }
 
     private static void award(ServerPlayer player, String path) {
+        award(player, path, CRITERION);
+    }
+
+    private static void award(ServerPlayer player, String path, String criterion) {
         AdvancementHolder advancement = player.getServer().getAdvancements()
                 .get(ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, path));
         if (advancement == null) {
             HowlingWerewolf.LOGGER.warn("Missing hunter guide advancement {}", path);
             return;
         }
-        player.getAdvancements().award(advancement, CRITERION);
+        player.getAdvancements().award(advancement, criterion);
     }
 
     private HunterAdvancements() {}

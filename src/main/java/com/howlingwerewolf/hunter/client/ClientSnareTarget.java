@@ -6,6 +6,7 @@ import com.howlingwerewolf.client.ClientSkillGeometry;
 import com.howlingwerewolf.client.vfx.SkillShaderEngine;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterSkill;
+import com.howlingwerewolf.hunter.ability.HunterSkillRules;
 import com.howlingwerewolf.hunter.ability.SnareTargeting;
 import com.howlingwerewolf.hunter.network.UseHunterSkillPacket;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -54,7 +55,18 @@ public final class ClientSnareTarget {
         LocalPlayer player = mc.player;
         if (cancel() || player == null || mc.screen != null || !player.isAlive() || player.isSpectator()) return;
         var data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.isHunter() || !data.hunterPathEnabled()) return;
+        if (data == null) return;
+        if (data.hasHunterOath() && !data.hunterPathEnabled()) {
+            player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        if (!data.isHunter()) return;
+        if (!data.skillsEnabled()) {
+            player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.skills_disabled")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
         if (!data.hasSkill(HunterSkill.SILVER_SNARE)) {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.skill_locked",
                     HunterSkill.SILVER_SNARE.requiredTier()).withStyle(ChatFormatting.RED), true);
@@ -78,7 +90,7 @@ public final class ClientSnareTarget {
         if (!mc.options.keyAttack.isDown()) consumeHeldAttack = false;
         if (caster == null) return;
         if (mc.player != caster || mc.screen != null || !caster.isAlive() || caster.isSpectator()
-                || !HunterApi.get(caster).map(d -> d.isHunter() && d.hasSkill(HunterSkill.SILVER_SNARE)).orElse(false)) {
+                || !HunterApi.get(caster).map(d -> d.isHunter() && d.skillsEnabled() && d.hasSkill(HunterSkill.SILVER_SNARE)).orElse(false)) {
             cancel();
         } else {
             update();
@@ -97,7 +109,13 @@ public final class ClientSnareTarget {
         reachable = prev.reachable();
         previewArc = prev.arc();
         blockedAt = prev.blockedAt();
-        sampleRingHeights(caster.level(), point, (float) SnareTargeting.SNARE_RADIUS);
+        sampleRingHeights(caster.level(), point, currentSnareRadius());
+    }
+
+    private static float currentSnareRadius() {
+        if (caster == null) return (float) SnareTargeting.SNARE_RADIUS;
+        int lvl = HunterApi.get(caster).map(d -> d.getSkillLevel(HunterSkill.SILVER_SNARE)).orElse(1);
+        return (float) HunterSkillRules.snare(lvl).radius();
     }
 
     private static void sampleRingHeights(Level level, Vec3 center, float radius) {
@@ -165,7 +183,7 @@ public final class ClientSnareTarget {
         PoseStack poses = event.getPoseStack();
         Camera camera = event.getCamera();
         Vec3 camPos = camera.getPosition();
-        float radius = (float) SnareTargeting.SNARE_RADIUS;
+        float radius = currentSnareRadius();
         double timeSec = (caster.level().getGameTime() + partialTick) / 20.0D;
         int tint = reachable ? TINT_REACHABLE : TINT_BLOCKED;
         int accent = reachable ? TINT_REACHABLE_ACCENT : TINT_BLOCKED_ACCENT;

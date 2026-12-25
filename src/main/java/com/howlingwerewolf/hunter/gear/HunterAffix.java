@@ -13,29 +13,29 @@ import java.util.List;
  * Per-item stack caps keep fully ascended Tier 3 +5 builds balanced against maxed Lv.20 Werewolves.
  */
 public enum HunterAffix implements StringRepresentable {
-    // --- Armor affixes (6; sum of maxRanks = 29 >= 20 total tempering rolls across T0-T2) ---
-    ARMOR("armor", HunterGearKind.ARMOR, 0.35D, 5, false),
-    TOUGHNESS("toughness", HunterGearKind.ARMOR, 0.40D, 5, false),
-    WEREWOLF_DR("werewolf_dr", HunterGearKind.ARMOR, 0.015D, 5, true),
-    MAX_HEALTH("max_health", HunterGearKind.ARMOR, 1.0D, 4, false),
-    MOVE_SPEED("move_speed", HunterGearKind.ARMOR, 0.02D, 5, true),
+    // --- Armor affixes (6; sum of maxRanks = 25 >= 20 total tempering rolls across T0-T2) ---
+    ARMOR("armor", HunterGearKind.ARMOR, 0.25D, 4, false),
+    TOUGHNESS("toughness", HunterGearKind.ARMOR, 0.25D, 4, false),
+    WEREWOLF_DR("werewolf_dr", HunterGearKind.ARMOR, 0.005D, 4, true),
+    MAX_HEALTH("max_health", HunterGearKind.ARMOR, 0.50D, 3, false),
+    MOVE_SPEED("move_speed", HunterGearKind.ARMOR, 0.015D, 5, true),
     KNOCKBACK_RESIST("knockback_resist", HunterGearKind.ARMOR, 0.04D, 5, true),
 
-    // --- Silver Sword affixes (6) ---
-    ATTACK_DAMAGE("attack_damage", HunterGearKind.SWORD, 0.8D, 8, false),
-    ATTACK_SPEED("attack_speed", HunterGearKind.SWORD, 0.08D, 6, false),
-    SWORD_LIFESTEAL("sword_lifesteal", HunterGearKind.SWORD, 0.025D, 8, true),
-    SWORD_HELD_SPEED("sword_held_speed", HunterGearKind.SWORD, 0.03D, 8, true),
-    SWORD_CRIT("sword_crit", HunterGearKind.SWORD, 0.06D, 8, true),
-    SWORD_WEREWOLF_DMG("sword_werewolf_dmg", HunterGearKind.SWORD, 0.06D, 8, true),
+    // --- Silver Sword affixes (6; sum of maxRanks = 38 >= 20) ---
+    ATTACK_DAMAGE("attack_damage", HunterGearKind.SWORD, 0.55D, 8, false),
+    ATTACK_SPEED("attack_speed", HunterGearKind.SWORD, 0.06D, 6, false),
+    SWORD_LIFESTEAL("sword_lifesteal", HunterGearKind.SWORD, 0.015D, 6, true),
+    SWORD_HELD_SPEED("sword_held_speed", HunterGearKind.SWORD, 0.02D, 6, true),
+    SWORD_CRIT("sword_crit", HunterGearKind.SWORD, 0.04D, 6, true),
+    SWORD_WEREWOLF_DMG("sword_werewolf_dmg", HunterGearKind.SWORD, 0.025D, 6, true),
 
-    // --- Silver-Oath Crossbow affixes (6) ---
-    BOLT_DAMAGE("bolt_damage", HunterGearKind.CROSSBOW, 0.07D, 8, true),
-    RELOAD_SPEED("reload_speed", HunterGearKind.CROSSBOW, 1.0D, 8, false),
-    CROSSBOW_LIFESTEAL("crossbow_lifesteal", HunterGearKind.CROSSBOW, 0.025D, 8, true),
-    CROSSBOW_HELD_SPEED("crossbow_held_speed", HunterGearKind.CROSSBOW, 0.035D, 8, true),
-    CROSSBOW_CRIT("crossbow_crit", HunterGearKind.CROSSBOW, 0.06D, 8, true),
-    CROSSBOW_WEREWOLF_DMG("crossbow_werewolf_dmg", HunterGearKind.CROSSBOW, 0.08D, 8, true);
+    // --- Silver-Oath Crossbow affixes (6; sum of maxRanks = 36 >= 20) ---
+    BOLT_DAMAGE("bolt_damage", HunterGearKind.CROSSBOW, 0.05D, 6, true),
+    RELOAD_SPEED("reload_speed", HunterGearKind.CROSSBOW, 1.0D, 6, false),
+    CROSSBOW_LIFESTEAL("crossbow_lifesteal", HunterGearKind.CROSSBOW, 0.015D, 6, true),
+    CROSSBOW_HELD_SPEED("crossbow_held_speed", HunterGearKind.CROSSBOW, 0.025D, 6, true),
+    CROSSBOW_CRIT("crossbow_crit", HunterGearKind.CROSSBOW, 0.04D, 6, true),
+    CROSSBOW_WEREWOLF_DMG("crossbow_werewolf_dmg", HunterGearKind.CROSSBOW, 0.03D, 6, true);
 
     public static final Codec<HunterAffix> CODEC = StringRepresentable.fromEnum(HunterAffix::values);
 
@@ -57,7 +57,8 @@ public enum HunterAffix implements StringRepresentable {
     public String getSerializedName() { return id; }
     public String id() { return id; }
     public HunterGearKind kind() { return kind; }
-    public double perRank() { return perRank; }
+    public double defaultPerRank() { return perRank; }
+    public double perRank() { return com.howlingwerewolf.hunter.HunterApi.affixPerRank(this); }
     public int maxRanks() { return maxRanks; }
     public boolean isPercent() { return percent; }
 
@@ -70,7 +71,7 @@ public enum HunterAffix implements StringRepresentable {
     }
 
     public String formatValue(int ranks) {
-        double total = perRank * ranks;
+        double total = perRank() * ranks;
         if (this == RELOAD_SPEED) {
             return "-" + Math.round(total) + "t";
         }

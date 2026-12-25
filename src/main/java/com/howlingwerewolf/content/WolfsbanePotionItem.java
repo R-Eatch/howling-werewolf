@@ -65,10 +65,13 @@ public final class WolfsbanePotionItem extends Item {
                     WerewolfFormService.resetAll(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.cured")
                             .withStyle(ChatFormatting.GREEN));
+                } else if (!com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
+                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                            .withStyle(ChatFormatting.GRAY));
                 } else if (HunterApi.isHunter(player)) {
                     HunterService.grantWolfsbaneRefresher(player);
                 } else if (!HunterService.awakenFromWolfsbane(player)) {
-                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.wolfsbane_poisoned")
+                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
                             .withStyle(ChatFormatting.GRAY));
                 }
             });

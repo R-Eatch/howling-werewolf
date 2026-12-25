@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -37,6 +38,7 @@ public final class SilverForgeMenu extends AbstractContainerMenu {
 
     private final ContainerLevelAccess access;
     private final Player owner;
+    private final DataSlot offerRevision = DataSlot.standalone();
     private final SimpleContainer gearSlot = new SimpleContainer(1) {
         @Override
         public void setChanged() {
@@ -53,6 +55,7 @@ public final class SilverForgeMenu extends AbstractContainerMenu {
         super(HunterMenus.SILVER_FORGE.get(), containerId);
         this.access = access;
         this.owner = playerInventory.player;
+        addDataSlot(offerRevision);
 
         addSlot(new Slot(gearSlot, 0, GEAR_SLOT_X, GEAR_SLOT_Y) {
             @Override
@@ -80,12 +83,19 @@ public final class SilverForgeMenu extends AbstractContainerMenu {
         return gearSlot.getItem(0);
     }
 
+    public int offerRevision() {
+        return offerRevision.get();
+    }
+
     private void onGearChanged() {
+        if (owner.level().isClientSide) return;
+        // Data slots travel as signed shorts. Reserve zero for a menu without an offer.
+        offerRevision.set(offerRevision.get() % Short.MAX_VALUE + 1);
         ItemStack stack = gearSlot.getItem(0);
-        if (!owner.level().isClientSide && HunterForgeRules.isForgeable(stack)) {
+        if (HunterForgeRules.isForgeable(stack)) {
             HunterForgeRules.ensurePendingChoices(stack, owner.getRandom());
-            broadcastChanges();
         }
+        broadcastChanges();
     }
 
     public boolean performEnhance(ServerPlayer player, int choiceIndex) {
@@ -177,7 +187,7 @@ public final class SilverForgeMenu extends AbstractContainerMenu {
                     server.sendParticles(ParticleTypes.CLOUD, cx, cy + 0.1, cz, 10, 0.25, 0.18, 0.25, 0.04);
                 }
                 case ASCEND -> {
-                    server.playSound(null, pos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 1.05F, 1.12F);
+                    server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.05F, 1.15F);
                     server.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.95F, 1.25F);
                     server.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.95F, 0.88F);
                     server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, cx, cy + 0.3, cz, 28, 0.45, 0.65, 0.45, 0.06);
@@ -229,7 +239,12 @@ public final class SilverForgeMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, HunterBlocks.SILVER_FORGE_ANVIL.get());
+        return player == owner
+                && com.howlingwerewolf.hunter.HunterApi.get(player)
+                        .map(d -> d.hunterPathEnabled() && d.forgingEnabled()).orElse(false)
+                && stillValid(access, player, HunterBlocks.SILVER_FORGE_ANVIL.get())
+                && access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof SilverForgeBlockEntity anvil
+                        && !anvil.isTrialActive(), true);
     }
 
     @Override

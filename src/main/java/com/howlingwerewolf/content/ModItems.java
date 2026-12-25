@@ -30,7 +30,7 @@ public final class ModItems {
     public static final DeferredItem<Item> ALPHA_WEREWOLF_BADGE = ITEMS.register("alpha_werewolf_badge",
             AlphaWerewolfBadgeItem::new);
     public static final DeferredItem<SwordItem> SILVER_SWORD = ITEMS.register("silver_sword",
-            () -> new SwordItem(Tiers.IRON, new Item.Properties()
+            () -> new SilverSwordItem(Tiers.IRON, new Item.Properties()
                     .attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4F))));
     public static final DeferredItem<HunterCrossbowItem> HUNTER_CROSSBOW = ITEMS.register("hunter_crossbow",
             () -> new HunterCrossbowItem(new Item.Properties()));

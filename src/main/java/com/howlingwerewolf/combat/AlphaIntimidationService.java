@@ -71,7 +71,7 @@ public final class AlphaIntimidationService {
 
     public static boolean isAlphaAuraActive(ServerPlayer player, WerewolfData data) {
         return player.isAlive() && !player.isSpectator()
-                && HWConfig.ENABLE_ALPHA_INTIMIDATION.get()
+                && (!HWConfig.SPEC.isLoaded() || HWConfig.ENABLE_ALPHA_INTIMIDATION.get())
                 && data.isWerewolf() && data.hasDefeatedAlpha()
                 && data.isTransformed();
     }
@@ -119,14 +119,23 @@ public final class AlphaIntimidationService {
             if (mob.distanceToSqr(player) > radius * radius) continue;
             if (mob.getTarget() == player) mob.setTarget(null);
             if (mob.getLastHurtByMob() == player) mob.setLastHurtByMob(null);
-            if (mob.getNavigation().isDone() || mob.tickCount % 10 == 0) {
+            boolean walkingTowardAlpha = false;
+            var currentPath = mob.getNavigation().getPath();
+            if (currentPath != null && !currentPath.isDone()) {
+                var targetNode = currentPath.getTarget();
+                double targetDistSq = playerPos.distanceToSqr(targetNode.getX() + 0.5D, targetNode.getY(), targetNode.getZ() + 0.5D);
+                if (targetDistSq < mob.distanceToSqr(player)) {
+                    walkingTowardAlpha = true;
+                }
+            }
+            if (mob.getNavigation().isDone() || player.tickCount % 10 == 0 || walkingTowardAlpha) {
                 Vec3 escape = DefaultRandomPos.getPosAway(mob, 12, 5, playerPos);
                 if (escape != null && escape.distanceToSqr(playerPos) > mob.distanceToSqr(player)) {
                     mob.getNavigation().moveTo(escape.x, escape.y, escape.z, speed);
                 }
             }
-            long lastCue = LAST_FEAR_CUE.getOrDefault(mob, Long.MIN_VALUE);
-            if (now - lastCue >= CUE_COOLDOWN_TICKS) {
+            Long lastCue = LAST_FEAR_CUE.get(mob);
+            if (lastCue == null || now < lastCue || now - lastCue >= CUE_COOLDOWN_TICKS) {
                 LAST_FEAR_CUE.put(mob, now);
                 level.sendParticles(ParticleTypes.SPLASH, mob.getX(), mob.getY() + mob.getBbHeight() + 0.25D,
                         mob.getZ(), 5, 0.2D, 0.15D, 0.2D, 0.02D);

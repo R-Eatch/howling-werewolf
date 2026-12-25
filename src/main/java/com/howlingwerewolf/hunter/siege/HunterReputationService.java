@@ -40,10 +40,9 @@ import java.util.WeakHashMap;
 /**
  * Applies Silver-Oath Reputation trade discounts cleanly without leaking between players:
  * - Villagers: applies additive discount only when MerchantMenu opens (preserving vanilla zombie-cure/gossip
- *   discounts) and restores exact deltas when the trade window closes.
+ *   discounts). Villager.stopTrading resets prices before PlayerContainerEvent.Close.
  * - Silver-Oath Moonwardens: strips any prior rep-gated shelves before re-populating per-visitor so
- *   non-hunters never see high-reputation stock, and requires an Alpha Werewolf Badge for Tier 3 contracts
- *   to eliminate emerald-to-badge duplication exploits.
+ *   non-hunters never see high-reputation stock.
  */
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class HunterReputationService {
@@ -56,7 +55,9 @@ public final class HunterReputationService {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void captureVillagerInteraction(PlayerInteractEvent.EntityInteract event) {
         if (event.getLevel().isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isSecondaryUseActive()) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || (player.isSecondaryUseActive()
+                        && (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()))) return;
         if (!(event.getTarget() instanceof Villager villager) || !villager.isAlive()
                 || villager.isBaby() || villager.isSleeping() || villager.isTrading()) return;
         HunterData data = HunterApi.get(player).orElse(null);
@@ -110,10 +111,12 @@ public final class HunterReputationService {
         if (!discountedOffer) return;
 
         HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.consumeDiscountCharge()) return;
-        HunterNetwork.sync(player, data);
-        notifyDiscountCharge(player, data);
-        if (!data.hasDiscountCharges()) {
+        boolean consumed = data != null && data.consumeDiscountCharge();
+        if (consumed) {
+            HunterNetwork.sync(player, data);
+            notifyDiscountCharge(player, data);
+        }
+        if (!consumed || !data.hasDiscountCharges()) {
             restoreActiveVillagerDiscount(player);
             if (player.containerMenu instanceof MerchantMenu menu) {
                 player.sendMerchantOffers(menu.containerId, villager.getOffers(),
@@ -123,14 +126,36 @@ public final class HunterReputationService {
         }
     }
 
-    /** Consumes 1 siege discount charge on a discounted Silver-Oath Moonwarden trade; refreshes offers live on 0. */
+    /** Consumes 1 siege discount charge & persists Hunter offer uses on Moonwarden trade; refreshes live on 0 or disable. */
     public static void onWardenTradeCompleted(ServerPlayer player, SettlementLeaderEntity warden, MerchantOffer offer) {
-        if (offer.getSpecialPriceDiff() >= 0) return;
+        onWardenTradeCompleted(player, warden, offer, null);
+    }
+
+    public static void onWardenTradeCompleted(ServerPlayer player, SettlementLeaderEntity warden, MerchantOffer offer,
+                                              @org.jetbrains.annotations.Nullable Map<String, Integer> hunterOfferUses) {
+        if (hunterOfferUses != null) {
+            String key = hunterOfferKey(offer);
+            if (key != null) {
+                hunterOfferUses.put(key, Math.min(offer.getMaxUses(), offer.getUses()));
+            }
+        }
         HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.consumeDiscountCharge()) return;
-        HunterNetwork.sync(player, data);
-        notifyDiscountCharge(player, data);
-        if (!data.hasDiscountCharges()) {
+        if (data == null || !data.isHunter()) {
+            for (MerchantOffer o : warden.getOffers()) {
+                o.resetSpecialPriceDiff();
+            }
+            if (player.containerMenu instanceof MerchantMenu) {
+                player.closeContainer();
+            }
+            return;
+        }
+        if (offer.getSpecialPriceDiff() >= 0) return;
+        boolean consumed = data.consumeDiscountCharge();
+        if (consumed) {
+            HunterNetwork.sync(player, data);
+            notifyDiscountCharge(player, data);
+        }
+        if (!consumed || !data.hasDiscountCharges()) {
             for (MerchantOffer o : warden.getOffers()) {
                 o.resetSpecialPriceDiff();
             }
@@ -145,7 +170,7 @@ public final class HunterReputationService {
         int remaining = data.getDiscountCharges();
         if (remaining > 0) {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.discount_used",
-                    remaining, HunterData.MAX_DISCOUNT_CHARGES).withStyle(ChatFormatting.AQUA), true);
+                    remaining, data.maxDiscountCharges()).withStyle(ChatFormatting.AQUA), true);
         } else {
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.discount_exhausted")
                     .withStyle(ChatFormatting.YELLOW));
@@ -169,13 +194,18 @@ public final class HunterReputationService {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
+        for (ServerPlayer player : new ArrayList<>(ACTIVE_VILLAGER_DISCOUNTS.keySet())) {
+            restoreActiveVillagerDiscount(player);
+        }
         PENDING_VILLAGER.clear();
         ACTIVE_VILLAGER_DISCOUNTS.clear();
     }
 
     private static void restoreActiveVillagerDiscount(ServerPlayer player) {
         ActiveVillagerDiscount active = ACTIVE_VILLAGER_DISCOUNTS.remove(player);
-        if (active == null) return;
+        // Only undo our discount while the same trade session is still active. Adding
+        // it back after vanilla reset would charge the next customer a premium.
+        if (active == null || active.villager().getTradingPlayer() != player) return;
         for (OfferDelta delta : active.deltas()) {
             delta.offer().addToSpecialPriceDiff(delta.appliedDelta());
         }
@@ -189,8 +219,44 @@ public final class HunterReputationService {
                 || (costA.is(HunterItems.WOLF_FANG.get()) && result.is(ModItems.WEREWOLF_PELT.get()));
     }
 
+    private static @org.jetbrains.annotations.Nullable String hunterOfferKey(MerchantOffer offer) {
+        ItemStack costA = offer.getBaseCostA();
+        ItemStack result = offer.getResult();
+        if (costA.is(ModItems.WEREWOLF_PELT.get()) && result.is(HunterItems.WOLF_FANG.get())) return "pelt_to_fang";
+        if (costA.is(HunterItems.WOLF_FANG.get()) && result.is(ModItems.WEREWOLF_PELT.get())) return "fang_to_pelt";
+        if (costA.is(ModItems.SILVER_INGOT.get()) && result.is(HunterItems.LUNAR_QUENCH_DUST.get())) return "silver_to_dust";
+        if (costA.is(HunterItems.WOLF_FANG.get()) && result.is(HunterItems.SILVER_REPAIR_KIT.get())) return "fang_to_kit";
+        if (result.is(HunterBlocks.SILVER_FORGE_ANVIL.get().asItem())) return "rep1_anvil";
+        if (costA.is(Items.EMERALD) && result.is(HunterItems.LUNAR_QUENCH_DUST.get())) return "rep1_dust";
+        if (costA.is(Items.EMERALD) && result.is(HunterItems.SILVER_REPAIR_KIT.get())) return "rep1_kit";
+        if (result.is(HunterItems.CONTRACT_FOREST_PURGE.get())) return "rep2_contract1";
+        if (result.is(HunterItems.CONTRACT_TRIBE_CRACKDOWN.get())) return "rep2_contract2";
+        if (costA.is(Items.EMERALD) && result.is(HunterItems.WOLF_FANG.get())) return "rep4_fang";
+        if (result.is(HunterItems.CONTRACT_MOON_RECKONING.get())) return "rep4_contract3";
+        return null;
+    }
+
+    private static void addTrackedOffer(MerchantOffers offers, MerchantOffer offer,
+                                        @org.jetbrains.annotations.Nullable Map<String, Integer> hunterOfferUses) {
+        if (hunterOfferUses != null) {
+            String key = hunterOfferKey(offer);
+            if (key != null) {
+                int used = Math.clamp(hunterOfferUses.getOrDefault(key, 0), 0, offer.getMaxUses());
+                for (int i = 0; i < used; i++) {
+                    offer.increaseUses();
+                }
+            }
+        }
+        offers.add(offer);
+    }
+
     /** Prepares Moonwarden offers dynamically per visitor — never leaks exclusive shelves to non-hunters. */
     public static void prepareWardenOffers(ServerPlayer visitor, MerchantOffers offers) {
+        prepareWardenOffers(visitor, offers, null);
+    }
+
+    public static void prepareWardenOffers(ServerPlayer visitor, MerchantOffers offers,
+                                           @org.jetbrains.annotations.Nullable Map<String, Integer> hunterOfferUses) {
         Set<Item> exclusiveItems = Set.of(
                 HunterBlocks.SILVER_FORGE_ANVIL.get().asItem(),
                 HunterItems.LUNAR_QUENCH_DUST.get(),
@@ -210,42 +276,42 @@ public final class HunterReputationService {
         // Hunter-exclusive drop-rate balanced barter & field-supply offers (available to all Silver-Oath Hunters):
         // Pelts (50% + Looting) are more plentiful than Fangs (50-60% fixed), so 3 Pelts -> 1 Fang and 2 Fangs -> 3 Pelts.
         // Round-trip 6 Pelts -> 2 Fangs -> 3 Pelts is strictly non-profitable and exempt from reputation discounts.
-        offers.add(new MerchantOffer(
+        addTrackedOffer(offers, new MerchantOffer(
                 new ItemCost(ModItems.WEREWOLF_PELT.get(), 3), Optional.empty(),
-                new ItemStack(HunterItems.WOLF_FANG.get(), 1), 6, 0, 0.0F));
-        offers.add(new MerchantOffer(
+                new ItemStack(HunterItems.WOLF_FANG.get(), 1), 6, 0, 0.0F), hunterOfferUses);
+        addTrackedOffer(offers, new MerchantOffer(
                 new ItemCost(HunterItems.WOLF_FANG.get(), 2), Optional.empty(),
-                new ItemStack(ModItems.WEREWOLF_PELT.get(), 3), 6, 0, 0.0F));
-        offers.add(new MerchantOffer(
+                new ItemStack(ModItems.WEREWOLF_PELT.get(), 3), 6, 0, 0.0F), hunterOfferUses);
+        addTrackedOffer(offers, new MerchantOffer(
                 new ItemCost(ModItems.SILVER_INGOT.get(), 4),
                 Optional.of(new ItemCost(Items.EMERALD, 2)),
-                new ItemStack(HunterItems.LUNAR_QUENCH_DUST.get(), 2), 4, 0, 0.0F));
-        offers.add(new MerchantOffer(
+                new ItemStack(HunterItems.LUNAR_QUENCH_DUST.get(), 2), 4, 0, 0.0F), hunterOfferUses);
+        addTrackedOffer(offers, new MerchantOffer(
                 new ItemCost(HunterItems.WOLF_FANG.get(), 2),
                 Optional.of(new ItemCost(ModItems.SILVER_INGOT.get(), 2)),
-                new ItemStack(HunterItems.SILVER_REPAIR_KIT.get(), 1), 4, 0, 0.0F));
+                new ItemStack(HunterItems.SILVER_REPAIR_KIT.get(), 1), 4, 0, 0.0F), hunterOfferUses);
 
         int rep = data.getReputationLevel();
         if (rep >= 1) {
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 16), Optional.empty(),
-                    new ItemStack(HunterBlocks.SILVER_FORGE_ANVIL.get(), 1), 1, 0, 0.0F));
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 8), Optional.empty(),
-                    new ItemStack(HunterItems.LUNAR_QUENCH_DUST.get(), 2), 4, 0, 0.0F));
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 10), Optional.empty(),
-                    new ItemStack(HunterItems.SILVER_REPAIR_KIT.get(), 2), 4, 0, 0.0F));
+            addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 16), Optional.empty(),
+                    new ItemStack(HunterBlocks.SILVER_FORGE_ANVIL.get(), 1), 1, 0, 0.0F), hunterOfferUses);
+            addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 8), Optional.empty(),
+                    new ItemStack(HunterItems.LUNAR_QUENCH_DUST.get(), 2), 4, 0, 0.0F), hunterOfferUses);
+            addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 10), Optional.empty(),
+                    new ItemStack(HunterItems.SILVER_REPAIR_KIT.get(), 2), 4, 0, 0.0F), hunterOfferUses);
         }
         if (rep >= 2) {
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 10), Optional.empty(),
-                    new ItemStack(HunterItems.CONTRACT_FOREST_PURGE.get(), 1), 2, 0, 0.0F));
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 18), Optional.empty(),
-                    new ItemStack(HunterItems.CONTRACT_TRIBE_CRACKDOWN.get(), 1), 2, 0, 0.0F));
+            addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 10), Optional.empty(),
+                    new ItemStack(HunterItems.CONTRACT_FOREST_PURGE.get(), 1), 2, 0, 0.0F), hunterOfferUses);
+            addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 18), Optional.empty(),
+                    new ItemStack(HunterItems.CONTRACT_TRIBE_CRACKDOWN.get(), 1), 2, 0, 0.0F), hunterOfferUses);
         }
         if (rep >= 4) {
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 12), Optional.empty(),
-                    new ItemStack(HunterItems.WOLF_FANG.get(), 2), 3, 0, 0.0F));
-            offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 24),
+            addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 12), Optional.empty(),
+                    new ItemStack(HunterItems.WOLF_FANG.get(), 2), 3, 0, 0.0F), hunterOfferUses);
+            addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 24),
                     Optional.of(new ItemCost(ModItems.MOONBANE_PEARL.get(), 1)),
-                    new ItemStack(HunterItems.CONTRACT_MOON_RECKONING.get(), 1), 2, 0, 0.0F));
+                    new ItemStack(HunterItems.CONTRACT_MOON_RECKONING.get(), 1), 2, 0, 0.0F), hunterOfferUses);
         }
 
         if (data.hasDiscountCharges()) {

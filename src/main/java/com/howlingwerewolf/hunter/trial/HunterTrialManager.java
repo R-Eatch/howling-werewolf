@@ -10,6 +10,7 @@ import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterTier;
+import com.howlingwerewolf.hunter.HunterService;
 import com.howlingwerewolf.hunter.HunterTrialType;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.gear.HunterEquipmentEvents;
@@ -40,7 +41,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -56,7 +58,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * Authoritative runtime for the three Silver-Oath Hunter promotion trials:
  * - Explicitly tracks killed trial mobs (chunk unloads or portals can never award a free win)
  * - Blocks dimension travel on trial mobs and safely probes collision-free blink destinations
- * - Defers Tier 3 failure Alpha Badge refunds via HunterData on death so they are never lost
  * - Clears all active state cleanly on ServerStoppingEvent
  */
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
@@ -73,7 +74,6 @@ public final class HunterTrialManager {
         final boolean fullMoonBonus;
         final ServerBossEvent bossBar;
         final Set<UUID> activeMobIds = new HashSet<>();
-        final Set<UUID> killedMobIds = new HashSet<>();
         UUID bossId;
         boolean bossDroppedCores;
         int wave;
@@ -109,7 +109,20 @@ public final class HunterTrialManager {
 
     public static boolean tryStart(ServerPlayer player, HunterTrialType trial, boolean adminForced) {
         HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.isHunter() || !data.hunterPathEnabled()) {
+        if (!HunterApi.canParticipate(player) || data == null) return false;
+        if (!data.hunterPathEnabled()) {
+            reject(player, "message.howlingwerewolf.hunter.path_disabled");
+            return false;
+        }
+        if (!data.trialsEnabled()) {
+            reject(player, "message.howlingwerewolf.hunter.trials_disabled");
+            return false;
+        }
+        if (trial.targetTier() > data.maxHunterTier()) {
+            reject(player, "message.howlingwerewolf.hunter.trial.tier_capped", data.maxHunterTier());
+            return false;
+        }
+        if ((!data.isHunter() && !adminForced) || HunterService.hasWolfBlood(player)) {
             reject(player, "message.howlingwerewolf.hunter.trial.not_hunter");
             return false;
         }
@@ -153,6 +166,12 @@ public final class HunterTrialManager {
 
         ActiveTrial active = new ActiveTrial(player, trial);
         ACTIVE.put(player.getUUID(), active);
+        if (!spawnWave(active, player, 1)) {
+            ACTIVE.remove(player.getUUID());
+            cleanupTrial(active, player, true);
+            return false;
+        }
+        if (adminForced && !data.isHunter()) HunterService.ensureHunter(player);
         if (!adminForced) {
             data.setLastContractUseDay(day);
             HunterNetwork.sync(player, data);
@@ -163,7 +182,7 @@ public final class HunterTrialManager {
                 active.center.getZ() + 0.5, 40, 1.4, 1.0, 1.4, 0.08);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.begin", trial.displayName())
                 .withStyle(ChatFormatting.AQUA));
-        spawnWave(active, player, 1);
+        announceWave(active, player);
         return true;
     }
 
@@ -174,14 +193,24 @@ public final class HunterTrialManager {
         }
     }
 
+    // A saved contract mob is only valid while the original in-memory encounter still owns it.
     @SubscribeEvent
-    public static void onTrialMobDeath(LivingDeathEvent event) {
+    public static void onMobReload(EntityJoinLevelEvent event) {
+        Entity mob = event.getEntity();
+        if (!event.loadedFromDisk() || event.getLevel().isClientSide || !mob.getTags().contains(TRIAL_MOB_TAG)) return;
+        if (ACTIVE.values().stream().noneMatch(t -> t.level == event.getLevel() && t.activeMobIds.contains(mob.getUUID()))) {
+            event.setCanceled(true);
+        }
+    }
+
+    // Drops are emitted only after the cancellable LivingDeathEvent has completed.
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onTrialMobDeath(LivingDropsEvent event) {
         if (event.getEntity().level().isClientSide) return;
         if (!event.getEntity().getTags().contains(TRIAL_MOB_TAG)) return;
         UUID id = event.getEntity().getUUID();
         for (ActiveTrial trial : ACTIVE.values()) {
             if (trial.activeMobIds.remove(id)) {
-                trial.killedMobIds.add(id);
                 if (trial.type == HunterTrialType.MOON_RECKONING && id.equals(trial.bossId) && !trial.bossDroppedCores) {
                     ServerPlayer owner = trial.level.getServer().getPlayerList().getPlayer(trial.ownerId);
                     if (owner != null && HunterApi.tierLevel(owner) >= HunterTier.MAX_TIER) {
@@ -224,14 +253,15 @@ public final class HunterTrialManager {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         for (ActiveTrial trial : ACTIVE.values()) {
-            trial.bossBar.removeAllPlayers();
+            cleanupTrial(trial, null, false);
         }
         ACTIVE.clear();
     }
 
     private static boolean tickTrial(ActiveTrial trial) {
         ServerPlayer owner = trial.level.getServer().getPlayerList().getPlayer(trial.ownerId);
-        if (owner == null || !owner.isAlive() || owner.serverLevel() != trial.level
+        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
+                || !HunterApi.canParticipate(owner) || owner.serverLevel() != trial.level
                 || trial.level.getDifficulty() == Difficulty.PEACEFUL
                 || !HunterApi.isHunter(owner)) {
             cleanupTrial(trial, owner, true);
@@ -278,8 +308,7 @@ public final class HunterTrialManager {
                         bossProgress = Mth.clamp(mob.getHealth() / Math.max(1.0F, mob.getMaxHealth()), 0.0F, 1.0F);
                     }
                 } else {
-                    trial.activeMobIds.remove(id);
-                    trial.killedMobIds.add(id);
+                    missing = true; // No confirmed death, e.g. another mod canceled it.
                 }
             } else {
                 // Entity unloaded or vanished without death event — NEVER treat as killed!
@@ -308,7 +337,11 @@ public final class HunterTrialManager {
 
         if (trial.activeMobIds.isEmpty()) {
             if (trial.wave < trial.type.waveCount()) {
-                spawnWave(trial, owner, trial.wave + 1);
+                if (!spawnWave(trial, owner, trial.wave + 1)) {
+                    cleanupTrial(trial, owner, true);
+                    return false;
+                }
+                announceWave(trial, owner);
             } else {
                 completeVictory(trial, owner);
                 return false;
@@ -317,30 +350,32 @@ public final class HunterTrialManager {
         return true;
     }
 
-    private static void spawnWave(ActiveTrial trial, ServerPlayer owner, int wave) {
+    private static void announceWave(ActiveTrial trial, ServerPlayer owner) {
+        owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.wave",
+                trial.type.displayName(), trial.wave, trial.type.waveCount()).withStyle(ChatFormatting.GOLD));
+        trial.level.playSound(null, trial.center, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.9F, 1.15F);
+    }
+
+    private static boolean spawnWave(ActiveTrial trial, ServerPlayer owner, int wave) {
         trial.wave = wave;
         trial.activeMobIds.clear();
         Difficulty diff = trial.level.getDifficulty();
         double diffScale = diff == Difficulty.HARD ? 1.25D : (diff == Difficulty.EASY ? 0.80D : 1.0D);
 
-        owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.wave",
-                trial.type.displayName(), wave, trial.type.waveCount()).withStyle(ChatFormatting.GOLD));
-        trial.level.playSound(null, trial.center, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.9F, 1.15F);
-
         switch (trial.type) {
             case FOREST_PURGE -> {
                 if (wave == 1) {
                     for (int i = 0; i < 4; i++) {
-                        spawnTrialWolf(trial, owner, false, 34.0D * diffScale, 6.0D * diffScale, 1.0D, null);
+                        if (spawnTrialWolf(trial, owner, false, 30.0D * diffScale, 5.5D * diffScale, 1.0D, null) == null) return false;
                     }
                 } else {
                     for (int i = 0; i < 2; i++) {
-                        spawnTrialWolf(trial, owner, false, 36.0D * diffScale, 6.5D * diffScale, 1.0D, null);
+                        if (spawnTrialWolf(trial, owner, false, 32.0D * diffScale, 6.0D * diffScale, 1.0D, null) == null) return false;
                     }
-                    Mob boss = spawnTrialWolf(trial, owner, false, 135.0D * diffScale, 9.5D * diffScale, 1.22D,
+                    Mob boss = spawnTrialWolf(trial, owner, false, 120.0D * diffScale, 8.5D * diffScale, 1.22D,
                             Component.translatable("entity.howlingwerewolf.hunter_boss.forest_purge").withStyle(ChatFormatting.AQUA));
                     if (boss != null) {
-                        setAttr(boss, Attributes.ARMOR, 6.0D);
+                        setAttr(boss, Attributes.ARMOR, 5.0D);
                         setAttr(boss, Attributes.MOVEMENT_SPEED, 0.34D);
                         trial.bossId = boss.getUUID();
                     }
@@ -349,17 +384,18 @@ public final class HunterTrialManager {
             case TRIBE_CRACKDOWN -> {
                 if (wave == 1) {
                     for (int i = 0; i < 4; i++) {
-                        Mob m = spawnTrialWolf(trial, owner, true, 46.0D * diffScale, 8.0D * diffScale, 1.05D, null);
-                        if (m != null) m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 120, 0));
+                        Mob m = spawnTrialWolf(trial, owner, true, 42.0D * diffScale, 7.5D * diffScale, 1.05D, null);
+                        if (m == null) return false;
+                        m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 120, 0));
                     }
                 } else {
                     for (int i = 0; i < 2; i++) {
-                        spawnTrialWolf(trial, owner, true, 48.0D * diffScale, 8.5D * diffScale, 1.05D, null);
+                        if (spawnTrialWolf(trial, owner, true, 44.0D * diffScale, 7.8D * diffScale, 1.05D, null) == null) return false;
                     }
-                    Mob boss = spawnTrialWolf(trial, owner, true, 230.0D * diffScale, 12.5D * diffScale, 1.35D,
+                    Mob boss = spawnTrialWolf(trial, owner, true, 200.0D * diffScale, 11.5D * diffScale, 1.35D,
                             Component.translatable("entity.howlingwerewolf.hunter_boss.tribe_crackdown").withStyle(ChatFormatting.RED));
                     if (boss != null) {
-                        setAttr(boss, Attributes.ARMOR, 10.0D);
+                        setAttr(boss, Attributes.ARMOR, 9.0D);
                         setAttr(boss, Attributes.KNOCKBACK_RESISTANCE, 0.50D);
                         boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 300, 0));
                         trial.bossId = boss.getUUID();
@@ -369,20 +405,19 @@ public final class HunterTrialManager {
             case MOON_RECKONING -> {
                 if (wave == 1) {
                     for (int i = 0; i < 5; i++) {
-                        Mob m = spawnTrialWolf(trial, owner, i % 2 == 0, 52.0D * diffScale, 9.0D * diffScale, 1.08D, null);
-                        if (m != null) {
-                            m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 120, 0));
-                        }
+                        Mob m = spawnTrialWolf(trial, owner, i % 2 == 0, 48.0D * diffScale, 8.5D * diffScale, 1.08D, null);
+                        if (m == null) return false;
+                        m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 120, 0));
                     }
                 } else {
                     for (int i = 0; i < 2; i++) {
-                        spawnTrialWolf(trial, owner, true, 52.0D * diffScale, 9.0D * diffScale, 1.08D, null);
+                        if (spawnTrialWolf(trial, owner, true, 48.0D * diffScale, 8.5D * diffScale, 1.08D, null) == null) return false;
                     }
                     // Tier 3 promotion boss: Eclipse Pack Archon (balanced for Tier 2 hunters; true Alpha is summoned on the Anvil).
-                    Mob boss = spawnTrialWolf(trial, owner, true, 280.0D * diffScale, 14.0D * diffScale, 1.42D,
+                    Mob boss = spawnTrialWolf(trial, owner, true, 255.0D * diffScale, 13.0D * diffScale, 1.42D,
                             Component.translatable("entity.howlingwerewolf.hunter_boss.moon_reckoning").withStyle(ChatFormatting.LIGHT_PURPLE));
                     if (boss != null) {
-                        setAttr(boss, Attributes.ARMOR, 12.0D);
+                        setAttr(boss, Attributes.ARMOR, 11.0D);
                         setAttr(boss, Attributes.KNOCKBACK_RESISTANCE, 0.60D);
                         setAttr(boss, Attributes.MOVEMENT_SPEED, 0.34D);
                         boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 300, 0));
@@ -393,18 +428,12 @@ public final class HunterTrialManager {
                 }
             }
         }
-        trial.waveInitialCount = Math.max(1, trial.activeMobIds.size());
+        trial.waveInitialCount = trial.activeMobIds.size();
+        return trial.waveInitialCount > 0 && (wave < trial.type.waveCount() || trial.bossId != null);
     }
 
     private static Mob spawnTrialWolf(ActiveTrial trial, ServerPlayer owner, boolean tribeVariant,
                                       double maxHealth, double attackDamage, double scale, Component customName) {
-        double angle = trial.level.getRandom().nextDouble() * Mth.TWO_PI;
-        double dist = 7.0D + trial.level.getRandom().nextDouble() * 5.0D;
-        int sx = Mth.floor(trial.center.getX() + Math.cos(angle) * dist);
-        int sz = Mth.floor(trial.center.getZ() + Math.sin(angle) * dist);
-        int sy = trial.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
-        if (Math.abs(sy - trial.center.getY()) > 6) sy = trial.center.getY();
-
         Mob mob;
         if (tribeVariant) {
             TribeWerewolfEntity entity = ModEntities.TRIBE_WEREWOLF.get().create(trial.level);
@@ -415,14 +444,17 @@ public final class HunterTrialManager {
             if (entity == null) return null;
             mob = entity;
         }
-        mob.moveTo(sx + 0.5D, sy + 0.1D, sz + 0.5D, trial.level.getRandom().nextFloat() * 360.0F, 0.0F);
+        setAttr(mob, Attributes.SCALE, scale);
+        mob.refreshDimensions();
+        if (!placeMobSafely(trial.level, trial.center, mob, 7.0D, 12.0D)) {
+            return null;
+        }
         mob.setPersistenceRequired();
         mob.addTag(TRIAL_MOB_TAG);
         mob.addTag(AlphaIntimidationService.EXEMPT_TAG);
         setAttr(mob, Attributes.MAX_HEALTH, maxHealth);
         mob.setHealth((float) maxHealth);
         setAttr(mob, Attributes.ATTACK_DAMAGE, attackDamage);
-        setAttr(mob, Attributes.SCALE, scale);
         mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 20 * 600, 0, false, false));
         if (customName != null) {
             mob.setCustomName(customName);
@@ -434,6 +466,42 @@ public final class HunterTrialManager {
         trial.level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, mob.getX(), mob.getY() + 1.0, mob.getZ(),
                 14, 0.4, 0.7, 0.4, 0.05);
         return mob;
+    }
+
+    /** Probes collision-free, non-lava floor positions so underground/hillside starts can never suffocate trial mobs. */
+    private static boolean placeMobSafely(ServerLevel level, BlockPos center, Mob mob, double minDist, double maxDist) {
+        var rng = level.getRandom();
+        double[][] bands = { {minDist, maxDist}, {3.0D, minDist}, {1.0D, 3.5D} };
+        for (double[] band : bands) {
+            int attempts = band[0] >= minDist ? 24 : 12;
+            for (int i = 0; i < attempts; i++) {
+                double angle = rng.nextDouble() * Mth.TWO_PI;
+                double dist = band[0] + rng.nextDouble() * (band[1] - band[0]);
+                int sx = Mth.floor(center.getX() + Math.cos(angle) * dist);
+                int sz = Mth.floor(center.getZ() + Math.sin(angle) * dist);
+                int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
+                if (Math.abs(surfaceY - center.getY()) <= 6 && tryPlaceAt(level, mob, sx, surfaceY, sz, rng.nextFloat() * 360.0F)) {
+                    return true;
+                }
+                for (int dy = 0; dy <= 5; dy++) {
+                    if (tryPlaceAt(level, mob, sx, center.getY() + dy, sz, rng.nextFloat() * 360.0F)) return true;
+                    if (dy > 0 && tryPlaceAt(level, mob, sx, center.getY() - dy, sz, rng.nextFloat() * 360.0F)) return true;
+                }
+            }
+        }
+        return tryPlaceAt(level, mob, center.getX(), center.getY(), center.getZ(), rng.nextFloat() * 360.0F);
+    }
+
+    private static boolean tryPlaceAt(ServerLevel level, Mob mob, int x, int y, int z, float yaw) {
+        if (y <= level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 3) return false;
+        BlockPos pos = new BlockPos(x, y, z);
+        if (!level.hasChunkAt(pos)) return false;
+        BlockPos below = pos.below();
+        if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
+        if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)
+                || level.getFluidState(below).is(net.minecraft.tags.FluidTags.LAVA)) return false;
+        mob.moveTo(x + 0.5D, y + 0.05D, z + 0.5D, yaw, 0.0F);
+        return level.noCollision(mob);
     }
 
     private static void tickBossSpecials(ActiveTrial trial, ServerPlayer owner, Mob boss, long now) {
@@ -454,8 +522,8 @@ public final class HunterTrialManager {
                         36, 1.2, 1.0, 1.2, 0.08);
                 owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.moon_boss_enrage",
                         boss.getDisplayName()).withStyle(ChatFormatting.DARK_PURPLE));
-                spawnTrialWolf(trial, owner, false, 40.0D, 8.0D, 1.0D, null);
-                spawnTrialWolf(trial, owner, false, 40.0D, 8.0D, 1.0D, null);
+                spawnTrialWolf(trial, owner, false, 36.0D, 7.5D, 1.0D, null);
+                spawnTrialWolf(trial, owner, false, 36.0D, 7.5D, 1.0D, null);
             }
             if (now >= trial.nextSpecialAt) {
                 trial.nextSpecialAt = now + (trial.phaseTwoTriggered ? 20 * 11 : 20 * 14);

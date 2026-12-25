@@ -2,18 +2,43 @@
 
 [English](ADMIN_COMMANDS.md)
 
-本文适用于 Howling Werewolf `1.7.0`（Minecraft 1.21.1 / NeoForge 21.1.248）。这些命令用于开发、验收、服务器管理和存档诊断。 客户端与服务端需安装相同版本（协议 37）。变身命令改变形态时会触发相应的客户端演出。
+本文适用于 Howling Werewolf `1.8.0`（Minecraft 1.21.1 / NeoForge 21.1.248）。这些命令用于开发、验收、服务器管理和存档诊断。 客户端与服务端需安装相同版本（协议 43）。变身命令改变形态时会触发相应的客户端演出。
 
 ## 使用条件
 
-- 根命令为 `/werewolf`。
+- 根命令为 `/werewolf` 与 `/hunter`。
 - 所有玩家都可用 `/werewolf status` 查询自己。指定目标和修改数据需要权限等级 2，可在开启作弊的单人世界、服务器管理员账号或命令方块上执行。
 - `<target>` 必须解析为一名在线玩家，可使用玩家名或 `@s`、`@p` 等只选中一人的选择器。
 - `true` 表示启用，`false` 表示禁用。
 - 修改命令由服务端执行，刷新相关属性，并将结果同步到客户端。
 - `settree` 与 `setability` 会提供合法 ID 的命令补全。
 
-## 命令一览
+## 猎人命令一览（`/hunter`）
+
+所有玩家都可用 `/hunter status` 查询自己；其余 `/hunter` 命令需要权限等级 2，省略 `[target]` 时作用于执行者自己。
+
+- **`/hunter join [target]` 会永久清除目标的狼人进度与感染状态。** 其他修改类猎人命令会拒绝狼人与感染者。对普通人类执行升阶、设置声望/胜场/技能或开启试炼时，会自动为其立誓入团。
+
+| 命令 | 功能与注意事项 |
+|---|---|
+| `/hunter join [target]` | 使目标立誓成为 0 阶银誓猎人（会永久清除狼人进度与感染状态）。 |
+| `/hunter leave [target]` | 彻底清空目标的猎人身份、阶层、试炼、守村胜场、声望与技能进度。 |
+| `/hunter settier [target] <0..3>` | 设置猎人阶层（不可超过服务端 `maxHunterTier`）；下调阶层时会同步清除更高阶试炼与 Alpha 通关标记。 |
+| `/hunter setskill [target] <hawkeye\|silver_snare\|moon_judgment\|all> <1..3>` | 将指定或全部猎人主动战技设为 Lv.1–3，必要时自动提升至解锁所需阶层。 |
+| `/hunter setreputation [target] <0..5>` | 设置银誓声望等级，同步补足对应最低守村胜场并补满交易折扣次数。 |
+| `/hunter setwins [target] <0..999>` | 设置村庄狼群守卫战累计胜场，并按阈值提升对应声望等级。 |
+| `/hunter setcharges [target] <0..10>` | 设置剩余守卫战交易折扣次数（受 `villageSiegeMaxDiscountCharges` 上限约束）。 |
+| `/hunter resetcd [all\|siege\|trial\|skills] [target]` | 重置猎人冷却：`all`（默认，全部）、`siege`（手动与村庄守卫战冷却）、`trial`（狩猎契约共享冷却）、`skills`（三大主动技能冷却）。 |
+| `/hunter nocooldown [target] [state]` | 切换或显式设置猎人调试无冷却模式（`true`/`false`），开启后立即清空技能、契约与守卫战冷却。 |
+| `/hunter startsiege [target]` | 在目标当前位置强制发起一场村庄狼群守卫战（跳过昼夜与手动冷却限制）。 |
+| `/hunter starttrial <forest_purge\|tribe_crackdown\|moon_reckoning> [target]` | 为目标强制开启指定的狩猎契约升阶试炼。 |
+| `/hunter setalpha [target] <true\|false>` | 设置淬火砧 Alpha 试炼通关标记（解锁 4 阶武器与「圣银大审判官」称号）；设为 `true` 时同步升至 3 阶。 |
+| `/hunter startalpha [target]` | 在附近淬火砧开启调试版猎人 Alpha 试炼（若附近无砧则尝试在前方两格空气处放置）；不消耗已有供品。 |
+| `/hunter givegear [target] <tier 0..4> <level 0..8>` | 发放全套指定阶层与强化次数的银剑、银誓猎弩与四件银鞣狼皮甲（护甲最高 3 阶）。 |
+| `/hunter givemats [target]` | 发放全套测试用锻造与试炼材料包（银锭、狼人毛皮、狼毒花、狼牙、月蚀银核、月银淬粉、修补套件、月厄珍珠、Alpha 徽章、下界之星、钻石与各类催化材料）。 |
+| `/hunter status [target]` | 输出猎人路线开关、立誓/激活状态、阶层、Alpha 标记、三技能等级、已通关试炼、守村胜场、声望、折扣余次、各项冷却与无冷却开关状态。 |
+
+## 狼人命令一览（`/werewolf`）
 
 | 命令 | 功能与注意事项 |
 |---|---|

@@ -32,8 +32,15 @@ public final class HunterClientPacketHandlers {
         PENDING.put(entityId, new PendingSync(packet.data().copy(), clientTick + PENDING_TICKS));
     }
 
+    /** Clears only pending entity syncs on dimension changes without wiping active server tuning. */
     public static void clearPendingSyncs() {
         PENDING.clear();
+    }
+
+    /** Clears pending syncs and remote server tuning overrides when disconnecting from a world/server. */
+    public static void onLogout() {
+        PENDING.clear();
+        HunterApi.clearClientSyncedToggles();
     }
 
     public static void applyPendingSyncs() {
@@ -56,10 +63,54 @@ public final class HunterClientPacketHandlers {
         HunterApi.get(player).ifPresent(data -> {
             data.deserializeNBT(tag);
             if (tag.contains("NetworkHunterEnabled") && tag.contains("NetworkSiegeEnabled")) {
-                data.setSyncedRules(tag.getBoolean("NetworkHunterEnabled"), tag.getBoolean("NetworkSiegeEnabled"));
+                boolean hunterEnabled = tag.getBoolean("NetworkHunterEnabled");
+                boolean siegeEnabled = tag.getBoolean("NetworkSiegeEnabled");
+                boolean skillsEnabled = tag.contains("NetworkSkillsEnabled") ? tag.getBoolean("NetworkSkillsEnabled") : hunterEnabled;
+                boolean forgingEnabled = tag.contains("NetworkForgingEnabled") ? tag.getBoolean("NetworkForgingEnabled") : hunterEnabled;
+                boolean trialsEnabled = tag.contains("NetworkTrialsEnabled") ? tag.getBoolean("NetworkTrialsEnabled") : hunterEnabled;
+                boolean tier4Enabled = tag.contains("NetworkTier4Enabled") ? tag.getBoolean("NetworkTier4Enabled") : hunterEnabled;
+                boolean tier4Void = tag.contains("NetworkTier4VoidEnabled") ? tag.getBoolean("NetworkTier4VoidEnabled") : tier4Enabled;
+                boolean tier4Block = tag.contains("NetworkTier4BlockEnabled") ? tag.getBoolean("NetworkTier4BlockEnabled") : tier4Enabled;
+                int maxTier = tag.contains("NetworkMaxTier") ? tag.getInt("NetworkMaxTier") : 3;
+                int maxCharges = tag.contains("NetworkMaxDiscountCharges") ? tag.getInt("NetworkMaxDiscountCharges") : 3;
+                data.setSyncedRules(hunterEnabled, siegeEnabled, skillsEnabled, forgingEnabled, trialsEnabled,
+                        tier4Enabled, tier4Void, tier4Block, maxTier, maxCharges);
+                if (player == mc.player && mc.getSingleplayerServer() == null) {
+                    HunterApi.setClientSyncedToggles(hunterEnabled, tier4Enabled && tier4Void, tier4Enabled && tier4Block);
+                    if (tag.contains("NetworkTuning", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                        HunterApi.setClientSyncedTuning(readTuningTag(tag.getCompound("NetworkTuning")));
+                    }
+                }
             }
         });
         return true;
+    }
+
+    private static HunterApi.SyncedTuning readTuningTag(CompoundTag t) {
+        var allAffixes = com.howlingwerewolf.hunter.gear.HunterAffix.values();
+        double[] affixes = new double[allAffixes.length];
+        CompoundTag affixTag = t.getCompound("Affixes");
+        for (var a : allAffixes) {
+            affixes[a.ordinal()] = affixTag.contains(a.id()) ? affixTag.getDouble(a.id()) : a.defaultPerRank();
+        }
+        int[] enhanceXp = t.getIntArray("EnhanceXp");
+        if (enhanceXp.length < 5) enhanceXp = new int[]{2, 4, 6, 0, 0};
+        int[] ascendXp = t.getIntArray("AscendXp");
+        if (ascendXp.length < 5) ascendXp = new int[]{0, 10, 18, 28, 30};
+        CompoundTag pTag = t.getCompound("Passives");
+        float[] hostile = new float[]{
+                0.0F,
+                pTag.contains("Hostile1") ? pTag.getFloat("Hostile1") : 0.05F,
+                pTag.contains("Hostile2") ? pTag.getFloat("Hostile2") : 0.10F,
+                pTag.contains("Hostile3") ? pTag.getFloat("Hostile3") : 0.15F
+        };
+        double[] natDr = new double[]{
+                0.0D,
+                pTag.contains("Dr1") ? pTag.getDouble("Dr1") : 0.02D,
+                pTag.contains("Dr2") ? pTag.getDouble("Dr2") : 0.04D,
+                pTag.contains("Dr3") ? pTag.getDouble("Dr3") : 0.06D
+        };
+        return new HunterApi.SyncedTuning(affixes, enhanceXp, ascendXp, hostile, natDr);
     }
 
     public static void applyCue(HunterCuePacket packet) {

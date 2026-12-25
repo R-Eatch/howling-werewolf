@@ -36,7 +36,7 @@ import java.util.WeakHashMap;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class HunterCrossbowItem extends CrossbowItem {
-    private static final float WEREWOLF_DAMAGE_MULTIPLIER = 1.25F;
+    private static final float WEREWOLF_DAMAGE_MULTIPLIER = 1.30F;
     private static final int WEAKNESS_TICKS = 40;
     private static final int WEAKNESS_COOLDOWN = 100;
     private static final Map<LivingEntity, Long> NEXT_WEAKNESS = new WeakHashMap<>();
@@ -45,13 +45,13 @@ public final class HunterCrossbowItem extends CrossbowItem {
 
     /**
      * Authoritative charge duration combining Silver-Oath tier/reload affixes with vanilla
-     * Quick Charge enchantments (clamped >= 4 ticks so Multishot & Quick Charge stack cleanly).
+     * Quick Charge enchantments (clamped >= 6 ticks so Multishot & Quick Charge stack cleanly).
      */
     public static int chargeTicks(ItemStack stack, LivingEntity shooter) {
         int forgeTicks = HunterForgeRules.crossbowChargeTicks(stack);
         if (shooter == null) return forgeTicks;
         float seconds = EnchantmentHelper.modifyCrossbowChargingTime(stack, shooter, forgeTicks / 20.0F);
-        return Math.max(4, Mth.floor(seconds * 20.0F));
+        return Math.max(6, Mth.floor(seconds * 20.0F));
     }
 
     @Override
@@ -124,8 +124,12 @@ public final class HunterCrossbowItem extends CrossbowItem {
         return weapon != null && weapon.is(ModItems.HUNTER_CROSSBOW.get());
     }
 
+    public static float werewolfDamageMultiplier() {
+        return Math.max(1.0F, com.howlingwerewolf.HWConfig.silverWeaponWerewolfMultiplier());
+    }
+
     public static float damage(LivingEntity target, DamageSource source, float amount) {
-        return firedArrow(source) && SettlementCombat.isWerewolf(target) ? amount * WEREWOLF_DAMAGE_MULTIPLIER : amount;
+        return firedArrow(source) && SettlementCombat.isWerewolf(target) ? amount * werewolfDamageMultiplier() : amount;
     }
 
     public static void onDamage(LivingEntity target, DamageSource source) {

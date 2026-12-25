@@ -46,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * - Right-click normally to open gear tempering, rerolling, mending, and tier ascension (T0 -> T3 armor, T0 -> T4 weapons).
  * - Right-click with Eclipse Silver Cores (x4) and an Alpha Werewolf Badge to place offerings directly on the anvil
  *   and ignite the Tier 3 Hunter Alpha Trial sanctuary!
- * - Sneak-right-click empty hand to reclaim incomplete offerings or manually ignite ready offerings at night.
+ * - Sneak-right-click empty hand to reclaim unconsumed offerings. Right-click a ready anvil to ignite.
  */
 public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -119,6 +119,18 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
                 || !(level.getBlockEntity(pos) instanceof SilverForgeBlockEntity anvil)) {
             return ItemInteractionResult.CONSUME;
         }
+        if (!com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
+            serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                    .withStyle(ChatFormatting.RED));
+            return ItemInteractionResult.CONSUME;
+        }
+        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
+                || !com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
+                || com.howlingwerewolf.HWConfig.maxHunterTier() < com.howlingwerewolf.hunter.HunterTier.MAX_TIER) {
+            serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.alpha_trial.disabled")
+                    .withStyle(ChatFormatting.RED));
+            return ItemInteractionResult.CONSUME;
+        }
         if (anvil.isTrialActive()) {
             serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.alpha_trial.anvil_busy")
                     .withStyle(ChatFormatting.RED));
@@ -186,17 +198,29 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
                             .withStyle(ChatFormatting.RED));
                     return InteractionResult.CONSUME;
                 }
-                if (serverPlayer.isShiftKeyDown() && anvil.hasAnyOfferings()) {
-                    if (anvil.hasAllOfferings()) {
-                        HunterAlphaTrialManager.tryStart(serverPlayer, anvil);
-                    } else {
+                if (serverPlayer.getMainHandItem().isEmpty() && anvil.hasAnyOfferings()) {
+                    if (serverPlayer.isShiftKeyDown()) {
                         anvil.returnOfferings(serverPlayer);
                         serverPlayer.displayClientMessage(Component.translatable(
                                 "message.howlingwerewolf.hunter.alpha_trial.offerings_returned")
                                 .withStyle(ChatFormatting.GRAY), true);
+                        return InteractionResult.CONSUME;
                     }
-                    return InteractionResult.CONSUME;
+                    if (anvil.hasAllOfferings()) {
+                        HunterAlphaTrialManager.tryStart(serverPlayer, anvil);
+                        return InteractionResult.CONSUME;
+                    }
                 }
+            }
+            if (!com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
+                serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                        .withStyle(ChatFormatting.RED));
+                return InteractionResult.CONSUME;
+            }
+            if (!com.howlingwerewolf.HWConfig.isHunterGearForgingEnabled()) {
+                serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.forging_disabled")
+                        .withStyle(ChatFormatting.RED));
+                return InteractionResult.CONSUME;
             }
             serverPlayer.openMenu(new SimpleMenuProvider(
                     (id, inventory, p) -> new SilverForgeMenu(id, inventory, ContainerLevelAccess.create(level, pos)),
@@ -210,7 +234,9 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SilverForgeBlockEntity anvil) {
             if (anvil.isTrialActive()) {
                 HunterAlphaTrialManager.fail(anvil, HunterAlphaTrialManager.FailureReason.ANVIL_BROKEN);
-            } else {
+            }
+            // Forced trials do not consume pre-existing offerings.
+            if (!movedByPiston) {
                 anvil.dropOfferings();
             }
         }

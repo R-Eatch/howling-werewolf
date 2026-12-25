@@ -8,11 +8,13 @@ import com.howlingwerewolf.entity.SettlementCombat;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterSkill;
+import com.howlingwerewolf.hunter.gear.HunterCombatEvents;
 import com.howlingwerewolf.hunter.gear.HunterForgeRules;
 import com.howlingwerewolf.hunter.gear.HunterGearKind;
 import com.howlingwerewolf.hunter.network.HunterNetwork;
 import com.howlingwerewolf.hunter.network.HunterSkillVisualPacket;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -29,9 +31,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,11 +39,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -52,34 +55,105 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * Authoritative combat & runtime logic for the three tactical Silver-Oath Hunter abilities:
- * 1. Hawkeye (Tier 1): 32-block highlight + next 4 silver hits pierce 50% armor/enchant/effect/werewolf DR & +20% damage
- * 2. Silver Snare (Tier 2): 4.5-block silver-wolfsbane trap zone for 8s (only affects enemies/werewolves — never caster/villagers)
- * 3. Moon Judgment (Tier 3): 20s cleanse + orbiting silver motes + deferred i-frame-safe 3-stack Silver Etch detonation
+ * Authoritative combat & runtime logic for the three upgradeable (Lv.1-Lv.3) Silver-Oath Hunter abilities:
+ * 1. Hawkeye (Tier 1): 32-block highlight + next 2/3/3 silver hits gain +8/10/12% dmg, 15/20/25% vanilla DR pierce,
+ *    and capped werewolf natural DR strip (min(8/12/16%, dr * 20/25/30%); never breaks Lv.20 Beast 100% immunity)
+ * 2. Silver Snare (Tier 2): 4.0/4.5/5.0-block silver-wolfsbane trap zone for 6/7/8s with Slowness I/II/II,
+ *    Weakness I/I/II, 50/70/85% healing reduction, and +8/12/15% enemy vulnerability
+ * 3. Moon Judgment (Tier 3): Counter-Werewolf & Counter-Beast trump card (14/16/18s cleanse, Speed I/I/II + Haste I,
+ *    20/28/35% werewolf DR, 30/42/55% Beast Void DR, 3-stack Silver Etch detonation + 1.5/2.5/3.5 HP self-heal)
  */
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class HunterAbilityService {
     private static final double HAWKEYE_RANGE = 32.0D;
-    private static final double SNARE_CAST_RANGE = 18.0D;
-    private static final double SNARE_RADIUS = 4.5D;
+    private static final long MIN_CAST_INTERVAL_TICKS = 10L;
+    public static final int MAX_ACTIVE_SNARES_PER_CASTER = 3;
+    public static final int SILVER_ETCH_DURATION_TICKS = 200; // 10 seconds
+    private static final DustParticleOptions ETCH_DUST_1 = new DustParticleOptions(new Vector3f(0.56F, 0.90F, 1.00F), 0.90F);
+    private static final DustParticleOptions ETCH_DUST_2 = new DustParticleOptions(new Vector3f(1.00F, 0.84F, 0.35F), 1.12F);
 
-    private record SnareZone(ServerLevel level, Vec3 center, UUID casterId, long expiresAt) {}
+    private record SnareZone(ServerLevel level, Vec3 center, UUID casterId, long expiresAt, HunterSkillRules.SnareStats stats) {}
+    private record AntiHeal(long until, float reduction) {}
     private record PendingBurst(ServerLevel level, UUID attackerId, UUID targetId, float damage) {}
+    private record EtchState(ServerLevel level, int stacks, long expiresAt) {}
 
     private static final List<SnareZone> SNARE_ZONES = new ArrayList<>();
     private static final List<PendingBurst> PENDING_BURSTS = new ArrayList<>();
-    private static final Map<LivingEntity, Long> ANTI_HEAL_UNTIL = new WeakHashMap<>();
-    private static final Map<LivingEntity, Integer> SILVER_ETCH_STACKS = new WeakHashMap<>();
-    private static final Map<DamageContainer, Boolean> HAWKEYE_CONTAINERS = new IdentityHashMap<>();
-    private static final ThreadLocal<Boolean> APPLYING_JUDGMENT_BURST = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final Map<LivingEntity, AntiHeal> ANTI_HEAL = new WeakHashMap<>();
+    private static final Map<LivingEntity, EtchState> SILVER_ETCH_STACKS = new WeakHashMap<>();
+    private static final Map<DamageContainer, Integer> HAWKEYE_CONTAINERS = new IdentityHashMap<>();
+    private static final Map<UUID, Long> LAST_CAST_TICK = new HashMap<>();
+    private static final ThreadLocal<DamageSource> APPLYING_JUDGMENT_BURST = new ThreadLocal<>();
 
-    public static boolean isApplyingJudgmentBurst() {
-        return Boolean.TRUE.equals(APPLYING_JUDGMENT_BURST.get());
+    /** Returns the active, unexpired Silver Etch stack count (0..2) currently marked on {@code target}. */
+    public static int activeEtchStacks(LivingEntity target) {
+        if (target == null) return 0;
+        EtchState st = SILVER_ETCH_STACKS.get(target);
+        if (st == null || target.level() != st.level || st.level.getGameTime() >= st.expiresAt) return 0;
+        return st.stacks;
     }
 
-    /** Consumed by WerewolfDamageEvents to halve natural DR (preserving Lv.20 Beast 100% immunity). */
+    /** Returns how many active Silver Snare zones currently belong to {@code casterId}. */
+    public static int activeSnareCount(UUID casterId) {
+        if (casterId == null) return 0;
+        int count = 0;
+        for (SnareZone zone : SNARE_ZONES) {
+            if (casterId.equals(zone.casterId)) count++;
+        }
+        return count;
+    }
+
+    public static boolean isApplyingJudgmentBurst() {
+        return APPLYING_JUDGMENT_BURST.get() != null;
+    }
+
+    public static boolean isJudgmentBurst(DamageSource source) {
+        return source == APPLYING_JUDGMENT_BURST.get();
+    }
+
     public static boolean isHawkeyePiercing(DamageContainer container) {
-        return container != null && Boolean.TRUE.equals(HAWKEYE_CONTAINERS.get(container));
+        return container != null && HAWKEYE_CONTAINERS.containsKey(container);
+    }
+
+    /**
+     * Consumed by WerewolfDamageEvents: strips a capped slice of werewolf natural DR according to Hawkeye level
+     * (Lv.1: min(8%, 20% of DR); Lv.2: min(12%, 25% of DR); Lv.3: min(16%, 30% of DR)).
+     * Preserves Lv.20 Beast 100% physical immunity untouched.
+     */
+    public static double applyHawkeyeNaturalDrPierce(DamageContainer container, double reduction) {
+        Integer level = container == null ? null : HAWKEYE_CONTAINERS.get(container);
+        if (level == null || reduction <= 0.0D || reduction >= 1.0D) return reduction;
+        HunterSkillRules.HawkeyeStats stats = HunterSkillRules.hawkeye(level);
+        double strip = Math.min(stats.naturalDrStripCap(), reduction * stats.naturalDrStripRatio());
+        return Math.max(0.0D, reduction - strip);
+    }
+
+    /**
+     * Counter-Werewolf & Counter-Beast Aegis during active Moon Judgment:
+     * - Werewolf non-Void damage: 20% / 28% / 35% reduction
+     * - Werewolf Beast Void (FELL_OUT_OF_WORLD) damage: 30% / 42% / 55% reduction
+     */
+    public static float applyMoonJudgmentAegis(ServerPlayer hunterPlayer, HunterData hunter,
+                                               DamageSource source, float damage) {
+        if (damage <= 0.0F || hunterPlayer == null || hunter == null
+                || !hunter.isJudgmentActive(hunterPlayer.level().getGameTime())) {
+            return damage;
+        }
+        if (!SettlementCombat.isWerewolf(source.getEntity())) {
+            return damage;
+        }
+        HunterSkillRules.JudgmentStats stats = HunterSkillRules.judgment(hunter.getSkillLevel(HunterSkill.MOON_JUDGMENT));
+        float dr = source.is(DamageTypes.FELL_OUT_OF_WORLD) ? stats.beastVoidDr() : stats.werewolfDr();
+        return damage * Math.max(0.0F, 1.0F - dr);
+    }
+
+    public static void clearActiveEffects() {
+        SNARE_ZONES.clear();
+        PENDING_BURSTS.clear();
+        ANTI_HEAL.clear();
+        SILVER_ETCH_STACKS.clear();
+        HAWKEYE_CONTAINERS.clear();
+        LAST_CAST_TICK.clear();
     }
 
     public static void cast(ServerPlayer player, HunterSkill skill) {
@@ -87,14 +161,30 @@ public final class HunterAbilityService {
     }
 
     public static void cast(ServerPlayer player, HunterSkill skill, @org.jetbrains.annotations.Nullable Vec3 targetPos) {
+        if (!HunterApi.canParticipate(player)) return;
         HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.isHunter() || !data.hunterPathEnabled()) return;
+        if (data == null) return;
+        if (!data.hunterPathEnabled()) {
+            player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        if (!data.isHunter()) return;
+        if (!data.skillsEnabled()) {
+            player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.skills_disabled")
+                    .withStyle(ChatFormatting.RED), true);
+            return;
+        }
         if (!data.hasSkill(skill)) {
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.skill_locked",
                     skill.requiredTier()).withStyle(ChatFormatting.RED));
             return;
         }
         long now = player.level().getGameTime();
+        Long lastCast = LAST_CAST_TICK.get(player.getUUID());
+        if (lastCast != null && now >= lastCast && now - lastCast < MIN_CAST_INTERVAL_TICKS) {
+            return;
+        }
         long cdEnd = data.cooldownEnd(skill);
         if (!data.isNoCooldown() && now < cdEnd) {
             int secs = (int) Math.ceil((cdEnd - now) / 20.0D);
@@ -102,6 +192,7 @@ public final class HunterAbilityService {
                     .withStyle(ChatFormatting.GRAY), true);
             return;
         }
+        LAST_CAST_TICK.put(player.getUUID(), now);
 
         switch (skill) {
             case HAWKEYE -> castHawkeye(player, data, now);
@@ -112,15 +203,15 @@ public final class HunterAbilityService {
     }
 
     private static void castHawkeye(ServerPlayer player, HunterData data, long now) {
+        HunterSkillRules.HawkeyeStats stats = HunterSkillRules.hawkeye(data.getSkillLevel(HunterSkill.HAWKEYE));
         data.startHawkeye(now);
         HunterNetwork.sendCue(player, HunterNetwork.Cue.HAWKEYE);
         HunterNetwork.sendVisual(player, new HunterSkillVisualPacket(
                 player.getId(), HunterSkillVisualPacket.Kind.HAWKEYE_PULSE,
-                player.position(), player.getLookAngle(), (float) HAWKEYE_RANGE, data.getTierLevel(), 0, 18));
+                player.position(), player.getLookAngle(), (float) HAWKEYE_RANGE, data.getTierLevel(), stats.level(), 18));
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.1F, 1.35F);
 
-        // 360-degree crisp silver-cyan scouting ring around the hunter.
         for (int i = 0; i < 24; i++) {
             double a = i * (Mth.TWO_PI / 24.0D);
             level.sendParticles(ParticleTypes.END_ROD,
@@ -131,8 +222,8 @@ public final class HunterAbilityService {
         AABB box = player.getBoundingBox().inflate(HAWKEYE_RANGE);
         int marked = 0;
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != player && e.isAlive() && (e instanceof Enemy || SettlementCombat.isWerewolf(e)))) {
-            entity.addEffect(new MobEffectInstance(MobEffects.GLOWING, HunterSkill.HAWKEYE.durationTicks(), 0, false, false));
+                e -> canAffectTarget(level, player.getUUID(), e))) {
+            entity.addEffect(new MobEffectInstance(MobEffects.GLOWING, stats.durationTicks(), 0, false, false));
             level.sendParticles(ParticleTypes.GLOW, entity.getX(), entity.getY() + entity.getBbHeight() * 0.7,
                     entity.getZ(), 6, 0.25, 0.25, 0.25, 0.02);
             marked++;
@@ -143,40 +234,53 @@ public final class HunterAbilityService {
 
     private static void castSilverSnare(ServerPlayer player, HunterData data, long now,
                                         @org.jetbrains.annotations.Nullable Vec3 requestedTarget) {
+        HunterSkillRules.SnareStats stats = HunterSkillRules.snare(data.getSkillLevel(HunterSkill.SILVER_SNARE));
         data.startSnare(now);
         HunterNetwork.sendCue(player, HunterNetwork.Cue.SILVER_SNARE);
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 impact = SnareTargeting.resolveServerTarget(player, requestedTarget);
+        double radius = stats.radius();
 
         for (int i = 1; i <= 12; i++) {
             Vec3 p = eye.lerp(impact, i / 12.0D);
             level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
         }
-        // Impact hexagonal burst.
         for (int i = 0; i < 6; i++) {
             double a = i * (Mth.TWO_PI / 6.0D);
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                    impact.x + Math.cos(a) * SNARE_RADIUS, impact.y + 0.3D, impact.z + Math.sin(a) * SNARE_RADIUS,
+                    impact.x + Math.cos(a) * radius, impact.y + 0.3D, impact.z + Math.sin(a) * radius,
                     3, 0.05, 0.45, 0.05, 0.02);
         }
         level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.SPLASH_POTION_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
         level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.1F, 1.4F);
-        int snareDur = HunterSkill.SILVER_SNARE.durationTicks();
-        SNARE_ZONES.add(new SnareZone(level, impact, player.getUUID(), now + snareDur));
+        int snareDur = stats.durationTicks();
+        int casterZones = 0;
+        int oldestIdx = -1;
+        for (int i = 0; i < SNARE_ZONES.size(); i++) {
+            if (SNARE_ZONES.get(i).casterId.equals(player.getUUID())) {
+                if (oldestIdx < 0) oldestIdx = i;
+                casterZones++;
+            }
+        }
+        if (casterZones >= MAX_ACTIVE_SNARES_PER_CASTER && oldestIdx >= 0) {
+            SNARE_ZONES.remove(oldestIdx);
+        }
+        SNARE_ZONES.add(new SnareZone(level, impact, player.getUUID(), now + snareDur, stats));
         HunterNetwork.sendVisual(player, new HunterSkillVisualPacket(
                 player.getId(), HunterSkillVisualPacket.Kind.SILVER_SNARE_ZONE,
-                eye.add(player.getLookAngle().scale(0.6)), impact, (float) SNARE_RADIUS, data.getTierLevel(), 0, snareDur));
+                eye.add(player.getLookAngle().scale(0.6)), impact, (float) radius, data.getTierLevel(), stats.level(), snareDur));
         player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.snare_cast")
                 .withStyle(ChatFormatting.DARK_AQUA), true);
     }
 
     private static void castMoonJudgment(ServerPlayer player, HunterData data, long now) {
+        HunterSkillRules.JudgmentStats stats = HunterSkillRules.judgment(data.getSkillLevel(HunterSkill.MOON_JUDGMENT));
         data.startJudgment(now);
         HunterNetwork.sendCue(player, HunterNetwork.Cue.MOON_JUDGMENT);
         HunterNetwork.sendVisual(player, new HunterSkillVisualPacket(
                 player.getId(), HunterSkillVisualPacket.Kind.MOON_JUDGMENT_CAST,
-                player.position(), player.getLookAngle(), 6.5F, data.getTierLevel(), 0, 36));
+                player.position(), player.getLookAngle(), 6.5F, data.getTierLevel(), stats.level(), 36));
         ServerLevel level = player.serverLevel();
 
         player.removeEffect(MobEffects.POISON);
@@ -184,8 +288,8 @@ public final class HunterAbilityService {
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         player.removeEffect(MobEffects.WITHER);
         player.removeEffect(MobEffects.DARKNESS);
-        int dur = HunterSkill.MOON_JUDGMENT.durationTicks();
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, dur, 0, false, true, true));
+        int dur = stats.durationTicks();
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, dur, stats.speedAmplifier(), false, true, true));
         player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, dur, 0, false, true, true));
 
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.2F, 1.35F);
@@ -200,17 +304,51 @@ public final class HunterAbilityService {
                 .withStyle(ChatFormatting.GOLD), true);
     }
 
-    /** Only enemies or werewolves (and never the caster) suffer Snare vulnerability. */
-    public static boolean isAffectedBySnare(LivingEntity target) {
+    /** Respects Creative/Spectator, self-exclusion, server PvP rules, team allies, and friendly companions. */
+    private static boolean canAffectTarget(ServerLevel level, @org.jetbrains.annotations.Nullable UUID casterId, LivingEntity target) {
+        if (target == null || !target.isAlive()) return false;
+        if (casterId != null && casterId.equals(target.getUUID())) return false;
+        if (target instanceof net.minecraft.world.entity.player.Player p && (p.isCreative() || p.isSpectator())) return false;
         if (!(target instanceof Enemy || SettlementCombat.isWerewolf(target))) return false;
-        for (SnareZone zone : SNARE_ZONES) {
-            if (zone.level == target.level()
-                    && !target.getUUID().equals(zone.casterId)
-                    && target.position().distanceToSqr(zone.center) <= SNARE_RADIUS * SNARE_RADIUS) {
-                return true;
+        if (target instanceof ServerPlayer victim) {
+            if (!level.getServer().isPvpAllowed()) return false;
+            ServerPlayer caster = casterId == null ? null : level.getServer().getPlayerList().getPlayer(casterId);
+            if (caster != null && (!caster.canHarmPlayer(victim) || caster.isAlliedTo(victim))) return false;
+        } else if (target instanceof com.howlingwerewolf.entity.WerewolfCompanionEntity companion) {
+            var rec = companion.record();
+            UUID ownerId = rec != null ? rec.owner : null;
+            if (ownerId != null) {
+                if (ownerId.equals(casterId)) return false;
+                if (!level.getServer().isPvpAllowed()) return false;
+                ServerPlayer caster = casterId == null ? null : level.getServer().getPlayerList().getPlayer(casterId);
+                ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
+                if (caster != null && owner != null && (!caster.canHarmPlayer(owner) || caster.isAlliedTo(owner))) {
+                    return false;
+                }
             }
         }
-        return false;
+        return true;
+    }
+
+    /** Highest Snare vulnerability bonus affecting {@code target} (0.08 / 0.12 / 0.15 by skill level). */
+    public static float snareVulnerabilityBonus(LivingEntity target) {
+        if (!(target.level() instanceof ServerLevel level)) return 0.0F;
+        if (!(target instanceof Enemy || SettlementCombat.isWerewolf(target))) return 0.0F;
+        float best = 0.0F;
+        for (SnareZone zone : SNARE_ZONES) {
+            double r = zone.stats.radius();
+            if (zone.level == level
+                    && canAffectTarget(level, zone.casterId, target)
+                    && target.position().distanceToSqr(zone.center) <= r * r) {
+                best = Math.max(best, zone.stats.damageVulnerability());
+            }
+        }
+        return best;
+    }
+
+    /** Only enemies or werewolves (and never the caster) suffer Snare vulnerability. */
+    public static boolean isAffectedBySnare(LivingEntity target) {
+        return snareVulnerabilityBonus(target) > 0.0F;
     }
 
     /** Subtle orbiting silver motes while Moon Judgment is active. */
@@ -231,6 +369,11 @@ public final class HunterAbilityService {
 
     @SubscribeEvent
     public static void tickSnareAndPendingBursts(ServerTickEvent.Post event) {
+        if (!com.howlingwerewolf.HWConfig.isHunterSkillsEnabled()) {
+            clearActiveEffects();
+            return;
+        }
+
         // 1. Flush deferred Silver Etch detonations cleanly outside LivingDamageEvent.Post and vanilla i-frames.
         if (!PENDING_BURSTS.isEmpty()) {
             List<PendingBurst> batch = new ArrayList<>(PENDING_BURSTS);
@@ -243,21 +386,52 @@ public final class HunterAbilityService {
                         ? burst.level.damageSources().indirectMagic(attacker, attacker)
                         : burst.level.damageSources().magic();
                 int savedInvuln = target.invulnerableTime;
+                var accessor = (com.howlingwerewolf.mixin.LivingEntityAccessor) target;
+                float savedLastHurt = accessor.howlingwerewolf$getLastHurt();
                 target.invulnerableTime = 0;
-                APPLYING_JUDGMENT_BURST.set(Boolean.TRUE);
+                DamageSource prev = APPLYING_JUDGMENT_BURST.get();
+                APPLYING_JUDGMENT_BURST.set(src);
                 try {
                     WerewolfDamageEvents.applyDamage(target, src, burst.damage);
                 } finally {
-                    APPLYING_JUDGMENT_BURST.remove();
-                    if (target.isAlive() && target.invulnerableTime < savedInvuln) {
-                        target.invulnerableTime = savedInvuln;
+                    if (prev == null) APPLYING_JUDGMENT_BURST.remove();
+                    else APPLYING_JUDGMENT_BURST.set(prev);
+                    if (target.isAlive()) {
+                        accessor.howlingwerewolf$setLastHurt(Math.max(savedLastHurt, accessor.howlingwerewolf$getLastHurt()));
+                        if (target.invulnerableTime < savedInvuln) {
+                            target.invulnerableTime = savedInvuln;
+                        }
                     }
                 }
             }
         }
         HAWKEYE_CONTAINERS.clear();
 
-        // 2. Tick active Silver Snare zones.
+        // 2. Expire and render visible orbiting Silver Etch marks (10s lifetime, shared across Hunters).
+        if (!SILVER_ETCH_STACKS.isEmpty()) {
+            Iterator<Map.Entry<LivingEntity, EtchState>> etchIt = SILVER_ETCH_STACKS.entrySet().iterator();
+            while (etchIt.hasNext()) {
+                var entry = etchIt.next();
+                LivingEntity marked = entry.getKey();
+                EtchState st = entry.getValue();
+                if (marked == null || !marked.isAlive() || marked.isRemoved() || marked.level() != st.level) {
+                    etchIt.remove();
+                    continue;
+                }
+                long now = st.level.getGameTime();
+                if (now >= st.expiresAt) {
+                    etchIt.remove();
+                    continue;
+                }
+                long remaining = st.expiresAt - now;
+                long cadence = remaining < 40L ? 8L : 4L;
+                if (now % cadence == 0L) {
+                    renderSilverEtchVfx(st.level, marked, st.stacks, now);
+                }
+            }
+        }
+
+        // 3. Tick active Silver Snare zones.
         if (SNARE_ZONES.isEmpty()) return;
         Iterator<SnareZone> it = SNARE_ZONES.iterator();
         while (it.hasNext()) {
@@ -267,24 +441,28 @@ public final class HunterAbilityService {
                 it.remove();
                 continue;
             }
+            double r = zone.stats.radius();
             if (now % 4 == 0) {
                 for (int i = 0; i < 12; i++) {
                     double a = (i * Mth.TWO_PI / 12.0D) + now * 0.05D;
-                    double px = zone.center.x + Math.cos(a) * SNARE_RADIUS;
-                    double pz = zone.center.z + Math.sin(a) * SNARE_RADIUS;
+                    double px = zone.center.x + Math.cos(a) * r;
+                    double pz = zone.center.z + Math.sin(a) * r;
                     zone.level.sendParticles(ParticleTypes.END_ROD, px, zone.center.y + 0.2D, pz, 1, 0, 0, 0, 0);
                 }
                 zone.level.sendParticles(ParticleTypes.SNEEZE, zone.center.x, zone.center.y + 0.4D, zone.center.z,
-                        4, SNARE_RADIUS * 0.45D, 0.25D, SNARE_RADIUS * 0.45D, 0.01D);
+                        4, r * 0.45D, 0.25D, r * 0.45D, 0.01D);
             }
             if (now % 5 == 0) {
-                AABB box = new AABB(zone.center, zone.center).inflate(SNARE_RADIUS, 3.0D, SNARE_RADIUS);
+                AABB box = new AABB(zone.center, zone.center).inflate(r, 3.0D, r);
                 for (LivingEntity victim : zone.level.getEntitiesOfClass(LivingEntity.class, box,
-                        e -> e.isAlive() && !e.getUUID().equals(zone.casterId)
-                                && (e instanceof Enemy || SettlementCombat.isWerewolf(e)))) {
-                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2, false, true));
-                    victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, 1, false, true));
-                    ANTI_HEAL_UNTIL.put(victim, now + 25);
+                        e -> canAffectTarget(zone.level, zone.casterId, e))) {
+                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, zone.stats.slowAmplifier(), false, true));
+                    victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, zone.stats.weaknessAmplifier(), false, true));
+                    AntiHeal prev = ANTI_HEAL.get(victim);
+                    float reduction = (prev != null && now < prev.until)
+                            ? Math.max(prev.reduction, zone.stats.healReduction())
+                            : zone.stats.healReduction();
+                    ANTI_HEAL.put(victim, new AntiHeal(now + 25, reduction));
                     Vec3 vel = victim.getDeltaMovement();
                     if (vel.y > 0.1D || vel.horizontalDistanceSqr() > 0.12D) {
                         victim.setDeltaMovement(vel.x * 0.25D, Math.min(vel.y, -0.15D), vel.z * 0.25D);
@@ -295,39 +473,48 @@ public final class HunterAbilityService {
         }
     }
 
+    /** Reduces enemy healing by 50% / 70% / 85% while inside Silver Snare rather than binary 100% cancellation. */
     @SubscribeEvent
     public static void blockSnareHealing(LivingHealEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide) return;
-        if (entity.level().getGameTime() < ANTI_HEAL_UNTIL.getOrDefault(entity, 0L)) {
+        AntiHeal anti = ANTI_HEAL.get(entity);
+        if (anti == null || entity.level().getGameTime() >= anti.until) return;
+        float remaining = event.getAmount() * Math.max(0.0F, 1.0F - anti.reduction);
+        if (remaining <= 0.001F) {
             event.setCanceled(true);
+        } else {
+            event.setAmount(remaining);
         }
     }
 
-    /** Applies Hawkeye 50% real armor/enchant/effect pierce + 20% boost & Snare +20% enemy vulnerability. */
+    /** Applies Hawkeye Lv.1-3 armor/enchant/effect pierce + damage boost & Snare +8/12/15% enemy vulnerability. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void applySkillDamageModifiers(LivingDamageEvent.Pre event) {
-        if (isApplyingJudgmentBurst()) return;
+        if (isApplyingJudgmentBurst() || HunterCombatEvents.isApplyingEclipseVoid()) return;
         LivingEntity target = event.getEntity();
         float dmg = event.getNewDamage();
         if (dmg <= 0.0F) return;
 
-        if (isAffectedBySnare(target)) {
-            dmg *= 1.20F;
+        float snareVuln = snareVulnerabilityBonus(target);
+        if (snareVuln > 0.0F) {
+            dmg *= (1.0F + snareVuln);
         }
 
         DamageSource source = event.getSource();
-        if (source.getEntity() instanceof ServerPlayer attacker) {
+        if (source.getEntity() instanceof ServerPlayer attacker && target != attacker) {
             HunterData hunter = HunterApi.get(attacker).orElse(null);
             if (hunter != null && hunter.isHunter() && usesValidHunterWeapon(attacker, source)) {
                 long now = attacker.level().getGameTime();
                 if (hunter.consumeHawkeyeCharge(now)) {
+                    int hawkLvl = hunter.getSkillLevel(HunterSkill.HAWKEYE);
+                    HunterSkillRules.HawkeyeStats stats = HunterSkillRules.hawkeye(hawkLvl);
                     DamageContainer container = event.getContainer();
-                    HAWKEYE_CONTAINERS.put(container, Boolean.TRUE);
+                    HAWKEYE_CONTAINERS.put(container, hawkLvl);
                     float vanillaReduced = container.getReduction(DamageContainer.Reduction.ARMOR)
                             + container.getReduction(DamageContainer.Reduction.ENCHANTMENTS)
                             + container.getReduction(DamageContainer.Reduction.MOB_EFFECTS);
-                    dmg = (dmg + vanillaReduced * 0.50F) * 1.20F;
+                    dmg = (dmg + vanillaReduced * stats.vanillaPierce()) * (1.0F + stats.damageBonus());
                     attacker.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK,
                             target.getX(), target.getY() + target.getBbHeight() * 0.65, target.getZ(),
                             12, 0.3, 0.3, 0.3, 0.1);
@@ -338,39 +525,47 @@ public final class HunterAbilityService {
         event.setNewDamage(dmg);
     }
 
-    /** Accumulates Moon Judgment Silver-Etch stacks and schedules clean 3-stack detonation. */
+    /** Accumulates Moon Judgment Silver-Etch stacks and schedules clean 3-stack detonation + self-heal. */
     @SubscribeEvent
     public static void applyMoonJudgmentStacks(LivingDamageEvent.Post event) {
-        if (isApplyingJudgmentBurst()) return;
+        if (isApplyingJudgmentBurst() || HunterCombatEvents.isApplyingEclipseVoid()) return;
         if (event.getNewDamage() <= 0.0F) return;
         DamageSource source = event.getSource();
         if (source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC)) return;
         if (!(source.getEntity() instanceof ServerPlayer attacker)) return;
         LivingEntity target = event.getEntity();
-        if (!target.isAlive()) return;
+        if (!target.isAlive() || target == attacker || !HunterApi.canParticipate(attacker)) return;
         HunterData hunter = HunterApi.get(attacker).orElse(null);
         if (hunter == null || !hunter.isJudgmentActive(attacker.level().getGameTime())) return;
         if (!usesValidHunterWeapon(attacker, source)) return;
 
         ServerLevel level = attacker.serverLevel();
+        long now = level.getGameTime();
         level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.6,
                 target.getZ(), 6, 0.35, 0.35, 0.35, 0.06);
-        int stacks = SILVER_ETCH_STACKS.getOrDefault(target, 0) + 1;
+        EtchState prevState = SILVER_ETCH_STACKS.get(target);
+        int existing = (prevState != null && prevState.level == level && now < prevState.expiresAt) ? prevState.stacks : 0;
+        int stacks = existing + 1;
         if (stacks >= 3) {
             SILVER_ETCH_STACKS.remove(target);
+            HunterSkillRules.JudgmentStats stats = HunterSkillRules.judgment(hunter.getSkillLevel(HunterSkill.MOON_JUDGMENT));
             boolean wolf = SettlementCombat.isWerewolf(target);
             float burst = wolf
-                    ? Math.min(35.0F, Math.max(12.0F, target.getMaxHealth() * 0.08F))
-                    : Math.min(25.0F, Math.max(10.0F, target.getMaxHealth() * 0.05F));
+                    ? Math.min(stats.wolfMaxBurst(), Math.max(stats.wolfMinBurst(), target.getMaxHealth() * 0.075F))
+                    : Math.min(stats.nonWolfMaxBurst(), Math.max(stats.nonWolfMinBurst(), target.getMaxHealth() * 0.05F));
             PENDING_BURSTS.add(new PendingBurst(level, attacker.getUUID(), target.getUUID(), burst));
+            if (stats.detonateHeal() > 0.0F && attacker.isAlive()) {
+                attacker.heal(stats.detonateHeal());
+                level.sendParticles(ParticleTypes.HEART, attacker.getX(), attacker.getY() + 1.5D, attacker.getZ(),
+                        2, 0.25, 0.2, 0.25, 0.02);
+            }
             Vec3 detCenter = target.position().add(0, target.getBbHeight() * 0.55, 0);
             HunterNetwork.sendVisual(attacker, new HunterSkillVisualPacket(
                     attacker.getId(), HunterSkillVisualPacket.Kind.JUDGMENT_DETONATE,
-                    detCenter, attacker.getLookAngle(), 2.8F, hunter.getTierLevel(), 2, 16));
+                    detCenter, attacker.getLookAngle(), 2.8F, hunter.getTierLevel(), stats.level(), 16));
             level.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.75F, 1.55F);
             level.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                     target.getZ(), 1, 0, 0, 0, 0);
-            // Silver cross-slash detonation particles.
             for (int i = -4; i <= 4; i++) {
                 double d = i * 0.22D;
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX() + d, target.getY() + target.getBbHeight() * 0.5 + d,
@@ -379,7 +574,54 @@ public final class HunterAbilityService {
                         target.getZ(), 1, 0, 0, 0, 0.02);
             }
         } else {
-            SILVER_ETCH_STACKS.put(target, stacks);
+            SILVER_ETCH_STACKS.put(target, new EtchState(level, stacks, now + SILVER_ETCH_DURATION_TICKS));
+            spawnSilverEtchApplyPulse(level, target, stacks);
+        }
+    }
+
+    /** Immediate crisp ring + chime when a 1st or 2nd Silver Etch stack lands on a target. */
+    private static void spawnSilverEtchApplyPulse(ServerLevel level, LivingEntity target, int stacks) {
+        double r = Math.max(0.55D, target.getBbWidth() * 0.75D);
+        double midY = target.getY() + target.getBbHeight() * 0.58D;
+        DustParticleOptions dust = stacks >= 2 ? ETCH_DUST_2 : ETCH_DUST_1;
+        int pts = stacks >= 2 ? 12 : 8;
+        for (int i = 0; i < pts; i++) {
+            double a = i * (Mth.TWO_PI / pts);
+            double ox = Math.cos(a) * r;
+            double oz = Math.sin(a) * r;
+            level.sendParticles(dust, target.getX() + ox, midY, target.getZ() + oz, 1, 0, 0, 0, 0);
+            if (stacks >= 2 && i % 2 == 0) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX() + ox, midY + 0.18D, target.getZ() + oz,
+                        1, 0, 0.04D, 0, 0.02D);
+            }
+        }
+        level.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS,
+                stacks >= 2 ? 0.80F : 0.55F, stacks >= 2 ? 1.65F : 1.25F);
+    }
+
+    /** Continuous visible stack indicator orbiting the marked target (1 cyan-silver rune vs 2 golden twin runes). */
+    private static void renderSilverEtchVfx(ServerLevel level, LivingEntity target, int stacks, long now) {
+        double r = Math.max(0.55D, target.getBbWidth() * 0.72D);
+        double midY = target.getY() + target.getBbHeight() * 0.58D;
+        double headY = target.getY() + target.getBbHeight() + 0.34D;
+        double baseAngle = now * (stacks >= 2 ? 0.34D : 0.20D);
+        DustParticleOptions dust = stacks >= 2 ? ETCH_DUST_2 : ETCH_DUST_1;
+        for (int i = 0; i < stacks; i++) {
+            double a = baseAngle + i * (Mth.TWO_PI / stacks);
+            double px = target.getX() + Math.cos(a) * r;
+            double pz = target.getZ() + Math.sin(a) * r;
+            double py = midY + Math.sin(a * 2.0D) * 0.16D;
+            level.sendParticles(dust, px, py, pz, 2, 0.04D, 0.04D, 0.04D, 0.0D);
+            level.sendParticles(ParticleTypes.END_ROD, px, py, pz, 1, 0, 0, 0, 0);
+        }
+        if (stacks >= 2) {
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX() - 0.18D, headY, target.getZ(), 1, 0, 0.01D, 0, 0);
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX() + 0.18D, headY, target.getZ(), 1, 0, 0.01D, 0, 0);
+            if (now % 8L == 0L) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), headY, target.getZ(), 2, 0.16D, 0.06D, 0.16D, 0.02D);
+            }
+        } else {
+            level.sendParticles(ParticleTypes.END_ROD, target.getX(), headY, target.getZ(), 1, 0, 0, 0, 0);
         }
     }
 
@@ -400,12 +642,13 @@ public final class HunterAbilityService {
     }
 
     @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_CAST_TICK.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        SNARE_ZONES.clear();
-        PENDING_BURSTS.clear();
-        ANTI_HEAL_UNTIL.clear();
-        SILVER_ETCH_STACKS.clear();
-        HAWKEYE_CONTAINERS.clear();
+        clearActiveEffects();
     }
 
     private HunterAbilityService() {}

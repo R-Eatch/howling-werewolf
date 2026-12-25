@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter;
 
-/** Active tactical abilities unlocked as a Silver-Oath Hunter ascends through tiers 1-3. */
+import com.howlingwerewolf.hunter.ability.HunterSkillRules;
+
+/** Active tactical abilities unlocked as a Silver-Oath Hunter ascends through tiers 1-3 (upgradeable Lv.1-Lv.3). */
 public enum HunterSkill {
-    HAWKEYE("hawkeye", 1, 35 * 20, 12 * 20),
-    SILVER_SNARE("silver_snare", 2, 40 * 20, 8 * 20),
-    MOON_JUDGMENT("moon_judgment", 3, 90 * 20, 20 * 20);
+    HAWKEYE("hawkeye", 1, 45 * 20, 10 * 20),
+    SILVER_SNARE("silver_snare", 2, 48 * 20, 6 * 20),
+    MOON_JUDGMENT("moon_judgment", 3, 90 * 20, 14 * 20);
 
     private final String id;
     private final int requiredTier;
@@ -23,6 +25,8 @@ public enum HunterSkill {
     public int requiredTier() { return requiredTier; }
     public int cooldownTicks() { return cooldownTicks; }
     public int durationTicks() { return durationTicks; }
+    public int cooldownTicks(int level) { return HunterSkillRules.cooldownTicks(this, level); }
+    public int durationTicks(int level) { return HunterSkillRules.durationTicks(this, level); }
     public String translationKey() { return "hunter.howlingwerewolf.skill." + id; }
 
     public static HunterSkill byId(String id) {

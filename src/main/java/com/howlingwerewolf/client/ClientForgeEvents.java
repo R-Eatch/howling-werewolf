@@ -79,6 +79,7 @@ public final class ClientForgeEvents {
             lastClientDimension = null;
             dimensionResyncTicks = -1;
             secondDimensionResyncTicks = -1;
+            com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.onLogout();
             return;
         }
 

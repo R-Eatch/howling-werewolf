@@ -104,6 +104,12 @@ public final class HunterSkillVisuals {
             return;
         }
         long now = mc.level.getGameTime();
+        if (packet.kind() == Kind.SWORD_SLASH) {
+            Entity caster = mc.level.getEntity(packet.casterId());
+            if (caster instanceof Player p) {
+                com.howlingwerewolf.hunter.client.animation.HunterClientAnimator.syncComboStep(p, packet.comboStep());
+            }
+        }
         if (ACTIVE.size() >= MAX_EFFECTS) ACTIVE.removeFirst();
         ACTIVE.addLast(new ActiveFx(packet, now));
 

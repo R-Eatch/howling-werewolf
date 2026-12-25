@@ -276,7 +276,7 @@ public final class HunterForgeRules {
         HunterGearKind kind = HunterGearKind.of(stack);
         if (kind == null) return false;
         HunterData hunter = HunterApi.get(player).orElse(null);
-        if (hunter == null || !hunter.isHunter()) return false;
+        if (hunter == null || !hunter.isHunter() || !hunter.forgingEnabled()) return false;
         HunterGearData data = ensurePendingChoices(stack, random);
         if (data.isMaxLevelInTier()) return false;
         if (!hunter.canUseEquipmentTier(data.tier())) return false;
@@ -303,11 +303,11 @@ public final class HunterForgeRules {
         HunterGearKind kind = HunterGearKind.of(stack);
         if (kind == null) return false;
         HunterData hunter = HunterApi.get(player).orElse(null);
-        if (hunter == null || !hunter.isHunter()) return false;
+        if (hunter == null || !hunter.isHunter() || !hunter.forgingEnabled()) return false;
         HunterGearData data = ensurePendingChoices(stack, random);
         if (data.isMaxLevelInTier() || !hunter.canUseEquipmentTier(data.tier())) return false;
         List<HunterAffix> eligible = eligibleAffixes(kind, data);
-        if (eligible.size() <= 1) return false;
+        if (eligible.size() <= 3) return false;
 
         ForgeCost cost = rerollCost(data.tier());
         if (!canAfford(player, cost)) return false;
@@ -329,7 +329,7 @@ public final class HunterForgeRules {
     public static boolean applyRepair(Player player, ItemStack stack) {
         if (!canRepair(stack)) return false;
         HunterData hunter = HunterApi.get(player).orElse(null);
-        if (hunter == null || !hunter.isHunter()) return false;
+        if (hunter == null || !hunter.isHunter() || !hunter.forgingEnabled()) return false;
         int tier = getTier(stack);
         if (!hunter.canUseEquipmentTier(tier)) return false;
 
@@ -350,7 +350,7 @@ public final class HunterForgeRules {
         HunterGearKind kind = HunterGearKind.of(stack);
         if (kind == null) return false;
         HunterData hunter = HunterApi.get(player).orElse(null);
-        if (hunter == null || !hunter.isHunter()) return false;
+        if (hunter == null || !hunter.isHunter() || !hunter.forgingEnabled()) return false;
         HunterGearData data = getData(stack);
         if (!data.canAscend(kind)) return false;
         int nextTier = data.tier() + 1;
@@ -398,13 +398,15 @@ public final class HunterForgeRules {
         };
     }
 
-    /** Computes dynamic crossbow charge duration in ticks, clamped >= 6 ticks for Tier 4 arbalests (8 for T0-T3). */
+    /** Computes dynamic crossbow charge duration in ticks, clamped >= 8 ticks before Quick Charge enchantments. */
     public static int crossbowChargeTicks(ItemStack stack) {
+        if (!HunterApi.isPathEnabledOnCurrentSide()) {
+            return HunterTier.INITIATE.crossbowChargeTicks();
+        }
         HunterGearData data = getData(stack);
         int base = data.hunterTier().crossbowChargeTicks();
         int reduced = (int) Math.round(data.stat(HunterAffix.RELOAD_SPEED));
-        int floor = data.tier() >= HunterTier.MAX_WEAPON_TIER ? 6 : 8;
-        return Math.max(floor, base - reduced);
+        return Math.max(8, base - reduced);
     }
 
     private HunterForgeRules() {}

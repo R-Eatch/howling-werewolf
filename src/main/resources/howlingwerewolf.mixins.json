@@ -6,6 +6,7 @@
   "mixins": [
     "CompanionBedUseMixin",
     "EnchantmentHelperMixin",
+    "LivingEntityAccessor",
     "LocateWatchtowerMixin",
     "TrialMobSunlightMixin",
     "WolfSpiritMixin"

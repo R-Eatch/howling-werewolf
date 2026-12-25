@@ -28,17 +28,17 @@ import java.util.List;
 
 public final class PeltArmor {
     private static final ResourceLocation SET = ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "silverhide");
-    private static final float SPECIAL_REDUCTION_PER_PIECE = 0.03F;
+    private static final float SPECIAL_REDUCTION_PER_PIECE = 0.015F;
     private static final java.util.Map<ArmorItem.Type, Integer> BASE_DEFENSE = java.util.Map.of(
             ArmorItem.Type.BOOTS, 2,
-            ArmorItem.Type.LEGGINGS, 3,
-            ArmorItem.Type.CHESTPLATE, 4,
+            ArmorItem.Type.LEGGINGS, 5,
+            ArmorItem.Type.CHESTPLATE, 6,
             ArmorItem.Type.HELMET, 2,
-            ArmorItem.Type.BODY, 4
+            ArmorItem.Type.BODY, 6
     );
 
     public static ArmorMaterial material() {
-        return new ArmorMaterial(BASE_DEFENSE, ArmorMaterials.GOLD.value().enchantmentValue(),
+        return new ArmorMaterial(BASE_DEFENSE, 12,
                 SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(ModItems.SILVERHIDE.get()),
                 List.of(new ArmorMaterial.Layer(SET)), 0, 0);
     }
@@ -66,9 +66,14 @@ public final class PeltArmor {
     public static float reduce(LivingEntity bearer, DamageSource source, float damage) {
         if (damage <= 0 || source.is(DamageTypes.GENERIC_KILL)) return damage;
         int pieces = countPieces(bearer);
-        if (pieces == 4) damage *= source.is(DamageTypes.FELL_OUT_OF_WORLD) ? 0.97F : 0.95F;
-        if (pieces > 0 && (source.is(DamageTypeTags.IS_FREEZING) || SettlementCombat.isWerewolf(source.getEntity())))
-            damage *= 1 - pieces * SPECIAL_REDUCTION_PER_PIECE;
+        if (pieces == 4) damage *= source.is(DamageTypes.FELL_OUT_OF_WORLD) ? 0.98F : 0.96F;
+        if (pieces > 0 && (source.is(DamageTypeTags.IS_FREEZING) || SettlementCombat.isWerewolf(source.getEntity()))) {
+            // Preserve the Silver-Oath Moonwarden NPC's v1.7.0 10%/piece anti-werewolf DR so Warden vs Tribe Chief 1v1
+            // stays balanced at 4.10 vs 4.10 dmg/hit on Normal (and 6.25 on Hard) after the v1.8.0 player armor rebalance.
+            float perPiece = (bearer instanceof com.howlingwerewolf.entity.SettlementLeaderEntity leader && leader.isWarden())
+                    ? 0.10F : SPECIAL_REDUCTION_PER_PIECE;
+            damage *= 1 - pieces * perPiece;
+        }
         return damage;
     }
 
