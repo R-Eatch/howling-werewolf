@@ -27,6 +27,7 @@ public final class HunterUnitTests {
         v180BalanceForgeAndDiscountCharges();
         v180RebalanceSkillsVoidAndGuard();
         v180ConfigDisableAndGatingRules();
+        spawnPlacerSectorDistribution();
     }
 
     private static void xpScalingBaseline() {
@@ -589,6 +590,30 @@ public final class HunterUnitTests {
                 || HunterTier.GRAND_INQUISITOR.ascendXpLevelCost() != 28
                 || Math.abs(HunterTier.GRAND_INQUISITOR.passiveHostileDamageBonus() - 0.15F) > 1e-5F) {
             throw new AssertionError("Clearing synced tuning must restore default values");
+        }
+    }
+
+    private static void spawnPlacerSectorDistribution() {
+        double base = 0.75D;
+        int slots = 5;
+        double step = (Math.PI * 2.0D) / slots;
+        for (int i = 0; i < slots; i++) {
+            double a = HunterSpawnPlacer.sectorAngle(base, i, slots);
+            if (a < 0.0D || a >= Math.PI * 2.0D) {
+                throw new AssertionError("sectorAngle out of [0, 2pi): " + a);
+            }
+            if (i > 0) {
+                double prev = HunterSpawnPlacer.sectorAngle(base, i - 1, slots);
+                double diff = a - prev;
+                if (diff < 0.0D) diff += Math.PI * 2.0D;
+                if (Math.abs(diff - step) > 1e-5D) {
+                    throw new AssertionError("Expected uniform sector spacing " + step + ", got " + diff);
+                }
+            }
+        }
+        double wrapped = HunterSpawnPlacer.sectorAngle(-1.0D, -1, 4);
+        if (wrapped < 0.0D || wrapped >= Math.PI * 2.0D) {
+            throw new AssertionError("Negative angle/index must normalize into [0, 2pi), got " + wrapped);
         }
     }
 

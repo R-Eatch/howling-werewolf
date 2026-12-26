@@ -12,6 +12,7 @@ import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
+import com.howlingwerewolf.hunter.HunterSpawnPlacer;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.gear.HunterEquipmentEvents;
 import com.howlingwerewolf.hunter.network.HunterNetwork;
@@ -40,7 +41,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -457,24 +457,26 @@ public final class VillageSiegeManager {
 
         int count = 4 + wave + siege.hunterTier * 2;
         boolean finalWave = (wave == siege.totalWaves);
+        int totalSlots = count + (finalWave ? 1 + siege.hunterTier : 0);
+        double waveAngle = siege.level.getRandom().nextDouble() * Mth.TWO_PI;
 
         for (int i = 0; i < count; i++) {
             boolean tribe = (siege.hunterTier >= 2 && i % 3 != 0)
                     || (siege.hunterTier == 1 && i % 2 == 0)
                     || (wave >= 2 && i % 2 == 0);
+            boolean elite = (siege.hunterTier >= 2 && i == 0 && !finalWave);
+            double raiderScale = elite ? 1.18D : (1.0D + (tribe && siege.hunterTier >= 2 ? 0.05D : 0.0D));
+            double raiderHp = elite ? (68.0D + siege.hunterTier * 26.0D) * diffScale : (34.0D * diffScale * tierHpScale);
             Mob raider = spawnRaider(siege, player, tribe,
-                    34.0D * diffScale * tierHpScale,
+                    raiderHp,
                     6.2D * diffScale * tierDmgScale,
-                    1.0D + (tribe && siege.hunterTier >= 2 ? 0.05D : 0.0D),
-                    null);
+                    raiderScale,
+                    null, waveAngle, i, totalSlots);
             if (raider == null) return false;
             if (raiderArmor > 0.0D) {
                 setAttr(raider, Attributes.ARMOR, raiderArmor);
             }
-            if (siege.hunterTier >= 2 && i == 0 && !finalWave) {
-                setAttr(raider, Attributes.MAX_HEALTH, (68.0D + siege.hunterTier * 26.0D) * diffScale);
-                raider.setHealth(raider.getMaxHealth());
-                applyScale(raider, 1.18D);
+            if (elite) {
                 raider.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 300, 0));
                 raider.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 300, 0));
             }
@@ -487,7 +489,8 @@ public final class VillageSiegeManager {
                     (115.0D + siege.hunterTier * 52.0D) * diffScale,
                     (8.5D + siege.hunterTier * 2.5D) * diffScale,
                     1.32D + siege.hunterTier * 0.04D,
-                    Component.translatable("entity.howlingwerewolf.siege_packleader").withStyle(ChatFormatting.RED));
+                    Component.translatable("entity.howlingwerewolf.siege_packleader").withStyle(ChatFormatting.RED),
+                    waveAngle, count, totalSlots);
             if (boss == null) return false;
             siege.bossId = boss.getUUID();
             setAttr(boss, Attributes.ARMOR, 5.0D + siege.hunterTier * 2.5D);
@@ -501,7 +504,7 @@ public final class VillageSiegeManager {
                         (62.0D + siege.hunterTier * 20.0D) * diffScale,
                         (7.2D + siege.hunterTier * 1.4D) * diffScale,
                         1.14D,
-                        null);
+                        null, waveAngle, count + 1 + b, totalSlots);
                 if (guard == null) return false;
                 setAttr(guard, Attributes.ARMOR, 4.0D + siege.hunterTier * 2.0D);
                 guard.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 300, 0));
@@ -513,10 +516,12 @@ public final class VillageSiegeManager {
 
     private static void spawnAlliedReinforcements(ActiveSiege siege, ServerPlayer player, int count, boolean announce) {
         int spawned = 0;
+        double allyBaseAngle = siege.level.getRandom().nextDouble() * Mth.TWO_PI;
         for (int i = 0; i < count; i++) {
             HunterEntity ally = ModEntities.HUNTER.get().create(siege.level);
             if (ally == null) continue;
-            if (!placeMobSafely(siege.level, siege.center, ally, 7.0D, 12.0D)) continue;
+            if (!HunterSpawnPlacer.placeMob(siege.level, siege.center, ally,
+                    7.0D, 12.0D, 8, 14, allyBaseAngle, i, count, true)) continue;
             ally.setPersistenceRequired();
             ally.addTag(SIEGE_ALLY_TAG);
             ally.setCustomName(Component.translatable("entity.howlingwerewolf.siege_hunter_ally")
@@ -574,7 +579,8 @@ public final class VillageSiegeManager {
     }
 
     private static Mob spawnRaider(ActiveSiege siege, ServerPlayer player, boolean tribe,
-                                   double hp, double dmg, double scale, Component name) {
+                                   double hp, double dmg, double scale, Component name,
+                                   double waveBaseAngle, int slotIndex, int slotCount) {
         Mob mob;
         if (tribe) {
             TribeWerewolfEntity t = ModEntities.TRIBE_WEREWOLF.get().create(siege.level);
@@ -587,7 +593,8 @@ public final class VillageSiegeManager {
         }
         applyScale(mob, scale);
         mob.refreshDimensions();
-        if (!placeMobSafely(siege.level, siege.center, mob, 14.0D, 24.0D)) {
+        if (!HunterSpawnPlacer.placeMob(siege.level, siege.center, mob,
+                14.0D, 24.0D, 10, 16, waveBaseAngle, slotIndex, slotCount, true)) {
             return null;
         }
         mob.setPersistenceRequired();
@@ -605,42 +612,6 @@ public final class VillageSiegeManager {
         if (!siege.level.addFreshEntity(mob)) return null;
         siege.activeMobIds.add(mob.getUUID());
         return mob;
-    }
-
-    /** Probes collision-free, non-lava floor positions so underground/cliffside sieges cannot suffocate raiders. */
-    private static boolean placeMobSafely(ServerLevel level, BlockPos center, Mob mob, double minDist, double maxDist) {
-        var rng = level.getRandom();
-        double[][] bands = { {minDist, maxDist}, {6.0D, minDist}, {1.5D, 6.0D} };
-        for (double[] band : bands) {
-            int attempts = band[0] >= minDist ? 28 : 14;
-            for (int i = 0; i < attempts; i++) {
-                double angle = rng.nextDouble() * Mth.TWO_PI;
-                double dist = band[0] + rng.nextDouble() * (band[1] - band[0]);
-                int sx = Mth.floor(center.getX() + Math.cos(angle) * dist);
-                int sz = Mth.floor(center.getZ() + Math.sin(angle) * dist);
-                int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
-                if (Math.abs(surfaceY - center.getY()) <= 10 && tryPlaceAt(level, mob, sx, surfaceY, sz, rng.nextFloat() * 360.0F)) {
-                    return true;
-                }
-                for (int dy = 0; dy <= 6; dy++) {
-                    if (tryPlaceAt(level, mob, sx, center.getY() + dy, sz, rng.nextFloat() * 360.0F)) return true;
-                    if (dy > 0 && tryPlaceAt(level, mob, sx, center.getY() - dy, sz, rng.nextFloat() * 360.0F)) return true;
-                }
-            }
-        }
-        return tryPlaceAt(level, mob, center.getX(), center.getY(), center.getZ(), rng.nextFloat() * 360.0F);
-    }
-
-    private static boolean tryPlaceAt(ServerLevel level, Mob mob, int x, int y, int z, float yaw) {
-        if (y <= level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 3) return false;
-        BlockPos pos = new BlockPos(x, y, z);
-        if (!level.hasChunkAt(pos)) return false;
-        BlockPos below = pos.below();
-        if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
-        if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)
-                || level.getFluidState(below).is(net.minecraft.tags.FluidTags.LAVA)) return false;
-        mob.moveTo(x + 0.5D, y + 0.05D, z + 0.5D, yaw, 0.0F);
-        return level.noCollision(mob);
     }
 
     private static void completeVictory(ActiveSiege siege, ServerPlayer player) {
