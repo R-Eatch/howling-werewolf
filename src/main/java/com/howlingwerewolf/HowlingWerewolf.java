@@ -113,8 +113,12 @@ public final class HowlingWerewolf {
                     com.howlingwerewolf.capability.WerewolfApi.get(player)
                             .ifPresent(data -> ModNetwork.sync(player, data));
                     com.howlingwerewolf.hunter.HunterApi.get(player).ifPresent(hunterData -> {
-                        if (!hunterData.skillsEnabled()) {
-                            hunterData.clearActiveSkillBuffs();
+                        hunterData.clearLockedSkillBuffs();
+                        if (!hunterData.hasSkill(com.howlingwerewolf.hunter.HunterSkill.SILVER_SNARE)) {
+                            com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCasterSnares(player.getUUID());
+                        }
+                        if (!hunterData.hunterPathEnabled()) {
+                            com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
                         }
                         com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
                         com.howlingwerewolf.hunter.network.HunterNetwork.sync(player, hunterData);

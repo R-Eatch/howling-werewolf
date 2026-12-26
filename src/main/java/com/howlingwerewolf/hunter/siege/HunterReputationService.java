@@ -3,14 +3,10 @@ package com.howlingwerewolf.hunter.siege;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModItems;
-import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.content.HunterBlocks;
 import com.howlingwerewolf.hunter.content.HunterItems;
-import com.howlingwerewolf.hunter.network.HunterNetwork;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.Villager;
@@ -27,7 +23,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 import java.util.ArrayList;
@@ -49,6 +44,7 @@ public final class HunterReputationService {
     private record ActiveVillagerDiscount(Villager villager, List<OfferDelta> deltas) {}
     private record OfferDelta(MerchantOffer offer, int appliedDelta) {}
 
+    private static final Map<ServerPlayer, Integer> HUNTER_WARDEN_MENUS = new WeakHashMap<>();
     private static final Map<ServerPlayer, Villager> PENDING_VILLAGER = new WeakHashMap<>();
     private static final Map<ServerPlayer, ActiveVillagerDiscount> ACTIVE_VILLAGER_DISCOUNTS = new WeakHashMap<>();
 
@@ -61,7 +57,7 @@ public final class HunterReputationService {
         if (!(event.getTarget() instanceof Villager villager) || !villager.isAlive()
                 || villager.isBaby() || villager.isSleeping() || villager.isTrading()) return;
         HunterData data = HunterApi.get(player).orElse(null);
-        if (data != null && data.isHunter() && data.hasDiscountCharges()) {
+        if (data != null && data.villagerDiscountRate() > 0) {
             PENDING_VILLAGER.put(player, villager);
         } else {
             PENDING_VILLAGER.remove(player);
@@ -78,7 +74,7 @@ public final class HunterReputationService {
         Villager villager = PENDING_VILLAGER.remove(player);
         if (villager == null || !villager.isAlive() || villager.getTradingPlayer() != player) return;
         HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.isHunter() || !data.hasDiscountCharges()) return;
+        if (data == null || data.villagerDiscountRate() <= 0) return;
 
         restoreActiveVillagerDiscount(player);
         float rate = data.villagerDiscountRate();
@@ -100,86 +96,40 @@ public final class HunterReputationService {
         }
     }
 
-    /** Consumes 1 siege discount charge on a discounted vanilla Villager trade; refreshes offers live on 0. */
-    @SubscribeEvent
-    public static void onVillagerTrade(TradeWithVillagerEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!(event.getAbstractVillager() instanceof Villager villager)) return;
-        ActiveVillagerDiscount active = ACTIVE_VILLAGER_DISCOUNTS.get(player);
-        if (active == null || active.villager() != villager) return;
-        boolean discountedOffer = active.deltas().stream().anyMatch(d -> d.offer() == event.getMerchantOffer());
-        if (!discountedOffer) return;
-
-        HunterData data = HunterApi.get(player).orElse(null);
-        boolean consumed = data != null && data.consumeDiscountCharge();
-        if (consumed) {
-            HunterNetwork.sync(player, data);
-            notifyDiscountCharge(player, data);
-        }
-        if (!consumed || !data.hasDiscountCharges()) {
-            restoreActiveVillagerDiscount(player);
-            if (player.containerMenu instanceof MerchantMenu menu) {
-                player.sendMerchantOffers(menu.containerId, villager.getOffers(),
-                        villager.getVillagerData().getLevel(), villager.getVillagerXp(),
-                        villager.showProgressBar(), villager.canRestock());
-            }
+    public static void trackWardenMenu(ServerPlayer player) {
+        if (player.containerMenu instanceof MerchantMenu menu && HunterApi.isHunter(player)) {
+            HUNTER_WARDEN_MENUS.put(player, menu.containerId);
         }
     }
 
-    /** Consumes 1 siege discount charge & persists Hunter offer uses on Moonwarden trade; refreshes live on 0 or disable. */
-    public static void onWardenTradeCompleted(ServerPlayer player, SettlementLeaderEntity warden, MerchantOffer offer) {
-        onWardenTradeCompleted(player, warden, offer, null);
+    /** Invalidate privileged offers before the next click, never inside a completed trade. */
+    public static void revokeHunterOffers(ServerPlayer player) {
+        Integer id = HUNTER_WARDEN_MENUS.remove(player);
+        PENDING_VILLAGER.remove(player);
+        if (player.containerMenu instanceof MerchantMenu menu
+                && ((id != null && id == menu.containerId) || ACTIVE_VILLAGER_DISCOUNTS.containsKey(player))) {
+            player.closeContainer();
+        }
+        restoreActiveVillagerDiscount(player);
     }
 
-    public static void onWardenTradeCompleted(ServerPlayer player, SettlementLeaderEntity warden, MerchantOffer offer,
-                                              @org.jetbrains.annotations.Nullable Map<String, Integer> hunterOfferUses) {
-        if (hunterOfferUses != null) {
-            String key = hunterOfferKey(offer);
-            if (key != null) {
-                hunterOfferUses.put(key, Math.min(offer.getMaxUses(), offer.getUses()));
-            }
+    public static void recordWardenTrade(ServerPlayer player, MerchantOffer offer, Map<String, Integer> hunterOfferUses) {
+        String key = hunterOfferKey(offer);
+        if (key != null && hunterOfferUses != null) {
+            hunterOfferUses.put(key, Math.min(offer.getMaxUses(), offer.getUses()));
         }
-        HunterData data = HunterApi.get(player).orElse(null);
-        if (data == null || !data.isHunter()) {
-            for (MerchantOffer o : warden.getOffers()) {
-                o.resetSpecialPriceDiff();
-            }
-            if (player.containerMenu instanceof MerchantMenu) {
-                player.closeContainer();
-            }
-            return;
-        }
-        if (offer.getSpecialPriceDiff() >= 0) return;
-        boolean consumed = data.consumeDiscountCharge();
-        if (consumed) {
-            HunterNetwork.sync(player, data);
-            notifyDiscountCharge(player, data);
-        }
-        if (!consumed || !data.hasDiscountCharges()) {
-            for (MerchantOffer o : warden.getOffers()) {
-                o.resetSpecialPriceDiff();
-            }
-            if (player.containerMenu instanceof MerchantMenu menu) {
-                player.sendMerchantOffers(menu.containerId, warden.getOffers(),
-                        1, 0, warden.showProgressBar(), warden.canRestock());
-            }
-        }
-    }
-
-    private static void notifyDiscountCharge(ServerPlayer player, HunterData data) {
-        int remaining = data.getDiscountCharges();
-        if (remaining > 0) {
-            player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.discount_used",
-                    remaining, data.maxDiscountCharges()).withStyle(ChatFormatting.AQUA), true);
-        } else {
-            player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.discount_exhausted")
-                    .withStyle(ChatFormatting.YELLOW));
+        // Only close/revoke if this menu originally belonged to a sworn Hunter who lost eligibility mid-session (P1-02).
+        Integer trackedMenuId = HUNTER_WARDEN_MENUS.get(player);
+        if (trackedMenuId != null && player.containerMenu instanceof MerchantMenu menu
+                && trackedMenuId == menu.containerId && !HunterApi.isHunter(player)) {
+            revokeHunterOffers(player);
         }
     }
 
     @SubscribeEvent
     public static void onMerchantMenuClose(PlayerContainerEvent.Close event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            HUNTER_WARDEN_MENUS.remove(player);
             restoreActiveVillagerDiscount(player);
         }
     }
@@ -188,6 +138,7 @@ public final class HunterReputationService {
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             PENDING_VILLAGER.remove(player);
+            HUNTER_WARDEN_MENUS.remove(player);
             restoreActiveVillagerDiscount(player);
         }
     }
@@ -197,6 +148,7 @@ public final class HunterReputationService {
         for (ServerPlayer player : new ArrayList<>(ACTIVE_VILLAGER_DISCOUNTS.keySet())) {
             restoreActiveVillagerDiscount(player);
         }
+        HUNTER_WARDEN_MENUS.clear();
         PENDING_VILLAGER.clear();
         ACTIVE_VILLAGER_DISCOUNTS.clear();
     }
@@ -306,7 +258,7 @@ public final class HunterReputationService {
             addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 18), Optional.empty(),
                     new ItemStack(HunterItems.CONTRACT_TRIBE_CRACKDOWN.get(), 1), 2, 0, 0.0F), hunterOfferUses);
         }
-        if (rep >= 4) {
+        if (rep >= HunterData.MAX_REPUTATION) {
             addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 12), Optional.empty(),
                     new ItemStack(HunterItems.WOLF_FANG.get(), 2), 3, 0, 0.0F), hunterOfferUses);
             addTrackedOffer(offers, new MerchantOffer(new ItemCost(Items.EMERALD, 24),
@@ -314,9 +266,7 @@ public final class HunterReputationService {
                     new ItemStack(HunterItems.CONTRACT_MOON_RECKONING.get(), 1), 2, 0, 0.0F), hunterOfferUses);
         }
 
-        if (data.hasDiscountCharges()) {
-            applyDiscount(offers, data.wardenDiscountRate());
-        }
+        applyDiscount(offers, data.wardenDiscountRate());
     }
 
     public static void applyDiscount(MerchantOffers offers, float discountRate) {

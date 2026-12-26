@@ -157,7 +157,7 @@ public final class HunterSkillRules {
     }
 
     /** Server-authoritative handler for upgrading an unlocked Hunter active skill by one level. */
-    public static boolean upgradeSkill(ServerPlayer player, HunterSkill skill) {
+    public static boolean upgradeSkill(ServerPlayer player, HunterSkill skill, int expectedLevel) {
         if (!HunterApi.canParticipate(player)) return false;
         HunterData data = HunterApi.get(player).orElse(null);
         if (data == null) return false;
@@ -178,6 +178,8 @@ public final class HunterSkillRules {
             return false;
         }
         int current = data.getSkillLevel(skill);
+        // Never price a repeated click as an authorization to buy the following level.
+        if (current != expectedLevel) return false;
         if (current >= MAX_LEVEL) {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.skill_already_max",
                     Component.translatable(skill.translationKey())).withStyle(ChatFormatting.GOLD), true);

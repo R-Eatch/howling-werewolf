@@ -291,7 +291,7 @@ public final class HunterCombatEvents {
         // Skip partial i-frame hits and enforce 10-tick per-(attacker, target) pacing matching vanilla i-frames.
         if (kind == HunterGearKind.SWORD && gear.tier() >= HunterTier.MAX_WEAPON_TIER
                 && isTier4VoidDamageEnabled() && dmg > 0.05F && target.invulnerableTime <= 10) {
-            long now = attacker.serverLevel().getGameTime();
+            long now = attacker.getServer().getTickCount();
             Long last = LAST_VOID_STRIKE_TICK.getOrDefault(attacker.getUUID(), Map.of()).get(target.getUUID());
             if (last == null || now < last || now - last >= 10L) {
                 float fullSilverDmg = (isWerewolfTarget && target instanceof ServerPlayer) ? dmg * cfgSwordBase : dmg;
@@ -314,8 +314,7 @@ public final class HunterCombatEvents {
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)) return;
         if (!(event.getEntity() instanceof ServerPlayer beastVictim) || !beastVictim.isAlive() || beastVictim == attacker) return;
         if (beastVictim.invulnerableTime > 10) return;
-        LAST_VOID_STRIKE_TICK.computeIfAbsent(attacker.getUUID(), ignored -> new java.util.concurrent.ConcurrentHashMap<>())
-                .put(beastVictim.getUUID(), beastVictim.serverLevel().getGameTime());
+        recordVoidStrikeTick(attacker.getUUID(), beastVictim.getUUID(), attacker.getServer().getTickCount());
         PENDING_VOID_STRIKES.add(new PendingVoidStrike(
                 beastVictim.serverLevel(), attacker.getUUID(), beastVictim.getUUID(), voidSlice, true));
     }
@@ -324,35 +323,51 @@ public final class HunterCombatEvents {
         return HWConfig.isTier4SwordVoidDamageEnabled();
     }
 
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void applyArmorExtraWerewolfReduction(LivingDamageEvent.Pre event) {
-        if (!HWConfig.isHunterPathEnabled()) return;
-        if (!(event.getEntity() instanceof ServerPlayer victim)) return;
-        float damage = event.getNewDamage();
-        if (damage <= 0.0F || event.getSource().is(DamageTypes.GENERIC_KILL)) return;
-        if (!SettlementCombat.isWerewolf(event.getSource().getEntity())) return;
-
+    /**
+     * Computes a player's combined Silverhide armor anti-werewolf damage reduction (base + tier + affixes),
+     * clamped once against {@link HWConfig#hunterArmorWerewolfDrCap()} (P2-02).
+     */
+    public static float playerArmorWerewolfReduction(net.minecraft.world.entity.player.Player victim) {
+        if (victim == null) return 0.0F;
+        float cap = Math.clamp(HWConfig.hunterArmorWerewolfDrCap(), 0.0F, 0.80F);
+        if (cap <= 0.0F) return 0.0F;
+        boolean pathEnabled = HWConfig.isHunterPathEnabled();
         HunterData hunter = HunterApi.get(victim).orElse(null);
-        float baseReduction = 0.0F;
-        float extraReduction = 0.0F;
+        float raw = 0.0F;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = victim.getItemBySlot(slot);
             if (HunterGearKind.of(piece) != HunterGearKind.ARMOR) continue;
             HunterGearData data = HunterForgeRules.getData(piece);
             if (data.tier() > 0 && (hunter == null || !hunter.canUseEquipmentTier(data.tier()))) continue;
-            baseReduction += BASE_PELT_WOLF_DR_PER_PIECE;
-            extraReduction += Math.max(0.0F, data.hunterTier().armorWerewolfDrPerPiece() - BASE_PELT_WOLF_DR_PER_PIECE);
-            extraReduction += (float) data.stat(HunterAffix.WEREWOLF_DR);
+            if (pathEnabled) {
+                raw += data.hunterTier().armorWerewolfDrPerPiece();
+                raw += (float) data.stat(HunterAffix.WEREWOLF_DR);
+            } else {
+                raw += BASE_PELT_WOLF_DR_PER_PIECE;
+            }
         }
-        if (extraReduction <= 0.0001F) return;
+        return Math.min(cap, Math.max(0.0F, raw));
+    }
 
-        float configuredCap = HWConfig.hunterArmorWerewolfDrCap();
-        float totalCapRemaining = Math.max(0.0F, configuredCap - baseReduction);
-        float effectiveExtra = Math.min(extraReduction, totalCapRemaining);
-        float factor = (1.0F - baseReduction) > 0.01F
-                ? (1.0F - (baseReduction + effectiveExtra)) / (1.0F - baseReduction)
-                : 1.0F;
-        event.setNewDamage(Math.max(0.0F, damage * Math.clamp(factor, 0.20F, 1.0F)));
+    public static void recordVoidStrikeTick(UUID attackerId, UUID targetId, long nowTick) {
+        LAST_VOID_STRIKE_TICK.computeIfAbsent(attackerId, ignored -> new java.util.concurrent.ConcurrentHashMap<>())
+                .put(targetId, nowTick);
+    }
+
+    /** Prunes expired 10-tick Tier 4 Void strike throttle entries and drops empty attacker maps (P3-01). */
+    public static void pruneExpiredVoidStrikeTicks(long nowTick) {
+        var outer = LAST_VOID_STRIKE_TICK.entrySet().iterator();
+        while (outer.hasNext()) {
+            Map<UUID, Long> targets = outer.next().getValue();
+            targets.entrySet().removeIf(entry -> nowTick < entry.getValue() || nowTick - entry.getValue() >= 10L);
+            if (targets.isEmpty()) outer.remove();
+        }
+    }
+
+    public static int voidStrikeTrackerSize() {
+        int total = 0;
+        for (Map<UUID, Long> targets : LAST_VOID_STRIKE_TICK.values()) total += targets.size();
+        return total;
     }
 
     @SubscribeEvent
@@ -386,8 +401,7 @@ public final class HunterCombatEvents {
 
         if (!eclipseVoid && pendingVoid != null && pendingVoid > 0.05F && target.isAlive()
                 && target.level() instanceof ServerLevel targetLevel) {
-            LAST_VOID_STRIKE_TICK.computeIfAbsent(attacker.getUUID(), ignored -> new java.util.concurrent.ConcurrentHashMap<>())
-                    .put(target.getUUID(), targetLevel.getGameTime());
+            recordVoidStrikeTick(attacker.getUUID(), target.getUUID(), attacker.getServer().getTickCount());
             PENDING_VOID_STRIKES.add(new PendingVoidStrike(
                     targetLevel, attacker.getUUID(), target.getUUID(), pendingVoid, false));
         }
@@ -405,6 +419,10 @@ public final class HunterCombatEvents {
     @SubscribeEvent
     public static void flushPendingVoidStrikes(ServerTickEvent.Post event) {
         PENDING_SOURCE_VOID.clear();
+        long serverTick = event.getServer().getTickCount();
+        if (!LAST_VOID_STRIKE_TICK.isEmpty() && (serverTick % 20L == 0L)) {
+            pruneExpiredVoidStrikeTicks(serverTick);
+        }
         if (PENDING_VOID_STRIKES.isEmpty()) return;
         List<PendingVoidStrike> batch = new ArrayList<>(PENDING_VOID_STRIKES);
         PENDING_VOID_STRIKES.clear();

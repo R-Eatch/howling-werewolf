@@ -101,7 +101,6 @@
 | `villageSiegeNaturalChance` | `0.03` | 0.0–1.0 | 猎人夜间驻留村庄时每 2 分钟自然触发狼群袭击的概率（满月夜为 1.5 倍）；设为 `0` 仅允许手动触发。 |
 | `villageSiegeCooldownDays` | `5` | 0–30 | 同一村庄两次自然触发袭击之间的最短间隔（MC 日）。 |
 | `villageSiegeManualCooldownDays` | `1` | 0–30 | 摇钟或向守月人协同手动开启守卫战后的个人冷却（MC 日）；`0` 为关闭冷却。 |
-| `villageSiegeMaxDiscountCharges` | `3` | 0–10 | 赢得村庄守卫战后授予的声望交易折扣最高次数；设为 `0` 禁用守卫战交易折扣。 |
 | `enableTribeChiefSiegeBan` | `true` | true / false | 为 `true` 时，赢得过村庄守卫战的银誓猎人将被狼人部落酋长拒绝交易，直至破誓脱离猎人阵营。 |
 
 ### 猎人装备单条强化词条数值（`hunter.affixes`）

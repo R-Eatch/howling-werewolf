@@ -67,12 +67,23 @@ public final class PeltArmor {
         if (damage <= 0 || source.is(DamageTypes.GENERIC_KILL)) return damage;
         int pieces = countPieces(bearer);
         if (pieces == 4) damage *= source.is(DamageTypes.FELL_OUT_OF_WORLD) ? 0.98F : 0.96F;
-        if (pieces > 0 && (source.is(DamageTypeTags.IS_FREEZING) || SettlementCombat.isWerewolf(source.getEntity()))) {
+        if (pieces <= 0) return damage;
+        if (SettlementCombat.isWerewolf(source.getEntity())) {
             // Preserve the Silver-Oath Moonwarden NPC's v1.7.0 10%/piece anti-werewolf DR so Warden vs Tribe Chief 1v1
             // stays balanced at 4.10 vs 4.10 dmg/hit on Normal (and 6.25 on Hard) after the v1.8.0 player armor rebalance.
+            if (bearer instanceof com.howlingwerewolf.entity.SettlementLeaderEntity leader && leader.isWarden()) {
+                damage *= 1.0F - pieces * 0.10F;
+            } else if (bearer instanceof net.minecraft.world.entity.player.Player player) {
+                // Single unified cap for player Silverhide base + tier + affix anti-werewolf DR (P2-02).
+                float totalWolfDr = com.howlingwerewolf.hunter.gear.HunterCombatEvents.playerArmorWerewolfReduction(player);
+                damage *= Math.max(0.0F, 1.0F - totalWolfDr);
+            } else {
+                damage *= 1.0F - pieces * SPECIAL_REDUCTION_PER_PIECE;
+            }
+        } else if (source.is(DamageTypeTags.IS_FREEZING)) {
             float perPiece = (bearer instanceof com.howlingwerewolf.entity.SettlementLeaderEntity leader && leader.isWarden())
                     ? 0.10F : SPECIAL_REDUCTION_PER_PIECE;
-            damage *= 1 - pieces * perPiece;
+            damage *= 1.0F - pieces * perPiece;
         }
         return damage;
     }

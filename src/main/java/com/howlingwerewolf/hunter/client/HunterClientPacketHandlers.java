@@ -62,6 +62,7 @@ public final class HunterClientPacketHandlers {
         if (!(entity instanceof Player player)) return false;
         HunterApi.get(player).ifPresent(data -> {
             data.deserializeNBT(tag);
+            if (player == mc.player && mc.screen instanceof HunterHandbookScreen book) book.onHunterSync();
             if (tag.contains("NetworkHunterEnabled") && tag.contains("NetworkSiegeEnabled")) {
                 boolean hunterEnabled = tag.getBoolean("NetworkHunterEnabled");
                 boolean siegeEnabled = tag.getBoolean("NetworkSiegeEnabled");
@@ -72,9 +73,8 @@ public final class HunterClientPacketHandlers {
                 boolean tier4Void = tag.contains("NetworkTier4VoidEnabled") ? tag.getBoolean("NetworkTier4VoidEnabled") : tier4Enabled;
                 boolean tier4Block = tag.contains("NetworkTier4BlockEnabled") ? tag.getBoolean("NetworkTier4BlockEnabled") : tier4Enabled;
                 int maxTier = tag.contains("NetworkMaxTier") ? tag.getInt("NetworkMaxTier") : 3;
-                int maxCharges = tag.contains("NetworkMaxDiscountCharges") ? tag.getInt("NetworkMaxDiscountCharges") : 3;
                 data.setSyncedRules(hunterEnabled, siegeEnabled, skillsEnabled, forgingEnabled, trialsEnabled,
-                        tier4Enabled, tier4Void, tier4Block, maxTier, maxCharges);
+                        tier4Enabled, tier4Void, tier4Block, maxTier);
                 if (player == mc.player && mc.getSingleplayerServer() == null) {
                     HunterApi.setClientSyncedToggles(hunterEnabled, tier4Enabled && tier4Void, tier4Enabled && tier4Block);
                     if (tag.contains("NetworkTuning", net.minecraft.nbt.Tag.TAG_COMPOUND)) {

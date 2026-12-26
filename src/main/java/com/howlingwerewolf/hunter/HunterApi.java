@@ -111,6 +111,11 @@ public final class HunterApi {
         return player != null && player.isAlive() && !player.isSpectator();
     }
 
+    /** A frozen oath still prevents infection and conversion by commands. */
+    public static boolean hasOath(Player player) {
+        return get(player).map(HunterData::hasHunterOath).orElse(false);
+    }
+
     public static boolean isHunter(Player player) {
         return get(player).map(HunterData::isHunter).orElse(false);
     }

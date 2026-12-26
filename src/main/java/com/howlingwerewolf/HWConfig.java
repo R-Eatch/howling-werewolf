@@ -56,7 +56,6 @@ public final class HWConfig {
     public static final ModConfigSpec.DoubleValue VILLAGE_SIEGE_NATURAL_CHANCE;
     public static final ModConfigSpec.IntValue VILLAGE_SIEGE_COOLDOWN_DAYS;
     public static final ModConfigSpec.IntValue VILLAGE_SIEGE_MANUAL_COOLDOWN_DAYS;
-    public static final ModConfigSpec.IntValue VILLAGE_SIEGE_MAX_DISCOUNT_CHARGES;
     public static final ModConfigSpec.BooleanValue ENABLE_TRIBE_CHIEF_SIEGE_BAN;
     public static final java.util.Map<com.howlingwerewolf.hunter.gear.HunterAffix, ModConfigSpec.DoubleValue> HUNTER_AFFIX_PER_RANK;
     public static final ModConfigSpec.IntValue HUNTER_T0_ENHANCE_XP_LEVELS;
@@ -240,9 +239,6 @@ public final class HWConfig {
         VILLAGE_SIEGE_MANUAL_COOLDOWN_DAYS = builder.comment(
                         "Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell (pelt/silver) or Moonwarden coordination. Does not affect natural sieges. Set to 0 to disable. Default is 1.")
                 .defineInRange("villageSiegeManualCooldownDays", 1, 0, 30);
-        VILLAGE_SIEGE_MAX_DISCOUNT_CHARGES = builder.comment(
-                        "Maximum accumulated trade discount charges granted by winning a Village Wolf Siege. Set to 0 to disable siege trade discounts. Default is 3.")
-                .defineInRange("villageSiegeMaxDiscountCharges", 3, 0, 10);
         ENABLE_TRIBE_CHIEF_SIEGE_BAN = builder.comment(
                         "When true, Werewolf Tribe Chiefs refuse to trade with Silver-Oath Hunters who have won at least one Village Wolf Siege until they break their Hunter oath. Default is true.")
                 .define("enableTribeChiefSiegeBan", true);
@@ -371,10 +367,6 @@ public final class HWConfig {
 
     public static boolean isVillageWolfSiegeEnabled() {
         return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_VILLAGE_WOLF_SIEGE.get());
-    }
-
-    public static int villageSiegeMaxDiscountCharges() {
-        return SPEC.isLoaded() ? VILLAGE_SIEGE_MAX_DISCOUNT_CHARGES.get() : 3;
     }
 
     public static boolean isTribeChiefSiegeBanEnabled() {

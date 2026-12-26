@@ -63,17 +63,19 @@ public final class HunterService {
      * Permanently breaks the Silver-Oath Hunter vow. Clears all hunter tier, trial, and reputation
      * progress without retaining historical ranks.
      */
-    public static boolean breakOath(ServerPlayer player, boolean notify) {
+    public static void breakOathFromPotion(ServerPlayer player) {
         HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
-        if (!data.hasHunterOath()) return false;
+        if (!data.hasHunterOath()) return;
         data.clearAllOnOathBreak();
+        com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
+        com.howlingwerewolf.hunter.trial.HunterTrialManager.cancelFor(player);
+        com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager.cancelFor(player);
+        com.howlingwerewolf.hunter.siege.VillageSiegeManager.cancelFor(player);
+        com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCaster(player.getUUID());
         HunterNetwork.sync(player, data);
-        if (notify) {
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.85F, 0.75F);
-            player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.oath_broken")
-                    .withStyle(ChatFormatting.RED));
-        }
-        return true;
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.85F, 0.75F);
+        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.oath_broken")
+                .withStyle(ChatFormatting.RED));
     }
 
     public static void grantWolfsbaneRefresher(ServerPlayer player) {

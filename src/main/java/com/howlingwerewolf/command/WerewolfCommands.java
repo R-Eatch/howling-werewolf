@@ -114,11 +114,19 @@ public final class WerewolfCommands {
         return EntityArgument.getPlayer(ctx, "target");
     }
 
+    private static boolean blocksBloodline(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (!com.howlingwerewolf.hunter.HunterApi.hasOath(player)) return false;
+        ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.oath_required_potion"));
+        return true;
+    }
+
     private static int infect(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.infect(player, data), "infected");
     }
 
     private static int awaken(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.awaken(player, data), "awakened");
     }
 
@@ -127,6 +135,7 @@ public final class WerewolfCommands {
     }
 
     private static int transform(CommandContext<CommandSourceStack> ctx, ServerPlayer player, Boolean desired) {
+        if (!Boolean.FALSE.equals(desired) && blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.setTransformed(player, data,
                 desired == null ? !data.isTransformed() : desired), "transformation changed");
     }
@@ -180,6 +189,7 @@ public final class WerewolfCommands {
     }
 
     private static int forceMoon(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean state) {
+        if (state && blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.setMoonForced(player, data, state), "moonForced=" + state);
     }
 
@@ -269,6 +279,7 @@ public final class WerewolfCommands {
 
     private static int editProgression(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean grantBloodline,
                                        java.util.function.Consumer<WerewolfData> edit, String result) {
+        if (grantBloodline && blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> {
             WerewolfFormService.editProgression(player, data, grantBloodline, edit);
             com.howlingwerewolf.event.WerewolfGuide.checkLastAlpha(player, data);

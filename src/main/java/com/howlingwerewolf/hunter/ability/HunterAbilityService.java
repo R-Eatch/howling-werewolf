@@ -66,24 +66,88 @@ import java.util.WeakHashMap;
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class HunterAbilityService {
     private static final double HAWKEYE_RANGE = 32.0D;
+    public static final double SNARE_VERTICAL_HALF_HEIGHT = 3.0D;
     private static final long MIN_CAST_INTERVAL_TICKS = 10L;
     public static final int MAX_ACTIVE_SNARES_PER_CASTER = 3;
     public static final int SILVER_ETCH_DURATION_TICKS = 200; // 10 seconds
     private static final DustParticleOptions ETCH_DUST_1 = new DustParticleOptions(new Vector3f(0.56F, 0.90F, 1.00F), 0.90F);
     private static final DustParticleOptions ETCH_DUST_2 = new DustParticleOptions(new Vector3f(1.00F, 0.84F, 0.35F), 1.12F);
 
-    private record SnareZone(ServerLevel level, Vec3 center, UUID casterId, long expiresAt, HunterSkillRules.SnareStats stats) {}
+    private record SnareZone(long id, ServerLevel level, Vec3 center, UUID casterId, long expiresAt, HunterSkillRules.SnareStats stats) {
+        boolean contains(LivingEntity target) {
+            return isInsideSnareCylinder(center, stats.radius(), target);
+        }
+    }
     private record AntiHeal(long until, float reduction) {}
     private record PendingBurst(ServerLevel level, UUID attackerId, UUID targetId, float damage) {}
     private record EtchState(ServerLevel level, int stacks, long expiresAt) {}
 
+    private static long nextSnareId = 1L;
     private static final List<SnareZone> SNARE_ZONES = new ArrayList<>();
     private static final List<PendingBurst> PENDING_BURSTS = new ArrayList<>();
-    private static final Map<LivingEntity, AntiHeal> ANTI_HEAL = new WeakHashMap<>();
+    private static final Map<LivingEntity, Map<Long, AntiHeal>> ANTI_HEAL = new WeakHashMap<>();
     private static final Map<LivingEntity, EtchState> SILVER_ETCH_STACKS = new WeakHashMap<>();
     private static final Map<DamageContainer, Integer> HAWKEYE_CONTAINERS = new IdentityHashMap<>();
     private static final Map<UUID, Long> LAST_CAST_TICK = new HashMap<>();
     private static final ThreadLocal<DamageSource> APPLYING_JUDGMENT_BURST = new ThreadLocal<>();
+
+    /**
+     * Unified Silver Snare cylinder check (P2-04): horizontal circle of radius {@code radius}
+     * and vertical span +/- {@link #SNARE_VERTICAL_HALF_HEIGHT} (3.0) blocks from {@code center.y}.
+     */
+    public static boolean isInsideSnareCylinder(Vec3 center, double radius, LivingEntity target) {
+        if (center == null || target == null) return false;
+        double dx = target.getX() - center.x;
+        double dz = target.getZ() - center.z;
+        if (dx * dx + dz * dz > radius * radius) return false;
+        return Math.abs(target.getY() - center.y) <= SNARE_VERTICAL_HALF_HEIGHT;
+    }
+
+    /** Clears all active snare zones, pending bursts, anti-heal sources, and cast throttle belonging to {@code casterId}. */
+    public static void clearCaster(UUID casterId) {
+        if (casterId == null) return;
+        LAST_CAST_TICK.remove(casterId);
+        PENDING_BURSTS.removeIf(b -> casterId.equals(b.attackerId));
+        List<Long> removedZoneIds = new ArrayList<>();
+        Iterator<SnareZone> it = SNARE_ZONES.iterator();
+        while (it.hasNext()) {
+            SnareZone z = it.next();
+            if (casterId.equals(z.casterId)) {
+                removedZoneIds.add(z.id);
+                it.remove();
+            }
+        }
+        if (!removedZoneIds.isEmpty()) {
+            Iterator<Map.Entry<LivingEntity, Map<Long, AntiHeal>>> ahIt = ANTI_HEAL.entrySet().iterator();
+            while (ahIt.hasNext()) {
+                Map<Long, AntiHeal> sources = ahIt.next().getValue();
+                for (Long zid : removedZoneIds) sources.remove(zid);
+                if (sources.isEmpty()) ahIt.remove();
+            }
+        }
+    }
+
+    /** Removes active Silver Snare zones owned by {@code casterId} (used when SILVER_SNARE becomes locked by config). */
+    public static void clearCasterSnares(UUID casterId) {
+        if (casterId == null) return;
+        List<Long> removedZoneIds = new ArrayList<>();
+        Iterator<SnareZone> it = SNARE_ZONES.iterator();
+        while (it.hasNext()) {
+            SnareZone z = it.next();
+            if (casterId.equals(z.casterId)) {
+                removedZoneIds.add(z.id);
+                it.remove();
+            }
+        }
+        if (!removedZoneIds.isEmpty()) {
+            Iterator<Map.Entry<LivingEntity, Map<Long, AntiHeal>>> ahIt = ANTI_HEAL.entrySet().iterator();
+            while (ahIt.hasNext()) {
+                Map<Long, AntiHeal> sources = ahIt.next().getValue();
+                for (Long zid : removedZoneIds) sources.remove(zid);
+                if (sources.isEmpty()) ahIt.remove();
+            }
+        }
+    }
 
     /** Returns the active, unexpired Silver Etch stack count (0..2) currently marked on {@code target}. */
     public static int activeEtchStacks(LivingEntity target) {
@@ -266,7 +330,7 @@ public final class HunterAbilityService {
         if (casterZones >= MAX_ACTIVE_SNARES_PER_CASTER && oldestIdx >= 0) {
             SNARE_ZONES.remove(oldestIdx);
         }
-        SNARE_ZONES.add(new SnareZone(level, impact, player.getUUID(), now + snareDur, stats));
+        SNARE_ZONES.add(new SnareZone(nextSnareId++, level, impact, player.getUUID(), now + snareDur, stats));
         HunterNetwork.sendVisual(player, new HunterSkillVisualPacket(
                 player.getId(), HunterSkillVisualPacket.Kind.SILVER_SNARE_ZONE,
                 eye.add(player.getLookAngle().scale(0.6)), impact, (float) radius, data.getTierLevel(), stats.level(), snareDur));
@@ -336,10 +400,9 @@ public final class HunterAbilityService {
         if (!(target instanceof Enemy || SettlementCombat.isWerewolf(target))) return 0.0F;
         float best = 0.0F;
         for (SnareZone zone : SNARE_ZONES) {
-            double r = zone.stats.radius();
             if (zone.level == level
                     && canAffectTarget(level, zone.casterId, target)
-                    && target.position().distanceToSqr(zone.center) <= r * r) {
+                    && zone.contains(target)) {
                 best = Math.max(best, zone.stats.damageVulnerability());
             }
         }
@@ -431,7 +494,21 @@ public final class HunterAbilityService {
             }
         }
 
-        // 3. Tick active Silver Snare zones.
+        // 3. Tick active Silver Snare zones and prune expired per-zone anti-heal entries.
+        if (!ANTI_HEAL.isEmpty() && event.getServer().getTickCount() % 40 == 0) {
+            Iterator<Map.Entry<LivingEntity, Map<Long, AntiHeal>>> ahIt = ANTI_HEAL.entrySet().iterator();
+            while (ahIt.hasNext()) {
+                var entry = ahIt.next();
+                LivingEntity target = entry.getKey();
+                if (target == null || !target.isAlive() || target.isRemoved()) {
+                    ahIt.remove();
+                    continue;
+                }
+                long targetNow = target.level().getGameTime();
+                entry.getValue().entrySet().removeIf(e -> targetNow >= e.getValue().until);
+                if (entry.getValue().isEmpty()) ahIt.remove();
+            }
+        }
         if (SNARE_ZONES.isEmpty()) return;
         Iterator<SnareZone> it = SNARE_ZONES.iterator();
         while (it.hasNext()) {
@@ -453,16 +530,15 @@ public final class HunterAbilityService {
                         4, r * 0.45D, 0.25D, r * 0.45D, 0.01D);
             }
             if (now % 5 == 0) {
-                AABB box = new AABB(zone.center, zone.center).inflate(r, 3.0D, r);
+                // Coarse AABB pre-filter followed by the exact horizontal cylinder + +/-3Y check (P2-04).
+                AABB box = new AABB(zone.center, zone.center).inflate(r + 1.0D, SNARE_VERTICAL_HALF_HEIGHT + 1.0D, r + 1.0D);
                 for (LivingEntity victim : zone.level.getEntitiesOfClass(LivingEntity.class, box,
-                        e -> canAffectTarget(zone.level, zone.casterId, e))) {
+                        e -> canAffectTarget(zone.level, zone.casterId, e) && zone.contains(e))) {
                     victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, zone.stats.slowAmplifier(), false, true));
                     victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, zone.stats.weaknessAmplifier(), false, true));
-                    AntiHeal prev = ANTI_HEAL.get(victim);
-                    float reduction = (prev != null && now < prev.until)
-                            ? Math.max(prev.reduction, zone.stats.healReduction())
-                            : zone.stats.healReduction();
-                    ANTI_HEAL.put(victim, new AntiHeal(now + 25, reduction));
+                    // Track anti-heal per SnareZone ID so a weaker snare never extends an expired stronger snare (P2-05).
+                    ANTI_HEAL.computeIfAbsent(victim, ignored -> new HashMap<>())
+                            .put(zone.id, new AntiHeal(now + 25L, zone.stats.healReduction()));
                     Vec3 vel = victim.getDeltaMovement();
                     if (vel.y > 0.1D || vel.horizontalDistanceSqr() > 0.12D) {
                         victim.setDeltaMovement(vel.x * 0.25D, Math.min(vel.y, -0.15D), vel.z * 0.25D);
@@ -473,14 +549,34 @@ public final class HunterAbilityService {
         }
     }
 
+    /** Returns the highest unexpired anti-heal reduction currently active on {@code entity}, pruning expired sources. */
+    public static float activeAntiHealReduction(LivingEntity entity) {
+        if (entity == null) return 0.0F;
+        Map<Long, AntiHeal> sources = ANTI_HEAL.get(entity);
+        if (sources == null || sources.isEmpty()) return 0.0F;
+        long now = entity.level().getGameTime();
+        float maxReduction = 0.0F;
+        Iterator<Map.Entry<Long, AntiHeal>> it = sources.entrySet().iterator();
+        while (it.hasNext()) {
+            AntiHeal ah = it.next().getValue();
+            if (now >= ah.until) {
+                it.remove();
+            } else if (ah.reduction > maxReduction) {
+                maxReduction = ah.reduction;
+            }
+        }
+        if (sources.isEmpty()) ANTI_HEAL.remove(entity);
+        return maxReduction;
+    }
+
     /** Reduces enemy healing by 50% / 70% / 85% while inside Silver Snare rather than binary 100% cancellation. */
     @SubscribeEvent
     public static void blockSnareHealing(LivingHealEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide) return;
-        AntiHeal anti = ANTI_HEAL.get(entity);
-        if (anti == null || entity.level().getGameTime() >= anti.until) return;
-        float remaining = event.getAmount() * Math.max(0.0F, 1.0F - anti.reduction);
+        float reduction = activeAntiHealReduction(entity);
+        if (reduction <= 0.0F) return;
+        float remaining = event.getAmount() * Math.max(0.0F, 1.0F - reduction);
         if (remaining <= 0.001F) {
             event.setCanceled(true);
         } else {

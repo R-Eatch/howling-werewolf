@@ -84,6 +84,13 @@ public final class HunterHandbookScreen extends Screen {
 
     private @Nullable SilverUi.Pill castPill;
     private @Nullable SilverUi.Pill upgradePill;
+    private @Nullable HunterSkill quotedSkill;
+    private int quotedLevel;
+    private boolean waitingForUpgrade;
+
+    void onHunterSync() {
+        waitingForUpgrade = false;
+    }
     private List<HunterCodexBook.ShownRecipe> activeRecipes = List.of();
     private int recipeIndex;
     private ItemStack hoveredStack = ItemStack.EMPTY;
@@ -260,8 +267,10 @@ public final class HunterHandbookScreen extends Screen {
         upgradePill = addRenderableWidget(new SilverUi.Pill(right - 88, top + 26, 88, 22,
                 Component.translatable(KEY + "skill.upgrade", 2), true, true, () -> {
             OrbitNode sel = selectedNode();
-            if (sel != null && sel.skill != null) {
-                PacketDistributor.sendToServer(new UpgradeHunterSkillPacket(sel.skill));
+            if (sel != null && sel.skill != null && sel.skill == quotedSkill && !waitingForUpgrade) {
+                waitingForUpgrade = true;
+                upgradePill.active = false;
+                PacketDistributor.sendToServer(new UpgradeHunterSkillPacket(quotedSkill, quotedLevel));
             }
         }));
     }
@@ -498,7 +507,9 @@ public final class HunterHandbookScreen extends Screen {
                         boolean canAfford = minecraft != null && minecraft.player != null
                                 && HunterForgeRules.canAfford(minecraft.player, cost);
                         upgradePill.setMessage(Component.translatable(KEY + "skill.upgrade", curLvl + 1));
-                        upgradePill.active = canAfford;
+                        quotedSkill = sel.skill;
+                        quotedLevel = curLvl;
+                        upgradePill.active = canAfford && !waitingForUpgrade;
                         upgradePill.gold(canAfford);
                     }
                 }
@@ -745,7 +756,7 @@ public final class HunterHandbookScreen extends Screen {
                 progress = totalGearMasterySteps() / 122.0F;
             } else {
                 int trialsCleared = Integer.bitCount(data.getClearedTrialsMask() & 0b111) + (data.hasDefeatedHunterAlpha() ? 1 : 0);
-                progress = (trialsCleared + data.getReputationLevel()) / 9.0F;
+                progress = (trialsCleared + data.getReputationLevel()) / (4.0F + HunterData.MAX_REPUTATION);
             }
         }
         int lit = Math.round(Mth.clamp(progress, 0.0F, 1.0F) * RING_TICKS);
@@ -1369,7 +1380,7 @@ public final class HunterHandbookScreen extends Screen {
         }
     }
 
-    /** Visual 5-Star Reputation & Trade Discount Gauge inside the Siege & Reputation chapter! */
+    /** Visual 3-Star Reputation & Trade Discount Gauge inside the Siege & Reputation chapter! */
     private void drawReputationGauge(GuiGraphics graphics, SilverUi.Theme theme, @Nullable HunterData data, int x, int y) {
         int rep = data != null ? data.getReputationLevel() : 0;
         int wins = data != null ? data.getVillageSiegeWins() : 0;
@@ -1393,19 +1404,16 @@ public final class HunterHandbookScreen extends Screen {
             ny += 10;
         }
 
-        // Remaining Siege Discount Charges badge
-        int charges = data != null ? data.getDiscountCharges() : 0;
-        int maxCharges = data != null ? data.maxDiscountCharges() : HunterData.MAX_DISCOUNT_CHARGES;
-        Component chargeTxt = Component.translatable(KEY + "rep.charges", charges, maxCharges);
-        int chargeCol = charges > 0 ? SilverUi.OK_GREEN : SilverUi.DANGER;
-        SilverUi.centered(graphics, font, chargeTxt, cx, Math.max(ny + 2, y + 60), chargeCol);
+        Component permanent = Component.translatable(KEY + "rep.permanent");
+        SilverUi.centered(graphics, font, Component.literal(SilverUi.fit(font, permanent.getString(), figureWidth - 10)),
+                cx, Math.max(ny + 2, y + 60), rep > 0 ? SilverUi.OK_GREEN : theme.faint());
 
         // Visual progress bars for Villager (-30% max) & Moonwarden (-40% max) discounts
         int barW = figureWidth - 18;
         int bx = x + 9;
-        float vRate = data != null ? data.baseVillagerDiscountRate() : 0F;
-        float wRate = data != null ? data.baseWardenDiscountRate() : 0F;
-        boolean discountLive = data != null && data.hasDiscountCharges();
+        float vRate = data != null ? data.villagerDiscountRate() : 0F;
+        float wRate = data != null ? data.wardenDiscountRate() : 0F;
+        boolean discountLive = rep > 0;
         int by1 = Math.max(ny + 14, y + 74);
         SilverUi.text(graphics, font, SilverUi.fit(font, Component.translatable(KEY + "rep.villager_discount", Math.round(vRate * 100)).getString(), barW),
                 bx, by1, discountLive ? SilverUi.OK_GREEN : theme.faint());

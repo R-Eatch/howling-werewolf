@@ -39,10 +39,6 @@ public final class HunterCommands {
                         .executes(ctx -> join(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(ctx -> join(ctx, EntityArgument.getPlayer(ctx, "target")))))
-                .then(admin("leave")
-                        .executes(ctx -> leave(ctx, ctx.getSource().getPlayerOrException()))
-                        .then(Commands.argument("target", EntityArgument.player())
-                                .executes(ctx -> leave(ctx, EntityArgument.getPlayer(ctx, "target")))))
                 .then(admin("settier")
                         .then(Commands.argument("tier", IntegerArgumentType.integer(0, HunterTier.MAX_TIER))
                                 .executes(ctx -> setTier(ctx, ctx.getSource().getPlayerOrException(),
@@ -77,14 +73,6 @@ public final class HunterCommands {
                                 .then(Commands.argument("wins", IntegerArgumentType.integer(0, 999))
                                         .executes(ctx -> setWins(ctx, EntityArgument.getPlayer(ctx, "target"),
                                                 IntegerArgumentType.getInteger(ctx, "wins"))))))
-                .then(admin("setcharges")
-                        .then(Commands.argument("charges", IntegerArgumentType.integer(0, 10))
-                                .executes(ctx -> setCharges(ctx, ctx.getSource().getPlayerOrException(),
-                                        IntegerArgumentType.getInteger(ctx, "charges"))))
-                        .then(Commands.argument("target", EntityArgument.player())
-                                .then(Commands.argument("charges", IntegerArgumentType.integer(0, 10))
-                                        .executes(ctx -> setCharges(ctx, EntityArgument.getPlayer(ctx, "target"),
-                                                IntegerArgumentType.getInteger(ctx, "charges"))))))
                 .then(admin("resetcd")
                         .executes(ctx -> resetCooldown(ctx, ctx.getSource().getPlayerOrException(), "all"))
                         .then(Commands.literal("all")
@@ -202,11 +190,9 @@ public final class HunterCommands {
         return 1;
     }
 
-    private static int leave(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
-        if (!compatibleTarget(ctx, target)) return 0;
-        HunterService.breakOath(target, false);
-        ctx.getSource().sendSuccess(() -> Component.literal("Hunter cleared for " + target.getGameProfile().getName()), true);
-        return 1;
+    private static int rejectDemotion(CommandContext<CommandSourceStack> ctx) {
+        ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.no_demotion"));
+        return 0;
     }
 
     private static int setTier(CommandContext<CommandSourceStack> ctx, ServerPlayer target, int tier) {
@@ -217,6 +203,7 @@ public final class HunterCommands {
             return 0;
         }
         HunterData data = HunterService.ensureHunter(target);
+        if (tier < data.getRawTierLevel()) return rejectDemotion(ctx);
         data.setTier(tier);
         HunterNetwork.sync(target, data);
         ctx.getSource().sendSuccess(() -> Component.literal("Hunter tier set to " + tier + " for " + target.getGameProfile().getName()), true);
@@ -236,6 +223,9 @@ public final class HunterCommands {
             return 0;
         }
         HunterData data = HunterService.ensureHunter(target);
+        for (HunterSkill entry : HunterSkill.values()) {
+            if ((skill == null || skill == entry) && level < data.getRawSkillLevel(entry)) return rejectDemotion(ctx);
+        }
         if (skill == null) {
             if (data.getRawTierLevel() < HunterTier.MAX_TIER) data.setTier(HunterTier.MAX_TIER);
             for (HunterSkill s : HunterSkill.values()) data.setSkillLevel(s, level);
@@ -253,6 +243,7 @@ public final class HunterCommands {
     private static int setReputation(CommandContext<CommandSourceStack> ctx, ServerPlayer target, int level) {
         if (!requirePathEnabled(ctx) || !compatibleTarget(ctx, target)) return 0;
         HunterData data = HunterService.ensureHunter(target);
+        if (level < data.getReputationLevel()) return rejectDemotion(ctx);
         data.setReputationLevel(level);
         HunterNetwork.sync(target, data);
         ctx.getSource().sendSuccess(() -> Component.literal("Hunter reputation set to " + level + " for " + target.getGameProfile().getName()), true);
@@ -262,20 +253,10 @@ public final class HunterCommands {
     private static int setWins(CommandContext<CommandSourceStack> ctx, ServerPlayer target, int wins) {
         if (!requirePathEnabled(ctx) || !compatibleTarget(ctx, target)) return 0;
         HunterData data = HunterService.ensureHunter(target);
+        if (wins < data.getVillageSiegeWins()) return rejectDemotion(ctx);
         data.setVillageSiegeWins(wins);
         HunterNetwork.sync(target, data);
         ctx.getSource().sendSuccess(() -> Component.literal("Hunter siege wins set to " + wins + " for " + target.getGameProfile().getName()), true);
-        return 1;
-    }
-
-    private static int setCharges(CommandContext<CommandSourceStack> ctx, ServerPlayer target, int charges) {
-        if (!requirePathEnabled(ctx) || !compatibleTarget(ctx, target)) return 0;
-        HunterData data = HunterService.ensureHunter(target);
-        if (data.getReputationLevel() <= 0 && charges > 0) data.setReputationLevel(1);
-        data.setDiscountCharges(charges);
-        HunterNetwork.sync(target, data);
-        ctx.getSource().sendSuccess(() -> Component.literal("Hunter discount charges set to " + data.getDiscountCharges()
-                + "/" + data.maxDiscountCharges() + " for " + target.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -338,16 +319,17 @@ public final class HunterCommands {
 
     private static int setAlpha(CommandContext<CommandSourceStack> ctx, ServerPlayer target, boolean defeated) {
         if (!requirePathEnabled(ctx) || !compatibleTarget(ctx, target)) return 0;
-        if (defeated && (!HWConfig.isTier4WeaponsEnabled() || HWConfig.maxHunterTier() < HunterTier.MAX_TIER)) {
+        if (!defeated) return rejectDemotion(ctx);
+        if (!HWConfig.isTier4WeaponsEnabled() || HWConfig.maxHunterTier() < HunterTier.MAX_TIER) {
             ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.alpha_trial.disabled"));
             return 0;
         }
         HunterData data = HunterService.ensureHunter(target);
-        if (defeated && data.getRawTierLevel() < HunterTier.MAX_TIER) {
+        if (data.getRawTierLevel() < HunterTier.MAX_TIER) {
             data.setTier(HunterTier.MAX_TIER);
         }
         data.setHunterAlphaDefeated(defeated);
-        if (defeated) HunterAdvancements.alphaDefeated(target);
+        HunterAdvancements.alphaDefeated(target);
         HunterNetwork.sync(target, data);
         ctx.getSource().sendSuccess(() -> Component.literal("Hunter alphaDefeated=" + defeated
                 + " for " + target.getGameProfile().getName()), true);
@@ -478,7 +460,8 @@ public final class HunterCommands {
                 + ", trialsMask=" + data.getClearedTrialsMask()
                 + ", siegeWins=" + data.getVillageSiegeWins()
                 + ", reputation=" + data.getReputationLevel()
-                + ", discountCharges=" + data.getDiscountCharges() + "/" + data.maxDiscountCharges()
+                + ", villagerDiscount=" + Math.round(data.villagerDiscountRate() * 100) + "%"
+                + ", wardenDiscount=" + Math.round(data.wardenDiscountRate() * 100) + "%"
                 + ", siegeCD=" + siegeRem + "d"
                 + ", trialCD=" + trialRem + "d"
                 + ", noCooldown=" + data.isNoCooldown()), false);

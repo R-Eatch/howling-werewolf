@@ -81,6 +81,31 @@ public final class HunterAlphaTrialManager {
         return ACTIVE_TRIALS.containsKey(playerId);
     }
 
+    /** Shared active-trial and victory eligibility check (P2-03): requires Tier 3 Hunter and enabled config. */
+    public static boolean isEligibleOwner(ServerPlayer owner, ServerLevel level) {
+        if (level == null || level.getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
+                || !com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
+                || com.howlingwerewolf.HWConfig.maxHunterTier() < HunterTier.MAX_TIER) {
+            return false;
+        }
+        if (!HunterApi.canParticipate(owner) || owner.serverLevel() != level) return false;
+        HunterData data = HunterApi.get(owner).orElse(null);
+        return data != null && data.isHunter() && data.getTierLevel() >= HunterTier.MAX_TIER;
+    }
+
+    public static void cancelFor(ServerPlayer player) {
+        if (player == null) return;
+        TrialLocation loc = ACTIVE_TRIALS.remove(player.getUUID());
+        if (loc == null) return;
+        ServerLevel level = player.getServer().getLevel(loc.dimension());
+        if (level != null && level.hasChunkAt(loc.center())
+                && level.getBlockEntity(loc.center()) instanceof SilverForgeBlockEntity anvil
+                && anvil.isTrialActive() && player.getUUID().equals(anvil.getTrialOwner())) {
+            fail(anvil, FailureReason.OWNER_MISSING);
+        }
+    }
+
     public static boolean tryStart(ServerPlayer player, SilverForgeBlockEntity anvil) {
         return tryStart(player, anvil, false);
     }
@@ -190,9 +215,7 @@ public final class HunterAlphaTrialManager {
         }
 
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
-        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
-                || !com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
-                || !HunterApi.canParticipate(owner) || owner.serverLevel() != level || !HunterApi.isHunter(owner)) {
+        if (!isEligibleOwner(owner, level)) {
             fail(anvil, FailureReason.OWNER_MISSING);
             return;
         }
@@ -301,8 +324,7 @@ public final class HunterAlphaTrialManager {
         if (ownerId != null) ACTIVE_TRIALS.remove(ownerId, new TrialLocation(level.dimension(), anvil.getBlockPos()));
 
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
-        if (!HunterApi.canParticipate(owner) || owner.serverLevel() != level || !HunterApi.isHunter(owner)
-                || !ownerId.equals(alpha.getTrialOwner()) || level.getDifficulty() == Difficulty.PEACEFUL) {
+        if (!isEligibleOwner(owner, level) || !ownerId.equals(alpha.getTrialOwner())) {
             fail(anvil, FailureReason.OWNER_MISSING);
             return;
         }
@@ -468,11 +490,7 @@ public final class HunterAlphaTrialManager {
             TrialLocation loc = entry.getValue();
             ServerLevel level = server.getLevel(loc.dimension());
             ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
-            boolean configAllowed = com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
-                    && com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
-                    && com.howlingwerewolf.HWConfig.maxHunterTier() >= HunterTier.MAX_TIER;
-            boolean ownerValid = level != null && configAllowed
-                    && HunterApi.canParticipate(owner) && owner.serverLevel() == level && HunterApi.isHunter(owner);
+            boolean ownerValid = isEligibleOwner(owner, level);
             boolean inside = ownerValid
                     && horizontalDistance(owner.position(), Vec3.atCenterOf(loc.center())) <= BARRIER_RADIUS + 1.5D
                     && Math.abs(owner.getY() - loc.center().getY()) <= BARRIER_RADIUS + 1.5D;

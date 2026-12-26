@@ -4,6 +4,7 @@ import com.howlingwerewolf.HWServerConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.WerewolfModelPose;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.WerewolfTreeSkill;
@@ -183,9 +184,8 @@ public final class WerewolfFormService {
         boolean inOverworld = player.serverLevel().dimension() == Level.OVERWORLD;
         boolean fullMoon = FullMoonService.fullMoonNight(player);
 
-        if (data.isInfected() && night && data.getAwakeningDayTime() >= 0L && absoluteDayTime >= data.getAwakeningDayTime()) {
+        if (data.isInfected() && !HunterApi.hasOath(player) && night && data.getAwakeningDayTime() >= 0L && absoluteDayTime >= data.getAwakeningDayTime()) {
             transition(player, data, () -> {
-                com.howlingwerewolf.hunter.HunterService.breakOath(player, false);
                 data.setInfected(false);
                 data.setWerewolf(true);
                 data.setTransformed(true);
@@ -237,8 +237,8 @@ public final class WerewolfFormService {
     }
 
     private static void infect(ServerPlayer player, WerewolfData data, Runnable feedback) {
+        if (HunterApi.hasOath(player)) return;
         transition(player, data, () -> {
-            com.howlingwerewolf.hunter.HunterService.breakOath(player, false);
             data.setWerewolf(false);
             data.setTransformed(false);
             data.setMoonForced(false);
@@ -256,12 +256,13 @@ public final class WerewolfFormService {
     }
 
     private static void awaken(ServerPlayer player, WerewolfData data, boolean reset) {
+        if (HunterApi.hasOath(player)) return;
         transition(player, data, () -> {
             if (reset) {
                 WolfSpiritAbility.removeSpiritWolves(player, data);
                 data.reset();
             }
-            prepareWerewolf(player, data);
+            prepareWerewolf(data);
             data.setTransformed(true);
             data.setMoonForced(false);
         }, Presentation.AWAKEN, () -> WerewolfGuide.infection(player));
@@ -288,17 +289,19 @@ public final class WerewolfFormService {
     }
 
     public static void setTransformed(ServerPlayer player, WerewolfData data, boolean transformed) {
+        if (transformed && HunterApi.hasOath(player)) return;
         transition(player, data, () -> {
-            if (transformed) prepareWerewolf(player, data);
+            if (transformed) prepareWerewolf(data);
             data.setTransformed(transformed);
             data.setMoonForced(false);
         }, Presentation.VISUAL, null);
     }
 
     public static void setMoonForced(ServerPlayer player, WerewolfData data, boolean forced) {
+        if (forced && HunterApi.hasOath(player)) return;
         transition(player, data, () -> {
             if (forced) {
-                prepareWerewolf(player, data);
+                prepareWerewolf(data);
                 data.setTransformed(true);
             }
             data.setMoonForced(forced);
@@ -307,14 +310,14 @@ public final class WerewolfFormService {
 
     public static void editProgression(ServerPlayer player, WerewolfData data, boolean grantBloodline,
                                        Consumer<WerewolfData> edit) {
+        if (grantBloodline && HunterApi.hasOath(player)) return;
         transition(player, data, () -> {
-            if (grantBloodline) prepareWerewolf(player, data);
+            if (grantBloodline) prepareWerewolf(data);
             edit.accept(data);
         }, Presentation.VISUAL, null);
     }
 
-    private static void prepareWerewolf(ServerPlayer player, WerewolfData data) {
-        com.howlingwerewolf.hunter.HunterService.breakOath(player, false);
+    private static void prepareWerewolf(WerewolfData data) {
         data.setInfected(false);
         data.setAwakeningDayTime(-1L);
         data.setWerewolf(true);

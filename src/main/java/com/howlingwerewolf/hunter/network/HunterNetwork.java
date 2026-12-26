@@ -51,7 +51,6 @@ public final class HunterNetwork {
         tag.putBoolean("NetworkTier4VoidEnabled", data.tier4SwordVoidEnabled());
         tag.putBoolean("NetworkTier4BlockEnabled", data.tier4SwordBlockEnabled());
         tag.putInt("NetworkMaxTier", data.maxHunterTier());
-        tag.putInt("NetworkMaxDiscountCharges", data.maxDiscountCharges());
         tag.put("NetworkTuning", buildTuningTag());
         return new SyncHunterDataPacket(entityId, tag);
     }

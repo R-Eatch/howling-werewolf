@@ -81,8 +81,9 @@ public final class HunterUnitTests {
         }
         data.recordVillageSiegeVictory();
         data.recordVillageSiegeVictory();
-        if (data.getReputationLevel() != 2 || data.getVillageSiegeWins() != 2) {
-            throw new AssertionError("2 siege wins should yield Reputation Rank 2");
+        data.recordVillageSiegeVictory();
+        if (data.getReputationLevel() != 2 || data.getVillageSiegeWins() != 3) {
+            throw new AssertionError("3 siege wins should yield Reputation Rank 2");
         }
         CompoundTag saved = data.serializeNBT();
         HunterData loaded = new HunterData();
@@ -166,7 +167,8 @@ public final class HunterUnitTests {
     }
 
     private static void reputationThresholdsAndDiscounts() {
-        int[] expected = {0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5};
+        // Simplified 3-rank permanent reputation: 1 / 3 / 5 siege wins -> Ranks 1 / 2 / 3.
+        int[] expected = {0, 1, 1, 2, 2, 3, 3, 3};
         for (int wins = 0; wins < expected.length; wins++) {
             int got = HunterData.computeReputationForWins(wins);
             if (got != expected[wins]) {
@@ -175,9 +177,17 @@ public final class HunterUnitTests {
         }
         HunterData d = new HunterData();
         d.awaken();
-        d.setReputationLevel(5);
+        d.setReputationLevel(1);
+        if (Math.abs(d.villagerDiscountRate() - 0.06F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.08F) > 1e-4) {
+            throw new AssertionError("Rank 1 permanent discounts must be 6% villager / 8% warden");
+        }
+        d.setReputationLevel(2);
+        if (Math.abs(d.villagerDiscountRate() - 0.18F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.24F) > 1e-4) {
+            throw new AssertionError("Rank 2 permanent discounts must be 18% villager / 24% warden");
+        }
+        d.setReputationLevel(3);
         if (Math.abs(d.villagerDiscountRate() - 0.30F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.40F) > 1e-4) {
-            throw new AssertionError("Max reputation discounts must be 30% villager / 40% warden");
+            throw new AssertionError("Rank 3 permanent discounts must be 30% villager / 40% warden");
         }
     }
 
@@ -263,37 +273,40 @@ public final class HunterUnitTests {
             throw new AssertionError("Breaking Hunter oath must wipe HunterAlphaDefeated");
         }
 
-        // 3. Siege 3-use discount charge refill, consumption, NBT persistence of 0, and exhaustion.
+        // 3. Permanent 3-rank siege reputation progression (1/3/5 wins), no demotion, and NBT persistence.
         hd = new HunterData();
         hd.awaken();
-        if (hd.getDiscountCharges() != 0 || hd.hasDiscountCharges()) {
-            throw new AssertionError("Fresh hunter must have 0 discount charges");
+        if (hd.getReputationLevel() != 0 || hd.villagerDiscountRate() != 0.0F || hd.wardenDiscountRate() != 0.0F) {
+            throw new AssertionError("Fresh hunter must have 0 reputation and 0% discount");
         }
-        hd.recordVillageSiegeVictory();
-        if (hd.getDiscountCharges() != HunterData.MAX_DISCOUNT_CHARGES || !hd.hasDiscountCharges()) {
-            throw new AssertionError("Siege victory must refill discount charges to 3");
+        hd.recordVillageSiegeVictory(); // 1 win -> Rank 1
+        if (hd.getReputationLevel() != 1 || Math.abs(hd.villagerDiscountRate() - 0.06F) > 1e-4F
+                || Math.abs(hd.wardenDiscountRate() - 0.08F) > 1e-4F) {
+            throw new AssertionError("1st siege win must unlock Rank 1 permanent discount (6% / 8%)");
         }
-        for (int i = 0; i < HunterData.MAX_DISCOUNT_CHARGES; i++) {
-            if (!hd.consumeDiscountCharge()) {
-                throw new AssertionError("Failed to consume charge " + i);
-            }
+        hd.recordVillageSiegeVictory(); // 2 wins -> still Rank 1
+        hd.recordVillageSiegeVictory(); // 3 wins -> Rank 2
+        if (hd.getReputationLevel() != 2 || Math.abs(hd.villagerDiscountRate() - 0.18F) > 1e-4F
+                || Math.abs(hd.wardenDiscountRate() - 0.24F) > 1e-4F) {
+            throw new AssertionError("3rd siege win must unlock Rank 2 permanent discount (18% / 24%)");
         }
-        if (hd.getDiscountCharges() != 0 || hd.hasDiscountCharges()
-                || hd.villagerDiscountRate() != 0.0F || hd.wardenDiscountRate() != 0.0F) {
-            throw new AssertionError("After 3 uses, active discount rate must drop to 0");
+        hd.setVillageSiegeWins(1); // Demotion must be ignored
+        hd.setReputationLevel(1);  // Demotion must be ignored
+        if (hd.getVillageSiegeWins() != 3 || hd.getReputationLevel() != 2) {
+            throw new AssertionError("Manual siege win / reputation demotion must be rejected");
         }
-        if (hd.baseVillagerDiscountRate() <= 0.0F || hd.baseWardenDiscountRate() <= 0.0F) {
-            throw new AssertionError("Base reputation discount tier must remain visible even when charges are 0");
-        }
-        CompoundTag zeroChargesTag = hd.serializeNBT();
+        CompoundTag repTag = hd.serializeNBT();
         HunterData reloaded = new HunterData();
-        reloaded.deserializeNBT(zeroChargesTag);
-        if (reloaded.getDiscountCharges() != 0 || reloaded.hasDiscountCharges()) {
-            throw new AssertionError("Depleted 0 discount charges must persist across NBT reload without refilling");
+        reloaded.deserializeNBT(repTag);
+        if (reloaded.getVillageSiegeWins() != 3 || reloaded.getReputationLevel() != 2
+                || Math.abs(reloaded.wardenDiscountRate() - 0.24F) > 1e-4F) {
+            throw new AssertionError("Permanent reputation and discounts must persist across NBT reload");
         }
-        reloaded.recordVillageSiegeVictory();
-        if (reloaded.getDiscountCharges() != 3 || !reloaded.hasDiscountCharges()) {
-            throw new AssertionError("Second siege victory must refill discount charges to 3");
+        reloaded.recordVillageSiegeVictory(); // 4 wins -> still Rank 2
+        reloaded.recordVillageSiegeVictory(); // 5 wins -> Rank 3 (MAX)
+        if (reloaded.getReputationLevel() != 3 || Math.abs(reloaded.villagerDiscountRate() - 0.30F) > 1e-4F
+                || Math.abs(reloaded.wardenDiscountRate() - 0.40F) > 1e-4F) {
+            throw new AssertionError("5th siege win must unlock Rank 3 permanent discount (30% / 40%)");
         }
 
         // 4. Verify Lunar Quench Dust reroll cost scaling (1 / 2 / 3 for T0..T2) & Repair Kit scaling (T1..T4).
@@ -352,15 +365,36 @@ public final class HunterUnitTests {
         if (Math.abs(HunterCombatEvents.MAX_TOTAL_WEREWOLF_DR - 0.20F) > 1e-4F) {
             throw new AssertionError("Armor specific werewolf DR cap must be 20%");
         }
-        // Lowering tier via setTier must also clear higher cleared trial bits.
+        // Manual demotion via setTier / setSkillLevel / setHunterAlphaDefeated(false) must be rejected,
+        // and setHunterAlphaDefeated(true) must never silently promote a sub-Tier-3 Hunter (P2-03).
         HunterData tierCheck = new HunterData();
         tierCheck.awaken();
+        tierCheck.setHunterAlphaDefeated(true);
+        if (tierCheck.getRawTierLevel() != 0 || tierCheck.hasRawDefeatedHunterAlpha()) {
+            throw new AssertionError("setHunterAlphaDefeated(true) must not silently promote Tier 0 to Tier 3");
+        }
         tierCheck.setTier(3);
+        tierCheck.setSkillLevel(HunterSkill.MOON_JUDGMENT, 3);
+        tierCheck.setHunterAlphaDefeated(true);
         tierCheck.setTier(1);
-        if (!tierCheck.hasClearedTrial(HunterTrialType.FOREST_PURGE)
-                || tierCheck.hasClearedTrial(HunterTrialType.TRIBE_CRACKDOWN)
-                || tierCheck.hasClearedTrial(HunterTrialType.MOON_RECKONING)) {
-            throw new AssertionError("Lowering Hunter tier must clear higher trial completion flags");
+        tierCheck.setSkillLevel(HunterSkill.MOON_JUDGMENT, 1);
+        tierCheck.setHunterAlphaDefeated(false);
+        if (tierCheck.getRawTierLevel() != 3 || tierCheck.getRawSkillLevel(HunterSkill.MOON_JUDGMENT) != 3
+                || !tierCheck.hasRawDefeatedHunterAlpha()) {
+            throw new AssertionError("Manual tier, skill, and Alpha demotion must be rejected");
+        }
+        // P3-01: Void strike tracker must expire entries after 10 ticks and drop empty attacker maps.
+        java.util.UUID fakeAttacker = java.util.UUID.randomUUID();
+        for (int i = 0; i < 64; i++) {
+            HunterCombatEvents.recordVoidStrikeTick(fakeAttacker, java.util.UUID.randomUUID(), 100L);
+        }
+        if (HunterCombatEvents.voidStrikeTrackerSize() < 64) {
+            throw new AssertionError("Expected 64 recorded void strike ticks");
+        }
+        HunterCombatEvents.pruneExpiredVoidStrikeTicks(115L);
+        if (HunterCombatEvents.voidStrikeTrackerSize() != 0) {
+            throw new AssertionError("Expired void strike ticks must be pruned cleanly to 0, got "
+                    + HunterCombatEvents.voidStrikeTrackerSize());
         }
         int armorRankSum = 0;
         for (HunterAffix a : HunterAffix.poolFor(HunterGearKind.ARMOR)) armorRankSum += a.maxRanks();
@@ -455,13 +489,13 @@ public final class HunterUnitTests {
         hd.startJudgment(100L);
 
         // 2. Simulate hunter.disableHunterPath = true (hunterEnabled = false): everything active suspends cleanly.
-        hd.setSyncedRules(false, true, true, true, true, true, true, true, 3, 3);
+        hd.setSyncedRules(false, true, true, true, true, true, true, true, 3);
         if (hd.hunterPathEnabled() || hd.isHunter() || hd.getTierLevel() != 0 || hd.hasDefeatedHunterAlpha()
                 || hd.hasSkill(HunterSkill.HAWKEYE) || hd.getSkillLevel(HunterSkill.HAWKEYE) != 0
                 || hd.isHawkeyeActive(120L) || hd.isJudgmentActive(120L)
                 || hd.canUseEquipmentTier(1) || hd.canUseEquipmentTier(4)
                 || hd.canAscendEquipmentTo(1) || hd.canAscendEquipmentTo(4, HunterGearKind.SWORD)
-                || hd.hasDiscountCharges() || hd.villagerDiscountRate() != 0.0F || hd.wardenDiscountRate() != 0.0F
+                || hd.villagerDiscountRate() != 0.0F || hd.wardenDiscountRate() != 0.0F
                 || hd.villageSiegeEnabled() || hd.skillsEnabled() || hd.forgingEnabled()
                 || hd.trialsEnabled() || hd.tier4WeaponsEnabled() || hd.tier4SwordVoidEnabled() || hd.tier4SwordBlockEnabled()) {
             throw new AssertionError("disableHunterPath = true must suspend every active Hunter feature");
@@ -473,7 +507,7 @@ public final class HunterUnitTests {
         }
         CompoundTag savedWhileDisabled = hd.serializeNBT();
         HunterData reloaded = new HunterData();
-        reloaded.setSyncedRules(false, true, true, true, true, true, true, true, 3, 3);
+        reloaded.setSyncedRules(false, true, true, true, true, true, true, true, 3);
         reloaded.deserializeNBT(savedWhileDisabled);
         if (!reloaded.hasHunterOath() || reloaded.getRawTierLevel() != 3 || !reloaded.hasRawDefeatedHunterAlpha()
                 || reloaded.getRawSkillLevel(HunterSkill.HAWKEYE) != 3
@@ -483,38 +517,41 @@ public final class HunterUnitTests {
         }
 
         // 3. Re-enabling hunterPath (disableHunterPath = false) must seamlessly restore full progression!
-        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 3, 3);
+        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 3);
         if (!reloaded.isHunter() || reloaded.getTierLevel() != 3 || !reloaded.hasDefeatedHunterAlpha()
                 || reloaded.getSkillLevel(HunterSkill.HAWKEYE) != 3
-                || !reloaded.canUseEquipmentTier(4) || !reloaded.hasDiscountCharges()) {
+                || !reloaded.canUseEquipmentTier(4) || reloaded.villagerDiscountRate() <= 0.0F) {
             throw new AssertionError("Re-enabling Hunter path must seamlessly restore saved progression");
         }
 
-        // 4. Granular switches: maxHunterTier = 1, enableHunterSkills = false, enableHunterGearForging = false,
-        //    enableTier4Weapons = false, villageSiegeMaxDiscountCharges = 0.
-        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 1, 3);
+        // 4. Granular switches & P2-01 active skill gating when maxHunterTier caps below skill requirement.
+        reloaded.startHawkeye(100L);
+        reloaded.startJudgment(100L);
+        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 1);
         if (reloaded.getTierLevel() != 1 || !reloaded.hasSkill(HunterSkill.HAWKEYE) || reloaded.hasSkill(HunterSkill.SILVER_SNARE)
+                || !reloaded.isHawkeyeActive(120L) || reloaded.isJudgmentActive(120L)
                 || !reloaded.canUseEquipmentTier(1) || reloaded.canUseEquipmentTier(2) || reloaded.canUseEquipmentTier(4)) {
-            throw new AssertionError("maxHunterTier = 1 must clamp active tier, skills, and gear eligibility");
+            throw new AssertionError("maxHunterTier = 1 must clamp active tier, skills, active judgment state, and gear eligibility");
         }
-        reloaded.setSyncedRules(true, true, false, true, true, true, true, true, 3, 3);
+        reloaded.clearLockedSkillBuffs();
+        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 3);
+        if (reloaded.isJudgmentActive(120L) || !reloaded.isHawkeyeActive(120L)) {
+            throw new AssertionError("clearLockedSkillBuffs must clear locked judgment without clearing unlocked hawkeye");
+        }
+        reloaded.setSyncedRules(true, true, false, true, true, true, true, true, 3);
         if (reloaded.hasSkill(HunterSkill.HAWKEYE) || reloaded.getSkillLevel(HunterSkill.HAWKEYE) != 0
                 || reloaded.isHawkeyeActive(120L) || reloaded.getRawSkillLevel(HunterSkill.HAWKEYE) != 3) {
             throw new AssertionError("enableHunterSkills = false must suspend skills without wiping saved ranks");
         }
-        reloaded.setSyncedRules(true, true, true, false, true, true, true, true, 3, 3);
+        reloaded.setSyncedRules(true, true, true, false, true, true, true, true, 3);
         if (reloaded.forgingEnabled() || reloaded.canAscendEquipmentTo(1, HunterGearKind.SWORD)) {
             throw new AssertionError("enableHunterGearForging = false must block equipment ascension");
         }
-        reloaded.setSyncedRules(true, true, true, true, true, false, true, true, 3, 3);
+        reloaded.setSyncedRules(true, true, true, true, true, false, true, true, 3);
         if (reloaded.tier4WeaponsEnabled() || reloaded.tier4SwordVoidEnabled() || reloaded.tier4SwordBlockEnabled()
                 || reloaded.canUseEquipmentTier(4) || reloaded.canAscendEquipmentTo(4, HunterGearKind.SWORD)
                 || !reloaded.canUseEquipmentTier(3)) {
             throw new AssertionError("enableTier4Weapons = false must gate Tier 4 weapons without affecting Tier 3");
-        }
-        reloaded.setSyncedRules(true, true, true, true, true, true, true, true, 3, 0);
-        if (reloaded.hasDiscountCharges() || reloaded.getDiscountCharges() != 0 || reloaded.villagerDiscountRate() != 0.0F) {
-            throw new AssertionError("villageSiegeMaxDiscountCharges = 0 must disable siege trade discounts");
         }
 
         // 5. Verify synced tuning overrides for single affixes, forge/ascension XP costs, and Hunter tier passives.

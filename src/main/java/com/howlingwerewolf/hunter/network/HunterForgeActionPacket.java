@@ -32,17 +32,19 @@ public record HunterForgeActionPacket(int containerId, int offerRevision, Action
 
     public static void handle(HunterForgeActionPacket packet, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer sender)) return;
-        if (!sender.isAlive() || sender.isSpectator() || !(sender.containerMenu instanceof SilverForgeMenu menu)
+        if (!(sender.containerMenu instanceof SilverForgeMenu menu)
                 || menu.containerId != packet.containerId() || packet.offerRevision() <= 0
-                || menu.offerRevision() != packet.offerRevision() || !menu.stillValid(sender)) return;
-        if (packet.action() == Action.ENHANCE) {
-            menu.performEnhance(sender, packet.choiceIndex());
-        } else if (packet.action() == Action.ASCEND) {
-            menu.performAscend(sender);
-        } else if (packet.action() == Action.REROLL) {
-            menu.performReroll(sender);
-        } else if (packet.action() == Action.REPAIR) {
-            menu.performRepair(sender);
+                || menu.offerRevision() != packet.offerRevision()) return;
+        if (!sender.isAlive() || sender.isSpectator() || !menu.stillValid(sender)) {
+            sender.closeContainer();
+            return;
         }
+        boolean applied = switch (packet.action()) {
+            case ENHANCE -> menu.performEnhance(sender, packet.choiceIndex());
+            case ASCEND -> menu.performAscend(sender);
+            case REROLL -> menu.performReroll(sender);
+            case REPAIR -> menu.performRepair(sender);
+        };
+        if (!applied) menu.refreshRejectedOffer();
     }
 }

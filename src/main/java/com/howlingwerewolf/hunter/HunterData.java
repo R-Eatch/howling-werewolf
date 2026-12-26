@@ -12,19 +12,16 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
  * siege wins, reputation, and cooldowns) as requested.
  */
 public final class HunterData implements INBTSerializable<CompoundTag> {
-    public static final int CURRENT_DATA_VERSION = 3;
-    public static final int MAX_REPUTATION = 5;
-    public static final int MAX_DISCOUNT_CHARGES = 3;
+    public static final int CURRENT_DATA_VERSION = 4;
+    public static final int MAX_REPUTATION = 3;
     public static final int HAWKEYE_MAX_CHARGES = 3;
-    private static final int[] REPUTATION_THRESHOLDS = {0, 1, 2, 4, 7, 10};
+    private static final int[] REPUTATION_THRESHOLDS = {0, 1, 3, 5};
 
     private boolean hunter;
     private int tier;
     private boolean hunterAlphaDefeated;
     private int clearedTrialsMask;
     private int villageSiegeWins;
-    private int reputationLevel;
-    private int discountCharges;
     private int hawkeyeLevel;
     private int snareLevel;
     private int judgmentLevel;
@@ -48,7 +45,6 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     private Boolean syncedTier4VoidEnabled;
     private Boolean syncedTier4BlockEnabled;
     private Integer syncedMaxTier;
-    private Integer syncedMaxDiscountCharges;
 
     /** Raw saved Hunter oath membership (unaffected by disableHunterPath; used for persistence and oath-clearing). */
     public boolean hasHunterOath() { return hunter; }
@@ -64,12 +60,7 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     public String titleTranslationKey() { return HunterTier.playerTitleKey(getTierLevel(), hasDefeatedHunterAlpha()); }
     public int getClearedTrialsMask() { return clearedTrialsMask; }
     public int getVillageSiegeWins() { return villageSiegeWins; }
-    public int getReputationLevel() { return isHunter() ? reputationLevel : 0; }
-    public int getDiscountCharges() {
-        int cap = maxDiscountCharges();
-        return isHunter() && reputationLevel > 0 && cap > 0 ? Math.min(discountCharges, cap) : 0;
-    }
-    public boolean hasDiscountCharges() { return getDiscountCharges() > 0; }
+    public int getReputationLevel() { return isHunter() ? computeReputationForWins(villageSiegeWins) : 0; }
     public boolean isNoCooldown() { return noCooldown; }
 
     public long getHawkeyeCooldownEnd() { return hawkeyeCooldownEnd; }
@@ -96,11 +87,11 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     }
 
     public boolean isHawkeyeActive(long gameTime) {
-        return isHunter() && skillsEnabled() && gameTime < hawkeyeExpireTime && hawkeyeCharges > 0;
+        return hasSkill(HunterSkill.HAWKEYE) && gameTime < hawkeyeExpireTime && hawkeyeCharges > 0;
     }
 
     public boolean isJudgmentActive(long gameTime) {
-        return isHunter() && skillsEnabled() && gameTime < judgmentExpireTime;
+        return hasSkill(HunterSkill.MOON_JUDGMENT) && gameTime < judgmentExpireTime;
     }
 
     public long cooldownEnd(HunterSkill skill) {
@@ -134,6 +125,7 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     public void setSkillLevel(HunterSkill skill, int level) {
         if (!hunter || tier < skill.requiredTier()) return;
         int clamped = Math.clamp(level, HunterSkillRules.MIN_LEVEL, HunterSkillRules.MAX_LEVEL);
+        if (clamped < getRawSkillLevel(skill)) return;
         switch (skill) {
             case HAWKEYE -> hawkeyeLevel = clamped;
             case SILVER_SNARE -> snareLevel = clamped;
@@ -187,47 +179,28 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
         return canAscendEquipmentTo(nextTier);
     }
 
-    /** Base Villager discount fraction unlocked by reputation rank: 6% per rank, up to 30%. */
-    public float baseVillagerDiscountRate() {
-        return isHunter() ? Math.min(0.30F, reputationLevel * 0.06F) : 0.0F;
-    }
-
-    /** Base Silver-Oath Moonwarden discount fraction unlocked by reputation rank: 8% per rank, up to 40%. */
-    public float baseWardenDiscountRate() {
-        return isHunter() ? Math.min(0.40F, reputationLevel * 0.08F) : 0.0F;
-    }
-
-    /** Active Villager discount fraction (0 when siege discount charges are depleted). */
+    /** Permanent while sworn. The three ranks preserve the former 1/3/5 discount rates. */
     public float villagerDiscountRate() {
-        return hasDiscountCharges() ? baseVillagerDiscountRate() : 0.0F;
+        return switch (getReputationLevel()) {
+            case 1 -> 0.06F;
+            case 2 -> 0.18F;
+            case 3 -> 0.30F;
+            default -> 0.0F;
+        };
     }
 
-    /** Active Silver-Oath Moonwarden discount fraction (0 when siege discount charges are depleted). */
     public float wardenDiscountRate() {
-        return hasDiscountCharges() ? baseWardenDiscountRate() : 0.0F;
-    }
-
-    public boolean consumeDiscountCharge() {
-        if (!hasDiscountCharges()) return false;
-        discountCharges = Math.max(0, Math.min(discountCharges, maxDiscountCharges()) - 1);
-        return true;
-    }
-
-    public void refillDiscountCharges() {
-        int cap = maxDiscountCharges();
-        if (hunter && reputationLevel > 0) {
-            discountCharges = cap;
-        }
-    }
-
-    public void setDiscountCharges(int charges) {
-        int cap = maxDiscountCharges();
-        discountCharges = hunter && reputationLevel > 0 && cap > 0 ? Math.clamp(charges, 0, cap) : 0;
+        return switch (getReputationLevel()) {
+            case 1 -> 0.08F;
+            case 2 -> 0.24F;
+            case 3 -> 0.40F;
+            default -> 0.0F;
+        };
     }
 
     public int nextReputationWinsRequired() {
-        if (reputationLevel >= MAX_REPUTATION) return 0;
-        return Math.max(0, REPUTATION_THRESHOLDS[reputationLevel + 1] - villageSiegeWins);
+        int rank = getReputationLevel();
+        return rank >= MAX_REPUTATION ? 0 : Math.max(0, REPUTATION_THRESHOLDS[rank + 1] - villageSiegeWins);
     }
 
     public void setSyncedRules(boolean hunterEnabled, boolean siegeEnabled) {
@@ -238,7 +211,7 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     public void setSyncedRules(boolean hunterEnabled, boolean siegeEnabled, boolean skillsEnabled,
                                boolean forgingEnabled, boolean trialsEnabled, boolean tier4Enabled,
                                boolean tier4VoidEnabled, boolean tier4BlockEnabled,
-                               int maxTier, int maxDiscountCharges) {
+                               int maxTier) {
         this.syncedHunterEnabled = hunterEnabled;
         this.syncedSiegeEnabled = siegeEnabled;
         this.syncedSkillsEnabled = skillsEnabled;
@@ -248,7 +221,6 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
         this.syncedTier4VoidEnabled = tier4VoidEnabled;
         this.syncedTier4BlockEnabled = tier4BlockEnabled;
         this.syncedMaxTier = Math.clamp(maxTier, 0, HunterTier.MAX_TIER);
-        this.syncedMaxDiscountCharges = Math.clamp(maxDiscountCharges, 0, 10);
     }
 
     public boolean hunterPathEnabled() {
@@ -312,10 +284,12 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
                 : com.howlingwerewolf.HWConfig.maxHunterTier();
     }
 
-    public int maxDiscountCharges() {
-        return syncedMaxDiscountCharges != null
-                ? syncedMaxDiscountCharges
-                : com.howlingwerewolf.HWConfig.villageSiegeMaxDiscountCharges();
+    public void clearLockedSkillBuffs() {
+        if (!hasSkill(HunterSkill.HAWKEYE)) {
+            hawkeyeExpireTime = 0L;
+            hawkeyeCharges = 0;
+        }
+        if (!hasSkill(HunterSkill.MOON_JUDGMENT)) judgmentExpireTime = 0L;
     }
 
     public void clearActiveSkillBuffs() {
@@ -325,28 +299,25 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     }
 
     public void awaken() {
+        if (hunter) return;
         hunter = true;
         tier = 0;
         hunterAlphaDefeated = false;
         clearedTrialsMask = 0;
         villageSiegeWins = 0;
-        reputationLevel = 0;
-        discountCharges = 0;
         hawkeyeLevel = 0;
         snareLevel = 0;
         judgmentLevel = 0;
         clearTransientBuffsAndCooldowns();
     }
 
-    /** Completely clears Hunter membership and progression (used on oath breaking or admin leave). */
-    public void clearAllOnOathBreak() {
+    /** Only the Werewolf Potion can break the oath. */
+    void clearAllOnOathBreak() {
         hunter = false;
         tier = 0;
         hunterAlphaDefeated = false;
         clearedTrialsMask = 0;
         villageSiegeWins = 0;
-        reputationLevel = 0;
-        discountCharges = 0;
         hawkeyeLevel = 0;
         snareLevel = 0;
         judgmentLevel = 0;
@@ -383,10 +354,8 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     }
 
     public void setTier(int value) {
-        if (!hunter) return;
+        if (!hunter || value < tier) return;
         tier = Math.clamp(value, 0, HunterTier.MAX_TIER);
-        if (tier < HunterTier.MAX_TIER) hunterAlphaDefeated = false;
-        clearedTrialsMask = 0;
         for (HunterTrialType trial : HunterTrialType.values()) {
             if (trial.targetTier() <= tier) clearedTrialsMask |= trial.bitMask();
         }
@@ -394,11 +363,8 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     }
 
     public void setHunterAlphaDefeated(boolean defeated) {
-        if (!hunter) return;
-        hunterAlphaDefeated = defeated;
-        if (defeated && tier < HunterTier.MAX_TIER) {
-            setTier(HunterTier.MAX_TIER);
-        }
+        if (!hunter || !defeated || tier < HunterTier.MAX_TIER) return;
+        hunterAlphaDefeated = true;
     }
 
     public boolean markTrialCleared(HunterTrialType trial) {
@@ -415,29 +381,15 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     public int recordVillageSiegeVictory() {
         if (!hunter) return 0;
         villageSiegeWins = Math.min(9999, villageSiegeWins + 1);
-        int computed = computeReputationForWins(villageSiegeWins);
-        if (computed > reputationLevel) reputationLevel = computed;
-        discountCharges = maxDiscountCharges();
-        return reputationLevel;
+        return getReputationLevel();
     }
 
     public void setVillageSiegeWins(int wins) {
-        if (!hunter) return;
-        villageSiegeWins = Math.clamp(wins, 0, 9999);
-        reputationLevel = Math.max(reputationLevel, computeReputationForWins(villageSiegeWins));
-        int cap = maxDiscountCharges();
-        if (reputationLevel > 0 && discountCharges <= 0 && cap > 0) {
-            discountCharges = cap;
-        }
+        if (hunter) villageSiegeWins = Math.clamp(wins, villageSiegeWins, 9999);
     }
 
     public void setReputationLevel(int level) {
-        if (!hunter) return;
-        reputationLevel = Math.clamp(level, 0, MAX_REPUTATION);
-        if (villageSiegeWins < REPUTATION_THRESHOLDS[reputationLevel]) {
-            villageSiegeWins = REPUTATION_THRESHOLDS[reputationLevel];
-        }
-        discountCharges = reputationLevel > 0 ? maxDiscountCharges() : 0;
+        setVillageSiegeWins(REPUTATION_THRESHOLDS[Math.clamp(level, 0, MAX_REPUTATION)]);
     }
 
     public static int computeReputationForWins(int wins) {
@@ -489,8 +441,6 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
         hunterAlphaDefeated = other.hunterAlphaDefeated;
         clearedTrialsMask = other.clearedTrialsMask;
         villageSiegeWins = other.villageSiegeWins;
-        reputationLevel = other.reputationLevel;
-        discountCharges = other.discountCharges;
         hawkeyeLevel = other.hawkeyeLevel;
         snareLevel = other.snareLevel;
         judgmentLevel = other.judgmentLevel;
@@ -513,10 +463,8 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
         if (hunterAlphaDefeated) tag.putBoolean("HunterAlphaDefeated", true);
         if (clearedTrialsMask != 0) tag.putInt("ClearedTrials", clearedTrialsMask);
         if (villageSiegeWins != 0) tag.putInt("VillageSiegeWins", villageSiegeWins);
-        if (reputationLevel != 0) {
-            tag.putInt("Reputation", reputationLevel);
-            tag.putInt("DiscountCharges", discountCharges);
-        }
+        // Victories are the source of truth, including while the path is disabled.
+        if (villageSiegeWins > 0) tag.putInt("Reputation", computeReputationForWins(villageSiegeWins));
         if (hawkeyeLevel != 0) tag.putInt("HawkeyeLevel", hawkeyeLevel);
         if (snareLevel != 0) tag.putInt("SnareLevel", snareLevel);
         if (judgmentLevel != 0) tag.putInt("JudgmentLevel", judgmentLevel);
@@ -543,15 +491,6 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
         hunterAlphaDefeated = hunter && tier >= HunterTier.MAX_TIER && tag.getBoolean("HunterAlphaDefeated");
         clearedTrialsMask = hunter ? (tag.getInt("ClearedTrials") & 0x7) : 0;
         villageSiegeWins = hunter ? Math.clamp(tag.getInt("VillageSiegeWins"), 0, 9999) : 0;
-        reputationLevel = hunter ? Math.clamp(tag.getInt("Reputation"), 0, MAX_REPUTATION) : 0;
-        if (hunter && reputationLevel > 0) {
-            int maxCap = Math.max(MAX_DISCOUNT_CHARGES, maxDiscountCharges());
-            discountCharges = tag.contains("DiscountCharges")
-                    ? Math.clamp(tag.getInt("DiscountCharges"), 0, Math.max(10, maxCap))
-                    : maxDiscountCharges();
-        } else {
-            discountCharges = 0;
-        }
         hawkeyeLevel = tag.contains("HawkeyeLevel") ? tag.getInt("HawkeyeLevel")
                 : (hunter && tier >= HunterSkill.HAWKEYE.requiredTier() ? 1 : 0);
         snareLevel = tag.contains("SnareLevel") ? tag.getInt("SnareLevel")

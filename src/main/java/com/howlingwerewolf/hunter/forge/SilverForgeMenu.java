@@ -89,12 +89,22 @@ public final class SilverForgeMenu extends AbstractContainerMenu {
 
     private void onGearChanged() {
         if (owner.level().isClientSide) return;
-        // Data slots travel as signed shorts. Reserve zero for a menu without an offer.
-        offerRevision.set(offerRevision.get() % Short.MAX_VALUE + 1);
+        advanceOfferRevision();
         ItemStack stack = gearSlot.getItem(0);
         if (HunterForgeRules.isForgeable(stack)) {
             HunterForgeRules.ensurePendingChoices(stack, owner.getRandom());
         }
+        broadcastChanges();
+    }
+
+    private void advanceOfferRevision() {
+        // Data slots travel as signed shorts. Reserve zero for a menu without an offer.
+        offerRevision.set(offerRevision.get() % Short.MAX_VALUE + 1);
+    }
+
+    /** A rejected request consumes its revision but keeps the same choices and equipment. */
+    public void refreshRejectedOffer() {
+        advanceOfferRevision();
         broadcastChanges();
     }
 

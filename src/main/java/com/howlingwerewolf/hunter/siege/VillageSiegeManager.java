@@ -117,6 +117,12 @@ public final class VillageSiegeManager {
         return ACTIVE.containsKey(playerId);
     }
 
+    public static void cancelFor(ServerPlayer player) {
+        if (player == null) return;
+        ActiveSiege siege = ACTIVE.remove(player.getUUID());
+        if (siege != null) failSiege(siege, player, "message.howlingwerewolf.hunter.siege.failed_generic");
+    }
+
     /** Clears natural siege village cooldowns (and optionally the target player's manual siege cooldown). */
     public static void clearSiegeCooldowns(ServerPlayer player) {
         NATURAL_COOLDOWN_UNTIL_DAY.clear();
@@ -667,8 +673,8 @@ public final class VillageSiegeManager {
                 42, 1.5, 1.2, 1.5, 0.14);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.siege.victory",
                 newRep,
-                Math.round((data != null ? data.baseWardenDiscountRate() : 0.0F) * 100),
-                data != null ? data.getDiscountCharges() : 0)
+                Math.round((data != null ? data.villagerDiscountRate() : 0.0F) * 100),
+                Math.round((data != null ? data.wardenDiscountRate() : 0.0F) * 100))
                 .withStyle(ChatFormatting.GOLD));
     }
 

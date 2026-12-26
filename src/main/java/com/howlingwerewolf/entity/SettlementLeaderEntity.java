@@ -289,6 +289,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
             dialogue.greet(visitor);
             setTradingPlayer(player);
             openTradingScreen(player, getDisplayName(), 1);
+            if (isWarden()) com.howlingwerewolf.hunter.siege.HunterReputationService.trackWardenMenu(visitor);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
@@ -320,7 +321,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         super.notifyTrade(offer);
         if (getTradingPlayer() instanceof ServerPlayer player) {
             if (isWarden()) {
-                com.howlingwerewolf.hunter.siege.HunterReputationService.onWardenTradeCompleted(player, this, offer, hunterOfferUses);
+                com.howlingwerewolf.hunter.siege.HunterReputationService.recordWardenTrade(player, offer, hunterOfferUses);
             }
             ModSounds.playTradeConfirmation(player, isWarden());
             dialogue.traded(player);

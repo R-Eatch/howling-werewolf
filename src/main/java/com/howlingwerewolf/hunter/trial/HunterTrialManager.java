@@ -71,6 +71,7 @@ public final class HunterTrialManager {
         final ServerLevel level;
         final BlockPos center;
         final HunterTrialType type;
+        final boolean adminForced;
         final boolean fullMoonBonus;
         final ServerBossEvent bossBar;
         final Set<UUID> activeMobIds = new HashSet<>();
@@ -83,11 +84,12 @@ public final class HunterTrialManager {
         long nextSpecialAt;
         boolean phaseTwoTriggered;
 
-        ActiveTrial(ServerPlayer owner, HunterTrialType type) {
+        ActiveTrial(ServerPlayer owner, HunterTrialType type, boolean adminForced) {
             this.ownerId = owner.getUUID();
             this.level = owner.serverLevel();
             this.center = owner.blockPosition().immutable();
             this.type = type;
+            this.adminForced = adminForced;
             this.fullMoonBonus = HunterEquipmentEvents.isOverworldFullMoonNight(level);
             this.startedAt = level.getGameTime();
             this.nextSpecialAt = startedAt + 140;
@@ -101,6 +103,26 @@ public final class HunterTrialManager {
 
     public static boolean hasActiveTrial(UUID playerId) {
         return ACTIVE.containsKey(playerId);
+    }
+
+    public static void cancelFor(ServerPlayer player) {
+        if (player == null) return;
+        ActiveTrial trial = ACTIVE.remove(player.getUUID());
+        if (trial != null) cleanupTrial(trial, player, true);
+    }
+
+    /** Shared eligibility check enforced during active trial ticking and before granting promotion/rewards (P2-03). */
+    public static boolean isEligibleForTrial(ServerPlayer owner, HunterTrialType type, boolean adminForced) {
+        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()) return false;
+        if (!HunterApi.canParticipate(owner)) return false;
+        HunterData data = HunterApi.get(owner).orElse(null);
+        if (data == null || !data.isHunter()) return false;
+        if (type.targetTier() > data.maxHunterTier()) return false;
+        if (!adminForced) {
+            if (data.getTierLevel() < type.requiredTier()) return false;
+            if (type.requiredSiegeWins() > 0 && data.getVillageSiegeWins() < type.requiredSiegeWins()) return false;
+        }
+        return true;
     }
 
     public static boolean tryStart(ServerPlayer player, HunterTrialType trial) {
@@ -164,7 +186,7 @@ public final class HunterTrialManager {
             }
         }
 
-        ActiveTrial active = new ActiveTrial(player, trial);
+        ActiveTrial active = new ActiveTrial(player, trial, adminForced);
         ACTIVE.put(player.getUUID(), active);
         if (!spawnWave(active, player, 1)) {
             ACTIVE.remove(player.getUUID());
@@ -260,10 +282,9 @@ public final class HunterTrialManager {
 
     private static boolean tickTrial(ActiveTrial trial) {
         ServerPlayer owner = trial.level.getServer().getPlayerList().getPlayer(trial.ownerId);
-        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
-                || !HunterApi.canParticipate(owner) || owner.serverLevel() != trial.level
-                || trial.level.getDifficulty() == Difficulty.PEACEFUL
-                || !HunterApi.isHunter(owner)) {
+        if (!isEligibleForTrial(owner, trial.type, trial.adminForced)
+                || owner.serverLevel() != trial.level
+                || trial.level.getDifficulty() == Difficulty.PEACEFUL) {
             cleanupTrial(trial, owner, true);
             return false;
         }
@@ -568,6 +589,10 @@ public final class HunterTrialManager {
     }
 
     private static void completeVictory(ActiveTrial trial, ServerPlayer owner) {
+        if (!isEligibleForTrial(owner, trial.type, trial.adminForced)) {
+            cleanupTrial(trial, owner, true);
+            return;
+        }
         trial.bossBar.removeAllPlayers();
         HunterData data = HunterApi.get(owner).orElse(null);
         if (data != null && data.isHunter()) {

@@ -63,12 +63,10 @@ public final class WerewolfPotionItem extends Item {
                 if (data.isWerewolf()) {
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.already_werewolf")
                             .withStyle(ChatFormatting.GRAY));
-                } else if (HunterApi.isHunter(player)) {
+                } else if (HunterApi.hasOath(player)) {
                     // 1st Werewolf Potion neutralizes Wolfsbane and reverts the Hunter to an ordinary human.
-                    HunterService.breakOath(player, true);
+                    HunterService.breakOathFromPotion(player);
                 } else {
-                    // If the Hunter path is disabled and the player held a frozen oath, clear it to avoid hybrid state.
-                    HunterService.breakOath(player, false);
                     WerewolfFormService.awakenFromPotion(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.potion_awakened")
                             .withStyle(ChatFormatting.DARK_PURPLE));

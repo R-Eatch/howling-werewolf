@@ -101,7 +101,6 @@ All settings in `[hunter]` are server-controlled and synchronized automatically 
 | `villageSiegeNaturalChance` | `0.03` | 0.0–1.0 | Chance per night check (every 2 minutes) for a wolf siege to begin naturally while a Hunter stays inside a village (1.5x on full moons). `0` keeps sieges manual-only. |
 | `villageSiegeCooldownDays` | `5` | 0–30 | Minimum Minecraft days between natural wolf sieges in the same village. |
 | `villageSiegeManualCooldownDays` | `1` | 0–30 | Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell or Moonwarden coordination. `0` disables the cooldown. |
-| `villageSiegeMaxDiscountCharges` | `3` | 0–10 | Maximum accumulated trade discount charges granted by winning a Village Wolf Siege. `0` disables siege trade discounts. |
 | `enableTribeChiefSiegeBan` | `true` | true / false | When `true`, Werewolf Tribe Chiefs refuse trade with Silver-Oath Hunters who have won a Village Wolf Siege until they break their Hunter oath. |
 
 ### Hunter gear affixes (`hunter.affixes`)

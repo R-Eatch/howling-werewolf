@@ -11,7 +11,7 @@
 | NeoForge | 21.1.248 或更新的 21.1.x |
 | Java | 21 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.8.0-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 43）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.8.0-neoforge.jar`。服务端和每个客户端需安装同一版本（网络协议 44）。离线构建需预缓存 JEI 编译 API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`。
 
 ## v1.8.0
 
