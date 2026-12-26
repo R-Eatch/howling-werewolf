@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_village_savior",
+  "display": {
+    "icon": { "id": "howlingwerewolf:contract_tribe_crackdown" },
+    "title": { "translate": "advancement.howlingwerewolf.hunter_tier2.title" },
+    "description": { "translate": "advancement.howlingwerewolf.hunter_tier2.desc" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

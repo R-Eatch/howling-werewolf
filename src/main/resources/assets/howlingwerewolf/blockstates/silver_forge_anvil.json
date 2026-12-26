@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "howlingwerewolf:block/silver_forge_anvil"
+    },
+    "facing=south": {
+      "model": "howlingwerewolf:block/silver_forge_anvil",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "howlingwerewolf:block/silver_forge_anvil",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "howlingwerewolf:block/silver_forge_anvil",
+      "y": 90
+    }
+  }
+}

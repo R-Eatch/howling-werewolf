@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SFS",
+    "PMP",
+    "SFS"
+  ],
+  "key": {
+    "S": { "item": "howlingwerewolf:silver_ingot" },
+    "F": { "item": "howlingwerewolf:wolf_fang" },
+    "P": { "item": "howlingwerewolf:werewolf_pelt" },
+    "M": { "item": "howlingwerewolf:moonbane_pearl" }
+  },
+  "result": {
+    "id": "howlingwerewolf:contract_tribe_crackdown",
+    "count": 1
+  }
+}

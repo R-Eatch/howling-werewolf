@@ -2,5 +2,25 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "howlingwerewolf:item/silverhide_leggings"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 1
+      },
+      "model": "howlingwerewolf:item/silverhide_leggings_t1"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 2
+      },
+      "model": "howlingwerewolf:item/silverhide_leggings_t2"
+    },
+    {
+      "predicate": {
+        "howlingwerewolf:hunter_tier": 3
+      },
+      "model": "howlingwerewolf:item/silverhide_leggings_t3"
+    }
+  ]
 }

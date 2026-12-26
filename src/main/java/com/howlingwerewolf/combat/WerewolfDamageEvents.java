@@ -50,8 +50,13 @@ public final class WerewolfDamageEvents {
 
     private static final ThreadLocal<BeastMelee> BEAST_VOID_MELEE = new ThreadLocal<>();
     private static final Map<DamageContainer, LivingEntity> CANCELED_DAMAGE = new IdentityHashMap<>();
+    private static final Map<DamageContainer, Boolean> CANCELED_BY_BEAST_IMMUNITY = new IdentityHashMap<>();
 
     private record BeastMelee(DamageSource original, DamageSource converted, float moonRend) {}
+
+    public static boolean wasCanceledByBeastImmunity(DamageContainer container) {
+        return container != null && Boolean.TRUE.equals(CANCELED_BY_BEAST_IMMUNITY.get(container));
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void beastVoidMeleeDamage(LivingIncomingDamageEvent event) {
@@ -60,6 +65,10 @@ public final class WerewolfDamageEvents {
         if (ClawCombatEvents.isApplyingSplash(original, target) || BloodyBiteAbility.isApplyingDamage(original, target)
                 || !HWConfig.BEAST_VOID_DAMAGE.get() || !(original.getEntity() instanceof ServerPlayer attacker)
                 || !original.is(DamageTypes.PLAYER_ATTACK)) return;
+        if (com.howlingwerewolf.hunter.gear.HunterCombatEvents.isUnqualifiedHunterWeapon(attacker, attacker.getMainHandItem())) {
+            event.setAmount(Math.min(event.getAmount(), 2.0F));
+            return;
+        }
         WerewolfApi.get(attacker).ifPresent(data -> {
             if (!data.isTransformed() || !data.isBeastMode()) return;
             // Convert at the attack entrance. Recursing from LivingHurt happens in the middle of
@@ -117,6 +126,10 @@ public final class WerewolfDamageEvents {
         LivingEntity target = event.getEntity();
         if (ClawCombatEvents.isApplyingSplash(source, target) || BloodyBiteAbility.isApplyingDamage(source, target)
                 || !(source.getEntity() instanceof ServerPlayer attacker) || !source.is(DamageTypes.PLAYER_ATTACK)) return;
+        if (com.howlingwerewolf.hunter.gear.HunterCombatEvents.isUnqualifiedHunterWeapon(attacker, attacker.getMainHandItem())) {
+            event.setAmount(Math.min(event.getAmount(), 2.0F));
+            return;
+        }
         WerewolfApi.get(attacker).ifPresent(data -> {
             if (!data.isTransformed()) return;
             if (data.isBeastMode() && HWConfig.BEAST_VOID_DAMAGE.get()) return;
@@ -138,7 +151,9 @@ public final class WerewolfDamageEvents {
                             || infectionSource instanceof TribeWerewolfEntity
                             || infectionSource instanceof SettlementLeaderEntity leader && !leader.isWarden())
                     ? HWConfig.FERAL_WEREWOLF_INFECTION_CHANCE.get() : -1.0D;
-            if (!data.isWerewolf() && !data.isInfected() && event.getAmount() > 0.0F
+            if (!data.isWerewolf() && !data.isInfected()
+                    && !com.howlingwerewolf.hunter.HunterApi.get(victim).map(com.howlingwerewolf.hunter.HunterData::hasHunterOath).orElse(false)
+                    && event.getAmount() > 0.0F
                     && infectionChance >= 0.0D
                     && victim.getRandom().nextDouble() < infectionChance) {
                 WerewolfFormService.infectFromBite(victim, data);
@@ -149,10 +164,18 @@ public final class WerewolfDamageEvents {
                     && data.isBeastMode() && data.getLevel() >= WerewolfData.getMaxLevel();
             boolean fallImmune = source.is(DamageTypes.FALL)
                     && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) >= 2;
-            if (killImmune || fallImmune || naturalReduction(victim, data, source) >= 1.0D) {
+            boolean natImmune = naturalReduction(victim, data, source) >= 1.0D;
+            if (killImmune || fallImmune || natImmune) {
+                if (data.isBeastMode() && natImmune) {
+                    CANCELED_BY_BEAST_IMMUNITY.put(event.getContainer(), Boolean.TRUE);
+                }
                 cancelDamage(event);
             }
         });
+    }
+
+    public static void cancelIncomingDamage(LivingIncomingDamageEvent event) {
+        cancelDamage(event);
     }
 
     private static void cancelDamage(LivingIncomingDamageEvent event) {
@@ -167,6 +190,7 @@ public final class WerewolfDamageEvents {
             if (target.damageContainers != null) target.damageContainers.remove(container);
         });
         CANCELED_DAMAGE.clear();
+        CANCELED_BY_BEAST_IMMUNITY.clear();
     }
 
     public static boolean applyDamage(LivingEntity target, DamageSource source, float amount) {
@@ -201,18 +225,35 @@ public final class WerewolfDamageEvents {
         if (victim instanceof ServerPlayer player) {
             WerewolfData data = WerewolfApi.get(player).orElse(null);
             if (data != null && data.isWerewolf() && data.isTransformed()) {
+                boolean judgmentBurst = com.howlingwerewolf.hunter.ability.HunterAbilityService.isApplyingJudgmentBurst();
+                boolean eclipseVoid = com.howlingwerewolf.hunter.gear.HunterCombatEvents.isEclipseVoidSource(source);
                 if (source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
-                if (!HunterCrossbowItem.firedArrow(source) && source.getEntity() instanceof LivingEntity attacker
+                if (!judgmentBurst && !HunterCrossbowItem.firedArrow(source) && source.getEntity() instanceof LivingEntity attacker
                         && attacker.getMainHandItem().is(ModTags.SILVER_WEAPONS)) {
-                    damage *= 1.5F;
+                    if (!eclipseVoid) damage *= HWConfig.silverWeaponWerewolfMultiplier();
                     if (damage > 0.0F) player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
                 }
                 if (!source.is(DamageTypes.GENERIC_KILL)) {
                     double reduction = naturalReduction(player, data, source);
+                    if (reduction < 1.0D) {
+                        reduction = com.howlingwerewolf.hunter.ability.HunterAbilityService
+                                .applyHawkeyeNaturalDrPierce(event.getContainer(), reduction);
+                    }
                     damage = reduction >= 1.0D ? 0.0F : damage * (float) (1.0D - reduction);
                 }
                 if (source.is(DamageTypes.FALL)
                         && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) == 1) damage *= 0.5F;
+            } else if (!source.is(DamageTypes.GENERIC_KILL)) {
+                var hunter = com.howlingwerewolf.hunter.HunterApi.get(player).orElse(null);
+                if (hunter != null && hunter.isHunter() && hunter.hunterPathEnabled()) {
+                    double hunterDr = hunter.getTier().naturalDamageReduction();
+                    if (hunterDr > 0.0D) {
+                        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) hunterDr *= 0.5D;
+                        damage *= (float) (1.0D - hunterDr);
+                    }
+                    damage = com.howlingwerewolf.hunter.ability.HunterAbilityService
+                            .applyMoonJudgmentAegis(player, hunter, source, damage);
+                }
             }
         }
         damage = PeltArmor.reduce(victim, source, damage);
@@ -223,6 +264,9 @@ public final class WerewolfDamageEvents {
     public static void afterLivingDamage(LivingDamageEvent.Post event) {
         if (event.getNewDamage() <= 0) return;
         HunterCrossbowItem.onDamage(event.getEntity(), event.getSource());
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            AlphaIntimidationService.onAlphaAttacked(attacker, event.getEntity());
+        }
         if (event.getEntity() instanceof ServerPlayer player)
             com.howlingwerewolf.entity.SettlementCombat.defendPlayer(player, event.getSource().getEntity());
     }

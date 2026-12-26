@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "howlingwerewolf:silver_ingot" },
+    { "item": "howlingwerewolf:wolfsbane" },
+    { "item": "minecraft:amethyst_shard" },
+    { "item": "minecraft:glowstone_dust" }
+  ],
+  "result": {
+    "id": "howlingwerewolf:lunar_quench_dust",
+    "count": 2
+  }
+}

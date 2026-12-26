@@ -24,22 +24,34 @@ final class SettlementDialogue {
     void greet(ServerPlayer player) {
         if (!allowTradeSpeech(player, 60)) return;
         var data = WerewolfApi.get(player).orElseThrow();
+        var hunterData = com.howlingwerewolf.hunter.HunterApi.get(player).orElse(null);
         String context;
         int alternatives = 2;
         if (leader.isWarden()) {
             if (data.isInfected() || data.isWerewolf() && !data.isTransformed()) context = "infected";
-            else if (PeltArmor.wearingSet(player)) context = "hunter_gear";
+            else if (hunterData != null && hunterData.isHunter()) {
+                context = hunterData.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunterData.getTierLevel();
+            } else if (PeltArmor.wearingSet(player)) context = "hunter_gear";
             else { context = "human"; alternatives = 3; }
         } else {
-            context = switch (data.getForm()) {
-                case BEAST -> "alpha";
-                case QUADRUPED -> "quadruped";
-                case WEREWOLF -> data.hasDefeatedAlpha() ? "alpha" : "werewolf";
-                default -> "human";
-            };
+            if (hunterData != null && hunterData.isHunter()) {
+                context = hunterData.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunterData.getTierLevel();
+            } else {
+                context = switch (data.getForm()) {
+                    case BEAST -> "alpha";
+                    case QUADRUPED -> "quadruped";
+                    case WEREWOLF -> data.hasDefeatedAlpha() ? "alpha" : "werewolf";
+                    default -> "human";
+                };
+            }
         }
         say(player, "greet." + context + "." + leader.getRandom().nextInt(alternatives));
         say(player, "trade.open");
+    }
+
+    void refuseSiegeHunter(ServerPlayer player) {
+        if (!allowTradeSpeech(player, 40)) return;
+        say(player, "refuse_siege_hunter." + leader.getRandom().nextInt(3));
     }
 
     void traded(ServerPlayer player) {

@@ -6,6 +6,7 @@
   "mixins": [
     "CompanionBedUseMixin",
     "EnchantmentHelperMixin",
+    "LivingEntityAccessor",
     "LocateWatchtowerMixin",
     "TrialMobSunlightMixin",
     "WolfSpiritMixin"
@@ -14,6 +15,7 @@
     "client.FormBodyRenderMixin",
     "client.FormCameraMixin",
     "client.FormRenderMixin",
+    "client.HunterHumanoidPoseMixin",
     "client.ItemInHandRendererAccessor",
     "client.ModernPlayerArmMixin",
     "client.OptionalTrialMusicMixin",

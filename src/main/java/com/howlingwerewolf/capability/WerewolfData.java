@@ -26,6 +26,7 @@ import java.util.UUID;
 
 public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public static final int CURRENT_DATA_VERSION = 2;
+    public static final double BASE_EXPERIENCE_SCALE = 0.7D;
     public static final int DEFAULT_MAX_LEVEL = 20;
     public static final int MAX_LEVEL_LIMIT = 25;
     public static final int LEVEL_ONE_SKILL_POINTS = 2;
@@ -339,7 +340,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public int addScaledExperience(int amount, double bonus) {
         int maxLevel = getMaxLevel();
         if (!werewolf || level >= maxLevel || amount <= 0) return 0;
-        double multiplier = HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
+        double multiplier = BASE_EXPERIENCE_SCALE * HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
         if (multiplier <= 0.0D) {
             experienceGainRemainder = 0.0D;
             return 0;

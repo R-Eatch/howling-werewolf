@@ -2,16 +2,16 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.7.0 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.8.0 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
 | File | Who controls it |
 |---|---|
-| `config/howlingwerewolf-common.toml` | Server for gameplay, world generation, Beast Form, Instinct and Full Moon's Might. Local client copy for NPC eyes and equipment rendering. |
+| `config/howlingwerewolf-common.toml` | Server for gameplay, world generation, Beast Form, Instinct, Full Moon's Might and the Silver-Oath Hunter path. Local client copy for NPC eyes and equipment rendering. |
 | `config/howlingwerewolf-client.toml` | Each player's own client. |
 
-The game creates these files with default values. The common file has `[gameplay]`, `[worldGeneration]`, `[forms]`, `[instinct]` and `[fullMoon]` sections. The client file has `[interface]`, `[effects]` and `[audio]` sections.
+The game creates these files with default values. The common file has `[gameplay]`, `[worldGeneration]`, `[forms]`, `[instinct]`, `[fullMoon]` and `[hunter]` sections. The client file has `[interface]`, `[effects]` and `[audio]` sections.
 
 All worlds share the global configuration files.
 
@@ -37,6 +37,9 @@ All worlds share the global configuration files.
 | `showWerewolfEquipment` | `true` | true / false | Draws worn armor and elytra on the normal werewolf model. Held items are always shown. `false` hides every werewolf's equipment on this machine and overrides "Equipment: shown" on the skin page. |
 | `enableWerewolfAutoStep` | `true` | true / false | Steps up automatically: 1.0 block as a Quadruped Wolf, 1.5 as a Werewolf and 2.0 as a Beast. `false` restores normal stepping. |
 | `preventWerewolfFullMoonSleep` | `false` | true / false | When `true`, a player with werewolf blood cannot sleep in the Overworld from dusk to dawn on a full-moon night. |
+| `enableAlphaIntimidation` | `true` | true / false | Allows transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. |
+| `alphaIntimidationRadius` | `10.0` | 2.0–32.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. |
+| `beastAlphaIntimidationRadius` | `16.0` | 2.0–48.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in Beast Form. |
 
 ## World generation (worldGeneration)
 
@@ -76,11 +79,84 @@ Use the entity type tag `#howlingwerewolf:feral_prey` to customize Feral prey. P
 
 Full Moon's Might uses fixed bonuses. Press **K** and open the transformation chapter for the in-game details.
 
+## Silver-Oath Hunter (hunter)
+
+All settings in `[hunter]` are server-controlled and synchronized automatically on reload. They are completely independent of Hunter NPC world generation in `[worldGeneration]`.
+
+| Key | Default | Range | What it does |
+|---|---|---|---|
+| `disableHunterPath` | `false` | true / false | When `true`, disables awakening as a Silver-Oath Hunter and suspends the entire Hunter path: active skills, skill upgrades, Tempering Anvil forging, Hunting Contracts, Anvil Alpha Trial, Village Wolf Sieges, reputation discounts, Wolf Fang drops, and Tier 1–4 gear effects. Existing Hunter progress is safely frozen without deletion and resumes if set back to `false`. Does not affect Hunter NPC world generation or Werewolf trials. |
+| `maxHunterTier` | `3` | 0–3 | Maximum effective Hunter promotion tier. Lowering it caps active tier, skill unlocks, and ascended gear eligibility without deleting saved progress. |
+| `enableTier4Weapons` | `true` | true / false | Enables the Tempering Anvil Alpha Trial offering and Tier 4 (Sovereign Eclipse) weapon ascension and usage. Turning it off aborts active Hunter Alpha Trials without deleting saved victory flags. |
+| `enableHunterGearForging` | `true` | true / false | Enables tempering, affix rerolling, repair-kit mending, and tier ascension at the Silver-Oath Tempering Anvil. |
+| `silverWeaponWerewolfMultiplier` | `1.3` | 1.0–3.0 | Base damage multiplier dealt by Silver Swords and Hunter Crossbows against Werewolf-faction targets (higher weapon tiers scale proportionally from this base). |
+| `hunterArmorWerewolfDrCap` | `0.20` | 0.0–0.60 | Maximum combined anti-werewolf damage reduction cap from Silverhide Hunter armor pieces and affixes (`0.20` = 20%). |
+| `enableTier4SwordVoidDamage` | `true` | true / false | Allows Tier 4 Silver Swords to deal bonus Eclipse Void (out-of-world) damage on melee strikes to counter maxed Lv.20 Alpha/Beast immunity. |
+| `enableTier4SwordBlock` | `true` | true / false | Allows Tier 4 Silver Swords to perform frontal shield-like Right-Click Guard Blocking. |
+| `enableHunterSkills` | `true` | true / false | Enables active Hunter skills (Hawkeye, Silver Snare, Moon Judgment) and skill upgrades. Disabling clears active buffs and snare zones without deleting saved skill ranks. |
+| `hunterSkillCooldownMultiplier` | `1.0` | 0.0–5.0 | Multiplier applied to active Hunter skill cooldowns. Set to `0.0` for no skill cooldowns. |
+| `enableHunterTrials` | `true` | true / false | Enables Hunting Contract promotion trials (Tier 1–3) and the Tempering Anvil Alpha Trial. Disabling cleanly aborts running Hunter trials. |
+| `trialContractCooldownDays` | `1` | 0–30 | Shared cooldown in Minecraft days after activating any Hunting Contract trial. `0` disables the cooldown. |
+| `enableVillageWolfSiege` | `true` | true / false | Enables Village Wolf Sieges for Silver-Oath Hunters (automatically suppressed when `disableHunterPath` is `true`). |
+| `villageSiegeNaturalChance` | `0.03` | 0.0–1.0 | Chance per night check (every 2 minutes) for a wolf siege to begin naturally while a Hunter stays inside a village (1.5x on full moons). `0` keeps sieges manual-only. |
+| `villageSiegeCooldownDays` | `5` | 0–30 | Minimum Minecraft days between natural wolf sieges in the same village. |
+| `villageSiegeManualCooldownDays` | `1` | 0–30 | Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell or Moonwarden coordination. `0` disables the cooldown. |
+| `enableTribeChiefSiegeBan` | `true` | true / false | When `true`, Werewolf Tribe Chiefs refuse trade with Silver-Oath Hunters who have won a Village Wolf Siege until they break their Hunter oath. |
+
+### Hunter gear affixes (`hunter.affixes`)
+
+Per-rank value granted by each selectable tempering affix. All 18 affixes sync to clients automatically for tooltips and Tempering Anvil previews.
+
+| Key | Default | Range | Target |
+|---|---|---|---|
+| `armorPerRank` | `0.25` | 0.0–5.0 | Silverhide Armor (+armor) |
+| `toughnessPerRank` | `0.25` | 0.0–5.0 | Silverhide Armor (+toughness) |
+| `werewolfDrPerRank` | `0.005` | 0.0–0.15 | Silverhide Armor (+0.5% anti-werewolf DR) |
+| `maxHealthPerRank` | `0.50` | 0.0–10.0 | Silverhide Armor (+max health) |
+| `moveSpeedPerRank` | `0.015` | 0.0–0.20 | Silverhide Armor (+1.5% move speed) |
+| `knockbackResistPerRank` | `0.04` | 0.0–0.25 | Silverhide Armor (+4% knockback resistance) |
+| `swordAttackDamagePerRank` | `0.55` | 0.0–10.0 | Silver Sword (+attack damage) |
+| `swordAttackSpeedPerRank` | `0.06` | 0.0–1.0 | Silver Sword (+attack speed) |
+| `swordLifestealPerRank` | `0.015` | 0.0–0.15 | Silver Sword (+1.5% lifesteal) |
+| `swordHeldSpeedPerRank` | `0.02` | 0.0–0.20 | Silver Sword (+2% held move speed) |
+| `swordCritPerRank` | `0.04` | 0.0–0.25 | Silver Sword (+4% silver crit chance) |
+| `swordWerewolfDmgPerRank` | `0.025` | 0.0–0.50 | Silver Sword (+2.5% anti-werewolf multiplier) |
+| `crossbowBoltDamagePerRank` | `0.05` | 0.0–0.50 | Hunter Crossbow (+5% bolt damage) |
+| `crossbowReloadSpeedPerRank` | `1.0` | 0.0–5.0 | Hunter Crossbow (-1 tick charge time) |
+| `crossbowLifestealPerRank` | `0.015` | 0.0–0.15 | Hunter Crossbow (+1.5% lifesteal) |
+| `crossbowHeldSpeedPerRank` | `0.025` | 0.0–0.20 | Hunter Crossbow (+2.5% held move speed) |
+| `crossbowCritPerRank` | `0.04` | 0.0–0.25 | Hunter Crossbow (+4% silver crit chance) |
+| `crossbowWerewolfDmgPerRank` | `0.03` | 0.0–0.50 | Hunter Crossbow (+3% anti-werewolf multiplier) |
+
+### Tempering & ascension XP costs (`hunter.forgeXp`)
+
+| Key | Default | Range | What it does |
+|---|---|---|---|
+| `tier0EnhanceXpLevels` | `2` | 0–100 | Vanilla XP levels consumed per Tier 0 tempering roll. |
+| `tier1EnhanceXpLevels` | `4` | 0–100 | Vanilla XP levels consumed per Tier 1 tempering roll. |
+| `tier2EnhanceXpLevels` | `6` | 0–100 | Vanilla XP levels consumed per Tier 2 tempering roll. |
+| `ascendToTier1XpLevels` | `10` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 0 to Tier 1. |
+| `ascendToTier2XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 1 to Tier 2. |
+| `ascendToTier3XpLevels` | `28` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
+| `ascendToTier4XpLevels` | `30` | 0–100 | Vanilla XP levels consumed to ascend Tier 3 weapons to Tier 4 (Sovereign Eclipse). |
+
+### Hunter tier passives (`hunter.passives`)
+
+| Key | Default | Range | What it does |
+|---|---|---|---|
+| `tier1HostileDamageBonus` | `0.05` | 0.0–1.0 | Tier 1 passive silver-weapon damage bonus vs hostile mobs & werewolves (+5%). |
+| `tier2HostileDamageBonus` | `0.10` | 0.0–1.0 | Tier 2 passive silver-weapon damage bonus vs hostile mobs & werewolves (+10%). |
+| `tier3HostileDamageBonus` | `0.15` | 0.0–1.0 | Tier 3 passive silver-weapon damage bonus vs hostile mobs & werewolves (+15%). |
+| `tier1NaturalDamageReduction` | `0.02` | 0.0–0.50 | Tier 1 passive innate natural damage reduction (2%). |
+| `tier2NaturalDamageReduction` | `0.04` | 0.0–0.50 | Tier 2 passive innate natural damage reduction (4%). |
+| `tier3NaturalDamageReduction` | `0.06` | 0.0–0.50 | Tier 3 passive innate natural damage reduction (6%). |
+
 ## Client (interface)
 
 | Key | Default | What it does |
 |---|---|---|
-| `progressionNightfall` | `false` | Shows the K progression screen on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. |
+| `progressionNightfall` | `false` | Shows the K progression screen and Hunter screens on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. |
+| `hunterHudOverlay` | `true` | Shows the active Silver-Oath Hunter skill timer HUD (Hawkeye / Moon Judgment) in the bottom-left corner. |
 
 ## Client audio (audio)
 
@@ -124,7 +200,7 @@ Choose a style in the `[effects]` section of your local `config/howlingwerewolf-
 
 | Key | Default | What it does |
 |---|---|---|
-| `combatAnimationStyle` | `"enhanced"` | Enhanced third-person unarmed claw attacks and active-ability animations; leaves first-person rendering and hit mechanics unchanged. Accepts lowercase `"enhanced"` or `"classic"`; choose `"classic"` for original poses. |
+| `combatAnimationStyle` | `"enhanced"` | Controls both Werewolf animations (enhanced third-person unarmed claw combos and active-ability poses) and Silver-Oath Hunter animations (first/third-person 3-hit Silver Sword combos, Tier 4 guard stance, crossbow recoil, and skill casts; yields automatically to Epic Fight / Better Combat). Accepts lowercase `"enhanced"` or `"classic"`. |
 | `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
 | `transformAnimationStyle` | `"dynamic"` | Accepts the lowercase values `"dynamic"` and `"classic"`. Dynamic uses keyframed Modern entrances, Player Overlay reversal, rotation flourishes on Beast and Quadruped switches, and animated first-person fur/claw transitions (loaded from `assets/howlingwerewolf/werewolf_animations/dynamic/`, reloadable with **F3+T**). Classic uses procedural third-person transitions and instant first-person arm changes. |
 | `skillScreenEffects` | `true` | Also controls Moonfall terrain lighting, refraction and FOV changes. In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |

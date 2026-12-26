@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.7.0 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it. The `K` progression screen shows your level, ranks and skill bonuses.
+These values apply to Howling Werewolf 1.8.0 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it. The `K` progression screen shows your level, ranks and skill bonuses.
 
 ## Experience sources
 
@@ -11,7 +11,7 @@ These values apply to Howling Werewolf 1.7.0 across all five maintained editions
 | Killing a mob while transformed | Target's maximum health × 50%, rounded up, at least 1; 60% with Hunting Mastery rank 1 and 75% with rank 2. Players and armor stands give none. |
 | Alpha Werewolf Badge in the hotbar (or Curios Charm / Trinkets Necklace slot) | 10 per minute, also in human form. |
 
-All of it is multiplied by the `werewolfExperienceGainMultiplier` setting (1.0 by default). Administrator XP commands ignore the multiplier. No experience builds up once you reach the level cap.
+Since v1.8.0, base werewolf experience gain is scaled by `0.7×` (preserving fractional remainders) and then multiplied by the `werewolfExperienceGainMultiplier` setting (`1.0` by default). Administrator XP commands ignore the multiplier. No experience builds up once you reach the level cap.
 
 ## Levels
 

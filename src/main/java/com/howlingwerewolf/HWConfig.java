@@ -37,6 +37,40 @@ public final class HWConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_INSTINCT;
     public static final ModConfigSpec.DoubleValue GAIN;
     public static final ModConfigSpec.BooleanValue ENABLE_FULL_MOON_BUFF;
+    public static final ModConfigSpec.BooleanValue ENABLE_ALPHA_INTIMIDATION;
+    public static final ModConfigSpec.DoubleValue ALPHA_INTIMIDATION_RADIUS;
+    public static final ModConfigSpec.DoubleValue BEAST_ALPHA_INTIMIDATION_RADIUS;
+    public static final ModConfigSpec.BooleanValue DISABLE_HUNTER_PATH;
+    public static final ModConfigSpec.IntValue MAX_HUNTER_TIER;
+    public static final ModConfigSpec.BooleanValue ENABLE_TIER4_WEAPONS;
+    public static final ModConfigSpec.BooleanValue ENABLE_HUNTER_GEAR_FORGING;
+    public static final ModConfigSpec.DoubleValue SILVER_WEAPON_WEREWOLF_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue HUNTER_ARMOR_WEREWOLF_DR_CAP;
+    public static final ModConfigSpec.BooleanValue ENABLE_TIER4_SWORD_VOID_DAMAGE;
+    public static final ModConfigSpec.BooleanValue ENABLE_TIER4_SWORD_BLOCK;
+    public static final ModConfigSpec.BooleanValue ENABLE_HUNTER_SKILLS;
+    public static final ModConfigSpec.DoubleValue HUNTER_SKILL_COOLDOWN_MULTIPLIER;
+    public static final ModConfigSpec.BooleanValue ENABLE_HUNTER_TRIALS;
+    public static final ModConfigSpec.IntValue HUNTER_TRIAL_COOLDOWN_DAYS;
+    public static final ModConfigSpec.BooleanValue ENABLE_VILLAGE_WOLF_SIEGE;
+    public static final ModConfigSpec.DoubleValue VILLAGE_SIEGE_NATURAL_CHANCE;
+    public static final ModConfigSpec.IntValue VILLAGE_SIEGE_COOLDOWN_DAYS;
+    public static final ModConfigSpec.IntValue VILLAGE_SIEGE_MANUAL_COOLDOWN_DAYS;
+    public static final ModConfigSpec.BooleanValue ENABLE_TRIBE_CHIEF_SIEGE_BAN;
+    public static final java.util.Map<com.howlingwerewolf.hunter.gear.HunterAffix, ModConfigSpec.DoubleValue> HUNTER_AFFIX_PER_RANK;
+    public static final ModConfigSpec.IntValue HUNTER_T0_ENHANCE_XP_LEVELS;
+    public static final ModConfigSpec.IntValue HUNTER_T1_ENHANCE_XP_LEVELS;
+    public static final ModConfigSpec.IntValue HUNTER_T2_ENHANCE_XP_LEVELS;
+    public static final ModConfigSpec.IntValue HUNTER_ASCEND_T1_XP_LEVELS;
+    public static final ModConfigSpec.IntValue HUNTER_ASCEND_T2_XP_LEVELS;
+    public static final ModConfigSpec.IntValue HUNTER_ASCEND_T3_XP_LEVELS;
+    public static final ModConfigSpec.IntValue HUNTER_ASCEND_T4_XP_LEVELS;
+    public static final ModConfigSpec.DoubleValue HUNTER_T1_HOSTILE_DAMAGE_BONUS;
+    public static final ModConfigSpec.DoubleValue HUNTER_T2_HOSTILE_DAMAGE_BONUS;
+    public static final ModConfigSpec.DoubleValue HUNTER_T3_HOSTILE_DAMAGE_BONUS;
+    public static final ModConfigSpec.DoubleValue HUNTER_T1_NATURAL_DR;
+    public static final ModConfigSpec.DoubleValue HUNTER_T2_NATURAL_DR;
+    public static final ModConfigSpec.DoubleValue HUNTER_T3_NATURAL_DR;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -79,7 +113,7 @@ public final class HWConfig {
                         "Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Alpha-summoned werewolves do not use this chance. Default is 20%.")
                 .defineInRange("feralWerewolfInfectionChance", 0.20D, 0.0D, 1.0D);
         WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER = builder.comment(
-                        "Final multiplier applied to normal werewolf experience gains. Does not affect administrator XP commands. Default is 1.0.")
+                        "Final multiplier applied to normal werewolf experience gains (base XP pace is scaled by 0.7x since v1.8.0; 1.0 represents the current standard rate). Does not affect administrator XP commands. Default is 1.0.")
                 .defineInRange("werewolfExperienceGainMultiplier", 1.0D, 0.0D, 100.0D);
         WEREWOLF_CLAW_DAMAGE_MULTIPLIER = builder.comment(
                         "Multiplies empty-hand werewolf claw damage and damaging Feral Leap landings. Long Claws and Bloody Bite inherit the adjusted claw damage. Held weapons and Moon Rend's percentage are independent.")
@@ -91,7 +125,7 @@ public final class HWConfig {
                         "Use out-of-world damage for Beast Mode melee attacks. When false, Beast Mode uses the same damage type as normal werewolf attacks. Default is false.")
                 .define("beastModeVoidDamage", false);
         ALPHA_TRIAL_DAMAGE_FREQUENCY_LIMIT_TICKS = builder.comment(
-                        "Minimum interval in ticks between successful damage events received by the Alpha Trial boss. Set to 0 to disable the extra limit. Attackerless damage that bypasses invulnerability and player-caused Beast Mode void damage are unaffected. Default is 10 ticks.")
+                        "Minimum interval in ticks between successful damage events received by the Alpha Trial boss. Set to 0 to disable the extra limit. The Silver Etch burst counts as part of its triggering hit. Attackerless damage that bypasses invulnerability and player-caused Beast Mode void damage are unaffected. Default is 10 ticks.")
                 .defineInRange("alphaTrialDamageFrequencyLimitTicks", 10, 0, Integer.MAX_VALUE);
         PRESERVE_ALPHA_BADGE_ON_REVIVAL = builder.comment(
                         "Keep the Alpha Werewolf Badge after it prevents fatal damage. When false, one badge is consumed and revival matches a Totem of Undying. When true, revival also works against /kill, the void and other damage that bypasses invulnerability, and a player revived after falling out of the world returns to their last safe ground, their respawn point or the world spawn. Default is false.")
@@ -105,6 +139,15 @@ public final class HWConfig {
         PREVENT_FULL_MOON_SLEEP = builder.comment(
                         "Werewolves cannot sleep through a full moon in the Overworld, from dusk until dawn, so the night cannot be skipped. Default is false: the choice stays with the player.")
                 .define("preventWerewolfFullMoonSleep", false);
+        ENABLE_ALPHA_INTIMIDATION = builder.comment(
+                        "Allow transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. Controlled strictly via config. Default is true.")
+                .define("enableAlphaIntimidation", true);
+        ALPHA_INTIMIDATION_RADIUS = builder.comment(
+                        "Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. Default is 10.0.")
+                .defineInRange("alphaIntimidationRadius", 10.0D, 2.0D, 32.0D);
+        BEAST_ALPHA_INTIMIDATION_RADIUS = builder.comment(
+                        "Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in Beast Form. Default is 16.0.")
+                .defineInRange("beastAlphaIntimidationRadius", 16.0D, 2.0D, 48.0D);
         builder.pop();
         builder.push("worldGeneration");
         GENERATE_HUNTER_WATCHTOWERS = builder.comment(
@@ -146,7 +189,238 @@ public final class HWConfig {
         builder.push("fullMoon");
         ENABLE_FULL_MOON_BUFF = builder.define("enableFullMoonBuff", true);
         builder.pop();
+        builder.push("hunter");
+        DISABLE_HUNTER_PATH = builder.comment(
+                        "When true, disables awakening as a Silver-Oath Hunter (via Wolfsbane Potion or commands) and suspends the entire Hunter path: skills, skill upgrades, Tempering Anvil forging, Hunting Contracts, Anvil Alpha Trial, Village Wolf Sieges, reputation discounts, Wolf Fang drops, and Tier 1-4 gear effects.",
+                        "Existing saved Hunter progress is frozen without being deleted and resumes if set back to false. Does not affect Hunter NPC world generation or Werewolf trials. Default is false.")
+                .define("disableHunterPath", false);
+        MAX_HUNTER_TIER = builder.comment(
+                        "Maximum effective Silver-Oath Hunter promotion tier (0-3). Lowering this caps active tier, skill unlocks, and ascended gear eligibility without deleting saved progress. Default is 3.")
+                .defineInRange("maxHunterTier", 3, 0, 3);
+        ENABLE_TIER4_WEAPONS = builder.comment(
+                        "Allow the Tempering Anvil Alpha Trial offering and Tier 4 (Sovereign Eclipse) weapon ascension and usage. Disabling aborts active Hunter Alpha Trials without deleting saved victory flags. Default is true.")
+                .define("enableTier4Weapons", true);
+        ENABLE_HUNTER_GEAR_FORGING = builder.comment(
+                        "Allow tempering, affix rerolling, repair-kit mending, and tier ascension at the Silver-Oath Tempering Anvil. Default is true.")
+                .define("enableHunterGearForging", true);
+        SILVER_WEAPON_WEREWOLF_MULTIPLIER = builder.comment(
+                        "Base damage multiplier dealt by Silver Swords and Hunter Crossbows against Werewolf-faction targets (higher weapon tiers scale proportionally from this base). Default is 1.3.")
+                .defineInRange("silverWeaponWerewolfMultiplier", 1.3D, 1.0D, 3.0D);
+        HUNTER_ARMOR_WEREWOLF_DR_CAP = builder.comment(
+                        "Maximum combined anti-werewolf damage reduction cap from Silverhide Hunter armor pieces and affixes (0.20 = 20%). Default is 0.20.")
+                .defineInRange("hunterArmorWerewolfDrCap", 0.20D, 0.0D, 0.60D);
+        ENABLE_TIER4_SWORD_VOID_DAMAGE = builder.comment(
+                        "Allow Tier 4 (Sovereign Eclipse) Silver Swords to deal bonus Eclipse Void (out-of-world) damage on melee strikes, enabling Hunters to counter maxed Lv.20 Alpha/Beast immunity and heavily armored bosses. Default is true.")
+                .define("enableTier4SwordVoidDamage", true);
+        ENABLE_TIER4_SWORD_BLOCK = builder.comment(
+                        "Allow Tier 4 (Sovereign Eclipse) Silver Swords to perform frontal shield-like Right-Click Guard Blocking. Default is true.")
+                .define("enableTier4SwordBlock", true);
+        ENABLE_HUNTER_SKILLS = builder.comment(
+                        "Enable active Silver-Oath Hunter skills (Hawkeye, Silver Snare, Moon Judgment) and skill upgrades. Disabling clears active buffs and snare zones without deleting saved skill ranks. Default is true.")
+                .define("enableHunterSkills", true);
+        HUNTER_SKILL_COOLDOWN_MULTIPLIER = builder.comment(
+                        "Multiplier applied to active Hunter skill cooldowns. Set to 0.0 for no skill cooldowns. Default is 1.0.")
+                .defineInRange("hunterSkillCooldownMultiplier", 1.0D, 0.0D, 5.0D);
+        ENABLE_HUNTER_TRIALS = builder.comment(
+                        "Enable Hunting Contract promotion trials (Tier 1-3) and the Tempering Anvil Alpha Trial. Disabling cleanly aborts running Hunter trials. Default is true.")
+                .define("enableHunterTrials", true);
+        HUNTER_TRIAL_COOLDOWN_DAYS = builder.comment(
+                        "Shared cooldown in Minecraft days after activating any Hunting Contract trial. Set to 0 to disable. Default is 1.")
+                .defineInRange("trialContractCooldownDays", 1, 0, 30);
+        ENABLE_VILLAGE_WOLF_SIEGE = builder.comment(
+                        "Enable Village Wolf Sieges for Silver-Oath Hunters (both bell/warden-triggered and optional night encounters). Automatically suppressed when disableHunterPath is true. Default is true.")
+                .define("enableVillageWolfSiege", true);
+        VILLAGE_SIEGE_NATURAL_CHANCE = builder.comment(
+                        "Chance per night check (every 2 minutes) for a wolf siege to begin naturally while a Hunter stays inside a village (1.5x on full moons). Set to 0 to keep sieges strictly player-triggered. Default is 0.03.")
+                .defineInRange("villageSiegeNaturalChance", 0.03D, 0.0D, 1.0D);
+        VILLAGE_SIEGE_COOLDOWN_DAYS = builder.comment(
+                        "Minimum Minecraft days between natural wolf sieges in the same village (independent of manual siege cooldown). Default is 5.")
+                .defineInRange("villageSiegeCooldownDays", 5, 0, 30);
+        VILLAGE_SIEGE_MANUAL_COOLDOWN_DAYS = builder.comment(
+                        "Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell (pelt/silver) or Moonwarden coordination. Does not affect natural sieges. Set to 0 to disable. Default is 1.")
+                .defineInRange("villageSiegeManualCooldownDays", 1, 0, 30);
+        ENABLE_TRIBE_CHIEF_SIEGE_BAN = builder.comment(
+                        "When true, Werewolf Tribe Chiefs refuse to trade with Silver-Oath Hunters who have won at least one Village Wolf Siege until they break their Hunter oath. Default is true.")
+                .define("enableTribeChiefSiegeBan", true);
+
+        builder.push("affixes");
+        var affixMap = new java.util.EnumMap<com.howlingwerewolf.hunter.gear.HunterAffix, ModConfigSpec.DoubleValue>(
+                com.howlingwerewolf.hunter.gear.HunterAffix.class);
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.ARMOR, builder.comment("Armor points gained per rank on Silverhide Armor. Default is 0.25.")
+                .defineInRange("armorPerRank", 0.25D, 0.0D, 5.0D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.TOUGHNESS, builder.comment("Armor toughness gained per rank on Silverhide Armor. Default is 0.25.")
+                .defineInRange("toughnessPerRank", 0.25D, 0.0D, 5.0D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.WEREWOLF_DR, builder.comment("Anti-werewolf damage reduction fraction gained per rank on Silverhide Armor (0.005 = +0.5%). Default is 0.005.")
+                .defineInRange("werewolfDrPerRank", 0.005D, 0.0D, 0.15D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.MAX_HEALTH, builder.comment("Max health points gained per rank on Silverhide Armor. Default is 0.50.")
+                .defineInRange("maxHealthPerRank", 0.50D, 0.0D, 10.0D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.MOVE_SPEED, builder.comment("Movement speed fraction gained per rank on Silverhide Armor (0.015 = +1.5%). Default is 0.015.")
+                .defineInRange("moveSpeedPerRank", 0.015D, 0.0D, 0.20D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.KNOCKBACK_RESIST, builder.comment("Knockback resistance gained per rank on Silverhide Armor (0.04 = +4%). Default is 0.04.")
+                .defineInRange("knockbackResistPerRank", 0.04D, 0.0D, 0.25D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.ATTACK_DAMAGE, builder.comment("Attack damage gained per rank on Silver Swords. Default is 0.55.")
+                .defineInRange("swordAttackDamagePerRank", 0.55D, 0.0D, 10.0D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.ATTACK_SPEED, builder.comment("Attack speed gained per rank on Silver Swords. Default is 0.06.")
+                .defineInRange("swordAttackSpeedPerRank", 0.06D, 0.0D, 1.0D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.SWORD_LIFESTEAL, builder.comment("Lifesteal fraction gained per rank on Silver Swords (0.015 = +1.5%). Default is 0.015.")
+                .defineInRange("swordLifestealPerRank", 0.015D, 0.0D, 0.15D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.SWORD_HELD_SPEED, builder.comment("Held movement speed fraction gained per rank on Silver Swords (0.02 = +2%). Default is 0.02.")
+                .defineInRange("swordHeldSpeedPerRank", 0.02D, 0.0D, 0.20D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.SWORD_CRIT, builder.comment("Silver critical hit chance gained per rank on Silver Swords (0.04 = +4%). Default is 0.04.")
+                .defineInRange("swordCritPerRank", 0.04D, 0.0D, 0.25D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.SWORD_WEREWOLF_DMG, builder.comment("Extra anti-werewolf damage multiplier gained per rank on Silver Swords (0.025 = +2.5%). Default is 0.025.")
+                .defineInRange("swordWerewolfDmgPerRank", 0.025D, 0.0D, 0.50D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.BOLT_DAMAGE, builder.comment("Bolt damage fraction gained per rank on Hunter Crossbows (0.05 = +5%). Default is 0.05.")
+                .defineInRange("crossbowBoltDamagePerRank", 0.05D, 0.0D, 0.50D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.RELOAD_SPEED, builder.comment("Reload time reduction in ticks gained per rank on Hunter Crossbows. Default is 1.0.")
+                .defineInRange("crossbowReloadSpeedPerRank", 1.0D, 0.0D, 5.0D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.CROSSBOW_LIFESTEAL, builder.comment("Lifesteal fraction gained per rank on Hunter Crossbows (0.015 = +1.5%). Default is 0.015.")
+                .defineInRange("crossbowLifestealPerRank", 0.015D, 0.0D, 0.15D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.CROSSBOW_HELD_SPEED, builder.comment("Held movement speed fraction gained per rank on Hunter Crossbows (0.025 = +2.5%). Default is 0.025.")
+                .defineInRange("crossbowHeldSpeedPerRank", 0.025D, 0.0D, 0.20D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.CROSSBOW_CRIT, builder.comment("Silver critical hit chance gained per rank on Hunter Crossbows (0.04 = +4%). Default is 0.04.")
+                .defineInRange("crossbowCritPerRank", 0.04D, 0.0D, 0.25D));
+        affixMap.put(com.howlingwerewolf.hunter.gear.HunterAffix.CROSSBOW_WEREWOLF_DMG, builder.comment("Extra anti-werewolf damage multiplier gained per rank on Hunter Crossbows (0.03 = +3%). Default is 0.03.")
+                .defineInRange("crossbowWerewolfDmgPerRank", 0.03D, 0.0D, 0.50D));
+        HUNTER_AFFIX_PER_RANK = java.util.Collections.unmodifiableMap(affixMap);
+        builder.pop();
+
+        builder.push("forgeXp");
+        HUNTER_T0_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 0 Hunter gear. Default is 2.")
+                .defineInRange("tier0EnhanceXpLevels", 2, 0, 100);
+        HUNTER_T1_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 1 Hunter gear. Default is 4.")
+                .defineInRange("tier1EnhanceXpLevels", 4, 0, 100);
+        HUNTER_T2_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 2 Hunter gear. Default is 6.")
+                .defineInRange("tier2EnhanceXpLevels", 6, 0, 100);
+        HUNTER_ASCEND_T1_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 0 to Tier 1. Default is 10.")
+                .defineInRange("ascendToTier1XpLevels", 10, 0, 100);
+        HUNTER_ASCEND_T2_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 1 to Tier 2. Default is 18.")
+                .defineInRange("ascendToTier2XpLevels", 18, 0, 100);
+        HUNTER_ASCEND_T3_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 2 to Tier 3. Default is 28.")
+                .defineInRange("ascendToTier3XpLevels", 28, 0, 100);
+        HUNTER_ASCEND_T4_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Tier 3 Hunter weapons to Tier 4 (Sovereign Eclipse). Default is 30.")
+                .defineInRange("ascendToTier4XpLevels", 30, 0, 100);
+        builder.pop();
+
+        builder.push("passives");
+        HUNTER_T1_HOSTILE_DAMAGE_BONUS = builder.comment("Passive silver-weapon damage bonus vs hostile mobs & werewolves for Tier 1 Hunters (0.05 = +5%). Default is 0.05.")
+                .defineInRange("tier1HostileDamageBonus", 0.05D, 0.0D, 1.0D);
+        HUNTER_T2_HOSTILE_DAMAGE_BONUS = builder.comment("Passive silver-weapon damage bonus vs hostile mobs & werewolves for Tier 2 Hunters (0.10 = +10%). Default is 0.10.")
+                .defineInRange("tier2HostileDamageBonus", 0.10D, 0.0D, 1.0D);
+        HUNTER_T3_HOSTILE_DAMAGE_BONUS = builder.comment("Passive silver-weapon damage bonus vs hostile mobs & werewolves for Tier 3 Hunters (0.15 = +15%). Default is 0.15.")
+                .defineInRange("tier3HostileDamageBonus", 0.15D, 0.0D, 1.0D);
+        HUNTER_T1_NATURAL_DR = builder.comment("Passive innate natural damage reduction for Tier 1 Hunters (0.02 = 2%). Default is 0.02.")
+                .defineInRange("tier1NaturalDamageReduction", 0.02D, 0.0D, 0.50D);
+        HUNTER_T2_NATURAL_DR = builder.comment("Passive innate natural damage reduction for Tier 2 Hunters (0.04 = 4%). Default is 0.04.")
+                .defineInRange("tier2NaturalDamageReduction", 0.04D, 0.0D, 0.50D);
+        HUNTER_T3_NATURAL_DR = builder.comment("Passive innate natural damage reduction for Tier 3 Hunters (0.06 = 6%). Default is 0.06.")
+                .defineInRange("tier3NaturalDamageReduction", 0.06D, 0.0D, 0.50D);
+        builder.pop();
+
+        builder.pop();
         SPEC = builder.build();
+    }
+
+    public static boolean isHunterPathEnabled() {
+        return !SPEC.isLoaded() || !DISABLE_HUNTER_PATH.get();
+    }
+
+    public static int maxHunterTier() {
+        return SPEC.isLoaded() ? MAX_HUNTER_TIER.get() : 3;
+    }
+
+    public static boolean isTier4WeaponsEnabled() {
+        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_TIER4_WEAPONS.get());
+    }
+
+    public static boolean isHunterGearForgingEnabled() {
+        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_HUNTER_GEAR_FORGING.get());
+    }
+
+    public static float silverWeaponWerewolfMultiplier() {
+        return SPEC.isLoaded() ? SILVER_WEAPON_WEREWOLF_MULTIPLIER.get().floatValue() : 1.3F;
+    }
+
+    public static float hunterArmorWerewolfDrCap() {
+        return SPEC.isLoaded() ? HUNTER_ARMOR_WEREWOLF_DR_CAP.get().floatValue() : 0.20F;
+    }
+
+    public static boolean isTier4SwordVoidDamageEnabled() {
+        return isTier4WeaponsEnabled() && (!SPEC.isLoaded() || ENABLE_TIER4_SWORD_VOID_DAMAGE.get());
+    }
+
+    public static boolean isTier4SwordBlockEnabled() {
+        return isTier4WeaponsEnabled() && (!SPEC.isLoaded() || ENABLE_TIER4_SWORD_BLOCK.get());
+    }
+
+    public static boolean isHunterSkillsEnabled() {
+        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_HUNTER_SKILLS.get());
+    }
+
+    public static double hunterSkillCooldownMultiplier() {
+        return SPEC.isLoaded() ? HUNTER_SKILL_COOLDOWN_MULTIPLIER.get() : 1.0D;
+    }
+
+    public static boolean isHunterTrialsEnabled() {
+        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_HUNTER_TRIALS.get());
+    }
+
+    public static boolean isVillageWolfSiegeEnabled() {
+        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_VILLAGE_WOLF_SIEGE.get());
+    }
+
+    public static boolean isTribeChiefSiegeBanEnabled() {
+        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_TRIBE_CHIEF_SIEGE_BAN.get());
+    }
+
+    public static double hunterAffixPerRank(com.howlingwerewolf.hunter.gear.HunterAffix affix) {
+        if (affix == null) return 0.0D;
+        if (!SPEC.isLoaded()) return affix.defaultPerRank();
+        ModConfigSpec.DoubleValue val = HUNTER_AFFIX_PER_RANK.get(affix);
+        return val != null ? val.get() : affix.defaultPerRank();
+    }
+
+    public static int hunterEnhanceXpLevels(int gearTier) {
+        if (!SPEC.isLoaded()) return switch (gearTier) { case 0 -> 2; case 1 -> 4; case 2 -> 6; default -> 0; };
+        return switch (gearTier) {
+            case 0 -> HUNTER_T0_ENHANCE_XP_LEVELS.get();
+            case 1 -> HUNTER_T1_ENHANCE_XP_LEVELS.get();
+            case 2 -> HUNTER_T2_ENHANCE_XP_LEVELS.get();
+            default -> 0;
+        };
+    }
+
+    public static int hunterAscendXpLevels(int targetTier) {
+        if (!SPEC.isLoaded()) return switch (targetTier) { case 1 -> 10; case 2 -> 18; case 3 -> 28; case 4 -> 30; default -> 0; };
+        return switch (targetTier) {
+            case 1 -> HUNTER_ASCEND_T1_XP_LEVELS.get();
+            case 2 -> HUNTER_ASCEND_T2_XP_LEVELS.get();
+            case 3 -> HUNTER_ASCEND_T3_XP_LEVELS.get();
+            case 4 -> HUNTER_ASCEND_T4_XP_LEVELS.get();
+            default -> 0;
+        };
+    }
+
+    public static float hunterTierHostileDamageBonus(int hunterTier) {
+        int t = Math.clamp(hunterTier, 0, com.howlingwerewolf.hunter.HunterTier.MAX_TIER);
+        if (!SPEC.isLoaded()) return t * 0.05F;
+        return switch (t) {
+            case 1 -> HUNTER_T1_HOSTILE_DAMAGE_BONUS.get().floatValue();
+            case 2 -> HUNTER_T2_HOSTILE_DAMAGE_BONUS.get().floatValue();
+            case 3 -> HUNTER_T3_HOSTILE_DAMAGE_BONUS.get().floatValue();
+            default -> 0.0F;
+        };
+    }
+
+    public static double hunterTierNaturalDamageReduction(int hunterTier) {
+        int t = Math.clamp(hunterTier, 0, com.howlingwerewolf.hunter.HunterTier.MAX_TIER);
+        if (!SPEC.isLoaded()) return t * 0.02D;
+        return switch (t) {
+            case 1 -> HUNTER_T1_NATURAL_DR.get();
+            case 2 -> HUNTER_T2_NATURAL_DR.get();
+            case 3 -> HUNTER_T3_NATURAL_DR.get();
+            default -> 0.0D;
+        };
     }
 
     public static int hunterSpawnWeight() {

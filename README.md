@@ -63,6 +63,7 @@ Back up important worlds before adding or updating any Mod.
 - **Transformations & Three Forms**: Infection, delayed awakening, voluntary shifting, and forced full-moon transformations across Werewolf, Quadruped Wolf, and Beast Form.
 - **Progression & Built-in Guide**: A skill tree, active and passive abilities, and empty-hand claw combat—with an in-game guide always one `K` press away.
 - **Trials, Factions & Companions**: Three realm trials and the single-player Alpha Trial, Werewolf Tribes vs. Hunter Watchtowers, Silver gear and Wolfsbane, plus recruitable werewolf companions.
+- **Dual Faction Progression (v1.8.0 — Silver-Oath Hunter Path)**: Choose the opposing mortal path by drinking a Wolfsbane Potion to become a **Silver-Oath Hunter** (`Y` Handbook), featuring bite immunity, three upgradeable tactical skills (`U` / `I` / `O`), **Silver-Oath Tempering Anvil** gear forging & ascension up to Tier 4 **Sovereign Eclipse** weapons, nocturnal **Hunting Contracts**, **Village Wolf Sieges**, and the **Tempering Anvil Alpha Trial**. See [Silver-Oath Hunter Guide](docs/HUNTER.md) and [Hunter Gear, Forging & Trials](docs/HUNTER-GEAR-TRIALS.md).
 - **Dual Model Sets & Customizability**: Built-in Classic and Modern coats with custom resource-pack templates, full English/Simplified Chinese localization, and extensive gameplay configs.
 
 ## Your first nights
@@ -164,6 +165,10 @@ All key bindings can be changed in Minecraft's Controls settings.
 | `Z` | Aim and use Feral Leap |
 | `X` | Trigger Scent Tracking (`Shift+X` shifts focus) |
 | `C` | Open the companion window |
+| `Y` | Open Silver-Oath Hunter Handbook *(v1.8.0)* |
+| `U` | Hunter Skill: **Hunter's Hawkeye** *(Tier 1, v1.8.0)* |
+| `I` | Hunter Skill: **Wolfsbane Silver Snare** *(Tier 2, v1.8.0)* |
+| `O` | Hunter Skill: **Moonlight Judgment** *(Tier 3, v1.8.0)* |
 
 ## Settlements, factions, and wild encounters
 
@@ -174,6 +179,19 @@ Hostile **Hunter Outposts** and **Werewolf Tribes** now dot the Overworld alongs
 - **Silverhide Armor & Pelts**: Slain Feral Werewolves, tribe members, and trades yield **Werewolf Pelts**, which combine with Silver Ingots and Wolfsbane into **Silver-Tanned Hide** and a four-piece armor set matching iron protection and durability while being lighter, easier to enchant, and granting speed. Each piece reduces freezing and werewolf damage by 10%, with an extra 10% damage reduction for the full set.
 - **Silver Swords, Wolfsbane, and Feral Werewolves**: Silver Swords deal 50% extra damage to werewolves and inflict Weakness II. Ordinary Hunters drop at least one Wolfsbane Flower, making them the steadiest source. Feral Werewolves naturally spawn only in eligible Overworld forests on dark full-moon nights. Moonbane Pearls are crafted from an Ender Pearl and Wolfsbane for rituals, companion upgrades, and Alpha Werewolf Badges.
 - **Locate Commands**: With command permissions, use `/locate structure #howlingwerewolf:werewolf_tribes` to locate the nearest werewolf tribe, or `/locate structure #howlingwerewolf:hunter_watchtowers` to find a watchtower.
+
+## Silver-Oath Hunter Path (v1.8.0)
+
+Prefer to stand with cold silver against the lunar packs instead of embracing the curse? The **Silver-Oath Hunter** path is a full, standalone progression track completely decoupled from the Werewolf bloodline:
+
+- **Awakening & Oath Laws**: Drink a **Wolfsbane Potion** as an ordinary human to awaken as a **Tier 0 Silver-Oath Initiate** (permanent wolf/werewolf bite immunity; press **`Y`** for the **Silver-Oath Hunter Handbook**). Werewolves need 2 Wolfsbane Potions to become Hunters (1st cures to human and clears werewolf progress); Hunters likewise need 2 Werewolf Potions to turn Werewolf (1st neutralizes the oath back to human and clears Hunter progress).
+- **Tiers, Passives & Tactical Skills (`U` / `I` / `O`)**: Clear three nocturnal **Hunting Contract** trials (**Forest Purge**, **Tribe Crackdown**, **Moon Reckoning**) to advance from Tier 0 to Tier 3 (**Silver Inquisitor**), gaining passive hostile damage (`+5% / +10% / +15%`), innate natural DR (`2% / 4% / 6%`), and three upgradeable (Lv.1–Lv.3) active skills: **Hunter's Hawkeye** (`U`), **Wolfsbane Silver Snare** (`I`), and **Moonlight Judgment** (`O`).
+- **Silver-Oath Tempering Anvil & Tier 4 Weapons**: Temper each piece of **Silverhide Armor**, **Silver Sword**, and **Silver-Oath Crossbow** across Tiers 0–2 (`5 / 7 / 8` random 1-of-3 affix rolls = 20 affixes), reroll choices with **Lunar Quench Dust**, mend Tier 1–4 gear with **Silver-Oath Repair Kits**, and ascend to **Tier 3**. Defeat the real Alpha Werewolf in the **Tempering Anvil Alpha Trial** (`4 Eclipse Silver Cores + 1 Alpha Badge`) to become **Grand Silver Inquisitor** and forge **Tier 4 Sovereign Eclipse** weapons (with Right-Click Guard Block and configurable Eclipse Void strikes on the Silver Sword).
+- **Village Wolf Sieges & Reputation**: Ring a village bell at night with Silver or a Werewolf Pelt (or coordinate with a **Silver-Oath Moonwarden**) to defend villages alongside allied Vanguards, winning `1 / 3 / 5` sieges to unlock **Silver-Oath Reputation Ranks 1–3** with permanent Villager (`-6% / -18% / -30%`) and Moonwarden (`-8% / -24% / -40%`) trade discounts while sworn, quartermaster stock, and guaranteed Tier 3 **Eclipse Silver Core** drops.
+
+> **Full Hunter Wiki Documentation**:
+> - [Silver-Oath Hunter Path: Awakening, Tiers, Skills & Village Sieges](docs/HUNTER.md)
+> - [Hunter Gear, Forging, Affixes & Trials: The Numbers](docs/HUNTER-GEAR-TRIALS.md)
 
 ## The Moon-Oath and Alpha Trial
 
@@ -229,7 +247,7 @@ I do not recommend the following methods, since they skip part of the gameplay e
 
 - **Unlock the form first:** Defeat the Alpha on Easy, then use the unlocked Beast Form for Normal or Hard attempts.
 - **Experiment with the arena:** Try a shelter with only two blocks of vertical clearance and fight beneath it, using a similar idea to an Enderman shelter. Adjust the layout around the Alpha's blink positions and movement.
-- **Use a boat:** Trap the Alpha in a boat, just as you would force an Enderman into one. (Poor Alpha, stuck in a boat and toyed with at your leisure—how humiliating. I left the Alpha able to ride boats partly to give some players a cheese option, though I might prevent it from being trapped in boats in a future update :>)
+- **Boats no longer work (since v1.8.0):** Previously you could trap the Alpha in a boat just like an Enderman—starting in **v1.8.0**, the Alpha Werewolf can no longer ride boats, minecarts, or other vehicles (and immediately dismounts if somehow seated). The boat cheese is officially retired! :>
 - **Tune the challenge to your pace:** The configuration includes powerful optional settings that are disabled by default, such as keeping a badge after revival. Some settings can substantially reduce the challenge, making them useful for a relaxed playthrough or practicing the fight.
 
 ### Alpha Trial ritual and drops
@@ -296,6 +314,7 @@ Want to preview all forms, skills, and structures right away in a test world?
 - `/werewolf awaken @s` — awaken immediately and enter Werewolf form
 - `/werewolf setlevel @s 20` — set werewolf level to 20 (`settreepoints`, `setskillpoints`, and `settrial` are also available)
 - `/werewolf unlockalpha @s` — unlock **Beast Form (`H`)** and Alpha companion slots
+- `/hunter join` / `/hunter settier 3` / `/hunter givegear 4 0` — quickly test the **Silver-Oath Hunter** path, skills (`U`/`I`/`O`), and Tier 4 weapons *(v1.8.0)*
 - `/locate structure #howlingwerewolf:werewolf_tribes` — locate the nearest **Werewolf Tribe**
 - `/locate structure #howlingwerewolf:hunter_watchtowers` — locate the nearest **Hunter Watchtower**
 - Locate an individual variant with the `howlingwerewolf:` namespace. Tribes use `werewolf_tribe` for forest and the suffixes `_birch`, `_taiga`, `_plains`, and `_savanna`. Towers use `hunter_watchtower` for plains and towers from older worlds, plus `_desert`, `_savanna`, `_taiga`, and `_snowy`.

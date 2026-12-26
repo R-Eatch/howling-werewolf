@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_tier1",
+  "display": {
+    "icon": { "id": "minecraft:bell" },
+    "title": { "translate": "advancement.howlingwerewolf.hunter_village_savior.title" },
+    "description": { "translate": "advancement.howlingwerewolf.hunter_village_savior.desc" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

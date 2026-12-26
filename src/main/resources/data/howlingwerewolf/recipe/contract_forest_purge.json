@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "WPW",
+    " S "
+  ],
+  "key": {
+    "S": { "item": "howlingwerewolf:silver_ingot" },
+    "W": { "item": "howlingwerewolf:wolfsbane" },
+    "P": { "item": "howlingwerewolf:werewolf_pelt" }
+  },
+  "result": {
+    "id": "howlingwerewolf:contract_forest_purge",
+    "count": 1
+  }
+}

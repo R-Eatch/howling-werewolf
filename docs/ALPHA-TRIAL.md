@@ -14,7 +14,7 @@ Before starting the Alpha Trial, a challenger must clear three linear realm tria
 |---|---:|---|---|---|---|
 | **Forest Hunt** (Overworld) | 5+ | Moonbane Pearl + Bone, Diamond, Iron Ingot, Dirt | 1.00× HP Overworld mobs | **Timbergray Stalker** (15% natural DR, HP 70/90/115, Atk 4/5/6.5) | `+1` SP, `+1` TP, **Gamma** |
 | **Cinder Blood** (Nether) | 10+ | Moonbane Pearl + Netherrack, Blaze Rod, Glowstone Dust, Nether Quartz | 1.25× HP Nether mobs (lower Blaze weight) | **Blazefang Ravager** (30% natural DR, Fire Immune, HP 175/220/275, Atk 7.0/8.4/10.5) | `+2` SP, `+1` TP, **Beta** |
-| **Silver Eclipse** (End) | 15+ | Moonbane Pearl + Ender Pearl, End Rod, Chorus Fruit, End Stone | 1.50× HP End mobs (lower Shulker weight) + Hunter reinforcements (45 HP) | **Silver-Oath Moonwarden Captain** (25% natural DR, full Silverhide + Silver Sword + Crossbow, HP 220/270/330, Base Atk 6.5/8.0/10.0) | `+3` SP, `+2` TP, **Prime** (unlocks Alpha Trial) |
+| **Silver Eclipse** (End) | 15+ | Moonbane Pearl + Ender Pearl, End Rod, Chorus Fruit, End Stone | 1.50× HP End mobs (lower Shulker weight) + Hunter reinforcements (45 HP) | **Silver-Oath Moonwarden Captain** (25% natural DR, full Silverhide + Silver Sword + Crossbow, HP 368/450/550, Base Atk 7.5/9.25/11.5 in v1.8.0; 220/270/330 HP & 6.5/8.0/10.0 Atk in v1.7.0) | `+3` SP, `+2` TP, **Prime** (unlocks Alpha Trial) |
 
 - **Wave schedule**: A sky orb hovers above the central altar and spawns 4–7 glowing, loot-free, XP-free foes strictly at **10 s, 30 s, and 60 s** (`200 / 600 / 1200` ticks). All foes from all three waves plus the Wave 3 boss must be defeated.
 - **Replay & failure**: Cleared realm trials can be replayed with no extra point rewards. Dying, leaving the ward, breaking an altar, or switching to Peaceful fails immediately and consumes all 5 offerings.
@@ -81,7 +81,10 @@ On defeat or interruption after starting, the Alpha Werewolf Badge drops beside 
 | Permanent effects | Strength I (II after revival), Speed I |
 | Natural healing | 4 health every 2.5 seconds |
 | Damage interval | At least 10 ticks between two hits that hurt it (`alphaTrialDamageFrequencyLimitTicks`) |
+| Vehicles (since v1.8.0) | Cannot ride boats, minecarts, or other vehicles (automatically dismounts if seated) |
 | Drops | No loot; rewards go straight to the challenger |
+
+> **Hunter Alpha Trial (v1.8.0)**: Tier 3 Silver-Oath Hunters also challenge this same Alpha Werewolf directly on a **Silver-Oath Tempering Anvil** (`4 Eclipse Silver Cores + 1 Alpha Werewolf Badge`) to unlock Tier 4 Sovereign Eclipse weapons. See [Hunter Gear, Forging & Trials](HUNTER-GEAR-TRIALS.md#tempering-anvil-alpha-trial-tier-3-endgame).
 
 ### Moves
 

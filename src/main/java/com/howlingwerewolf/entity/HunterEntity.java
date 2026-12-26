@@ -261,7 +261,8 @@ public final class HunterEntity extends PathfinderMob {
 
     @Override
     protected ResourceKey<LootTable> getDefaultLootTable() {
-        return isTrialHunter() ? net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY : HUNTER_LOOT;
+        return isTrialHunter() || getTags().contains(com.howlingwerewolf.hunter.siege.VillageSiegeManager.SIEGE_ALLY_TAG)
+                ? net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY : HUNTER_LOOT;
     }
 
     @Override
