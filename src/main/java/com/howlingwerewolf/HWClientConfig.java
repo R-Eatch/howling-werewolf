@@ -10,6 +10,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 public final class HWClientConfig {
     public static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.BooleanValue NIGHTFALL;
+    private static final ForgeConfigSpec.BooleanValue HUNTER_HUD_OVERLAY;
     private static final ForgeConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ForgeConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
     private static final ForgeConfigSpec.ConfigValue<String> COMBAT_ANIMATION_STYLE;
@@ -21,12 +22,14 @@ public final class HWClientConfig {
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.push("interface");
-        NIGHTFALL = builder.comment("Show the progression screen on its dark Nightfall canvas instead of the white Moonlight one.")
+        NIGHTFALL = builder.comment("Show the progression screen and Hunter screens on the dark Nightfall canvas instead of the white Moonlight one.")
                 .define("progressionNightfall", false);
+        HUNTER_HUD_OVERLAY = builder.comment("Show the active Silver-Oath Hunter skill timer HUD (Hawkeye / Moon Judgment) in the bottom-left corner. Default is true.")
+                .define("hunterHudOverlay", true);
         builder.pop();
         builder.push("effects");
         COMBAT_ANIMATION_STYLE = builder.comment(
-                        "Third-person unarmed claw attacks and active ability poses: enhanced or classic. Default is enhanced.")
+                        "Combat and ability animation style for both Werewolves (third-person unarmed claw combos and active ability poses) and Silver-Oath Hunters (first/third-person 3-hit Silver Sword combos, guard stance, crossbow recoil, and skill casts): enhanced or classic. Default is enhanced.")
                 .define("combatAnimationStyle", CombatAnimationStyle.ENHANCED.id(),
                         value -> value instanceof String name && CombatAnimationStyle.isValid(name));
         VISUAL_STYLE = builder.comment("Skill and ritual presentation: enhanced or classic. Default is enhanced.")
@@ -53,6 +56,7 @@ public final class HWClientConfig {
     }
 
     public static boolean nightfall() { return SPEC.isLoaded() && NIGHTFALL.get(); }
+    public static boolean hunterHudOverlay() { return !SPEC.isLoaded() || HUNTER_HUD_OVERLAY.get(); }
     public static ClientEffectStyle visualStyle() {
         return SPEC.isLoaded() ? ClientEffectStyle.byId(VISUAL_STYLE.get()) : ClientEffectStyle.ENHANCED;
     }

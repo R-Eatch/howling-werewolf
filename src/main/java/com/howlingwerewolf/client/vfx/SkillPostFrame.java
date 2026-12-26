@@ -16,6 +16,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL30;
@@ -69,11 +70,16 @@ public final class SkillPostFrame {
 
     private static Vec3 frameCamPos = Vec3.ZERO;
     private static double frameTimeSec;
+    private static Matrix4f frameViewProj;
     private static boolean hasPendingFrame;
     private static boolean renderedPostThisFrame;
     private static TextureTarget sceneCopy;
 
     public static void beginWorldFrame(Vec3 camPos, double timeSec) {
+        beginWorldFrame(camPos, timeSec, null);
+    }
+
+    public static void beginWorldFrame(Vec3 camPos, double timeSec, Matrix4f viewProj) {
         LIGHTS.clear();
         WAVES.clear();
         scentIntensity = 0.0;
@@ -91,6 +97,7 @@ public final class SkillPostFrame {
         bloomStrength = 0.0F;
         frameCamPos = camPos;
         frameTimeSec = timeSec;
+        frameViewProj = viewProj == null ? null : new Matrix4f(viewProj);
         hasPendingFrame = true;
         renderedPostThisFrame = false;
     }
@@ -176,9 +183,19 @@ public final class SkillPostFrame {
                 || godRayStrength > 0.005 || bloomStrength > 0.005;
     }
 
+    // Forge 1.20.1 passes GameRenderer's projection PoseStack into AFTER_LEVEL instead of the camera view pose.
+    static Matrix4f resolveAfterLevelViewProj(Matrix4f projection, Matrix4f cachedViewProj, Matrix3f inverseViewRotation) {
+        if (cachedViewProj != null) {
+            return new Matrix4f(cachedViewProj);
+        }
+        return new Matrix4f(projection).mul(new Matrix4f(inverseViewRotation).invert());
+    }
+
     @SubscribeEvent
     public static void renderAfterLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        Matrix4f cached = frameViewProj;
+        frameViewProj = null;
         renderedPostThisFrame = false;
         if (!hasPendingFrame) return;
         hasPendingFrame = false;
@@ -191,7 +208,8 @@ public final class SkillPostFrame {
         }
 
         Vec3 camPos = event.getCamera().getPosition();
-        Matrix4f viewProj = new Matrix4f(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
+        Matrix4f viewProj = resolveAfterLevelViewProj(
+                event.getProjectionMatrix(), cached, RenderSystem.getInverseViewRotationMatrix());
         Matrix4f invViewProj = new Matrix4f(viewProj).invert();
 
         int previousColor = RenderSystem.getShaderTexture(0);
@@ -291,6 +309,7 @@ public final class SkillPostFrame {
     }
 
     public static void release() {
+        frameViewProj = null;
         hasPendingFrame = false;
         renderedPostThisFrame = false;
         if (sceneCopy != null) {

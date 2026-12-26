@@ -69,6 +69,14 @@ public final class HowlingWerewolf {
                         output.accept(ModBlocks.WOLFSBANE.get());
                         output.accept(ModBlocks.RITUAL_ALTAR.get());
                         output.accept(ModBlocks.CENTRAL_RITUAL_ALTAR.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterBlocks.SILVER_FORGE_ANVIL.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterItems.WOLF_FANG.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterItems.ECLIPSE_SILVER_CORE.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterItems.LUNAR_QUENCH_DUST.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterItems.SILVER_REPAIR_KIT.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterItems.CONTRACT_FOREST_PURGE.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterItems.CONTRACT_TRIBE_CRACKDOWN.get());
+                        output.accept(com.howlingwerewolf.hunter.content.HunterItems.CONTRACT_MOON_RECKONING.get());
                     }).build());
 
     public HowlingWerewolf() {
@@ -83,6 +91,10 @@ public final class HowlingWerewolf {
         ModPlacementModifiers.PLACEMENT_MODIFIERS.register(modBus);
         DoubleLootCount.TYPES.register(modBus);
         ModBiomeModifiers.BIOME_MODIFIER_SERIALIZERS.register(modBus);
+        com.howlingwerewolf.hunter.content.HunterBlocks.BLOCKS.register(modBus);
+        com.howlingwerewolf.hunter.content.HunterBlockEntities.BLOCK_ENTITIES.register(modBus);
+        com.howlingwerewolf.hunter.content.HunterItems.ITEMS.register(modBus);
+        com.howlingwerewolf.hunter.forge.HunterMenus.MENUS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(this::commonSetup);
         modBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Reloading event) -> {
@@ -91,9 +103,23 @@ public final class HowlingWerewolf {
             if (server == null) return;
             // File watchers may reload off-thread. Refresh the clients watching each player, too.
             server.execute(() -> {
+                if (!HWConfig.isHunterSkillsEnabled()) {
+                    com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
+                }
                 for (var player : server.getPlayerList().getPlayers()) {
                     com.howlingwerewolf.capability.WerewolfApi.get(player)
                             .ifPresent(data -> ModNetwork.sync(player, data));
+                    com.howlingwerewolf.hunter.HunterApi.get(player).ifPresent(hunterData -> {
+                        hunterData.clearLockedSkillBuffs();
+                        if (!hunterData.hasSkill(com.howlingwerewolf.hunter.HunterSkill.SILVER_SNARE)) {
+                            com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCasterSnares(player.getUUID());
+                        }
+                        if (!hunterData.hunterPathEnabled()) {
+                            com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
+                        }
+                        com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
+                        com.howlingwerewolf.hunter.network.HunterNetwork.sync(player, hunterData);
+                    });
                 }
             });
         });

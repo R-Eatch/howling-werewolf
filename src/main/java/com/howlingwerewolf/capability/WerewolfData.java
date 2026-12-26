@@ -29,6 +29,8 @@ public final class WerewolfData {
     public static final int MAX_LEVEL_LIMIT = 25;
     public static final int LEVEL_ONE_SKILL_POINTS = 2;
     public static final int LEVEL_ONE_TREE_POINTS = 5;
+    /** Base werewolf XP scaling introduced in v1.8.0 to align pacing with the Hunter path. */
+    public static final double BASE_EXPERIENCE_SCALE = 0.7D;
 
     private final InstinctState instinct = new InstinctState();
     private boolean werewolf;
@@ -342,7 +344,7 @@ public final class WerewolfData {
     public int addScaledExperience(int amount, double bonus) {
         int maxLevel = getMaxLevel();
         if (!werewolf || level >= maxLevel || amount <= 0) return 0;
-        double multiplier = HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
+        double multiplier = BASE_EXPERIENCE_SCALE * HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
         if (multiplier <= 0.0D) {
             experienceGainRemainder = 0.0D;
             return 0;

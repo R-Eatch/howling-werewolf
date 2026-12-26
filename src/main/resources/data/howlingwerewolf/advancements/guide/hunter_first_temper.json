@@ -1,0 +1,28 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_forge_anvil",
+  "display": {
+    "icon": {
+      "item": "howlingwerewolf:lunar_quench_dust"
+    },
+    "title": {
+      "translate": "advancement.howlingwerewolf.hunter_first_temper.title"
+    },
+    "description": {
+      "translate": "advancement.howlingwerewolf.hunter_first_temper.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ]
+}

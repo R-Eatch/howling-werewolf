@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "37";
+    private static final String PROTOCOL = "44";
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(HowlingWerewolf.MOD_ID, "main"))
             .networkProtocolVersion(() -> PROTOCOL)
@@ -105,6 +105,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(MoonfallPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(MoonfallPacket::encode).decoder(MoonfallPacket::decode)
                 .consumerMainThread(MoonfallPacket::handle).add();
+        com.howlingwerewolf.hunter.network.HunterNetwork.register(CHANNEL, () -> nextId++);
     }
 
     public static void syncToSelf(ServerPlayer player, WerewolfData data) {

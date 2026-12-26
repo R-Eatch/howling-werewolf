@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.combat;
 
 import com.howlingwerewolf.HWConfig;
@@ -16,7 +17,9 @@ import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.form.WerewolfAttributeModifiers;
 import com.howlingwerewolf.form.WerewolfFormService;
-
+import com.howlingwerewolf.hunter.HunterApi;
+import com.howlingwerewolf.hunter.ability.HunterAbilityService;
+import com.howlingwerewolf.hunter.gear.HunterCombatEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,13 +32,16 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Wolf;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 @Mod.EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WerewolfDamageEvents {
@@ -45,11 +51,18 @@ public final class WerewolfDamageEvents {
     private static final double BEAST_DEFENSE_MULTIPLIER = 1.25D;
     private static final float WEREWOLF_FIRE_MULTIPLIER = 1.5F;
 
+    private static final Map<DamageSource, Boolean> CANCELED_BY_BEAST_IMMUNITY = new IdentityHashMap<>();
+
+    public static boolean wasCanceledByBeastImmunity(DamageSource source) {
+        return source != null && Boolean.TRUE.equals(CANCELED_BY_BEAST_IMMUNITY.get(source));
+    }
+
     /** The source has to be selected before Minecraft checks shields, invulnerability and armor. */
     public static DamageSource beastMeleeSource(LivingEntity target, DamageSource original) {
         if (!(original.getEntity() instanceof ServerPlayer attacker) || !original.is(DamageTypes.PLAYER_ATTACK)
                 || !HWConfig.BEAST_VOID_DAMAGE.get() || ClawCombatEvents.isApplyingSplash(original, target)
                 || BloodyBiteAbility.isApplyingDamage(original, target)
+                || HunterCombatEvents.isUnqualifiedHunterWeapon(attacker, attacker.getMainHandItem())
                 || !WerewolfApi.get(attacker).map(data -> data.isTransformed() && data.isBeastMode()).orElse(false)) {
             return original;
         }
@@ -83,6 +96,10 @@ public final class WerewolfDamageEvents {
         LivingEntity target = event.getEntity();
         if (ClawCombatEvents.isApplyingSplash(source, target) || BloodyBiteAbility.isApplyingDamage(source, target)
                 || !(source.getEntity() instanceof ServerPlayer attacker)) return;
+        if (HunterCombatEvents.isUnqualifiedHunterWeapon(attacker, attacker.getMainHandItem())) {
+            event.setAmount(Math.min(event.getAmount(), 2.0F));
+            return;
+        }
         WerewolfApi.get(attacker).ifPresent(data -> {
             if (!data.isTransformed()) return;
             float moonRend = moonRendDamage(attacker, target, data);
@@ -106,10 +123,21 @@ public final class WerewolfDamageEvents {
                     && data.isBeastMode() && data.getLevel() >= WerewolfData.getMaxLevel();
             boolean fallImmune = source.is(DamageTypes.FALL)
                     && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) >= 2;
-            if (killImmune || fallImmune || naturalReduction(victim, data, source) >= 1.0D) {
+            boolean natImmune = naturalReduction(victim, data, source) >= 1.0D;
+            if (killImmune || fallImmune || natImmune) {
+                if (data.isBeastMode() && natImmune) {
+                    CANCELED_BY_BEAST_IMMUNITY.put(source, Boolean.TRUE);
+                }
                 event.setCanceled(true);
             }
         });
+    }
+
+    @SubscribeEvent
+    public static void clearCanceledImmunityTracker(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && !CANCELED_BY_BEAST_IMMUNITY.isEmpty()) {
+            CANCELED_BY_BEAST_IMMUNITY.clear();
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -123,7 +151,9 @@ public final class WerewolfDamageEvents {
                             || infectionSource instanceof TribeWerewolfEntity
                             || infectionSource instanceof SettlementLeaderEntity leader && !leader.isWarden())
                     ? HWConfig.FERAL_WEREWOLF_INFECTION_CHANCE.get() : -1.0D;
-            if (!data.isWerewolf() && !data.isInfected() && event.getAmount() > 0.0F
+            if (!data.isWerewolf() && !data.isInfected()
+                    && !HunterApi.hasOath(victim)
+                    && event.getAmount() > 0.0F
                     && infectionChance >= 0.0D
                     && victim.getRandom().nextDouble() < infectionChance) {
                 WerewolfFormService.infectFromBite(victim, data);
@@ -153,18 +183,37 @@ public final class WerewolfDamageEvents {
         if (victim instanceof ServerPlayer player) {
             WerewolfData data = WerewolfApi.get(player).orElse(null);
             if (data != null && data.isWerewolf() && data.isTransformed()) {
+                boolean judgmentBurst = HunterAbilityService.isApplyingJudgmentBurst();
+                boolean eclipseVoid = HunterCombatEvents.isEclipseVoidSource(source);
                 if (source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
-                if (silverWeapon(source)) damage *= 1.5F;
+                if (!judgmentBurst && !eclipseVoid && silverWeapon(source)) {
+                    damage *= HWConfig.silverWeaponWerewolfMultiplier();
+                }
                 if (!source.is(DamageTypes.GENERIC_KILL)) {
                     double reduction = naturalReduction(player, data, source);
+                    if (reduction < 1.0D) {
+                        reduction = HunterAbilityService.applyHawkeyeNaturalDrPierce(source, reduction);
+                    }
                     damage = reduction >= 1.0D ? 0.0F : damage * (float) (1.0D - reduction);
                 }
                 if (source.is(DamageTypes.FALL)
                         && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) == 1) damage *= 0.5F;
+            } else if (!source.is(DamageTypes.GENERIC_KILL)) {
+                var hunter = HunterApi.get(player).orElse(null);
+                if (hunter != null && hunter.isHunter() && hunter.hunterPathEnabled()) {
+                    double hunterDr = hunter.getTier().naturalDamageReduction();
+                    if (hunterDr > 0.0D) {
+                        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) hunterDr *= 0.5D;
+                        damage *= (float) (1.0D - hunterDr);
+                    }
+                    damage = HunterAbilityService.applyMoonJudgmentAegis(player, hunter, source, damage);
+                }
             }
         }
         damage = PeltArmor.reduce(victim, source, damage);
-        event.setAmount(Math.max(0.0F, damage));
+        float finalDamage = Math.max(0.0F, damage);
+        event.setAmount(finalDamage);
+        HunterAbilityService.recordHawkeyePreVanilla(source, victim, finalDamage);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -173,8 +222,12 @@ public final class WerewolfDamageEvents {
         DamageSource source = event.getSource();
         if (event.getAmount() <= 0.0F || target.level().isClientSide) return;
         HunterCrossbowItem.onDamage(target, source);
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            AlphaIntimidationService.onAlphaAttacked(attacker, target);
+        }
         if (target instanceof ServerPlayer player) {
-            if (silverWeapon(source) && WerewolfApi.get(player)
+            boolean judgmentBurst = HunterAbilityService.isApplyingJudgmentBurst();
+            if (!judgmentBurst && silverWeapon(source) && WerewolfApi.get(player)
                     .map(data -> data.isWerewolf() && data.isTransformed()).orElse(false)) {
                 player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
             }

@@ -11,6 +11,7 @@
     "TrialMobSunlightMixin",
     "TrialMagmaCubeSplitMixin",
     "WolfSpiritMixin",
+    "LivingEntityAccessor",
     "LivingEntityDamageMixin",
     "PlayerDamageMixin"
   ],
@@ -26,6 +27,7 @@
     "client.FormCameraMixin",
     "client.FormRenderMixin",
     "client.FormBodyRenderMixin",
+    "client.HunterHumanoidPoseMixin",
     "client.ParticleAlphaMixin"
   ],
   "injectors": {

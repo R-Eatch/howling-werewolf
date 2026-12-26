@@ -2,6 +2,8 @@
 package com.howlingwerewolf.moonfall.client;
 
 import com.howlingwerewolf.moonfall.MoonfallClock;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 
 /** One continuous score for both the physical mechanism and the distant sky. */
 record MoonfallScene(double time, double turns, double sun, double radius, double height,
@@ -25,6 +27,18 @@ record MoonfallScene(double time, double turns, double sun, double radius, doubl
         double pull = .065 * smooth(3, 23, time) - .13 * smooth(26, 29.7, time)
                 + .16 * smooth(29.9, 30.42, time) - .095 * smooth(30.42, 33.7, time);
         return 1 + pull * (1 - smooth(9, 36, distance));
+    }
+
+    // Forge 1.20.1 dispatches AFTER_LEVEL with GameRenderer's projection PoseStack instead of the camera view pose.
+    static Matrix4f viewProjection(Matrix4f projection, Matrix4f stagePose, boolean afterLevel,
+                                   Matrix4f cachedFrameView, Matrix3f inverseViewRotation) {
+        if (!afterLevel) {
+            return new Matrix4f(projection).mul(stagePose);
+        }
+        if (cachedFrameView != null) {
+            return new Matrix4f(cachedFrameView);
+        }
+        return new Matrix4f(projection).mul(new Matrix4f(inverseViewRotation).invert());
     }
 
     static double smooth(double from, double to, double x) {

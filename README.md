@@ -6,12 +6,18 @@ This is the source of Howling Werewolf for **Minecraft 1.20.1**, branch `1.20.1-
 
 | | |
 |---|---|
-| Mod version | **1.7.0.1** |
+| Mod version | **1.8.0** |
 | Minecraft Java Edition | 1.20.1 |
 | Forge | 47.4.16 or later |
 | Java | 17 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.7.0.1-forge.jar`. Install the same version on the server and on every client (network protocol 37).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.0-forge.jar`. Install the same version on the server and on every client (network protocol 44).
+
+## v1.8.0
+
+- Silver-Oath Hunters can earn ranks through hunting contracts, defend villages, and temper equipment at the Silver-Oath Tempering Anvil. Defeat the anvil Alpha to unlock Tier 4 weapons.
+- Before ignition, sneak-use the anvil with an empty hand to retrieve offerings or use it normally with an empty hand to retry. Starting the trial consumes 4 Eclipse Silver Cores and 1 Alpha Werewolf Badge regardless of outcome.
+- Each forge action applies to the displayed offer only. Duplicate requests cannot charge for the next offer. Update the client and server together.
 
 ## v1.7.0.1 · Forge rendering hotfix
 

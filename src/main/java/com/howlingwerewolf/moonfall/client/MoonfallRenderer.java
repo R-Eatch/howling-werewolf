@@ -43,6 +43,7 @@ final class MoonfallRenderer {
     private static final Pass LIGHTING = new Pass("moonfall_light", true, true);
     private static final MultiBufferSource.BufferSource QUADS = MultiBufferSource.immediate(new BufferBuilder(1024));
     private static TextureTarget scene;
+    private static Matrix4f frameView;
 
     private static ResourceLocation asset(String path) {
         return new ResourceLocation(HowlingWerewolf.MOD_ID, path);
@@ -103,13 +104,24 @@ final class MoonfallRenderer {
         return MOON.shader != null && DIAL.shader != null && SKY.shader != null;
     }
 
+    static void endFrame() {
+        frameView = null;
+    }
+
     static void draw(RenderLevelStageEvent event, Vec3 origin, MoonfallScene shot, double fade) {
         Stage stage = event.getStage();
         if (!ready()) return;
         var camera = event.getCamera();
         Vec3 eye = camera.getPosition();
         Vec3 base = origin.subtract(eye);
-        var view = new Matrix4f(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
+        boolean afterLevel = stage == Stage.AFTER_LEVEL;
+        var view = MoonfallScene.viewProjection(event.getProjectionMatrix(), event.getPoseStack().last().pose(),
+                afterLevel, frameView, RenderSystem.getInverseViewRotationMatrix());
+        if (afterLevel) {
+            frameView = null;
+        } else {
+            frameView = new Matrix4f(view);
+        }
         double t = shot.time();
         var frame = new Vector4f((float) t, (float) fade, (float) shot.sun(), (float) shot.turns());
         if (stage == Stage.AFTER_SKY) {
@@ -121,7 +133,7 @@ final class MoonfallRenderer {
         Vec3 focus = origin.add(0, shot.height(), 0);
         Vec3 relative = focus.subtract(eye);
         double radius = shot.radius();
-        if (stage == Stage.AFTER_LEVEL) {
+        if (afterLevel) {
             if (LIGHTING.shader != null && ClientEffectStyle.current().usesScreenEffects()) {
                 relight(view, frame, base, relative, radius);
             }
@@ -179,6 +191,7 @@ final class MoonfallRenderer {
     }
 
     static void release() {
+        frameView = null;
         if (scene != null) {
             scene.destroyBuffers();
             scene = null;

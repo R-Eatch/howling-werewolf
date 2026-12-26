@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 /** Depth-tested, color-only geometry using vanilla's position/color shader. */
 public final class ClientSkillGeometry {
-    static final RenderType LAYER = RenderType.create("howlingwerewolf_skill_visual", DefaultVertexFormat.POSITION_COLOR,
+    public static final RenderType LAYER = RenderType.create("howlingwerewolf_skill_visual", DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS, 8192, false, true, RenderType.CompositeState.builder()
                     .setShaderState(RenderType.POSITION_COLOR_SHADER)
                     .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
@@ -36,7 +36,7 @@ public final class ClientSkillGeometry {
                     .createCompositeState(false));
 
     // World effects must flush in their own stage, even when the entity batcher is active.
-    static final MultiBufferSource.BufferSource EFFECT_BUFFERS;
+    public static final MultiBufferSource.BufferSource EFFECT_BUFFERS;
     static {
         var fixed = new LinkedHashMap<RenderType, BufferBuilder>();
         fixed.put(LAYER, new BufferBuilder(32_768));

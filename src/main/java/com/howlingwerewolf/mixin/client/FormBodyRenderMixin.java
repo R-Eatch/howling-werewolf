@@ -12,39 +12,54 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Iterator;
 
 @Mixin(LivingEntityRenderer.class)
 abstract class FormBodyRenderMixin {
-    @Redirect(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+    // Keep the original invocation and argument indices intact for head pose
+    // modifiers such as Punchy! Moves. Nested player renders need independent swings.
+    @Unique private final Deque<ClientCombatAnimator.BodyFrame> howling$bodyFrames = new ArrayDeque<>();
+
+    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
-    private <E extends Entity> void howling$poseMorph(EntityModel<E> model, E entity, float limb, float speed, float age,
-                                                      float yaw, float pitch, LivingEntity actor, float rotation,
-                                                      float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        float swing = model.attackTime;
-        var motion = ClientCombatAnimator.bodySample(this, entity, age);
-        if (motion == null) {
-            model.setupAnim(entity, limb, speed, age, yaw, pitch);
-        } else {
-            var player = (AbstractClientPlayer) entity;
-            if (player.getMainHandItem().isEmpty() && player.swingingArm != net.minecraft.world.InteractionHand.OFF_HAND)
-                model.attackTime = 0;
-            try {
-                model.setupAnim(entity, limb, speed, age, yaw, pitch);
-            } finally {
-                model.attackTime = swing;
-            }
-            ClientCombatAnimator.pose(player, model, motion, age);
+    private void howling$beforePose(LivingEntity actor, float rotation, float partialTick, PoseStack pose,
+                                    MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (!(actor instanceof AbstractClientPlayer player)) return;
+        var model = ((LivingEntityRenderer<?, ?>) (Object) this).getModel();
+        var motion = ClientCombatAnimator.bodySample(this, player, player.tickCount + partialTick);
+        howling$bodyFrames.push(motion == null ? ClientCombatAnimator.BodyFrame.IDLE
+                : new ClientCombatAnimator.BodyFrame(motion, model.attackTime));
+        if (motion != null && player.getMainHandItem().isEmpty()
+                && player.swingingArm != net.minecraft.world.InteractionHand.OFF_HAND) {
+            model.attackTime = 0;
         }
-        MoonfallActor.pose(entity, model, speed);
-        FormTransitionRender.pose(this, entity, model, pose);
+    }
+
+    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER))
+    private void howling$afterPose(LivingEntity actor, float rotation, float partialTick, PoseStack pose,
+                                   MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (!(actor instanceof AbstractClientPlayer player)) return;
+        var model = ((LivingEntityRenderer<?, ?>) (Object) this).getModel();
+        var frame = howling$bodyFrames.pop();
+        if (frame.motion() != null) {
+            model.attackTime = frame.swing();
+            ClientCombatAnimator.pose(player, model, frame.motion(), player.tickCount + partialTick);
+        }
+        float speed = player.isAlive() && !player.isPassenger() ? player.walkAnimation.speed(partialTick) : 0;
+        MoonfallActor.pose(player, model, speed);
+        FormTransitionRender.pose(this, player, model, pose);
     }
 
     @Redirect(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

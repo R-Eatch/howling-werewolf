@@ -1,0 +1,108 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "howlingwerewolf:block/silver_forge_anvil_side",
+    "side": "howlingwerewolf:block/silver_forge_anvil_side",
+    "front": "howlingwerewolf:block/silver_forge_anvil_front",
+    "top": "howlingwerewolf:block/silver_forge_anvil_top"
+  },
+  "elements": [
+    {
+      "name": "plinth_base",
+      "from": [1, 0, 1],
+      "to": [15, 2, 15],
+      "faces": {
+        "north": { "uv": [1, 14, 15, 16], "texture": "#front" },
+        "south": { "uv": [1, 14, 15, 16], "texture": "#front" },
+        "west":  { "uv": [1, 14, 15, 16], "texture": "#side" },
+        "east":  { "uv": [1, 14, 15, 16], "texture": "#side" },
+        "up":    { "uv": [1, 1, 15, 15], "texture": "#side" },
+        "down":  { "uv": [1, 1, 15, 15], "texture": "#side", "cullface": "down" }
+      }
+    },
+    {
+      "name": "stepped_foot",
+      "from": [3, 2, 2],
+      "to": [13, 4, 14],
+      "faces": {
+        "north": { "uv": [3, 12, 13, 14], "texture": "#front" },
+        "south": { "uv": [3, 12, 13, 14], "texture": "#front" },
+        "west":  { "uv": [2, 12, 14, 14], "texture": "#side" },
+        "east":  { "uv": [2, 12, 14, 14], "texture": "#side" },
+        "up":    { "uv": [3, 2, 13, 14], "texture": "#side" }
+      }
+    },
+    {
+      "name": "rune_waist",
+      "from": [5, 4, 4],
+      "to": [11, 10, 12],
+      "faces": {
+        "north": { "uv": [5, 7, 11, 13], "texture": "#front" },
+        "south": { "uv": [5, 7, 11, 13], "texture": "#front" },
+        "west":  { "uv": [4, 7, 12, 13], "texture": "#side" },
+        "east":  { "uv": [4, 7, 12, 13], "texture": "#side" }
+      }
+    },
+    {
+      "name": "collar_band",
+      "from": [4, 9, 3],
+      "to": [12, 10.5, 13],
+      "faces": {
+        "north": { "uv": [4, 7, 12, 8], "texture": "#front" },
+        "south": { "uv": [4, 7, 12, 8], "texture": "#front" },
+        "west":  { "uv": [3, 7, 13, 8], "texture": "#side" },
+        "east":  { "uv": [3, 7, 13, 8], "texture": "#side" },
+        "down":  { "uv": [4, 3, 12, 13], "texture": "#side" }
+      }
+    },
+    {
+      "name": "anvil_crown",
+      "from": [3, 10.5, 3],
+      "to": [13, 16, 13.5],
+      "faces": {
+        "north": { "uv": [3, 0, 13, 6], "texture": "#front" },
+        "south": { "uv": [3, 0, 13, 6], "texture": "#front" },
+        "west":  { "uv": [3, 0, 13, 6], "texture": "#side" },
+        "east":  { "uv": [3, 0, 13, 6], "texture": "#side" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [3, 3, 13, 13], "texture": "#side" }
+      }
+    },
+    {
+      "name": "forging_horn_inner",
+      "from": [4.5, 12, 1.5],
+      "to": [11.5, 15.5, 3],
+      "faces": {
+        "north": { "uv": [4, 1, 12, 5], "texture": "#front" },
+        "west":  { "uv": [1, 1, 3, 5], "texture": "#side" },
+        "east":  { "uv": [13, 1, 15, 5], "texture": "#side" },
+        "up":    { "uv": [4, 1, 12, 3], "texture": "#top" },
+        "down":  { "uv": [4, 1, 12, 3], "texture": "#side" }
+      }
+    },
+    {
+      "name": "forging_horn_tip",
+      "from": [6, 13, 0],
+      "to": [10, 15, 1.5],
+      "faces": {
+        "north": { "uv": [6, 1, 10, 3], "texture": "#front" },
+        "west":  { "uv": [0, 1, 2, 3], "texture": "#side" },
+        "east":  { "uv": [14, 1, 16, 3], "texture": "#side" },
+        "up":    { "uv": [6, 0, 10, 2], "texture": "#top" },
+        "down":  { "uv": [6, 0, 10, 2], "texture": "#side" }
+      }
+    },
+    {
+      "name": "anvil_heel",
+      "from": [4, 12, 13.5],
+      "to": [12, 16, 16],
+      "faces": {
+        "south": { "uv": [4, 0, 12, 4], "texture": "#front" },
+        "west":  { "uv": [13, 0, 16, 4], "texture": "#side" },
+        "east":  { "uv": [0, 0, 3, 4], "texture": "#side" },
+        "up":    { "uv": [4, 13, 12, 16], "texture": "#top" },
+        "down":  { "uv": [4, 13, 12, 16], "texture": "#side" }
+      }
+    }
+  ]
+}

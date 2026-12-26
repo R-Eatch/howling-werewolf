@@ -74,6 +74,12 @@
       "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V",
       "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
     },
+    "com/howlingwerewolf/mixin/LivingEntityAccessor": {
+      "lastHurt": "f_20898_:F"
+    },
+    "com/howlingwerewolf/mixin/client/HunterHumanoidPoseMixin": {
+      "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/client/model/HumanoidModel;m_6973_(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V"
+    },
     "com/howlingwerewolf/mixin/client/ParticleAlphaMixin": {
       "setAlpha": "m_107271_(F)V"
     }
@@ -153,6 +159,12 @@
         "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
         "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V",
         "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
+      },
+      "com/howlingwerewolf/mixin/LivingEntityAccessor": {
+        "lastHurt": "f_20898_:F"
+      },
+      "com/howlingwerewolf/mixin/client/HunterHumanoidPoseMixin": {
+        "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/client/model/HumanoidModel;m_6973_(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V"
       },
       "com/howlingwerewolf/mixin/client/ParticleAlphaMixin": {
         "setAlpha": "m_107271_(F)V"

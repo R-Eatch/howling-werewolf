@@ -1,0 +1,28 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_awaken",
+  "display": {
+    "icon": {
+      "item": "howlingwerewolf:contract_forest_purge"
+    },
+    "title": {
+      "translate": "advancement.howlingwerewolf.hunter_tier1.title"
+    },
+    "description": {
+      "translate": "advancement.howlingwerewolf.hunter_tier1.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ]
+}

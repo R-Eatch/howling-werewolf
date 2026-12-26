@@ -133,6 +133,7 @@ public final class ClientMoonfall {
 
     private void restoreFrame() {
         frame = null;
+        MoonfallRenderer.endFrame();
         if (!interpolating) return;
         world.getLevelData().setDayTime(beforeFrame);
         interpolating = false;
@@ -146,12 +147,18 @@ public final class ClientMoonfall {
         }
     }
 
+    // Forge folds the event pose into RenderSystem's model-view stack after AFTER_PARTICLES.
+    static boolean rendersStage(RenderLevelStageEvent.Stage stage) {
+        return stage == RenderLevelStageEvent.Stage.AFTER_SKY
+                || stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES
+                || stage == RenderLevelStageEvent.Stage.AFTER_LEVEL;
+    }
+
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (active == null || active.frame == null) return;
         var stage = event.getStage();
-        if (stage != RenderLevelStageEvent.Stage.AFTER_SKY && stage != RenderLevelStageEvent.Stage.AFTER_WEATHER
-                && stage != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if (!rendersStage(stage)) return;
         if (active.world != Minecraft.getInstance().level || !ClientEffectStyle.current().usesWorldGeometry()) return;
         double distance = event.getCamera().getPosition().distanceTo(active.origin);
         boolean sky = stage == RenderLevelStageEvent.Stage.AFTER_SKY;

@@ -58,6 +58,9 @@ class WerewolfNpcRenderer<T extends LivingEntity & WerewolfNpcAppearance> extend
         if (entity instanceof com.howlingwerewolf.entity.WerewolfEntity werewolf) {
             float size = werewolf.getScale();
             pose.scale(size, size, size);
+        } else if (entity instanceof com.howlingwerewolf.entity.TribeWerewolfEntity tribe) {
+            float size = tribe.getScale();
+            pose.scale(size, size, size);
         }
     }
 

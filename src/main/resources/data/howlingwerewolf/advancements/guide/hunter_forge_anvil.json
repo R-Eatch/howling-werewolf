@@ -1,0 +1,37 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_awaken",
+  "display": {
+    "icon": {
+      "item": "howlingwerewolf:silver_forge_anvil"
+    },
+    "title": {
+      "translate": "advancement.howlingwerewolf.hunter_forge_anvil.title"
+    },
+    "description": {
+      "translate": "advancement.howlingwerewolf.hunter_forge_anvil.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_anvil": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "howlingwerewolf:silver_forge_anvil"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_anvil"
+    ]
+  ]
+}

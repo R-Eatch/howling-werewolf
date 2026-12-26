@@ -5,10 +5,13 @@ import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfSkin;
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import com.howlingwerewolf.trial.stage.StageTrialType;
+import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -57,6 +60,8 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
 
     private static final EntityDataAccessor<Byte> REALM_BOSS_STAGE =
             SynchedEntityData.defineId(WerewolfEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> CUSTOM_SCALE =
+            SynchedEntityData.defineId(WerewolfEntity.class, EntityDataSerializers.FLOAT);
 
     private boolean summonedByAlpha;
     private UUID alphaOwner;
@@ -71,6 +76,7 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
         super.defineSynchedData();
         NpcAppearanceData.define(entityData, APPEARANCE);
         entityData.define(REALM_BOSS_STAGE, (byte) 0);
+        entityData.define(CUSTOM_SCALE, 1.0F);
     }
 
     @Override public com.howlingwerewolf.WerewolfModelSet getNpcModelSet() { return NpcAppearanceData.modelSet(entityData, APPEARANCE); }
@@ -87,15 +93,20 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
         entityData.set(REALM_BOSS_STAGE, (byte) (stage == null ? 0 : stage.stageNumber()));
     }
 
+    public void setHunterScale(float scale) {
+        entityData.set(CUSTOM_SCALE, net.minecraft.util.Mth.clamp(scale, 0.5F, 2.5F));
+        refreshDimensions();
+    }
+
     @Override
     public float getScale() {
-        return super.getScale() * StageTrialType.bossScale(entityData.get(REALM_BOSS_STAGE));
+        return super.getScale() * StageTrialType.bossScale(entityData.get(REALM_BOSS_STAGE)) * entityData.get(CUSTOM_SCALE);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (REALM_BOSS_STAGE.equals(key)) refreshDimensions();
+        if (REALM_BOSS_STAGE.equals(key) || CUSTOM_SCALE.equals(key)) refreshDimensions();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -180,8 +191,14 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     public void aiStep() {
         super.aiStep();
         NpcAppearanceData.refresh(this, APPEARANCE);
-        if (!level().isClientSide && summonedByAlpha && tickCount % (20 * 60 * 5) == 0) {
-            refreshSummonedEffects();
+        if (summonedByAlpha && level() instanceof ServerLevel server && tickCount % 20 == 0) {
+            if (getPersistentData().contains(HunterAlphaTrialManager.HUNTER_ALPHA_TAG)
+                    && HunterAlphaTrialManager.isOrphaned(server,
+                    BlockPos.of(getPersistentData().getLong(HunterAlphaTrialManager.HUNTER_ALPHA_TAG)), alphaOwner)) {
+                discard();
+                return;
+            }
+            if (tickCount % (20 * 60 * 5) == 0) refreshSummonedEffects();
         }
     }
 
@@ -246,12 +263,15 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
         NpcAppearanceData.save(this, APPEARANCE, tag);
         if (summonedByAlpha) tag.putBoolean("AlphaCoat", true);
         if (alphaOwner != null) tag.putUUID("AlphaOwner", alphaOwner);
+        float customScale = entityData.get(CUSTOM_SCALE);
+        if (Math.abs(customScale - 1.0F) > 0.001F) tag.putFloat("HunterScale", customScale);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setRealmTrialBoss(StageTrialEncounters.bossStage(this));
+        if (tag.contains("HunterScale")) setHunterScale(tag.getFloat("HunterScale"));
         summonedByAlpha = tag.getBoolean("SummonedByAlpha");
         alphaOwner = tag.hasUUID("AlphaOwner") ? tag.getUUID("AlphaOwner") : null;
         xpReward = summonedByAlpha ? 0 : 10;

@@ -7,6 +7,7 @@ import com.howlingwerewolf.world.SettlementData;
 import com.howlingwerewolf.world.SettlementPositions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -38,6 +39,8 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
     private static final NpcAppearanceData.Keys APPEARANCE = new NpcAppearanceData.Keys(
             SynchedEntityData.defineId(TribeWerewolfEntity.class, EntityDataSerializers.BOOLEAN),
             SynchedEntityData.defineId(TribeWerewolfEntity.class, EntityDataSerializers.INT));
+    private static final EntityDataAccessor<Float> CUSTOM_SCALE =
+            SynchedEntityData.defineId(TribeWerewolfEntity.class, EntityDataSerializers.FLOAT);
     @Nullable private BlockPos site;
     @Nullable private SettlementPositions.Routine routine;
 
@@ -69,6 +72,23 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         NpcAppearanceData.define(entityData, APPEARANCE);
+        entityData.define(CUSTOM_SCALE, 1.0F);
+    }
+
+    public void setHunterScale(float scale) {
+        entityData.set(CUSTOM_SCALE, net.minecraft.util.Mth.clamp(scale, 0.5F, 2.5F));
+        refreshDimensions();
+    }
+
+    @Override
+    public float getScale() {
+        return super.getScale() * entityData.get(CUSTOM_SCALE);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (CUSTOM_SCALE.equals(key)) refreshDimensions();
     }
 
     @Override public WerewolfModelSet getNpcModelSet() { return NpcAppearanceData.modelSet(entityData, APPEARANCE); }
@@ -149,11 +169,14 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
         super.addAdditionalSaveData(tag);
         if (site != null) tag.putLong("Settlement", site.asLong());
         if (routine != null) tag.put("Routine", routine.save());
+        float customScale = entityData.get(CUSTOM_SCALE);
+        if (Math.abs(customScale - 1.0F) > 0.001F) tag.putFloat("HunterScale", customScale);
         NpcAppearanceData.save(this, APPEARANCE, tag);
     }
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.contains("HunterScale")) setHunterScale(tag.getFloat("HunterScale"));
         var health = getAttribute(Attributes.MAX_HEALTH);
         if (health.getBaseValue() == 30.0) {
             boolean wasFull = getHealth() >= getMaxHealth();

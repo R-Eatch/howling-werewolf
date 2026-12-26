@@ -25,6 +25,9 @@ import java.util.WeakHashMap;
 /** Translates confirmed ability cues and unarmed swings into third-person combat poses. */
 public final class ClientCombatAnimator {
     public record SampledPose(Pose pose, boolean rightPaw) {}
+    public record BodyFrame(@Nullable SampledPose motion, float swing) {
+        public static final BodyFrame IDLE = new BodyFrame(null, 0);
+    }
 
     private record Gesture(WerewolfCombatMotion motion, int start, WerewolfForm form, Pose outgoing) {
         Pose sample(float elapsed) {

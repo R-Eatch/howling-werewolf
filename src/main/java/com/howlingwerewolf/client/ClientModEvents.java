@@ -62,6 +62,9 @@ public final class ClientModEvents {
     public static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(PunchyCompat::register);
         event.enqueueWork(HunterCrossbowRender::registerProperties);
+        event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
+                com.howlingwerewolf.hunter.forge.HunterMenus.SILVER_FORGE.get(),
+                com.howlingwerewolf.hunter.client.SilverForgeScreen::new));
     }
 
     @SubscribeEvent
@@ -91,6 +94,10 @@ public final class ClientModEvents {
         event.register(SCENT_TRACKING);
         event.register(MOONBLOOD_SURGE);
         event.register(OPEN_COMPANIONS);
+        event.register(com.howlingwerewolf.hunter.client.HunterClientEvents.OPEN_HANDBOOK);
+        event.register(com.howlingwerewolf.hunter.client.HunterClientEvents.SKILL_HAWKEYE);
+        event.register(com.howlingwerewolf.hunter.client.HunterClientEvents.SKILL_SILVER_SNARE);
+        event.register(com.howlingwerewolf.hunter.client.HunterClientEvents.SKILL_MOON_JUDGMENT);
     }
 
     @SubscribeEvent
@@ -124,6 +131,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SQUAD_HEALING_POTION.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_ALTAR.get(),
                 RitualAltarRenderer::new);
+        event.registerBlockEntityRenderer(com.howlingwerewolf.hunter.content.HunterBlockEntities.SILVER_FORGE_ANVIL.get(),
+                com.howlingwerewolf.hunter.client.SilverForgeAnvilRenderer::new);
     }
 
     private ClientModEvents() {}

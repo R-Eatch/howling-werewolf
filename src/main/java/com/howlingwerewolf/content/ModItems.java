@@ -33,7 +33,7 @@ public final class ModItems {
     public static final RegistryObject<Item> ALPHA_WEREWOLF_BADGE = ITEMS.register("alpha_werewolf_badge",
             AlphaWerewolfBadgeItem::new);
     public static final RegistryObject<SwordItem> SILVER_SWORD = ITEMS.register("silver_sword",
-            () -> new SwordItem(Tiers.IRON, 3, -2.4F, new Item.Properties()));
+            () -> new SilverSwordItem(Tiers.IRON, 3, -2.4F, new Item.Properties()));
     public static final RegistryObject<HunterCrossbowItem> HUNTER_CROSSBOW = ITEMS.register("hunter_crossbow",
             () -> new HunterCrossbowItem(new Item.Properties()));
     // Neutral tints preserve the dedicated full-color spawn egg textures.

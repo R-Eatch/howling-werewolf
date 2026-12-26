@@ -93,11 +93,14 @@ final class WerewolfUnitTests {
         FeralWanderTests.run();
         FullMoonTests.run();
         com.howlingwerewolf.moonfall.MoonfallTests.run();
+        com.howlingwerewolf.moonfall.client.MoonfallRenderTests.run();
+        com.howlingwerewolf.client.vfx.SkillPostFrameTests.run();
         combatAnimationChoreography();
         noCooldownDebugMode();
         animationResourcePaths();
         shaderBlendModes();
-        System.out.println("32 werewolf unit checks passed");
+        com.howlingwerewolf.hunter.HunterUnitTests.run();
+        System.out.println("35 werewolf + hunter unit checks passed");
     }
 
     private static void shaderBlendModes() throws Exception {
