@@ -58,6 +58,24 @@ public final class ClientForgeEvents {
 
 
     @SubscribeEvent
+    public static void onWheelMouseScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if (com.howlingwerewolf.client.wheel.ClientSkillWheel.onMouseScroll(event.getScrollDeltaY())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScreenOpening(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
+        if (!com.howlingwerewolf.client.wheel.ClientSkillWheel.isOpen()) return;
+        if (event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.cancel();
+            event.setCanceled(true);
+        } else {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.closeImmediate();
+        }
+    }
+
+    @SubscribeEvent
     public static void trackFeralTarget(RenderFrameEvent.Pre event) {
         ClientFeralMovement.track(Minecraft.getInstance(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
@@ -74,14 +92,18 @@ public final class ClientForgeEvents {
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
             dimensionResyncTicks = -1;
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.onLogout();
             secondDimensionResyncTicks = -1;
+            com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.onLogout();
             return;
         }
 
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.tick(minecraft);
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
             ClientPacketHandlers.clearPendingSyncs();
+            com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.clearPendingSyncs();
             // Server-side dimension events may sync before the client has finished swapping its
             // LocalPlayer/Level. Request authoritative state shortly afterwards, then once more
             // after one second as a safety net for slower integrated/dedicated servers.
@@ -90,11 +112,14 @@ public final class ClientForgeEvents {
         }
         if (dimensionResyncTicks >= 0 && --dimensionResyncTicks == 0) {
             ClientPacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
+            ClientPacketDistributor.sendToServer(new com.howlingwerewolf.hunter.network.RequestHunterSyncPacket());
         }
         if (secondDimensionResyncTicks >= 0 && --secondDimensionResyncTicks == 0) {
             ClientPacketDistributor.sendToServer(new RequestWerewolfSyncPacket());
+            ClientPacketDistributor.sendToServer(new com.howlingwerewolf.hunter.network.RequestHunterSyncPacket());
         }
         ClientPacketHandlers.applyPendingSyncs();
+        com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.applyPendingSyncs();
         while (ClientModEvents.OPEN_PROGRESSION.consumeClick()) {
             minecraft.setScreen(new WerewolfProgressionScreen());
         }
@@ -153,6 +178,7 @@ public final class ClientForgeEvents {
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         ClientSkillScreenEffects.draw(event.getGuiGraphics(), partialTick);
         ClientInstinct.draw(event.getGuiGraphics(), partialTick);
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.render(event.getGuiGraphics(), partialTick);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -174,7 +200,7 @@ public final class ClientForgeEvents {
         ClientFormPresentation.cameraDistance(event);
     }
 
-    static void useBloodyBite() {
+    public static void useBloodyBite() {
         Minecraft minecraft = Minecraft.getInstance();
         int targetId = minecraft.hitResult instanceof EntityHitResult hit
                 && hit.getEntity() instanceof LivingEntity ? hit.getEntity().getId() : -1;

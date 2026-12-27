@@ -1,6 +1,33 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "howlingwerewolf:item/silverhide_boots"
+    "type": "minecraft:range_dispatch",
+    "property": "howlingwerewolf:hunter_tier",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "howlingwerewolf:item/silverhide_boots"
+    },
+    "entries": [
+      {
+        "threshold": 1.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "howlingwerewolf:item/silverhide_boots_t1"
+        }
+      },
+      {
+        "threshold": 2.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "howlingwerewolf:item/silverhide_boots_t2"
+        }
+      },
+      {
+        "threshold": 3.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "howlingwerewolf:item/silverhide_boots_t3"
+        }
+      }
+    ]
   }
 }

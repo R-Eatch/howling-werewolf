@@ -13,6 +13,8 @@ import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.trial.stage.StageTrialType;
+import com.howlingwerewolf.hunter.HunterCommands;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -33,13 +35,32 @@ import java.util.Locale;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WerewolfCommands {
+    public static final String ROOT_COMMAND = "howlingwerewolf";
+    public static final String SHORT_ALIAS = "hw";
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("werewolf").requires(source -> source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
-                .then(Commands.literal("infect").then(target(ctx -> infect(ctx, player(ctx)))))
-                .then(Commands.literal("awaken").then(target(ctx -> awaken(ctx, player(ctx)))))
-                .then(Commands.literal("cure").then(target(ctx -> cure(ctx, player(ctx)))))
-                .then(Commands.literal("transform").then(Commands.argument("target", EntityArgument.player())
+        register(event.getDispatcher());
+    }
+
+    /** Registers the unified /howlingwerewolf and /hw command roots containing werewolf and hunter subtrees. */
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        registerRoot(dispatcher, ROOT_COMMAND);
+        registerRoot(dispatcher, SHORT_ALIAS);
+    }
+
+    private static void registerRoot(CommandDispatcher<CommandSourceStack> dispatcher, String rootLiteral) {
+        dispatcher.register(Commands.literal(rootLiteral)
+                .then(buildBranch())
+                .then(HunterCommands.buildBranch()));
+    }
+
+    public static LiteralArgumentBuilder<CommandSourceStack> buildBranch() {
+        return Commands.literal("werewolf")
+                .then(admin("infect").then(target(ctx -> infect(ctx, player(ctx)))))
+                .then(admin("awaken").then(target(ctx -> awaken(ctx, player(ctx)))))
+                .then(admin("cure").then(target(ctx -> cure(ctx, player(ctx)))))
+                .then(admin("transform").then(Commands.argument("target", EntityArgument.player())
                         .executes(ctx -> transform(ctx, player(ctx), null))
                         .then(Commands.argument("state", BoolArgumentType.bool())
                                 .executes(ctx -> transform(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
@@ -92,7 +113,7 @@ public final class WerewolfCommands {
                                         .executes(ctx -> setNoCooldown(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
                 .then(Commands.literal("status").executes(ctx -> status(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player()).requires(source -> source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
-                                .executes(ctx -> status(ctx, player(ctx))))));
+                                .executes(ctx -> status(ctx, player(ctx)))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> admin(String name) {
@@ -114,11 +135,19 @@ public final class WerewolfCommands {
         return EntityArgument.getPlayer(ctx, "target");
     }
 
+    private static boolean blocksBloodline(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (!com.howlingwerewolf.hunter.HunterApi.hasOath(player)) return false;
+        ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.oath_required_potion"));
+        return true;
+    }
+
     private static int infect(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.infect(player, data), "infected");
     }
 
     private static int awaken(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.awaken(player, data), "awakened");
     }
 
@@ -127,6 +156,7 @@ public final class WerewolfCommands {
     }
 
     private static int transform(CommandContext<CommandSourceStack> ctx, ServerPlayer player, Boolean desired) {
+        if (!Boolean.FALSE.equals(desired) && blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.setTransformed(player, data,
                 desired == null ? !data.isTransformed() : desired), "transformation changed");
     }
@@ -180,6 +210,7 @@ public final class WerewolfCommands {
     }
 
     private static int forceMoon(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean state) {
+        if (state && blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> WerewolfFormService.setMoonForced(player, data, state), "moonForced=" + state);
     }
 
@@ -269,6 +300,7 @@ public final class WerewolfCommands {
 
     private static int editProgression(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean grantBloodline,
                                        java.util.function.Consumer<WerewolfData> edit, String result) {
+        if (grantBloodline && blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> {
             WerewolfFormService.editProgression(player, data, grantBloodline, edit);
             com.howlingwerewolf.event.WerewolfGuide.checkLastAlpha(player, data);

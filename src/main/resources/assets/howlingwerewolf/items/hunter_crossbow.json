@@ -1,54 +1,280 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "cases": [
-      {
-        "model": {
-          "type": "minecraft:model",
-          "model": "howlingwerewolf:item/hunter_crossbow_arrow"
-        },
-        "when": "arrow"
-      },
-      {
-        "model": {
-          "type": "minecraft:model",
-          "model": "howlingwerewolf:item/hunter_crossbow_firework"
-        },
-        "when": "rocket"
-      }
-    ],
+    "type": "minecraft:range_dispatch",
+    "property": "howlingwerewolf:hunter_tier",
     "fallback": {
-      "type": "minecraft:condition",
-      "on_false": {
-        "type": "minecraft:model",
-        "model": "howlingwerewolf:item/hunter_crossbow"
-      },
-      "on_true": {
-        "type": "minecraft:range_dispatch",
-        "entries": [
-          {
-            "model": {
-              "type": "minecraft:model",
-              "model": "howlingwerewolf:item/hunter_crossbow_pulling_1"
-            },
-            "threshold": 0.58
-          },
-          {
-            "model": {
-              "type": "minecraft:model",
-              "model": "howlingwerewolf:item/hunter_crossbow_pulling_2"
-            },
-            "threshold": 1.0
+      "type": "minecraft:select",
+      "property": "minecraft:charge_type",
+      "cases": [
+        {
+          "when": "arrow",
+          "model": {
+            "type": "minecraft:model",
+            "model": "howlingwerewolf:item/hunter_crossbow_arrow"
           }
-        ],
-        "fallback": {
-          "type": "minecraft:model",
-          "model": "howlingwerewolf:item/hunter_crossbow_pulling_0"
         },
-        "property": "minecraft:crossbow/pull"
-      },
-      "property": "minecraft:using_item"
+        {
+          "when": "rocket",
+          "model": {
+            "type": "minecraft:model",
+            "model": "howlingwerewolf:item/hunter_crossbow_firework"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:condition",
+        "property": "minecraft:using_item",
+        "on_false": {
+          "type": "minecraft:model",
+          "model": "howlingwerewolf:item/hunter_crossbow"
+        },
+        "on_true": {
+          "type": "minecraft:range_dispatch",
+          "property": "howlingwerewolf:crossbow_pull",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "howlingwerewolf:item/hunter_crossbow_pulling_0"
+          },
+          "entries": [
+            {
+              "threshold": 0.58,
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_pulling_1"
+              }
+            },
+            {
+              "threshold": 1.0,
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_pulling_2"
+              }
+            }
+          ]
+        }
+      }
     },
-    "property": "minecraft:charge_type"
+    "entries": [
+      {
+        "threshold": 1.0,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:charge_type",
+          "cases": [
+            {
+              "when": "arrow",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t1_arrow"
+              }
+            },
+            {
+              "when": "rocket",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t1_firework"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:condition",
+            "property": "minecraft:using_item",
+            "on_false": {
+              "type": "minecraft:model",
+              "model": "howlingwerewolf:item/hunter_crossbow_t1_standby"
+            },
+            "on_true": {
+              "type": "minecraft:range_dispatch",
+              "property": "howlingwerewolf:crossbow_pull",
+              "fallback": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t1_pulling_0"
+              },
+              "entries": [
+                {
+                  "threshold": 0.58,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t1_pulling_1"
+                  }
+                },
+                {
+                  "threshold": 1.0,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t1_pulling_2"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "threshold": 2.0,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:charge_type",
+          "cases": [
+            {
+              "when": "arrow",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t2_arrow"
+              }
+            },
+            {
+              "when": "rocket",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t2_firework"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:condition",
+            "property": "minecraft:using_item",
+            "on_false": {
+              "type": "minecraft:model",
+              "model": "howlingwerewolf:item/hunter_crossbow_t2_standby"
+            },
+            "on_true": {
+              "type": "minecraft:range_dispatch",
+              "property": "howlingwerewolf:crossbow_pull",
+              "fallback": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t2_pulling_0"
+              },
+              "entries": [
+                {
+                  "threshold": 0.58,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t2_pulling_1"
+                  }
+                },
+                {
+                  "threshold": 1.0,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t2_pulling_2"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "threshold": 3.0,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:charge_type",
+          "cases": [
+            {
+              "when": "arrow",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t3_arrow"
+              }
+            },
+            {
+              "when": "rocket",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t3_firework"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:condition",
+            "property": "minecraft:using_item",
+            "on_false": {
+              "type": "minecraft:model",
+              "model": "howlingwerewolf:item/hunter_crossbow_t3_standby"
+            },
+            "on_true": {
+              "type": "minecraft:range_dispatch",
+              "property": "howlingwerewolf:crossbow_pull",
+              "fallback": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t3_pulling_0"
+              },
+              "entries": [
+                {
+                  "threshold": 0.58,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t3_pulling_1"
+                  }
+                },
+                {
+                  "threshold": 1.0,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t3_pulling_2"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "threshold": 4.0,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:charge_type",
+          "cases": [
+            {
+              "when": "arrow",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t4_arrow"
+              }
+            },
+            {
+              "when": "rocket",
+              "model": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t4_firework"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:condition",
+            "property": "minecraft:using_item",
+            "on_false": {
+              "type": "minecraft:model",
+              "model": "howlingwerewolf:item/hunter_crossbow_t4_standby"
+            },
+            "on_true": {
+              "type": "minecraft:range_dispatch",
+              "property": "howlingwerewolf:crossbow_pull",
+              "fallback": {
+                "type": "minecraft:model",
+                "model": "howlingwerewolf:item/hunter_crossbow_t4_pulling_0"
+              },
+              "entries": [
+                {
+                  "threshold": 0.58,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t4_pulling_1"
+                  }
+                },
+                {
+                  "threshold": 1.0,
+                  "model": {
+                    "type": "minecraft:model",
+                    "model": "howlingwerewolf:item/hunter_crossbow_t4_pulling_2"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
   }
 }

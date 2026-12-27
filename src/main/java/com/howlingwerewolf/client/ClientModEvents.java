@@ -14,9 +14,16 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, value = Dist.CLIENT)
 public final class ClientModEvents {
+    @SubscribeEvent
+    public static void registerHunterItemProperties(net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent event) {
+        com.howlingwerewolf.hunter.client.HunterItemModelProperties.register(event);
+    }
+
     public static final ModelLayerLocation QUADRUPED_WEREWOLF_LAYER = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "quadruped_werewolf"), "main");
     private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
@@ -29,6 +36,9 @@ public final class ClientModEvents {
             KEY_CATEGORY);
     public static final KeyMapping OPEN_COMPANIONS = new KeyMapping(
             "key.howlingwerewolf.open_companions", InputConstants.Type.KEYSYM, InputConstants.KEY_C,
+            KEY_CATEGORY);
+    public static final KeyMapping OPEN_SKILL_WHEEL = new KeyMapping(
+            "key.howlingwerewolf.skill_wheel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT,
             KEY_CATEGORY);
     public static final KeyMapping BEAST_MODE = new KeyMapping(
             "key.howlingwerewolf.beast_mode", InputConstants.Type.KEYSYM, InputConstants.KEY_H,
@@ -75,6 +85,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(OPEN_PROGRESSION);
+        event.register(OPEN_SKILL_WHEEL);
         event.register(OPEN_COMPANIONS);
         event.register(TRANSFORM);
         event.register(BEAST_MODE);
@@ -85,6 +96,12 @@ public final class ClientModEvents {
         event.register(POUNCE);
         event.register(SCENT_TRACKING);
         event.register(MOONBLOOD_SURGE);
+    }
+
+    @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(com.howlingwerewolf.hunter.forge.HunterMenus.SILVER_FORGE.get(),
+                com.howlingwerewolf.hunter.client.SilverForgeScreen::new);
     }
 
     @SubscribeEvent
@@ -114,6 +131,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SQUAD_HEALING_POTION.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_ALTAR.get(),
                 RitualAltarRenderer::new);
+        event.registerBlockEntityRenderer(com.howlingwerewolf.hunter.content.HunterBlockEntities.SILVER_FORGE_ANVIL.get(),
+                com.howlingwerewolf.hunter.client.SilverForgeAnvilRenderer::new);
     }
 
     @SubscribeEvent

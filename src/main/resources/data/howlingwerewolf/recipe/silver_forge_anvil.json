@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "WAW",
+    "III"
+  ],
+  "key": {
+    "S": "howlingwerewolf:silver_ingot",
+    "W": "howlingwerewolf:wolfsbane",
+    "A": "minecraft:anvil",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "howlingwerewolf:silver_forge_anvil",
+    "count": 1
+  }
+}

@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "37";
+    private static final String PROTOCOL = "44";
 
     /** Registers all gameplay payloads; handlers run on the main game thread by default. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -63,6 +63,7 @@ public final class ModNetwork {
                 RequestWerewolfSyncPacket::handle);
         registrar.playToServer(SetWerewolfSkinPacket.TYPE, SetWerewolfSkinPacket.STREAM_CODEC,
                 SetWerewolfSkinPacket::handle);
+        com.howlingwerewolf.hunter.network.HunterNetwork.register(registrar);
     }
 
     public static void syncToSelf(ServerPlayer player, WerewolfData data) {

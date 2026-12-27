@@ -13,6 +13,12 @@ import com.howlingwerewolf.content.ModStructures;
 import com.howlingwerewolf.content.WerewolfPotionBrewingRecipe;
 import com.howlingwerewolf.content.WolfsbaneBrewingRecipe;
 import com.howlingwerewolf.capability.ModAttachments;
+import com.howlingwerewolf.hunter.HunterApi;
+import com.howlingwerewolf.hunter.content.HunterBlockEntities;
+import com.howlingwerewolf.hunter.content.HunterBlocks;
+import com.howlingwerewolf.hunter.content.HunterItems;
+import com.howlingwerewolf.hunter.forge.HunterMenus;
+import com.howlingwerewolf.hunter.gear.HunterDataComponents;
 import com.howlingwerewolf.trial.stage.StageTrialController;
 import com.howlingwerewolf.event.ModEntityEvents;
 import com.howlingwerewolf.network.ModNetwork;
@@ -68,6 +74,14 @@ public final class HowlingWerewolf {
                         output.accept(ModBlocks.WOLFSBANE.get());
                         output.accept(ModBlocks.RITUAL_ALTAR.get());
                         output.accept(ModBlocks.CENTRAL_RITUAL_ALTAR.get());
+                        output.accept(HunterBlocks.SILVER_FORGE_ANVIL.get());
+                        output.accept(HunterItems.WOLF_FANG.get());
+                        output.accept(HunterItems.ECLIPSE_SILVER_CORE.get());
+                        output.accept(HunterItems.LUNAR_QUENCH_DUST.get());
+                        output.accept(HunterItems.SILVER_REPAIR_KIT.get());
+                        output.accept(HunterItems.CONTRACT_FOREST_PURGE.get());
+                        output.accept(HunterItems.CONTRACT_TRIBE_CRACKDOWN.get());
+                        output.accept(HunterItems.CONTRACT_MOON_RECKONING.get());
                     }).build());
 
     public HowlingWerewolf(IEventBus modBus, ModContainer modContainer) {
@@ -75,6 +89,11 @@ public final class HowlingWerewolf {
         ModBlocks.BLOCKS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        HunterDataComponents.COMPONENTS.register(modBus);
+        HunterBlocks.BLOCKS.register(modBus);
+        HunterBlockEntities.BLOCK_ENTITIES.register(modBus);
+        HunterItems.ITEMS.register(modBus);
+        HunterMenus.MENUS.register(modBus);
         ModRecipes.SERIALIZERS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModPlacementModifiers.PLACEMENT_MODIFIERS.register(modBus);
@@ -88,15 +107,50 @@ public final class HowlingWerewolf {
         modBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(ModEntityEvents::filterPotentialSpawns);
         NeoForge.EVENT_BUS.addListener(HowlingWerewolf::registerBrewingRecipes);
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading event) -> {
+            if (event.getConfig().getSpec() != HWConfig.SPEC) return;
+            HWConfig.migrateIfNeeded();
+        });
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) -> {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
+            HWConfig.migrateIfNeeded();
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server == null) return;
             // File watchers may reload off-thread. Refresh the clients watching each player, too.
             server.execute(() -> {
+                if (!HWConfig.isHunterSkillsEnabled()) {
+                    com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
+                }
                 for (var player : server.getPlayerList().getPlayers()) {
                     com.howlingwerewolf.capability.WerewolfApi.get(player)
                             .ifPresent(data -> ModNetwork.sync(player, data));
+                    com.howlingwerewolf.hunter.HunterApi.get(player).ifPresent(hunterData -> {
+                        hunterData.clearLockedSkillBuffs();
+                        if (!hunterData.hasSkill(com.howlingwerewolf.hunter.HunterSkill.SILVER_SNARE)) {
+                            com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCasterSnares(player.getUUID());
+                        }
+                        if (!hunterData.hunterPathEnabled()) {
+                            com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
+                        }
+                        com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
+                        com.howlingwerewolf.hunter.network.HunterNetwork.sync(player, hunterData);
+                    });
+                }
+                if (!HWConfig.isHunterSkillsEnabled()) {
+                    com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
+                }
+                for (var player : server.getPlayerList().getPlayers()) {
+                    HunterApi.get(player).ifPresent(data -> {
+                        data.clearLockedSkillBuffs();
+                        if (!data.hasSkill(com.howlingwerewolf.hunter.HunterSkill.SILVER_SNARE)) {
+                            com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCasterSnares(player.getUUID());
+                        }
+                        if (!data.hunterPathEnabled()) {
+                            com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
+                        }
+                        com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
+                        com.howlingwerewolf.hunter.network.HunterNetwork.sync(player, data);
+                    });
                 }
             });
         });

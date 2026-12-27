@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_tier3",
+  "display": {
+    "icon": { "id": "howlingwerewolf:alpha_werewolf_badge" },
+    "title": { "translate": "advancement.howlingwerewolf.hunter_alpha_slayer.title" },
+    "description": { "translate": "advancement.howlingwerewolf.hunter_alpha_slayer.desc" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

@@ -19,6 +19,19 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public final class ModSounds {
+    public static net.minecraft.sounds.SoundEvent classicWolfHowl(net.minecraft.world.level.Level level) {
+        return classicWolfSounds(level).adultSounds().ambientSound().value();
+    }
+
+    public static net.minecraft.sounds.SoundEvent classicWolfGrowl(net.minecraft.world.level.Level level) {
+        return classicWolfSounds(level).adultSounds().growlSound().value();
+    }
+
+    private static net.minecraft.world.entity.animal.wolf.WolfSoundVariant classicWolfSounds(net.minecraft.world.level.Level level) {
+        return level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.WOLF_SOUND_VARIANT)
+                .getOrThrow(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.CLASSIC).value();
+    }
+
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, HowlingWerewolf.MOD_ID);
 
     /** A solitary wolf's long howl for Moonblood Surge, carried farther than the default sixteen blocks. */

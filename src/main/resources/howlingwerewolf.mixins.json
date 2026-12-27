@@ -6,6 +6,7 @@
   "mixins": [
     "CompanionBedUseMixin",
     "EnchantmentHelperMixin",
+    "LivingEntityAccessor",
     "LocateWatchtowerMixin",
     "TrialMobSunlightMixin",
     "WolfSpiritMixin"
@@ -22,9 +23,11 @@
     "client.ItemInHandRendererAccessor",
     "client.OptionalTrialMusicMixin",
     "client.ParticleAlphaMixin",
+    "client.SkillWheelMouseMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",
-    "client.ModernPlayerArmMixin"
+    "client.ModernPlayerArmMixin",
+    "client.HunterHumanoidPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

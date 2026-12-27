@@ -102,7 +102,9 @@ final class StageTrialBosses {
                 ((WerewolfEntity) boss).setTrialCoats(ModernSkin.RUSTY, WerewolfSkin.ADRIAN);
             }
             case END -> {
-                stats(boss, scaled(difficulty, 220, 270, 330), 10, scaled(difficulty, 6.5F, 8, 10), 0.34, 0.65, 1.18);
+                // Compensate for v1.8.0 T0 Silverhide (46% -> 9.76% vs wolf) and Silver Sword (1.5x -> 1.3x) rebalance
+                // so the Werewolf End Trial Captain preserves its exact v1.7.0 effective HP and melee pressure.
+                stats(boss, scaled(difficulty, 368, 450, 550), 10, scaled(difficulty, 7.5F, 9.25F, 11.5F), 0.34, 0.65, 1.18);
                 name(boss, "hunter_captain", ChatFormatting.AQUA);
                 equip(boss, EquipmentSlot.HEAD, new ItemStack(ModItems.SILVERHIDE_HELMET.get()));
                 equip(boss, EquipmentSlot.CHEST, new ItemStack(ModItems.SILVERHIDE_CHESTPLATE.get()));

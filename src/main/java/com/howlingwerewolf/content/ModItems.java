@@ -3,7 +3,6 @@ package com.howlingwerewolf.content;
 import com.howlingwerewolf.HowlingWerewolf;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -28,8 +27,8 @@ public final class ModItems {
     public static final DeferredItem<Item> WEREWOLF_POTION = ITEMS.registerItem("werewolf_potion", WerewolfPotionItem::new);
     public static final DeferredItem<Item> ALPHA_WEREWOLF_BADGE = ITEMS.registerItem("alpha_werewolf_badge",
             AlphaWerewolfBadgeItem::new);
-    public static final DeferredItem<Item> SILVER_SWORD = ITEMS.registerSimpleItem("silver_sword",
-            props -> props.sword(ToolMaterial.IRON, 3.0F, -2.4F));
+    public static final DeferredItem<SilverSwordItem> SILVER_SWORD = ITEMS.registerItem("silver_sword",
+            SilverSwordItem::new);
     public static final DeferredItem<Item> WEREWOLF_SPAWN_EGG = ITEMS.registerItem("werewolf_spawn_egg",
             props -> new SpawnEggItem(props.spawnEgg(ModEntities.WEREWOLF.get())));
     public static final DeferredItem<Item> HUNTER_SPAWN_EGG = ITEMS.registerItem("hunter_spawn_egg",

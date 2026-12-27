@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /** The tutorial's chapters and item entries. Recipes are read from the world, so datapack changes show. */
-final class WerewolfGuideBook {
+public final class WerewolfGuideBook {
     /**
      * Each line is a translation key under {@code screen.howlingwerewolf.}: a leading "•" makes it a list
      * entry and a leading "!" a warning; the first plain line leads the chapter.
@@ -139,7 +139,7 @@ final class WerewolfGuideBook {
         return List.copyOf(shown);
     }
 
-    private static @org.jetbrains.annotations.Nullable Recipe<?> bundled(String name, RegistryOps<JsonElement> ops) {
+    public static @org.jetbrains.annotations.Nullable Recipe<?> bundled(String name, RegistryOps<JsonElement> ops) {
         try (var in = WerewolfGuideBook.class.getResourceAsStream("/data/howlingwerewolf/recipe/" + name + ".json")) {
             if (in == null) return null;
             JsonElement json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
