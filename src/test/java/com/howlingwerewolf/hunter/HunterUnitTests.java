@@ -5,6 +5,7 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.combat.AlphaIntimidationService;
 import com.howlingwerewolf.hunter.ability.HunterAbilityService;
 import com.howlingwerewolf.hunter.ability.HunterSkillRules;
+import com.howlingwerewolf.hunter.common.HunterCosts;
 import com.howlingwerewolf.hunter.gear.HunterAffix;
 import com.howlingwerewolf.hunter.gear.HunterCombatEvents;
 import com.howlingwerewolf.hunter.gear.HunterForgeRules;
@@ -27,6 +28,10 @@ public final class HunterUnitTests {
         v180BalanceForgeAndDiscountCharges();
         v180RebalanceSkillsVoidAndGuard();
         v180ConfigDisableAndGatingRules();
+        sharedPriceTables();
+        skillWheelGeometryMath();
+        unifiedCommandTreeRegistration();
+        configVersionMigration();
         spawnPlacerSectorDistribution();
     }
 
@@ -587,7 +592,8 @@ public final class HunterUnitTests {
             HunterApi.clearClientSyncedToggles();
         }
         if (Math.abs(HunterAffix.ATTACK_DAMAGE.perRank() - 0.55D) > 1e-6D
-                || HunterTier.GRAND_INQUISITOR.ascendXpLevelCost() != 28
+                || HunterTier.GRAND_INQUISITOR.ascendXpLevelCost() != 18
+                || HunterTier.SOVEREIGN_ECLIPSE.ascendXpLevelCost() != 30
                 || Math.abs(HunterTier.GRAND_INQUISITOR.passiveHostileDamageBonus() - 0.15F) > 1e-5F) {
             throw new AssertionError("Clearing synced tuning must restore default values");
         }
@@ -614,6 +620,126 @@ public final class HunterUnitTests {
         double wrapped = HunterSpawnPlacer.sectorAngle(-1.0D, -1, 4);
         if (wrapped < 0.0D || wrapped >= Math.PI * 2.0D) {
             throw new AssertionError("Negative angle/index must normalize into [0, 2pi), got " + wrapped);
+        }
+    }
+
+    private static void sharedPriceTables() {
+        int[][] xp = {{5, 10}, {8, 12}, {12, 18}};
+        for (HunterSkill skill : HunterSkill.values()) {
+            for (int level = 1; level <= 2; level++) {
+                var price = HunterCosts.upgradeCost(skill, level);
+                if (price.xpLevels() != xp[skill.ordinal()][level - 1] || price.materials().isEmpty()
+                        || price.materials().size() > 5) {
+                    throw new AssertionError("Wrong upgrade quote for " + skill + " at " + level);
+                }
+            }
+            if (!HunterCosts.upgradeCost(skill, 3).materials().isEmpty()) {
+                throw new AssertionError("Max-level skill quoted a fourth rank");
+            }
+        }
+        int totalSilver = 0;
+        int totalWolfsbane = 0;
+        for (int tier = 0; tier <= 2; tier++) {
+            int maxStep = HunterTier.maxEnhanceForTier(tier);
+            for (int step = 1; step <= maxStep; step++) {
+                var mats = HunterCosts.enhancement(tier, step);
+                if (mats.size() > 4) {
+                    throw new AssertionError("Base enhancement ingredients must stay <= 4 for forge strip: T" + tier + " step " + step);
+                }
+                for (var ing : mats) {
+                    if (ing.material() == HunterCosts.Material.SILVER_INGOT) totalSilver += ing.count();
+                    if (ing.material() == HunterCosts.Material.WOLFSBANE) totalWolfsbane += ing.count();
+                }
+            }
+            for (var ing : HunterCosts.ascension(tier + 1)) {
+                if (ing.material() == HunterCosts.Material.SILVER_INGOT) totalSilver += ing.count();
+                if (ing.material() == HunterCosts.Material.WOLFSBANE) totalWolfsbane += ing.count();
+            }
+        }
+        if (totalSilver != 86 || totalWolfsbane != 67) {
+            throw new AssertionError("Expected T0->T3 totals 86 silver / 67 wolfsbane, got " + totalSilver + " / " + totalWolfsbane);
+        }
+        if (HunterCosts.enhancement(1, 3).get(2).material() != HunterCosts.Material.WOLFSBANE
+                || HunterCosts.enhancement(1, 4).get(3).material() != HunterCosts.Material.WOLF_FANG
+                || HunterCosts.enhancement(2, 7).get(2).count() != 2
+                || HunterCosts.ascension(4).get(0).count() != 4
+                || HunterCosts.repair(4, 0.81F).get(3).count() != 2) {
+            throw new AssertionError("Forge price boundary changed");
+        }
+    }
+
+    private static void skillWheelGeometryMath() {
+        // Deadzone returns -1 (cancel).
+        if (com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(10.0F, 10.0F, 25.0F, 8) != -1) {
+            throw new AssertionError("Cursor inside deadzone must return -1");
+        }
+        // 8-sector Werewolf wheel: 0=Top(-Y), 2=Right(+X), 4=Bottom(+Y), 6=Left(-X).
+        if (com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(0.0F, -60.0F, 25.0F, 8) != 0
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(60.0F, 0.0F, 25.0F, 8) != 2
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(0.0F, 60.0F, 25.0F, 8) != 4
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(-60.0F, 0.0F, 25.0F, 8) != 6) {
+            throw new AssertionError("8-sector cardinal angle mapping mismatch");
+        }
+        // 3-sector Hunter Astrolabe Triad: 0=Top(12:00), 1=Bottom-Right(4:00), 2=Bottom-Left(8:00).
+        if (com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(0.0F, -60.0F, 25.0F, 3) != 0
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(52.0F, 30.0F, 25.0F, 3) != 1
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(-52.0F, 30.0F, 25.0F, 3) != 2) {
+            throw new AssertionError("3-sector Hunter triad mapping mismatch");
+        }
+        // Shortest-arc angle lerp across the -PI/+PI seam must not spin the long way around.
+        float lerped = com.howlingwerewolf.client.wheel.SkillWheelMath.lerpAngle(3.05F, -3.05F, 0.5F);
+        if (Math.abs(Math.abs(lerped) - (float) Math.PI) > 0.05F) {
+            throw new AssertionError("lerpAngle did not take shortest arc across +/-PI seam: " + lerped);
+        }
+    }
+
+    private static void unifiedCommandTreeRegistration() {
+        var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+        com.howlingwerewolf.command.WerewolfCommands.register(dispatcher);
+        var root = dispatcher.getRoot();
+        if (root.getChild("werewolf") != null || root.getChild("hunter") != null) {
+            throw new AssertionError("Legacy /werewolf and /hunter root commands must not be registered");
+        }
+        for (String alias : new String[]{"howlingwerewolf", "hw"}) {
+            var top = root.getChild(alias);
+            if (top == null) {
+                throw new AssertionError("Missing unified root command: /" + alias);
+            }
+            var wolf = top.getChild("werewolf");
+            var hunter = top.getChild("hunter");
+            if (wolf == null || wolf.getChild("status") == null || wolf.getChild("nocooldown") == null) {
+                throw new AssertionError("Missing werewolf subcommands under /" + alias);
+            }
+            if (hunter == null || hunter.getChild("join") == null || hunter.getChild("leave") == null
+                    || hunter.getChild("status") == null || hunter.getChild("settier") == null) {
+                throw new AssertionError("Missing hunter subcommands under /" + alias);
+            }
+        }
+    }
+
+    private static void configVersionMigration() {
+        // 1. Legacy v0 defaults must migrate cleanly to v1.8.2 defaults.
+        int[] enh = {2, 4, 6};
+        int[] asc = {10, 18, 28, 30};
+        if (!com.howlingwerewolf.HWConfig.migrateForgeXpValues(0, enh, asc)
+                || enh[0] != 1 || enh[1] != 2 || enh[2] != 3
+                || asc[0] != 6 || asc[1] != 12 || asc[2] != 18 || asc[3] != 30) {
+            throw new AssertionError("Legacy v0 defaults failed to migrate cleanly");
+        }
+        // 2. Admin-customized values must be preserved while untouched defaults migrate.
+        int[] customEnh = {0, 4, 9};
+        int[] customAsc = {10, 25, 28, 40};
+        if (!com.howlingwerewolf.HWConfig.migrateForgeXpValues(0, customEnh, customAsc)
+                || customEnh[0] != 0 || customEnh[1] != 2 || customEnh[2] != 9
+                || customAsc[0] != 6 || customAsc[1] != 25 || customAsc[2] != 18 || customAsc[3] != 40) {
+            throw new AssertionError("Migration must preserve admin-customized values");
+        }
+        // 3. Already-migrated v2 configs must never be touched again even if an admin sets old numbers.
+        int[] v2Enh = {2, 4, 6};
+        int[] v2Asc = {10, 18, 28, 30};
+        if (com.howlingwerewolf.HWConfig.migrateForgeXpValues(com.howlingwerewolf.HWConfig.CURRENT_CONFIG_VERSION, v2Enh, v2Asc)
+                || v2Enh[0] != 2 || v2Asc[0] != 10) {
+            throw new AssertionError("Already-current configVersion must not re-run migration");
         }
     }
 

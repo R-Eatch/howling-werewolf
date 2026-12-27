@@ -6,12 +6,22 @@
 
 | | |
 |---|---|
-| Mod 版本 | **1.8.0** |
+| Mod 版本 | **1.8.2** |
 | Minecraft Java 版 | 1.20.1 |
 | Forge | 47.4.16 或更新版本 |
 | Java | 17 |
 
-用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.8.0-forge.jar`。服务端和每个客户端需安装同一版本（网络协议 44）。
+用 `./gradlew build` 构建，JAR 位于 `build/libs/howlingwerewolf-1.8.2-forge.jar`。服务端和每个客户端需安装同一版本（网络协议 44）。
+
+## v1.8.2
+
+- 再平衡银誓猎人装备淬炼、升阶、维修与技能升级曲线（沿用协议 `44`）：下调银锭总消耗（整套约降低 42%），提高狼毒花在 T0–T2 淬炼、升阶与技能升级中的占比（整套约提升至 3 倍），将默认强化/升阶/技能升级经验等级消耗整体下调约 41%（淬炼 `1 / 2 / 3` 级、升阶 `6 / 12 / 18 / 30` 级、三技能升级 `5/10`、`8/12`、`12/18` 级），并在 `howlingwerewolf-common.toml` 新增 `configVersion` 自动迁移机制（仅迁移未改动的旧默认值，保留玩家自定义项）。
+
+## v1.8.1
+
+- 新增统一技能轮盘（默认按键 `Left Alt`，沿用协议 `44`，兼容全部既有单键，成长 `K` 与同伴 `C` 保持独立按键）：按身份自动切换 **狼人 8 扇区月蚀星环轮盘**（含实时月相中心、64 刻度环、独立夜视切换胶囊）与 **银誓猎人 3 扇区银誓星盘三元轮盘**（反向双层星盘、内接等边银三角、Lv.1–3 技能点与冷却/持续扫描弧），开轮盘期间支持继续 `WASD` 移动，并支持 `hold` / `toggle` 双模式配置。
+- 统一全部管理与调试命令至主根 `/howlingwerewolf` 及短别名 `/hw`（`/howlingwerewolf werewolf ...`、`/howlingwerewolf hunter ...`、`/hw werewolf ...`、`/hw hunter ...`），彻底移除旧顶层根 `/werewolf` 与 `/hunter`，避免与其他模组冲突。
+- 恢复 OP 2 级管理员命令 `/howlingwerewolf hunter leave [target]`（`/hw hunter leave [target]`），完整清理猎人进度、活动试炼/守卫战、银网结界与守月人专属交易页。
 
 ## v1.8.0
 

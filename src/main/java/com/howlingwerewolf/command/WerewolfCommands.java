@@ -13,6 +13,8 @@ import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.trial.stage.StageTrialType;
+import com.howlingwerewolf.hunter.HunterCommands;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -32,9 +34,28 @@ import java.util.Locale;
 
 @Mod.EventBusSubscriber(modid = HowlingWerewolf.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WerewolfCommands {
+    public static final String ROOT_COMMAND = "howlingwerewolf";
+    public static final String SHORT_ALIAS = "hw";
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("werewolf")
+        register(event.getDispatcher());
+    }
+
+    /** Registers the unified /howlingwerewolf and /hw command roots containing werewolf and hunter subtrees. */
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        registerRoot(dispatcher, ROOT_COMMAND);
+        registerRoot(dispatcher, SHORT_ALIAS);
+    }
+
+    private static void registerRoot(CommandDispatcher<CommandSourceStack> dispatcher, String rootLiteral) {
+        dispatcher.register(Commands.literal(rootLiteral)
+                .then(buildBranch())
+                .then(HunterCommands.buildBranch()));
+    }
+
+    public static LiteralArgumentBuilder<CommandSourceStack> buildBranch() {
+        return Commands.literal("werewolf")
                 .then(admin("infect").then(target(ctx -> infect(ctx, player(ctx)))))
                 .then(admin("awaken").then(target(ctx -> awaken(ctx, player(ctx)))))
                 .then(admin("cure").then(target(ctx -> cure(ctx, player(ctx)))))
@@ -87,7 +108,7 @@ public final class WerewolfCommands {
                                         .executes(ctx -> setNoCooldown(ctx, player(ctx), BoolArgumentType.getBool(ctx, "state"))))))
                 .then(Commands.literal("status").executes(ctx -> status(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player()).requires(source -> source.hasPermission(2))
-                                .executes(ctx -> status(ctx, player(ctx))))));
+                                .executes(ctx -> status(ctx, player(ctx)))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> admin(String name) {

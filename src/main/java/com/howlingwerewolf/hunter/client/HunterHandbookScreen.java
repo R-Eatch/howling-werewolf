@@ -502,7 +502,7 @@ public final class HunterHandbookScreen extends Screen {
                         upgradePill.active = false;
                         upgradePill.gold(true);
                     } else {
-                        HunterForgeRules.ForgeCost cost = HunterSkillRules.upgradeCost(sel.skill, curLvl);
+                        HunterForgeRules.ForgeCost cost = HunterForgeRules.skillUpgradeCost(sel.skill, curLvl);
                         boolean canAfford = minecraft != null && minecraft.player != null
                                 && HunterForgeRules.canAfford(minecraft.player, cost);
                         upgradePill.setMessage(Component.translatable(KEY + "skill.upgrade", curLvl + 1));
@@ -1190,7 +1190,7 @@ public final class HunterHandbookScreen extends Screen {
 
     private void drawSkillUpgradeCostStrip(GuiGraphics graphics, HunterSkill skill, int curLvl,
                                            int x, int y, int maxW, float mouseX, float mouseY) {
-        HunterForgeRules.ForgeCost cost = HunterSkillRules.upgradeCost(skill, curLvl);
+        HunterForgeRules.ForgeCost cost = HunterForgeRules.skillUpgradeCost(skill, curLvl);
         Component lbl = Component.translatable(KEY + "skill.upgrade_label", curLvl + 1);
         SilverUi.text(graphics, font, lbl, x, y + 5, SilverUi.GOLD_BRIGHT);
         int cx = x + font.width(lbl) + 6;

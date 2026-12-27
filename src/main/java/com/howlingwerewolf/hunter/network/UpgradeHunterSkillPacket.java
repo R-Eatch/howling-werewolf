@@ -2,7 +2,7 @@
 package com.howlingwerewolf.hunter.network;
 
 import com.howlingwerewolf.hunter.HunterSkill;
-import com.howlingwerewolf.hunter.ability.HunterSkillRules;
+import com.howlingwerewolf.hunter.ability.HunterSkillUpgrade;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -23,7 +23,7 @@ public record UpgradeHunterSkillPacket(HunterSkill skill, int expectedLevel) {
     public static void handle(UpgradeHunterSkillPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
         if (sender != null) {
-            if (!HunterSkillRules.upgradeSkill(sender, packet.skill(), packet.expectedLevel())) {
+            if (!HunterSkillUpgrade.upgradeSkill(sender, packet.skill(), packet.expectedLevel())) {
                 com.howlingwerewolf.hunter.HunterApi.get(sender).ifPresent(data -> HunterNetwork.syncToSelf(sender, data));
             }
         }

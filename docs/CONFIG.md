@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.8.0 for Minecraft 1.20.1 / Forge.
+This guide covers Howling Werewolf 1.8.2 for Minecraft 1.20.1 / Forge.
 
 ## Where the files are
 
@@ -69,7 +69,7 @@ All worlds share the global configuration files.
 | `enableInstinct` | `true` | true / false | Enables Instinct. Turning it off clears Instinct and ends any active frenzy. |
 | `gainMultiplier` | `1.0` | 0–10 | Scales Instinct gains. Set it to `2.0` to double gains or `0` to stop natural gains. |
 
-Use the entity type tag `#howlingwerewolf:feral_prey` to customize Feral prey. Press **K** → **Werewolf Traits** for in-game mechanics, or use `/werewolf setinstinct` and `/werewolf status` for testing.
+Use the entity type tag `#howlingwerewolf:feral_prey` to customize Feral prey. Press **K** → **Werewolf Traits** for in-game mechanics, or use `/hw werewolf setinstinct` and `/hw werewolf status` (also available under `/howlingwerewolf`) for testing.
 
 ### Full Moon's Might (fullMoon)
 
@@ -132,13 +132,15 @@ Per-rank value granted by each selectable tempering affix. All 18 affixes sync t
 
 | Key | Default | Range | What it does |
 |---|---|---|---|
-| `tier0EnhanceXpLevels` | `2` | 0–100 | Vanilla XP levels consumed per Tier 0 tempering roll. |
-| `tier1EnhanceXpLevels` | `4` | 0–100 | Vanilla XP levels consumed per Tier 1 tempering roll. |
-| `tier2EnhanceXpLevels` | `6` | 0–100 | Vanilla XP levels consumed per Tier 2 tempering roll. |
-| `ascendToTier1XpLevels` | `10` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 0 to Tier 1. |
-| `ascendToTier2XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 1 to Tier 2. |
-| `ascendToTier3XpLevels` | `28` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
+| `tier0EnhanceXpLevels` | `1` | 0–100 | Vanilla XP levels consumed per Tier 0 tempering roll. |
+| `tier1EnhanceXpLevels` | `2` | 0–100 | Vanilla XP levels consumed per Tier 1 tempering roll. |
+| `tier2EnhanceXpLevels` | `3` | 0–100 | Vanilla XP levels consumed per Tier 2 tempering roll. |
+| `ascendToTier1XpLevels` | `6` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 0 to Tier 1. |
+| `ascendToTier2XpLevels` | `12` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 1 to Tier 2. |
+| `ascendToTier3XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
 | `ascendToTier4XpLevels` | `30` | 0–100 | Vanilla XP levels consumed to ascend Tier 3 weapons to Tier 4 (Sovereign Eclipse). |
+
+> `howlingwerewolf-common.toml` also tracks a top-level `configVersion` field automatically: when updating from an older config, unchanged legacy defaults migrate safely to the new defaults while preserving any custom server edits.
 
 ### Hunter tier passives (`hunter.passives`)
 
@@ -157,6 +159,9 @@ Per-rank value granted by each selectable tempering affix. All 18 affixes sync t
 |---|---|---|
 | `progressionNightfall` | `false` | Shows the K progression screen and Hunter screens on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. |
 | `hunterHudOverlay` | `true` | Shows the active Silver-Oath Hunter skill timer HUD (Hawkeye / Moon Judgment) in the bottom-left corner. |
+| `skillWheelMode` | `"hold"` | Skill Wheel (default `Left Alt`) activation mode: `"hold"` (hold to open, flick mouse, release to cast) or `"toggle"` (tap to open, click or tap again to cast). |
+| `skillWheelKeepMoving` | `true` | Allows `WASD` movement and jumping while the Skill Wheel HUD overlay is open. |
+| `skillWheelSound` | `true` | Plays subtle acoustic feedback when hovering sectors, confirming, or canceling on the Skill Wheel. |
 
 ## Client audio (audio)
 

@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.8.0（Minecraft 1.20.1 / Forge）。
+本页适用于月厄狼人 1.8.2（Minecraft 1.20.1 / Forge）。
 
 ## 文件位置
 
@@ -69,7 +69,7 @@
 | `enableInstinct` | `true` | true / false | 启用野性值。关闭后会清空野性值并解除失控。 |
 | `gainMultiplier` | `1.0` | 0–10 | 调整野性值增长。设为 `2.0` 会让增长翻倍，设为 `0` 会停止自然增长。 |
 
-可用实体类型标签 `#howlingwerewolf:feral_prey` 自定义失控猎物范围；具体机制可在游戏内按 **K** 打开「狼人特性」查看，管理员可用 `/werewolf setinstinct` 与 `/werewolf status` 调试。
+可用实体类型标签 `#howlingwerewolf:feral_prey` 自定义失控猎物范围；具体机制可在游戏内按 **K** 打开「狼人特性」查看，管理员可用 `/hw werewolf setinstinct` 与 `/hw werewolf status`（或 `/howlingwerewolf ...`）调试。
 
 ### 满月赐福（fullMoon）
 
@@ -132,13 +132,15 @@
 
 | 键 | 默认值 | 范围 | 说明 |
 |---|---|---|---|
-| `tier0EnhanceXpLevels` | `2` | 0–100 | 0 阶装备每次淬炼强化消耗的经验等级。 |
-| `tier1EnhanceXpLevels` | `4` | 0–100 | 1 阶装备每次淬炼强化消耗的经验等级。 |
-| `tier2EnhanceXpLevels` | `6` | 0–100 | 2 阶装备每次淬炼强化消耗的经验等级。 |
-| `ascendToTier1XpLevels` | `10` | 0–100 | 装备从 0 阶进阶至 1 阶消耗的经验等级。 |
-| `ascendToTier2XpLevels` | `18` | 0–100 | 装备从 1 阶进阶至 2 阶消耗的经验等级。 |
-| `ascendToTier3XpLevels` | `28` | 0–100 | 装备从 2 阶进阶至 3 阶消耗的经验等级。 |
+| `tier0EnhanceXpLevels` | `1` | 0–100 | 0 阶装备每次淬炼强化消耗的经验等级。 |
+| `tier1EnhanceXpLevels` | `2` | 0–100 | 1 阶装备每次淬炼强化消耗的经验等级。 |
+| `tier2EnhanceXpLevels` | `3` | 0–100 | 2 阶装备每次淬炼强化消耗的经验等级。 |
+| `ascendToTier1XpLevels` | `6` | 0–100 | 装备从 0 阶进阶至 1 阶消耗的经验等级。 |
+| `ascendToTier2XpLevels` | `12` | 0–100 | 装备从 1 阶进阶至 2 阶消耗的经验等级。 |
+| `ascendToTier3XpLevels` | `18` | 0–100 | 装备从 2 阶进阶至 3 阶消耗的经验等级。 |
 | `ascendToTier4XpLevels` | `30` | 0–100 | 3 阶武器进阶至 4 阶（弑月终阶）消耗的经验等级。 |
+
+> `howlingwerewolf-common.toml` 顶层会自动维护 `configVersion` 版本号：升级模组时仅自动迁移仍为旧默认值的项，绝不覆盖服主或玩家的手动改参。
 
 ### 猎人升阶被动数值（`hunter.passives`）
 
@@ -157,6 +159,9 @@
 |---|---|---|
 | `progressionNightfall` | `false` | 设为 `true` 时，K 进阶界面与猎人界面使用深色「夜幕」画布。默认使用白色「月白」。点击界面右上角的月牙切换会自动保存。 |
 | `hunterHudOverlay` | `true` | 在屏幕左下角显示生效中的猎人主动战技计时 HUD（猎手鹰眼 / 净月审判）。 |
+| `skillWheelMode` | `"hold"` | 技能轮盘（默认 `Left Alt`）触发方式：`"hold"` 按住呼出并甩鼠标松手释放，或 `"toggle"` 单击开关。 |
+| `skillWheelKeepMoving` | `true` | 打开技能轮盘期间是否保持 `WASD` 与跳跃移动输入。 |
+| `skillWheelSound` | `true` | 技能轮盘切换扇区、确认与取消时播放轻柔交互音效。 |
 
 ## 客户端音频（audio）
 

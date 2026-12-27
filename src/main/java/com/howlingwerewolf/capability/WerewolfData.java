@@ -118,7 +118,7 @@ public final class WerewolfData {
     /** Whether worn armour and elytra show on the transformed werewolf model; a cosmetic preference like the coat. */
     public boolean showsEquipment() { return equipmentShown; }
     public void setEquipmentShown(boolean value) { equipmentShown = value; }
-    /** Debug mode toggled by /werewolf nocooldown: active abilities incur zero cooldown. */
+    /** Debug mode toggled by /howlingwerewolf werewolf nocooldown (or /hw werewolf nocooldown): active abilities incur zero cooldown. */
     public boolean isNoCooldown() { return noCooldown; }
     public void setNoCooldown(boolean value) { noCooldown = value; }
     public void clearAbilityCooldowns() {

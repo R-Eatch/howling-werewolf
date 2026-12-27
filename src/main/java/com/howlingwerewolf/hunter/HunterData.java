@@ -2,6 +2,7 @@
 package com.howlingwerewolf.hunter;
 
 import com.howlingwerewolf.hunter.ability.HunterSkillRules;
+import com.howlingwerewolf.hunter.common.HunterProgression;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraftforge.common.util.INBTSerializable;
@@ -13,9 +14,8 @@ import net.minecraftforge.common.util.INBTSerializable;
  */
 public final class HunterData implements INBTSerializable<CompoundTag> {
     public static final int CURRENT_DATA_VERSION = 4;
-    public static final int MAX_REPUTATION = 3;
+    public static final int MAX_REPUTATION = HunterProgression.MAX_REPUTATION;
     public static final int HAWKEYE_MAX_CHARGES = 3;
-    private static final int[] REPUTATION_THRESHOLDS = {0, 1, 3, 5};
 
     private boolean hunter;
     private int tier;
@@ -158,20 +158,12 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     }
 
     public boolean canUseEquipmentTier(int equipmentTier) {
-        if (equipmentTier <= 0) return true;
-        if (!isHunter()) return false;
-        if (equipmentTier >= HunterTier.MAX_WEAPON_TIER) {
-            return tier4WeaponsEnabled() && getTierLevel() >= HunterTier.MAX_TIER && hunterAlphaDefeated;
-        }
-        return getTierLevel() >= equipmentTier;
+        return HunterProgression.canEquip(equipmentTier, isHunter(), getTierLevel(), hasDefeatedHunterAlpha());
     }
 
     public boolean canAscendEquipmentTo(int nextTier) {
-        if (!isHunter() || !forgingEnabled() || nextTier < 1 || nextTier > HunterTier.MAX_WEAPON_TIER) return false;
-        if (nextTier >= HunterTier.MAX_WEAPON_TIER) {
-            return tier4WeaponsEnabled() && getTierLevel() >= HunterTier.MAX_TIER && hunterAlphaDefeated;
-        }
-        return getTierLevel() >= nextTier;
+        return nextTier >= 1 && nextTier <= HunterTier.MAX_WEAPON_TIER
+                && forgingEnabled() && canUseEquipmentTier(nextTier);
     }
 
     public boolean canAscendEquipmentTo(int nextTier, com.howlingwerewolf.hunter.gear.HunterGearKind kind) {
@@ -181,26 +173,15 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
 
     /** Permanent while sworn. The three ranks preserve the former 1/3/5 discount rates. */
     public float villagerDiscountRate() {
-        return switch (getReputationLevel()) {
-            case 1 -> 0.06F;
-            case 2 -> 0.18F;
-            case 3 -> 0.30F;
-            default -> 0.0F;
-        };
+        return HunterProgression.villagerDiscountRate(getReputationLevel());
     }
 
     public float wardenDiscountRate() {
-        return switch (getReputationLevel()) {
-            case 1 -> 0.08F;
-            case 2 -> 0.24F;
-            case 3 -> 0.40F;
-            default -> 0.0F;
-        };
+        return HunterProgression.wardenDiscountRate(getReputationLevel());
     }
 
     public int nextReputationWinsRequired() {
-        int rank = getReputationLevel();
-        return rank >= MAX_REPUTATION ? 0 : Math.max(0, REPUTATION_THRESHOLDS[rank + 1] - villageSiegeWins);
+        return HunterProgression.winsRemaining(getReputationLevel(), villageSiegeWins);
     }
 
     public void setSyncedRules(boolean hunterEnabled, boolean siegeEnabled) {
@@ -389,15 +370,11 @@ public final class HunterData implements INBTSerializable<CompoundTag> {
     }
 
     public void setReputationLevel(int level) {
-        setVillageSiegeWins(REPUTATION_THRESHOLDS[Mth.clamp(level, 0, MAX_REPUTATION)]);
+        setVillageSiegeWins(HunterProgression.winsForRank(level));
     }
 
     public static int computeReputationForWins(int wins) {
-        int rank = 0;
-        for (int i = 1; i <= MAX_REPUTATION; i++) {
-            if (wins >= REPUTATION_THRESHOLDS[i]) rank = i;
-        }
-        return rank;
+        return HunterProgression.reputation(wins);
     }
 
     private long scaledCooldownTicks(int baseTicks) {

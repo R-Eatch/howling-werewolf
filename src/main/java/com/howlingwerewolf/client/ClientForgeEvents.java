@@ -56,8 +56,27 @@ public final class ClientForgeEvents {
     private static int secondDimensionResyncTicks = -1;
 
     @SubscribeEvent
+    public static void onWheelMouseScroll(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if (com.howlingwerewolf.client.wheel.ClientSkillWheel.onMouseScroll(event.getScrollDelta())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScreenOpening(net.minecraftforge.client.event.ScreenEvent.Opening event) {
+        if (!com.howlingwerewolf.client.wheel.ClientSkillWheel.isOpen()) return;
+        if (event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.cancel();
+            event.setCanceled(true);
+        } else {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.closeImmediate();
+        }
+    }
+
+    @SubscribeEvent
     public static void movementInput(MovementInputUpdateEvent event) {
         ClientFeralMovement.move(Minecraft.getInstance(), event.getInput());
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.modifyMovement(event.getInput());
     }
 
     @SubscribeEvent
@@ -78,11 +97,13 @@ public final class ClientForgeEvents {
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
             dimensionResyncTicks = -1;
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.onLogout();
             secondDimensionResyncTicks = -1;
             com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.onLogout();
             return;
         }
 
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.tick(minecraft);
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
@@ -162,6 +183,7 @@ public final class ClientForgeEvents {
         float partialTick = event.getPartialTick();
         ClientSkillScreenEffects.draw(event.getGuiGraphics(), partialTick);
         ClientInstinct.draw(event.getGuiGraphics(), partialTick);
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.render(event.getGuiGraphics(), partialTick);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -174,7 +196,7 @@ public final class ClientForgeEvents {
         ClientSkillScreenEffects.camera(event);
     }
 
-    static void useBloodyBite() {
+    public static void useBloodyBite() {
         Minecraft minecraft = Minecraft.getInstance();
         int targetId = minecraft.hitResult instanceof EntityHitResult hit
                 && hit.getEntity() instanceof LivingEntity ? hit.getEntity().getId() : -1;

@@ -69,6 +69,9 @@
     "com/howlingwerewolf/mixin/client/ModernPlayerArmMixin": {
       "renderHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117775_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/model/geom/ModelPart;)V"
     },
+    "com/howlingwerewolf/mixin/client/SkillWheelMouseMixin": {
+      "turnPlayer()V": "Lnet/minecraft/client/MouseHandler;m_91523_()V"
+    },
     "com/howlingwerewolf/mixin/client/PounceClickMixin": {
       "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
       "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V",
@@ -154,6 +157,9 @@
       },
       "com/howlingwerewolf/mixin/client/ModernPlayerArmMixin": {
         "renderHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117775_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/model/geom/ModelPart;)V"
+      },
+      "com/howlingwerewolf/mixin/client/SkillWheelMouseMixin": {
+        "turnPlayer()V": "Lnet/minecraft/client/MouseHandler;m_91523_()V"
       },
       "com/howlingwerewolf/mixin/client/PounceClickMixin": {
         "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",

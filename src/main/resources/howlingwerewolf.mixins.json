@@ -22,6 +22,7 @@
     "client.ModernPlayerArmMixin",
     "client.OptionalTrialMusicMixin",
     "client.TrialMusicManagerMixin",
+    "client.SkillWheelMouseMixin",
     "client.PounceClickMixin",
     "client.PounceMovementMixin",
     "client.FormCameraMixin",

@@ -57,6 +57,9 @@ public final class ClientModEvents {
     public static final KeyMapping OPEN_COMPANIONS = new KeyMapping(
             "key.howlingwerewolf.open_companions", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C,
             "key.categories.howlingwerewolf");
+    public static final KeyMapping OPEN_SKILL_WHEEL = new KeyMapping(
+            "key.howlingwerewolf.skill_wheel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT,
+            "key.categories.howlingwerewolf");
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
@@ -93,6 +96,7 @@ public final class ClientModEvents {
         event.register(POUNCE);
         event.register(SCENT_TRACKING);
         event.register(MOONBLOOD_SURGE);
+        event.register(OPEN_SKILL_WHEEL);
         event.register(OPEN_COMPANIONS);
         event.register(com.howlingwerewolf.hunter.client.HunterClientEvents.OPEN_HANDBOOK);
         event.register(com.howlingwerewolf.hunter.client.HunterClientEvents.SKILL_HAWKEYE);
