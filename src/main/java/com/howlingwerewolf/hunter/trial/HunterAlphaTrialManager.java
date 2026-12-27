@@ -135,7 +135,7 @@ public final class HunterAlphaTrialManager {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.overworld_only");
             return false;
         }
-        if (hasActiveTrial(player.getUUID())) {
+        if (hasActiveTrial(player.getUUID()) || HunterTrialManager.hasActiveTrial(player.getUUID())) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.already_active");
             return false;
         }

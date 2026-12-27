@@ -41,14 +41,10 @@ public final class HunterContractItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            if (HunterTrialManager.tryStart(serverPlayer, trial)) {
-                if (!serverPlayer.getAbilities().instabuild) {
-                    stack.shrink(1);
-                }
-                return InteractionResultHolder.consume(stack);
-            }
+            serverPlayer.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.trial.requires_anvil")
+                    .withStyle(ChatFormatting.AQUA), true);
             return InteractionResultHolder.fail(stack);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.pass(stack);
     }
 }

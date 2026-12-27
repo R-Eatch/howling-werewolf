@@ -2,9 +2,11 @@
 package com.howlingwerewolf.hunter.forge;
 
 import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.hunter.HunterTrialType;
 import com.howlingwerewolf.hunter.content.HunterBlockEntities;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import com.howlingwerewolf.hunter.trial.HunterTrialManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -32,12 +34,16 @@ public final class SilverForgeBlockEntity extends BlockEntity {
     public static final int PHASE_IDLE = 0;
     public static final int PHASE_ACTIVATION = 1;
     public static final int PHASE_ALPHA = 2;
+    public static final int PHASE_CONTRACT_ACTIVATION = 3;
+    public static final int PHASE_CONTRACT_BATTLE = 4;
     public static final int REQUIRED_CORES = 4;
 
     private int placedCores;
     private boolean hasAlphaBadge;
+    private int placedContract;
     private @Nullable UUID trialOwner;
     private int trialPhase = PHASE_IDLE;
+    private int activeContract;
     private int ritualTicks;
     private @Nullable UUID alphaId;
     private boolean alphaRevived;
@@ -52,8 +58,10 @@ public final class SilverForgeBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SilverForgeBlockEntity anvil) {
-        if (anvil.isTrialActive()) {
+        if (anvil.isAlphaTrialActive()) {
             HunterAlphaTrialManager.tick(anvil);
+        } else if (anvil.isContractTrialActive()) {
+            HunterTrialManager.tickAnvil(anvil);
         }
     }
 
@@ -61,21 +69,41 @@ public final class SilverForgeBlockEntity extends BlockEntity {
         com.howlingwerewolf.hunter.client.ClientHunterAlphaVisuals.trackAnvil(level, pos, state, anvil);
     }
 
+    public static ItemStack contractStack(@Nullable HunterTrialType type) {
+        if (type == null) return ItemStack.EMPTY;
+        return switch (type) {
+            case FOREST_PURGE -> new ItemStack(HunterItems.CONTRACT_FOREST_PURGE.get());
+            case TRIBE_CRACKDOWN -> new ItemStack(HunterItems.CONTRACT_TRIBE_CRACKDOWN.get());
+            case MOON_RECKONING -> new ItemStack(HunterItems.CONTRACT_MOON_RECKONING.get());
+        };
+    }
+
     public int getPlacedCores() { return placedCores; }
     public boolean hasAlphaBadge() { return hasAlphaBadge; }
-    public boolean hasAnyOfferings() { return placedCores > 0 || hasAlphaBadge; }
+    public boolean hasAlphaOfferings() { return placedCores > 0 || hasAlphaBadge; }
+    public @Nullable HunterTrialType getPlacedContract() { return HunterTrialType.byTargetTier(placedContract); }
+    public boolean hasPlacedContract() { return placedContract > 0; }
+    public @Nullable HunterTrialType getActiveContract() { return HunterTrialType.byTargetTier(activeContract); }
+    public boolean hasAnyOfferings() { return placedCores > 0 || hasAlphaBadge || placedContract > 0; }
     public boolean hasAllOfferings() { return placedCores >= REQUIRED_CORES && hasAlphaBadge; }
 
     public boolean addCore() {
-        if (isTrialActive() || placedCores >= REQUIRED_CORES) return false;
+        if (isTrialActive() || hasPlacedContract() || placedCores >= REQUIRED_CORES) return false;
         placedCores++;
         changedAndSync();
         return true;
     }
 
     public boolean placeAlphaBadge() {
-        if (isTrialActive() || hasAlphaBadge) return false;
+        if (isTrialActive() || hasPlacedContract() || hasAlphaBadge) return false;
         hasAlphaBadge = true;
+        changedAndSync();
+        return true;
+    }
+
+    public boolean placeContract(@Nullable HunterTrialType type) {
+        if (type == null || isTrialActive() || hasAnyOfferings()) return false;
+        placedContract = type.targetTier();
         changedAndSync();
         return true;
     }
@@ -83,6 +111,11 @@ public final class SilverForgeBlockEntity extends BlockEntity {
     public void consumeOfferingsForTrial() {
         placedCores = 0;
         hasAlphaBadge = false;
+        changedAndSync();
+    }
+
+    public void consumeContractForTrial() {
+        placedContract = 0;
         changedAndSync();
     }
 
@@ -96,6 +129,11 @@ public final class SilverForgeBlockEntity extends BlockEntity {
             ItemStack badge = new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get(), 1);
             hasAlphaBadge = false;
             if (!player.getInventory().add(badge)) player.drop(badge, false);
+        }
+        if (placedContract > 0) {
+            ItemStack contract = contractStack(getPlacedContract());
+            placedContract = 0;
+            if (!contract.isEmpty() && !player.getInventory().add(contract)) player.drop(contract, false);
         }
         changedAndSync();
     }
@@ -112,9 +150,20 @@ public final class SilverForgeBlockEntity extends BlockEntity {
                     worldPosition.getZ() + 0.5D, new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get(), 1));
             hasAlphaBadge = false;
         }
+        if (placedContract > 0) {
+            ItemStack contract = contractStack(getPlacedContract());
+            placedContract = 0;
+            if (!contract.isEmpty()) {
+                Containers.dropItemStack(level, worldPosition.getX() + 0.5D, worldPosition.getY() + 0.95D,
+                        worldPosition.getZ() + 0.5D, contract);
+            }
+        }
     }
 
     public boolean isTrialActive() { return trialPhase != PHASE_IDLE; }
+    public boolean isAlphaTrialActive() { return trialPhase == PHASE_ACTIVATION || trialPhase == PHASE_ALPHA; }
+    public boolean isContractTrialActive() { return trialPhase == PHASE_CONTRACT_ACTIVATION || trialPhase == PHASE_CONTRACT_BATTLE; }
+    public boolean isActivationPhase() { return trialPhase == PHASE_ACTIVATION || trialPhase == PHASE_CONTRACT_ACTIVATION; }
     public @Nullable UUID getTrialOwner() { return trialOwner; }
     public int getTrialPhase() { return trialPhase; }
     public int getRitualTicks() { return ritualTicks; }
@@ -126,6 +175,19 @@ public final class SilverForgeBlockEntity extends BlockEntity {
     public void startTrial(UUID owner) {
         trialOwner = owner;
         trialPhase = PHASE_ACTIVATION;
+        activeContract = 0;
+        ritualTicks = 0;
+        alphaId = null;
+        alphaRevived = false;
+        missingAlphaTicks = 0;
+        barrierRipples.clear();
+        changedAndSync();
+    }
+
+    public void startContractTrial(UUID owner, HunterTrialType type) {
+        trialOwner = owner;
+        trialPhase = PHASE_CONTRACT_ACTIVATION;
+        activeContract = type.targetTier();
         ritualTicks = 0;
         alphaId = null;
         alphaRevived = false;
@@ -146,6 +208,12 @@ public final class SilverForgeBlockEntity extends BlockEntity {
         changedAndSync();
     }
 
+    public void beginContractBattlePhase() {
+        if (trialPhase != PHASE_CONTRACT_ACTIVATION) return;
+        trialPhase = PHASE_CONTRACT_BATTLE;
+        changedAndSync();
+    }
+
     public void markAlphaRevived() {
         if (alphaRevived) return;
         alphaRevived = true;
@@ -155,6 +223,7 @@ public final class SilverForgeBlockEntity extends BlockEntity {
     public void resetTrial() {
         trialOwner = null;
         trialPhase = PHASE_IDLE;
+        activeContract = 0;
         ritualTicks = 0;
         alphaId = null;
         alphaRevived = false;
@@ -189,8 +258,10 @@ public final class SilverForgeBlockEntity extends BlockEntity {
         super.saveAdditional(tag, provider);
         if (placedCores > 0) tag.putInt("PlacedCores", placedCores);
         if (hasAlphaBadge) tag.putBoolean("HasAlphaBadge", true);
+        if (placedContract > 0) tag.putInt("PlacedContract", placedContract);
         if (trialOwner != null) tag.putUUID("TrialOwner", trialOwner);
         if (trialPhase != PHASE_IDLE) tag.putInt("TrialPhase", trialPhase);
+        if (activeContract > 0) tag.putInt("ActiveContract", activeContract);
         if (ritualTicks > 0) tag.putInt("RitualTicks", ritualTicks);
         if (alphaId != null) tag.putUUID("AlphaId", alphaId);
         if (alphaRevived) tag.putBoolean("AlphaRevived", true);
@@ -201,8 +272,10 @@ public final class SilverForgeBlockEntity extends BlockEntity {
         super.loadAdditional(tag, provider);
         placedCores = Math.clamp(tag.getInt("PlacedCores"), 0, REQUIRED_CORES);
         hasAlphaBadge = tag.getBoolean("HasAlphaBadge");
+        placedContract = Math.clamp(tag.getInt("PlacedContract"), 0, 3);
         trialOwner = tag.hasUUID("TrialOwner") ? tag.getUUID("TrialOwner") : null;
-        trialPhase = Math.clamp(tag.getInt("TrialPhase"), PHASE_IDLE, PHASE_ALPHA);
+        trialPhase = Math.clamp(tag.getInt("TrialPhase"), PHASE_IDLE, PHASE_CONTRACT_BATTLE);
+        activeContract = Math.clamp(tag.getInt("ActiveContract"), 0, 3);
         ritualTicks = Math.max(0, tag.getInt("RitualTicks"));
         alphaId = tag.hasUUID("AlphaId") ? tag.getUUID("AlphaId") : null;
         alphaRevived = tag.getBoolean("AlphaRevived");

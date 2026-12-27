@@ -72,7 +72,11 @@ public final class HunterAbilityService {
     public static final int SILVER_ETCH_DURATION_TICKS = 200; // 10 seconds
     private static final DustParticleOptions ETCH_DUST_1 = new DustParticleOptions(new Vector3f(0.56F, 0.90F, 1.00F), 0.90F);
     private static final DustParticleOptions ETCH_DUST_2 = new DustParticleOptions(new Vector3f(1.00F, 0.84F, 0.35F), 1.12F);
+    private static final DustParticleOptions SNARE_THROW_DUST = new DustParticleOptions(new Vector3f(0.56F, 0.92F, 0.96F), 0.95F);
+    private static final DustParticleOptions SNARE_WOLFSBANE_DUST = new DustParticleOptions(new Vector3f(0.68F, 0.44F, 0.96F), 0.85F);
 
+    private record PendingSnareThrow(ServerLevel level, UUID casterId, Vec3 start, Vec3 impact,
+                                     HunterSkillRules.SnareStats stats, long launchTick, int flightTicks) {}
     private record SnareZone(long id, ServerLevel level, Vec3 center, UUID casterId, long expiresAt, HunterSkillRules.SnareStats stats) {
         boolean contains(LivingEntity target) {
             return isInsideSnareCylinder(center, stats.radius(), target);
@@ -83,6 +87,7 @@ public final class HunterAbilityService {
     private record EtchState(ServerLevel level, int stacks, long expiresAt) {}
 
     private static long nextSnareId = 1L;
+    private static final List<PendingSnareThrow> PENDING_SNARE_THROWS = new ArrayList<>();
     private static final List<SnareZone> SNARE_ZONES = new ArrayList<>();
     private static final List<PendingBurst> PENDING_BURSTS = new ArrayList<>();
     private static final Map<LivingEntity, Map<Long, AntiHeal>> ANTI_HEAL = new WeakHashMap<>();
@@ -103,11 +108,12 @@ public final class HunterAbilityService {
         return Math.abs(target.getY() - center.y) <= SNARE_VERTICAL_HALF_HEIGHT;
     }
 
-    /** Clears all active snare zones, pending bursts, anti-heal sources, and cast throttle belonging to {@code casterId}. */
+    /** Clears all active snare zones, in-flight snare throws, pending bursts, anti-heal sources, and cast throttle belonging to {@code casterId}. */
     public static void clearCaster(UUID casterId) {
         if (casterId == null) return;
         LAST_CAST_TICK.remove(casterId);
         PENDING_BURSTS.removeIf(b -> casterId.equals(b.attackerId));
+        PENDING_SNARE_THROWS.removeIf(t -> casterId.equals(t.casterId));
         List<Long> removedZoneIds = new ArrayList<>();
         Iterator<SnareZone> it = SNARE_ZONES.iterator();
         while (it.hasNext()) {
@@ -127,9 +133,10 @@ public final class HunterAbilityService {
         }
     }
 
-    /** Removes active Silver Snare zones owned by {@code casterId} (used when SILVER_SNARE becomes locked by config). */
+    /** Removes active Silver Snare zones and in-flight throws owned by {@code casterId} (used when SILVER_SNARE becomes locked by config). */
     public static void clearCasterSnares(UUID casterId) {
         if (casterId == null) return;
+        PENDING_SNARE_THROWS.removeIf(t -> casterId.equals(t.casterId));
         List<Long> removedZoneIds = new ArrayList<>();
         Iterator<SnareZone> it = SNARE_ZONES.iterator();
         while (it.hasNext()) {
@@ -157,12 +164,22 @@ public final class HunterAbilityService {
         return st.stacks;
     }
 
-    /** Returns how many active Silver Snare zones currently belong to {@code casterId}. */
+    /** Returns how many active deployed Silver Snare zones currently belong to {@code casterId}. */
     public static int activeSnareCount(UUID casterId) {
         if (casterId == null) return 0;
         int count = 0;
         for (SnareZone zone : SNARE_ZONES) {
             if (casterId.equals(zone.casterId)) count++;
+        }
+        return count;
+    }
+
+    /** Returns how many Silver Snare throws are currently arcing mid-air for {@code casterId}. */
+    public static int pendingSnareThrowCount(UUID casterId) {
+        if (casterId == null) return 0;
+        int count = 0;
+        for (PendingSnareThrow thr : PENDING_SNARE_THROWS) {
+            if (casterId.equals(thr.casterId)) count++;
         }
         return count;
     }
@@ -212,6 +229,7 @@ public final class HunterAbilityService {
     }
 
     public static void clearActiveEffects() {
+        PENDING_SNARE_THROWS.clear();
         SNARE_ZONES.clear();
         PENDING_BURSTS.clear();
         ANTI_HEAL.clear();
@@ -302,14 +320,32 @@ public final class HunterAbilityService {
         data.startSnare(now);
         HunterNetwork.sendCue(player, HunterNetwork.Cue.SILVER_SNARE);
         ServerLevel level = player.serverLevel();
-        Vec3 eye = player.getEyePosition();
+        Vec3 start = SnareTargeting.throwStart(player);
         Vec3 impact = SnareTargeting.resolveServerTarget(player, requestedTarget);
+        int flightTicks = SnareTargeting.flightTicks(start, impact);
         double radius = stats.radius();
+        int snareDur = stats.durationTicks();
 
-        for (int i = 1; i <= 12; i++) {
-            Vec3 p = eye.lerp(impact, i / 12.0D);
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 0.9F, 1.15F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.55F, 1.65F);
+        level.sendParticles(SNARE_THROW_DUST, start.x, start.y, start.z, 6, 0.12, 0.12, 0.12, 0.02);
+
+        PENDING_SNARE_THROWS.add(new PendingSnareThrow(level, player.getUUID(), start, impact, stats, now, flightTicks));
+        HunterNetwork.sendVisual(player, new HunterSkillVisualPacket(
+                player.getId(), HunterSkillVisualPacket.Kind.SILVER_SNARE_ZONE,
+                start, impact, (float) radius, data.getTierLevel(), stats.level(), flightTicks + snareDur));
+        player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.snare_cast")
+                .withStyle(ChatFormatting.DARK_AQUA), true);
+    }
+
+    private static void deploySnareZone(PendingSnareThrow thr, long now) {
+        ServerLevel level = thr.level;
+        Vec3 impact = thr.impact;
+        double radius = thr.stats.radius();
+        int snareDur = thr.stats.durationTicks();
+
         for (int i = 0; i < 6; i++) {
             double a = i * (Mth.TWO_PI / 6.0D);
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
@@ -318,11 +354,11 @@ public final class HunterAbilityService {
         }
         level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.SPLASH_POTION_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
         level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.1F, 1.4F);
-        int snareDur = stats.durationTicks();
+
         int casterZones = 0;
         int oldestIdx = -1;
         for (int i = 0; i < SNARE_ZONES.size(); i++) {
-            if (SNARE_ZONES.get(i).casterId.equals(player.getUUID())) {
+            if (SNARE_ZONES.get(i).casterId.equals(thr.casterId)) {
                 if (oldestIdx < 0) oldestIdx = i;
                 casterZones++;
             }
@@ -330,12 +366,7 @@ public final class HunterAbilityService {
         if (casterZones >= MAX_ACTIVE_SNARES_PER_CASTER && oldestIdx >= 0) {
             SNARE_ZONES.remove(oldestIdx);
         }
-        SNARE_ZONES.add(new SnareZone(nextSnareId++, level, impact, player.getUUID(), now + snareDur, stats));
-        HunterNetwork.sendVisual(player, new HunterSkillVisualPacket(
-                player.getId(), HunterSkillVisualPacket.Kind.SILVER_SNARE_ZONE,
-                eye.add(player.getLookAngle().scale(0.6)), impact, (float) radius, data.getTierLevel(), stats.level(), snareDur));
-        player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.snare_cast")
-                .withStyle(ChatFormatting.DARK_AQUA), true);
+        SNARE_ZONES.add(new SnareZone(nextSnareId++, level, impact, thr.casterId, now + snareDur, thr.stats));
     }
 
     private static void castMoonJudgment(ServerPlayer player, HunterData data, long now) {
@@ -490,6 +521,25 @@ public final class HunterAbilityService {
                 long cadence = remaining < 40L ? 8L : 4L;
                 if (now % cadence == 0L) {
                     renderSilverEtchVfx(st.level, marked, st.stacks, now);
+                }
+            }
+        }
+
+        // 2b. Advance in-flight Silver Snare parabolic throws and deploy ground zones upon landing.
+        if (!PENDING_SNARE_THROWS.isEmpty()) {
+            Iterator<PendingSnareThrow> thrIt = PENDING_SNARE_THROWS.iterator();
+            while (thrIt.hasNext()) {
+                PendingSnareThrow thr = thrIt.next();
+                long now = thr.level.getGameTime();
+                long elapsed = now - thr.launchTick;
+                if (elapsed >= thr.flightTicks) {
+                    thrIt.remove();
+                    deploySnareZone(thr, now);
+                } else if (elapsed > 0) {
+                    double t = (double) elapsed / thr.flightTicks;
+                    Vec3 pos = SnareTargeting.arcPoint(thr.start, thr.impact, t);
+                    thr.level.sendParticles(SNARE_THROW_DUST, pos.x, pos.y, pos.z, 2, 0.05, 0.05, 0.05, 0.01);
+                    thr.level.sendParticles(SNARE_WOLFSBANE_DUST, pos.x, pos.y, pos.z, 1, 0.08, 0.08, 0.08, 0.01);
                 }
             }
         }

@@ -315,12 +315,29 @@ public final class HunterCommands {
 
     private static int startTrial(CommandContext<CommandSourceStack> ctx, ServerPlayer target, HunterTrialType trial) {
         if (!requirePathEnabled(ctx) || !compatibleTarget(ctx, target)) return 0;
-        boolean started = HunterTrialManager.tryStart(target, trial, true);
+        if (!HunterTrialManager.canStartHere(target, trial, true)) return 0;
+        BlockPos found = findNearbyAnvil(target);
+        BlockPos anvilPos = found != null ? found : target.blockPosition().relative(target.getDirection(), 2);
+        if (found == null) {
+            var level = target.serverLevel();
+            if (!level.isInWorldBounds(anvilPos) || !level.getWorldBorder().isWithinBounds(anvilPos)
+                    || !level.isEmptyBlock(anvilPos)
+                    || !level.setBlockAndUpdate(anvilPos, HunterBlocks.SILVER_FORGE_ANVIL.get().defaultBlockState())) {
+                ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.command.anvil_blocked"));
+                return 0;
+            }
+        }
+        if (!(target.serverLevel().getBlockEntity(anvilPos) instanceof SilverForgeBlockEntity anvil)) {
+            ctx.getSource().sendFailure(Component.literal("No Silver-Oath Tempering Anvil block entity found."));
+            return 0;
+        }
+        boolean started = HunterTrialManager.tryStart(target, anvil, trial, true);
         if (!started) {
             ctx.getSource().sendFailure(Component.literal("Could not start trial " + trial.id() + " for " + target.getGameProfile().getName()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("Started trial " + trial.id() + " for " + target.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.literal("Started trial " + trial.id() + " at "
+                + anvilPos.toShortString() + " for " + target.getGameProfile().getName()), true);
         return 1;
     }
 
