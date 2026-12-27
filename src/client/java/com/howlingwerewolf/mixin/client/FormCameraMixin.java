@@ -54,8 +54,9 @@ abstract class FormCameraMixin {
     private void howling$skillMotion(Camera camera, float yaw, float pitch, Operation<Void> original,
                                      @Local(argsOnly = true) float partialTick) {
         var motion = ClientSkillScreenEffects.cameraMotion(camera, partialTick);
-        howling$roll = motion.roll();
-        original.call(camera, yaw, pitch + motion.pitch());
+        float hunterShake = com.howlingwerewolf.hunter.client.HunterSkillVisuals.cameraShake(camera, partialTick);
+        howling$roll = motion.roll() + hunterShake * 0.28F;
+        original.call(camera, yaw, pitch + motion.pitch() + hunterShake);
         howling$applyRoll(howling$roll);
     }
 

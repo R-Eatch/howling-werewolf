@@ -54,11 +54,13 @@ public final class ClientEvents {
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
             dimensionResyncTicks = -1;
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.onLogout();
             secondDimensionResyncTicks = -1;
             return;
         }
         if (!ClientPlayNetworking.canSend(RequestWerewolfSyncPacket.TYPE)) return;
 
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.tick(minecraft);
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
@@ -111,7 +113,7 @@ public final class ClientEvents {
         }
     }
 
-    static void useBloodyBite() {
+    public static void useBloodyBite() {
         Minecraft minecraft = Minecraft.getInstance();
         int targetId = minecraft.hitResult instanceof EntityHitResult hit
                 && hit.getEntity() instanceof LivingEntity ? hit.getEntity().getId() : -1;

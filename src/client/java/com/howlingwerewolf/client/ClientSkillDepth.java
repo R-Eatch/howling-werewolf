@@ -68,6 +68,7 @@ final class ClientSkillDepth {
 
     private static void drawEffects(WorldRenderContext context, float partialTick) {
         ClientSkillVisuals.draw(context, partialTick);
+        com.howlingwerewolf.hunter.client.HunterClientEvents.drawWorld(context, partialTick);
         SkillPostFrame.renderAfterLevel(context);
     }
 

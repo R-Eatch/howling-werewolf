@@ -45,7 +45,10 @@ final class HunterCrossbowGoal extends Goal {
 
         long now = hunter.level().getGameTime();
         if (hunter.isUsingItem()) {
-            if (hunter.getTicksUsingItem() >= CrossbowItem.getChargeDuration(stack, hunter)) {
+            int duration = stack.getItem() instanceof com.howlingwerewolf.content.HunterCrossbowItem
+                    ? com.howlingwerewolf.content.HunterCrossbowItem.chargeTicks(stack, hunter)
+                    : CrossbowItem.getChargeDuration(stack, hunter);
+            if (hunter.getTicksUsingItem() >= duration) {
                 hunter.releaseUsingItem();
                 fireAt = now + 10 + hunter.getRandom().nextInt(11);
             }

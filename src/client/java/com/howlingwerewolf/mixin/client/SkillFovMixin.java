@@ -29,6 +29,8 @@ abstract class SkillFovMixin {
 
     @ModifyReturnValue(method = "getFov", at = @At("RETURN"))
     private double howling$skillFov(double base, Camera camera, float partialTick, boolean configured) {
-        return configured && !panoramicMode ? ClientMoonfall.fov(ClientSkillScreenEffects.fov(base, camera, partialTick), camera) : base;
+        if (!configured || panoramicMode) return base;
+        double fov = ClientMoonfall.fov(ClientSkillScreenEffects.fov(base, camera, partialTick), camera);
+        return com.howlingwerewolf.hunter.client.HunterSkillVisuals.fov(fov, camera, partialTick);
     }
 }

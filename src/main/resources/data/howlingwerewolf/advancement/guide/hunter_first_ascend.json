@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_first_temper",
+  "display": {
+    "icon": { "id": "howlingwerewolf:silver_sword" },
+    "title": { "translate": "advancement.howlingwerewolf.hunter_first_ascend.title" },
+    "description": { "translate": "advancement.howlingwerewolf.hunter_first_ascend.desc" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

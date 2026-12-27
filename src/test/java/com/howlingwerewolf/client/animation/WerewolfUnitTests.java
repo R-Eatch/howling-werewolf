@@ -95,7 +95,8 @@ final class WerewolfUnitTests {
         combatAnimationChoreography();
         noCooldownDebugMode();
         animationResourcePaths();
-        System.out.println("32 werewolf unit checks passed");
+        com.howlingwerewolf.hunter.HunterUnitTests.run();
+        System.out.println("33 werewolf + hunter unit checks passed");
     }
 
     private static void combatAnimationChoreography() {
@@ -423,7 +424,7 @@ final class WerewolfUnitTests {
     }
 
     private static void trialPackets() {
-        equal("37", ModNetwork.PROTOCOL, "Fabric network protocol");
+        equal("44", ModNetwork.PROTOCOL, "Fabric network protocol");
         var data = new WerewolfData();
         data.setTrialStage(2);
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
@@ -894,7 +895,7 @@ final class WerewolfUnitTests {
         var en = json("lang/en_us.json");
         var zh = json("lang/zh_cn.json");
         equal(en.keySet(), zh.keySet(), "Bilingual key parity");
-        equal(858, en.size(), "Bilingual key count");
+        equal(1247, en.size(), "Bilingual key count");
         String levelScaling = "screen.howlingwerewolf.info.level_scaling";
         equal("Each level increases both your claw damage and natural damage reduction.",
                 en.get(levelScaling).getAsString(), "English level scaling guide");

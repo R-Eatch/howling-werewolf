@@ -1,0 +1,16 @@
+{
+  "parent": "howlingwerewolf:guide/hunter_alpha_slayer",
+  "display": {
+    "icon": { "id": "howlingwerewolf:silver_sword" },
+    "title": { "translate": "advancement.howlingwerewolf.hunter_tier4_weapon.title" },
+    "description": { "translate": "advancement.howlingwerewolf.hunter_tier4_weapon.desc" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["complete"]]
+}

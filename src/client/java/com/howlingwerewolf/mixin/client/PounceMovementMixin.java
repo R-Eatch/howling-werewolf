@@ -13,6 +13,7 @@ abstract class PounceMovementMixin extends Input {
     @Inject(method = "tick", at = @At("TAIL"))
     private void howling$keepPounceTrajectory(boolean sneaking, float multiplier, CallbackInfo event) {
         com.howlingwerewolf.client.ClientFeralMovement.move(net.minecraft.client.Minecraft.getInstance(), this);
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.modifyMovement(this);
         if (!ClientPouncePose.flyingLocally()) return;
         forwardImpulse = 0;
         leftImpulse = 0;

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.mixin;
 
+import com.howlingwerewolf.combat.AlphaIntimidationService;
 import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,7 +22,9 @@ abstract class MobMixin {
     @ModifyVariable(method = "setTarget", at = @At("HEAD"), argsOnly = true)
     private LivingEntity howling$companionTarget(LivingEntity target) {
         // Replacing with null clears an old target when a companion is passively following.
-        return WerewolfCompanionEntity.ignoresFollowingCompanion((Mob) (Object) this, target) ? null : target;
+        Mob mob = (Mob) (Object) this;
+        if (WerewolfCompanionEntity.ignoresFollowingCompanion(mob, target)) return null;
+        return AlphaIntimidationService.filterTarget(mob, target);
     }
 
     @Inject(method = "tick", at = @At("TAIL"))

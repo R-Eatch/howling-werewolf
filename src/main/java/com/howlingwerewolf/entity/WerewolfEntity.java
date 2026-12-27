@@ -4,6 +4,9 @@ import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfSkin;
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
+import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -53,6 +56,7 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
 
     private boolean summonedByAlpha;
     private UUID alphaOwner;
+    private BlockPos hunterAlphaTrialCenter;
 
     public WerewolfEntity(EntityType<? extends WerewolfEntity> type, Level level) {
         super(type, level);
@@ -143,6 +147,10 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
         if (target != null) setTarget(target);
     }
 
+    public void setHunterAlphaTrialCenter(BlockPos center) {
+        hunterAlphaTrialCenter = center.immutable();
+    }
+
     private void refreshSummonedEffects() {
         if (!summonedByAlpha) return;
         addEffect(new MobEffectInstance(MobEffects.GLOWING, SUMMONED_EFFECT_DURATION, 0,
@@ -157,8 +165,13 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     public void aiStep() {
         super.aiStep();
         NpcAppearanceData.refresh(this, APPEARANCE);
-        if (!level().isClientSide && summonedByAlpha && tickCount % (20 * 60 * 5) == 0) {
-            refreshSummonedEffects();
+        if (summonedByAlpha && level() instanceof ServerLevel server && tickCount % 20 == 0) {
+            if (hunterAlphaTrialCenter != null
+                    && HunterAlphaTrialManager.isOrphaned(server, hunterAlphaTrialCenter, alphaOwner)) {
+                discard();
+                return;
+            }
+            if (tickCount % (20 * 60 * 5) == 0) refreshSummonedEffects();
         }
     }
 
@@ -224,6 +237,9 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
         NpcAppearanceData.save(this, APPEARANCE, tag);
         if (summonedByAlpha) tag.putBoolean("AlphaCoat", true);
         if (alphaOwner != null) tag.putUUID("AlphaOwner", alphaOwner);
+        if (hunterAlphaTrialCenter != null) {
+            tag.putLong(HunterAlphaTrialManager.HUNTER_ALPHA_TAG, hunterAlphaTrialCenter.asLong());
+        }
     }
 
     @Override
@@ -231,6 +247,8 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
         super.readAdditionalSaveData(tag);
         summonedByAlpha = tag.getBoolean("SummonedByAlpha");
         alphaOwner = tag.hasUUID("AlphaOwner") ? tag.getUUID("AlphaOwner") : null;
+        hunterAlphaTrialCenter = tag.contains(HunterAlphaTrialManager.HUNTER_ALPHA_TAG, net.minecraft.nbt.Tag.TAG_LONG)
+                ? BlockPos.of(tag.getLong(HunterAlphaTrialManager.HUNTER_ALPHA_TAG)) : null;
         xpReward = summonedByAlpha ? 0 : 10;
         // Alpha summons saved before 1.3.5 lack AlphaCoat and stay Ashen; newer ones keep their Alpha's coat.
         NpcAppearanceData.load(this, APPEARANCE, tag, summonedByAlpha && !tag.getBoolean("AlphaCoat"));

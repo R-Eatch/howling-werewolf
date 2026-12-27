@@ -2,6 +2,12 @@
 package com.howlingwerewolf;
 import com.howlingwerewolf.content.*;
 import com.howlingwerewolf.event.*;
+import com.howlingwerewolf.hunter.content.HunterBlockEntities;
+import com.howlingwerewolf.hunter.content.HunterBlocks;
+import com.howlingwerewolf.hunter.content.HunterItems;
+import com.howlingwerewolf.hunter.forge.HunterMenus;
+import com.howlingwerewolf.hunter.gear.HunterDataComponents;
+import com.howlingwerewolf.hunter.network.HunterNetwork;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.capability.ModAttachments;
 import com.mojang.logging.LogUtils;
@@ -26,6 +32,7 @@ public final class HowlingWerewolf implements ModInitializer {
                 .register((server, manager, success) -> {
                     if (success) {
                         HWConfig.load();
+                        FabricEvents.reloadHunterConfig(server);
                         for (var player : server.getPlayerList().getPlayers()) {
                             com.howlingwerewolf.capability.WerewolfApi.get(player).ifPresent(data -> ModNetwork.sync(player, data));
                         }
@@ -41,11 +48,24 @@ public final class HowlingWerewolf implements ModInitializer {
         com.howlingwerewolf.content.DoubleLootCount.register();
         ModSounds.initialize();
         ModAttachments.initialize();
+        HunterDataComponents.initialize();
+        HunterBlocks.initialize();
+        HunterItems.initialize();
+        HunterBlockEntities.initialize();
+        HunterMenus.initialize();
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ModRegistry.id("main"), FabricItemGroup.builder()
             .title(Component.translatable("itemGroup.howlingwerewolf"))
             .icon(() -> new ItemStack(ModItems.MOONBANE_PEARL.get()))
             .displayItems((parameters, output) -> {
                 ModItems.ITEMS_LIST.forEach(item -> output.accept(item.get()));
+                output.accept(HunterBlocks.SILVER_FORGE_ANVIL.get());
+                output.accept(HunterItems.WOLF_FANG.get());
+                output.accept(HunterItems.ECLIPSE_SILVER_CORE.get());
+                output.accept(HunterItems.LUNAR_QUENCH_DUST.get());
+                output.accept(HunterItems.SILVER_REPAIR_KIT.get());
+                output.accept(HunterItems.CONTRACT_FOREST_PURGE.get());
+                output.accept(HunterItems.CONTRACT_TRIBE_CRACKDOWN.get());
+                output.accept(HunterItems.CONTRACT_MOON_RECKONING.get());
                 output.accept(ModBlocks.SILVER_ORE.get()); output.accept(ModBlocks.DEEPSLATE_SILVER_ORE.get());
                 output.accept(ModBlocks.WOLFSBANE.get()); output.accept(ModBlocks.RITUAL_ALTAR.get());
                 output.accept(ModBlocks.CENTRAL_RITUAL_ALTAR.get());
@@ -53,11 +73,13 @@ public final class HowlingWerewolf implements ModInitializer {
         addToVanillaCreativeTabs();
         ModEntityEvents.register();
         ModNetwork.register();
+        HunterNetwork.register();
         com.howlingwerewolf.moonfall.MoonfallRitual.register();
         FabricEvents.register();
         com.howlingwerewolf.companion.CompanionEvents.register();
-        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
-            com.howlingwerewolf.command.WerewolfCommands.register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> {
+            com.howlingwerewolf.command.WerewolfCommands.register(dispatcher);
+        });
     }
 
     /** Fabric pages modded tabs after the vanilla ones, so the first page also lists every item by category. */

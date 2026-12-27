@@ -2,7 +2,7 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.7.0 on Fabric 1.21.1. The K progression screen shows your level, ranks and skill bonuses. Related switches and multipliers live in [the common configuration](CONFIG.md#gameplay-gameplay).
+These values apply to Howling Werewolf 1.8.2 on Fabric 1.21.1. The K progression screen shows your level, ranks and skill bonuses. Related switches and multipliers live in [the common configuration](CONFIG.md#gameplay-gameplay).
 
 ## Claw damage
 
@@ -10,17 +10,17 @@ You need an empty main hand to use claws in Werewolf, Quadruped Wolf or Beast fo
 
 | Component | Calculation |
 |---|---|
-| Empty-hand attack attribute | `(4 + floor(level / 5)) × (1 + 0.30 × Claw Damage rank) × gameplay.werewolfClawDamageMultiplier` before other attribute modifiers. Vanilla attack recharge, critical hits and the form's melee modifier still apply. |
+| Empty-hand attack attribute | `(4 + floor(level / 5)) × (1 + 0.30 × Claw Damage rank) × werewolfClawDamageMultiplier` before other attribute modifiers. Vanilla attack recharge, critical hits and the form's melee modifier still apply. |
 | Long Claws | Each nearby eligible target receives half of the primary claw's pre-mitigation damage with Moonrend removed. The secondary target applies its own armor and other damage reductions. |
 | Bloody Bite | `Current empty-hand attack attribute × form melee modifier × 1.8`. |
-| Feral Leap | `7 × Claw Damage skill multiplier × gameplay.werewolfClawDamageMultiplier` as a normal Werewolf and the same formula with base `10` as a Beast. Quadruped Wolf landings apply Slowness. |
+| Feral Leap | `7 × Claw Damage skill multiplier × werewolfClawDamageMultiplier` as a normal Werewolf and the same formula with base `10` as a Beast. Quadruped Wolf landings apply Slowness. |
 | Moonrend Claws | An additional `0.6% × rank` of the primary target's maximum health, calculated independently of the server claw multiplier. |
 
 The server multiplier defaults to `1.0` and accepts values from `0.1` to `10.0`. It is read again on attack and attribute refresh. Beast void melee inherits the empty-hand attribute before the damage type changes. Holding a weapon removes the claw attribute modifier.
 
 ## Instinct
 
-Instinct runs from `0` to `100` (configured under `instinct.*`). With level progress `P = (level − 1) / (effective maximum − 1)` (`0` when the cap is `1`), the effective gain multiplier is `gainMultiplier × (1 − 0.6P)`, multiplied by `0.8` after defeating the Alpha and by `1.5` during Overworld full-moon nights. Recovery rates and stage durations are fixed.
+Instinct runs from `0` to `100` (configured under `[instinct]`). With level progress `P = (level − 1) / (effective maximum − 1)` (`0` when the cap is `1`), the effective gain multiplier is `gainMultiplier × (1 − 0.6P)`, multiplied by `0.8` after defeating the Alpha and by `1.5` during Overworld full-moon nights. Recovery rates and stage durations are fixed.
 
 ### Gain and recovery
 
@@ -46,7 +46,7 @@ Instinct runs from `0` to `100` (configured under `instinct.*`). With level prog
 
 ## Full Moon rules and Full Moon's Might
 
-On Overworld full-moon nights (moon phase `0`, `dayTime % 24000` in `13000–22999`), werewolves are forced to transform and—when `fullMoon.* enableFullMoonBuff = true`—transformed players receive fixed **Full Moon's Might** bonuses:
+On Overworld full-moon nights (moon phase `0`, `dayTime % 24000` in `13000–22999`), werewolves are forced to transform and—when `[fullMoon] enableFullMoonBuff = true`—transformed players receive fixed **Full Moon's Might** bonuses:
 
 | Effect | Value / Rule |
 |---|---|

@@ -2,6 +2,9 @@
 package com.howlingwerewolf.mixin;
 
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
+import com.howlingwerewolf.hunter.siege.VillageSiegeManager;
+import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import com.howlingwerewolf.hunter.trial.HunterTrialManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.portal.DimensionTransition;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +16,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class TrialMobDimensionMixin {
     @Inject(method = "changeDimension", at = @At("HEAD"), cancellable = true)
     private void howling$stayInTrialDimension(DimensionTransition transition, CallbackInfoReturnable<Entity> cir) {
-        if (StageTrialEncounters.isTrialMob((Entity) (Object) this)) cir.setReturnValue(null);
+        Entity entity = (Entity) (Object) this;
+        if (StageTrialEncounters.isTrialMob(entity) || HunterTrialManager.keepsInDimension(entity)
+                || HunterAlphaTrialManager.keepsInDimension(entity) || VillageSiegeManager.keepsInDimension(entity)) {
+            cir.setReturnValue(null);
+        }
     }
 }

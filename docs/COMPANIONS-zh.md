@@ -1,6 +1,6 @@
 # 随从指南
 
-适用于 Minecraft 1.21.1 / Fabric Loader 0.16.14 / Fabric API 0.116.4+1.21.1 / Java 21，Howling Werewolf 1.7.0。客户端和服务端需要安装相同版本。[English](COMPANIONS.md)
+适用于 Minecraft 1.21.1 / Fabric Loader 0.16.14 / Fabric API 0.116.4+1.21.1 / Java 21，Howling Werewolf 1.8.2。客户端和服务端需要安装相同版本。[English](COMPANIONS.md)
 
 配套资料：[狩猎与交易表](COMPANION-TABLES-zh.md)
 
@@ -121,7 +121,7 @@
 
 走不到跟前的容器只要在整理距离以内，随从会站在原地伸手整理，不再跳过。
 
-保护检查包括原版出生点保护、访问规则，以及 Fabric 的右键交互事件。领地插件是否经过这个事件要看插件本身，建议实际试一下。
+保护检查包括原版出生点保护、访问规则，以及 NeoForge 的右键交互事件。领地插件是否经过这个事件要看插件本身，建议实际试一下。
 
 ### 暂停与多人
 
@@ -156,15 +156,14 @@
 
 ## 服务器设置
 
-`config/howlingwerewolf-common.json`：
+`config/howlingwerewolf-common.toml`：
 
-```json
-{
-  "gameplay.enableCompanions": true,
-  "gameplay.enableCompanionSorting": true,
-  "gameplay.companionSortingReach": 32,
-  "gameplay.npcModelSet": "modern"
-}
+```toml
+[gameplay]
+enableCompanions = true
+enableCompanionSorting = true
+companionSortingReach = 32
+npcModelSet = "modern"
 ```
 
 - `enableCompanions = false`：停用仪式、交易、招募、背包和所有随从操作，实体收起，档案和物品保留，狩猎与休整计时暂停。窗口仍可查看并显示提示。“狼群誓约”暂停加点，已学等级保留。其他狼人玩法照常。
@@ -182,6 +181,6 @@
 
 ## 数据与联机
 
-每名随从有独立 UUID 并绑定主人 UUID，档案保存在存档的 `data/howlingwerewolf_companions.dat`，玩家死亡或实体替换后依然完整。世界里的实体是档案的投影，背包只保存在档案里；召回时先确认新实体成功加入世界，再切换过去。
+每名随从有独立 UUID 并绑定主人 UUID，档案保存在存档的 `data/howlingwerewolf/companions.dat`，玩家死亡或实体替换后依然完整。世界里的实体是档案的投影，背包只保存在档案里；召回时先确认新实体成功加入世界，再切换过去。
 
 客户端只发送动作、随从 UUID 和长度受限的参数，归属、费用、时间和奖励都由服务端校验和计算。管理信息和对白只发给主人，外观和名字通过实体追踪同步给附近玩家。

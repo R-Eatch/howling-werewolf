@@ -22,6 +22,9 @@ abstract class ItemInHandRendererMixin {
         if (hand == InteractionHand.MAIN_HAND && ClientEvents.renderWerewolfHand(
                 player, renderedStack, partialTick, swing, equipProgress, pose, buffers, light)) {
             ci.cancel();
+        } else {
+            com.howlingwerewolf.hunter.client.animation.HunterClientAnimator.applyFirstPersonPose(
+                    player, hand, renderedStack, pose, partialTick);
         }
     }
 }

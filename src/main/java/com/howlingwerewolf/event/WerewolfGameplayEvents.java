@@ -43,6 +43,7 @@ public final class WerewolfGameplayEvents {
             PounceAbility.tick(player, data);
             WerewolfSurvivalRules.processTotemExperience(player, data);
             WolfSpiritAbility.tick(player, data);
+            com.howlingwerewolf.combat.AlphaIntimidationService.tick(player, data);
             if (data.hasDefeatedAlpha() && data.getLevel() >= 20 && player.tickCount % 20 == 0) {
                 WerewolfGuide.lastAlpha(player);
             }

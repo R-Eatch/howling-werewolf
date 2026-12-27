@@ -29,7 +29,7 @@ public final class ModItems {
     public static final Supplier<Item> WEREWOLF_POTION = ITEMS.register("werewolf_potion", WerewolfPotionItem::new);
     public static final Supplier<Item> ALPHA_WEREWOLF_BADGE = ITEMS.register("alpha_werewolf_badge",
             AlphaWerewolfBadgeItem::new);
-    public static final Supplier<Item> SILVER_SWORD = ITEMS.registerItem("silver_sword", props -> new SwordItem(Tiers.IRON,
+    public static final Supplier<Item> SILVER_SWORD = ITEMS.registerItem("silver_sword", props -> new SilverSwordItem(Tiers.IRON,
             props.attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4F))));
     public static final Supplier<Item> HUNTER_CROSSBOW = ITEMS.registerItem("hunter_crossbow", HunterCrossbowItem::new);
     public static final Supplier<Item> WEREWOLF_SPAWN_EGG = ITEMS.registerItem("werewolf_spawn_egg",

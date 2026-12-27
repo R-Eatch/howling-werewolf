@@ -3,6 +3,8 @@ package com.howlingwerewolf.entity;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModEntities;
+import com.howlingwerewolf.hunter.ability.HunterAbilityService;
+import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.ChatFormatting;
@@ -72,6 +74,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     private int pendingForcedSummons;
     private int nextAllowedDamageTick;
     private boolean revived;
+    private boolean hunterTrial;
 
     public AlphaWerewolfEntity(EntityType<? extends AlphaWerewolfEntity> type, Level level) {
         super(type, level);
@@ -114,7 +117,8 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10,
                 true, false, entity -> entity instanceof Player player && !player.isCreative()
                 && !player.isSpectator()
-                && WerewolfApi.get(player).map(data -> data.isWerewolf()).orElse(false)));
+                && ((hunterTrial && player.getUUID().equals(trialOwner))
+                || WerewolfApi.get(player).map(data -> data.isWerewolf()).orElse(false))));
     }
 
     @Override
@@ -152,6 +156,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     }
 
     public void configureForTrial(UUID owner, BlockPos center) {
+        hunterTrial = false;
         trialOwner = owner;
         trialCenter = center.immutable();
         applyDifficultyScaling(level().getDifficulty());
@@ -162,6 +167,31 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         setCustomName(Component.translatable("entity.howlingwerewolf.alpha_werewolf"));
         setCustomNameVisible(true);
         setPersistenceRequired();
+    }
+
+    /** Configures the real Alpha Werewolf as the Silver-Oath Tempering Anvil Alpha Trial boss. */
+    public void configureForHunterTrial(UUID owner, BlockPos center, Component title) {
+        hunterTrial = true;
+        trialOwner = owner;
+        trialCenter = center.immutable();
+        Difficulty diff = level().getDifficulty();
+        double maxHealth = diff == Difficulty.HARD ? 410.0D : diff == Difficulty.EASY ? 260.0D : 350.0D;
+        double attackDamage = diff == Difficulty.HARD ? 23.0D : diff == Difficulty.EASY ? 16.0D : 19.0D;
+        setAttributeBase(Attributes.MAX_HEALTH, maxHealth);
+        setAttributeBase(Attributes.ATTACK_DAMAGE, attackDamage);
+        setAttributeBase(Attributes.ARMOR, 10.0D);
+        setHealth(getMaxHealth());
+        addPermanentCombatEffects();
+        pendingForcedSummons = 1;
+        nextSummonTick = tickCount + 20 * 8;
+        bossBar.setName(title);
+        setCustomName(title);
+        setCustomNameVisible(true);
+        setPersistenceRequired();
+    }
+
+    public boolean isHunterTrialAlpha() {
+        return hunterTrial;
     }
 
     public UUID getTrialOwner() {
@@ -189,6 +219,11 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         super.aiStep();
         NpcAppearanceData.refresh(this, APPEARANCE);
         if (level().isClientSide) return;
+        if (hunterTrial && tickCount % 20 == 0 && level() instanceof ServerLevel server
+                && HunterAlphaTrialManager.isOrphaned(server, trialCenter, getUUID())) {
+            discard();
+            return;
+        }
         if (tickCount % NATURAL_HEAL_INTERVAL == 0 && getHealth() < getMaxHealth()) {
             heal(NATURAL_HEAL_AMOUNT);
         }
@@ -253,11 +288,32 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     }
 
     private void performTeleportStrike(LivingEntity target) {
-        Vec3 behind = target.getLookAngle().multiply(-2.0D, 0.0D, -2.0D);
-        double x = target.getX() + behind.x;
-        double z = target.getZ() + behind.z;
-        double y = target.getY();
-        teleportTo(x, y, z);
+        Vec3 look = new Vec3(target.getLookAngle().x, 0.0D, target.getLookAngle().z);
+        if (look.lengthSqr() < 1e-4) look = new Vec3(0.0D, 0.0D, 1.0D);
+        look = look.normalize();
+        Vec3 right = new Vec3(-look.z, 0.0D, look.x);
+        Vec3[] candidates = {
+                target.position().subtract(look.scale(2.2D)),
+                target.position().subtract(look.scale(1.9D)).add(right.scale(1.6D)),
+                target.position().subtract(look.scale(1.9D)).subtract(right.scale(1.6D)),
+                target.position().add(right.scale(2.2D)),
+                target.position().subtract(right.scale(2.2D)),
+                target.position().add(look.scale(2.0D))
+        };
+        double destX = target.getX() - look.x * 2.0D;
+        double destY = target.getY();
+        double destZ = target.getZ() - look.z * 2.0D;
+        for (Vec3 c : candidates) {
+            BlockPos below = BlockPos.containing(c.x, destY - 0.5D, c.z);
+            if (!level().getBlockState(below).isSolidRender(level(), below)) continue;
+            net.minecraft.world.phys.AABB moved = getBoundingBox().move(c.x - getX(), destY - getY(), c.z - getZ());
+            if (level().noCollision(this, moved)) {
+                destX = c.x;
+                destZ = c.z;
+                break;
+            }
+        }
+        teleportTo(destX, destY, destZ);
         getLookControl().setLookAt(target, 60.0F, 60.0F);
         swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         float damage = (float)getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.25F;
@@ -282,6 +338,9 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
             minion.moveTo(getX() + Math.cos(angle) * 2.5D, getY(),
                     getZ() + Math.sin(angle) * 2.5D, getYRot(), 0.0F);
             minion.configureForAlpha(getUUID(), getNpcCoat(), target);
+            if (hunterTrial && trialCenter != null) {
+                minion.setHunterAlphaTrialCenter(trialCenter);
+            }
             if (!serverLevel.addFreshEntity(minion)) continue;
             arrivals.add(minion.position());
         }
@@ -308,10 +367,20 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         teleportWarningTicks = 0;
         nextTeleportTick = tickCount + REVIVED_TELEPORT_COOLDOWN - TELEPORT_WARNING;
         pendingForcedSummons++;
-        speakToTrialOwner("message.howlingwerewolf.trial.alpha_revives");
-        if (level() instanceof ServerLevel serverLevel && !com.howlingwerewolf.trial.AlphaTrialManager.onAlphaRevived(this)) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
-                    getX(), getY() + 1.3D, getZ(), 90, 0.8D, 1.2D, 0.8D, 0.14D);
+        if (hunterTrial) {
+            speakToTrialOwner("message.howlingwerewolf.hunter.trial.moon_boss_enrage");
+            if (level() instanceof ServerLevel serverLevel
+                    && !HunterAlphaTrialManager.onAlphaRevived(this)) {
+                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
+                        getX(), getY() + 1.3D, getZ(), 90, 0.8D, 1.2D, 0.8D, 0.14D);
+            }
+            level().playSound(null, blockPosition(), SoundEvents.WOLF_HOWL, SoundSource.HOSTILE, 1.8F, 0.65F);
+        } else {
+            speakToTrialOwner("message.howlingwerewolf.trial.alpha_revives");
+            if (level() instanceof ServerLevel serverLevel && !com.howlingwerewolf.trial.AlphaTrialManager.onAlphaRevived(this)) {
+                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
+                        getX(), getY() + 1.3D, getZ(), 90, 0.8D, 1.2D, 0.8D, 0.14D);
+            }
         }
         level().playSound(null, blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.HOSTILE, 1.5F, 0.62F);
@@ -321,8 +390,19 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     @Override
     public boolean hurt(DamageSource source, float amount) {
         int damageFrequencyLimitTicks = HWConfig.ALPHA_TRIAL_DAMAGE_FREQUENCY_LIMIT_TICKS.get();
-        // Normal-form claw attacks and their additive skill damage retain PLAYER_ATTACK and must
-        // pass this server-side gate. Only the documented forced-cleanup and Beast void sources bypass it.
+        // Judgment and Tier 4 Eclipse Void are part of an already accepted hit. Only their exact damage
+        // sources skip the interval, without extending it or bypassing actuallyHurt.
+        if (trialOwner != null && (HunterAbilityService.isJudgmentBurst(source)
+                || com.howlingwerewolf.hunter.gear.HunterCombatEvents.isEclipseVoidSource(source))) {
+            int previousTime = invulnerableTime;
+            float previousDamage = lastHurt;
+            try {
+                return super.hurt(source, amount);
+            } finally {
+                invulnerableTime = previousTime;
+                lastHurt = previousDamage;
+            }
+        }
         boolean limitedTrialDamage = !level().isClientSide
                 && trialOwner != null
                 && damageFrequencyLimitTicks > 0
@@ -377,15 +457,21 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     public void die(DamageSource source) {
         // AlphaTrialManager must only see the final death. Revive before calling super.die(),
         // because Forge posts LivingDeathEvent from inside the superclass implementation.
-        if (tryRevive()) return;
-        com.howlingwerewolf.trial.AlphaTrialManager.onAlphaDefeated(this);
+        if (dead || tryRevive()) return;
+        if (hunterTrial) {
+            super.die(source);
+            if (!dead) return; // Another mod canceled the death. Keep the trial active.
+            HunterAlphaTrialManager.onAlphaDefeated(this);
+        } else {
+            com.howlingwerewolf.trial.AlphaTrialManager.onAlphaDefeated(this);
+        }
         if (level() instanceof ServerLevel serverLevel) {
             for (WerewolfEntity minion : serverLevel.getEntitiesOfClass(WerewolfEntity.class,
-                    getBoundingBox().inflate(32.0D), entity -> getUUID().equals(entity.getAlphaOwner()))) {
+                    getBoundingBox().inflate(36.0D), entity -> getUUID().equals(entity.getAlphaOwner()))) {
                 minion.discard();
             }
         }
-        super.die(source);
+        if (!hunterTrial) super.die(source);
     }
 
     @Override
@@ -401,8 +487,19 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     }
 
     @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return false;
+    }
+
+    @Override
+    public boolean startRiding(net.minecraft.world.entity.Entity vehicle, boolean force) {
+        return false;
+    }
+
+    @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (isPassenger()) stopRiding();
         bossBar.setProgress(getHealth() / getMaxHealth());
     }
 
@@ -425,6 +522,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         tag.putInt("PendingForcedSummons", pendingForcedSummons);
         tag.putInt("NextAllowedDamageDelay", Math.max(0, nextAllowedDamageTick - tickCount));
         tag.putBoolean("Revived", revived);
+        if (hunterTrial) tag.putBoolean("HunterTrial", true);
         NpcAppearanceData.save(this, APPEARANCE, tag);
     }
 
@@ -443,6 +541,10 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
                 : tag.getBoolean("PendingForcedSummon") ? 1 : 0;
         nextAllowedDamageTick = tickCount + Math.max(0, tag.getInt("NextAllowedDamageDelay"));
         revived = tag.getBoolean("Revived");
+        hunterTrial = tag.getBoolean("HunterTrial");
+        if (hunterTrial) {
+            bossBar.setName(getDisplayName());
+        }
         // Alphas saved before 1.3.5 have no coat and keep the Ashen they were fought in.
         NpcAppearanceData.load(this, APPEARANCE, tag, !tag.contains("ModernCoat"));
     }
