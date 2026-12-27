@@ -6,13 +6,30 @@ This is the source of Howling Werewolf for **Minecraft 26.3**, branch `26.3-fabr
 
 | | |
 |---|---|
-| Mod version | **1.7.0** |
+| Mod version | **1.8.2** |
 | Minecraft Java Edition | 26.3 |
 | Fabric Loader | 0.20.1 or later |
 | Fabric API | 0.166.2+26.3 or later |
 | Java | 25 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.7.0-fabric-26.3.jar`. Install the same version on the server and on every client (protocol 37).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.2-fabric-26.3.jar`. Install the same version on the server and on every client (protocol 44).
+
+## v1.8.2
+
+- Rebalanced Silver-Oath Hunter tempering, ascension, repair, and skill-upgrade progression costs (protocol `44`): reduced Silver Ingot consumption (~42% lower full-set total) while raising Wolfsbane usage across Tier 0–2 tempering, Tier 0→2 ascensions, and skill upgrades (~3× total), cut default forge/ascension/skill XP level costs by ~41% (`tier0/1/2EnhanceXpLevels = 1 / 2 / 3`, `ascendToTier1..4XpLevels = 6 / 12 / 18 / 30`, skill upgrades `5 / 10`, `8 / 12`, `12 / 18`), and added automatic `configVersion` migration so untouched legacy defaults upgrade cleanly without overwriting custom edits.
+
+## v1.8.1
+
+- Added a unified faction-aware Skill Wheel HUD overlay (default key `Left Alt`, network protocol `44`, keeping all existing hotkeys plus `K` / `C` menus intact): **8-sector Lunar Eclipse Compass** for Werewolves (live moon phase core, 64-tick lunar ring, clickable Night Vision badge) and **3-sector Silver Astrolabe Triad** for Silver-Oath Hunters (counter-rotating astrolabe layers, inscribed silver triangle, Lv.1–3 skill pips, active/cooldown sweep arcs), preserving `WASD` movement in combat with configurable `hold` / `toggle` modes.
+- Unified all admin/debug commands under `/howlingwerewolf` and its short alias `/hw` (`/howlingwerewolf werewolf ...`, `/howlingwerewolf hunter ...`, `/hw werewolf ...`, `/hw hunter ...`), removing the legacy `/werewolf` and `/hunter` top-level roots to prevent collisions with other mods.
+- Restored the OP level 2 admin command `/howlingwerewolf hunter leave [target]` (`/hw hunter leave [target]`) with full active trial, village siege, snare, and Moonwarden trade cleanup.
+
+## v1.8.0
+
+- Silver-Oath Hunters can earn ranks through hunting contracts, defend villages, and temper equipment at the Silver-Oath Tempering Anvil. Defeat the anvil Alpha to unlock Tier 4 weapons.
+- Before ignition, sneak-use the anvil with an empty hand to retrieve offerings or use it normally with an empty hand to retry. Starting the trial consumes 4 Eclipse Silver Cores and 1 Alpha Werewolf Badge regardless of outcome.
+- Each forge action applies to the displayed offer only. Duplicate requests cannot charge for the next offer. Update the client and server together.
+
 ## v1.7.0
 
 - Werewolves can start Moonfall even in human form, before defeating the Alpha. Protection after going Feral now starts when the episode ends, including while offline.

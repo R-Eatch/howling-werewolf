@@ -13,6 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Mob.class)
 abstract class MobMixin {
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setTarget", at = @At("HEAD"), argsOnly = true)
+    private net.minecraft.world.entity.LivingEntity howling$ignoreIntimidatingAlpha(net.minecraft.world.entity.LivingEntity target) {
+        return com.howlingwerewolf.combat.AlphaIntimidationService.filterTarget((Mob) (Object) this, target);
+    }
+
     @Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
     private void howling$trialTarget(LivingEntity target, CallbackInfo ci) {
         if (!StageTrialEncounters.allowsTarget((Mob) (Object) this, target)) ci.cancel();

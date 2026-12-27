@@ -18,6 +18,10 @@ import java.nio.file.Path;
 public final class HWClientConfig {
     private static boolean loaded;
     private static boolean nightfall;
+    private static String skillWheelMode = "hold";
+    private static boolean skillWheelKeepMoving = true;
+    private static boolean skillWheelSound = true;
+    private static boolean hunterHudOverlay = true;
     private static ClientEffectStyle visualStyle = ClientEffectStyle.ENHANCED;
     private static boolean skillScreenEffects = true;
     private static boolean instinctVisuals = true;
@@ -38,6 +42,17 @@ public final class HWClientConfig {
             if (root.get("interface.progressionNightfall") instanceof JsonPrimitive value && value.isBoolean()) {
                 nightfall = value.getAsBoolean();
             }
+            if (root.get("interface.skillWheelMode") instanceof JsonPrimitive mode && mode.isString()
+                    && "toggle".equalsIgnoreCase(mode.getAsString())) skillWheelMode = "toggle";
+            if (root.get("interface.skillWheelKeepMoving") instanceof JsonPrimitive move && move.isBoolean()) {
+                skillWheelKeepMoving = move.getAsBoolean();
+            }
+            if (root.get("interface.skillWheelSound") instanceof JsonPrimitive sound && sound.isBoolean()) {
+                skillWheelSound = sound.getAsBoolean();
+            }
+            if (root.get("interface.hunterHudOverlay") instanceof JsonPrimitive value && value.isBoolean()) {
+                hunterHudOverlay = value.getAsBoolean();
+            }
             if (root.get("effects.visualStyle") instanceof JsonPrimitive value && value.isString()) {
                 visualStyle = ClientEffectStyle.byId(value.getAsString());
             }
@@ -53,10 +68,11 @@ public final class HWClientConfig {
                 combatAnimationStyle = CombatAnimationStyle.byId(v.getAsString());
             if (root.get("audio.moonfallAudio") instanceof JsonPrimitive v && v.isBoolean()) moonfallAudio = v.getAsBoolean();
             if (root.get("audio.playTrialMusic") instanceof JsonPrimitive v && v.isBoolean()) playTrialMusic = v.getAsBoolean();
-            if (!root.has("effects.instinctVisuals") || !root.has("audio.instinctAudio") || !root.has("audio.playTrialMusic")
+            if (!root.has("interface.hunterHudOverlay") || !root.has("effects.instinctVisuals") || !root.has("audio.instinctAudio") || !root.has("audio.playTrialMusic")
                     || !root.has("audio.moonfallAudio") || !root.has("effects.combatAnimationStyle")
                     || !root.has("effects.visualStyle") || !root.has("effects.skillScreenEffects")
-                    || !root.has("effects.transformAnimationStyle")) save();
+                    || !root.has("interface.skillWheelMode") || !root.has("interface.skillWheelKeepMoving")
+                    || !root.has("interface.skillWheelSound") || !root.has("effects.transformAnimationStyle")) save();
         } catch (Exception error) {
             HowlingWerewolf.LOGGER.error("Unable to load {}. Using defaults.", path(), error);
         }
@@ -65,6 +81,10 @@ public final class HWClientConfig {
         try {
             JsonObject root = new JsonObject();
             root.addProperty("interface.progressionNightfall", nightfall);
+            root.addProperty("interface.skillWheelMode", skillWheelMode);
+            root.addProperty("interface.skillWheelKeepMoving", skillWheelKeepMoving);
+            root.addProperty("interface.skillWheelSound", skillWheelSound);
+            root.addProperty("interface.hunterHudOverlay", hunterHudOverlay);
             root.addProperty("effects.visualStyle", visualStyle.id());
             root.addProperty("effects.skillScreenEffects", skillScreenEffects);
             root.addProperty("effects.instinctVisuals", instinctVisuals);
@@ -84,6 +104,11 @@ public final class HWClientConfig {
     /** Show the progression screen on its dark Nightfall canvas instead of the white Moonlight one. */
     public static boolean nightfall() { load(); return nightfall; }
     public static void setNightfall(boolean value) { load(); nightfall = value; save(); }
+    public static boolean skillWheelToggleMode() { load(); return "toggle".equals(skillWheelMode); }
+    public static boolean skillWheelKeepMoving() { load(); return skillWheelKeepMoving; }
+    public static boolean skillWheelSound() { load(); return skillWheelSound; }
+    public static boolean hunterHudOverlay() { load(); return hunterHudOverlay; }
+    public static void setHunterHudOverlay(boolean value) { load(); hunterHudOverlay = value; save(); }
 
     public static ClientEffectStyle visualStyle() { load(); return visualStyle; }
     public static boolean skillScreenEffects() { load(); return skillScreenEffects; }

@@ -256,7 +256,7 @@ public final class HunterEntity extends PathfinderMob {
     @Override
     protected void dropFromLootTable(ServerLevel level, net.minecraft.world.damagesource.DamageSource source,
                                      boolean recentlyHit) {
-        if (!isTrialHunter()) super.dropFromLootTable(level, source, recentlyHit);
+        if (!isTrialHunter() && !entityTags().contains(com.howlingwerewolf.hunter.siege.VillageSiegeManager.SIEGE_ALLY_TAG)) super.dropFromLootTable(level, source, recentlyHit);
     }
 
     @Override

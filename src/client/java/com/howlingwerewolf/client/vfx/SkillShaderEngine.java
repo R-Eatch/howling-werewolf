@@ -116,18 +116,18 @@ public final class SkillShaderEngine {
             return Mth.clamp(Math.round(x * 8) + 128, 0, 255) | (Mth.clamp(Math.round(y * 8) + 128, 0, 255) << 8);
         }
 
-        void addLight(Vec3 pos, double radius, int rgb, double power) {
+        public void addLight(Vec3 pos, double radius, int rgb, double power) {
             if (power <= .01) return;
             drawGroundSigil(this, camera, pos.add(0, .03, 0), radius * .28, 0, 0,
                     Math.min(.14, power * .07), .5, SIGIL_VORTEX, rgb, 0, rgb, 0);
         }
 
-        void addGodRay(Vec3 pos, double strength) {
+        public void addGodRay(Vec3 pos, double strength) {
             if (strength <= .01) return;
             drawGroundSigil(this, camera, pos, 2.8, 0, 0, strength * .18, .5, SIGIL_ASTROLABE, 0xFFE8A9, 0, 0xFFFFFF, 0);
         }
 
-        void addShockwave(Vec3 pos, double radius, double strength, double thickness, double chromatic, int mode) {
+        public void addShockwave(Vec3 pos, double radius, double strength, double thickness, double chromatic, int mode) {
             int color = mode == 1 ? 0xFF456C : 0xBDDCFF;
             drawGroundSigil(this, camera, pos, radius, 0, 0, Math.min(.5, strength), .6,
                     SIGIL_FRACTURE, color, thickness, 0xFFFFFF, chromatic);

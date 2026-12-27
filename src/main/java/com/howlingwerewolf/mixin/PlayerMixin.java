@@ -37,7 +37,11 @@ abstract class PlayerMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void howling$afterTick(CallbackInfo ci) {
         WerewolfGameplayEvents.playerTickPost((Player) (Object) this);
-        if ((Object) this instanceof ServerPlayer player) VillageHunterSpawner.playerTick(player);
+        if ((Object) this instanceof ServerPlayer player) {
+            VillageHunterSpawner.playerTick(player);
+            com.howlingwerewolf.hunter.ability.HunterAbilityService.tickJudgmentAura(player);
+            com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.enforceArmorTierAndSetBonus(player);
+        }
     }
 
     @Inject(method = "attack", at = @At("HEAD"))
@@ -64,8 +68,8 @@ abstract class PlayerMixin {
 
     @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;getDamageAfterMagicAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F"))
-    private float howling$finalDamage(float damage, @Local(argsOnly = true) DamageSource source) {
-        return WerewolfDamageEvents.finalizeDamage((Player) (Object) this, source, damage);
+    private float howling$finalDamage(float damage, @Local(argsOnly = true) DamageSource source, @Local(argsOnly = true) float originalAmount) {
+        return WerewolfDamageEvents.finalizeDamage((Player) (Object) this, source, damage, originalAmount);
     }
 
     @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE",

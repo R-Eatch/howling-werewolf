@@ -2,6 +2,10 @@ package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.form.WerewolfFormService;
+import com.howlingwerewolf.hunter.HunterApi;
+import com.howlingwerewolf.hunter.HunterService;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +26,7 @@ import net.minecraft.world.level.Level;
 
 public final class WolfsbanePotionItem extends Item {
     public WolfsbanePotionItem(Item.Properties properties) {
-        super(properties.stacksTo(16));
+        super(properties.stacksTo(16).component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK));
     }
 
     @Override
@@ -58,14 +62,18 @@ public final class WolfsbanePotionItem extends Item {
                 return stack;
             }
             optional.ifPresent(data -> {
-                if (data.isWerewolf()) {
+                if (data.isWerewolf() || data.isInfected()) {
                     WerewolfFormService.resetAll(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.cured")
                             .withStyle(ChatFormatting.GREEN));
-                } else {
-                    player.addEffect(new MobEffectInstance(MobEffects.POISON, 20 * 60, 1));
-                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.wolfsbane_poisoned")
-                            .withStyle(ChatFormatting.DARK_GREEN));
+                } else if (!com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
+                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                            .withStyle(ChatFormatting.GRAY));
+                } else if (HunterApi.isHunter(player)) {
+                    HunterService.grantWolfsbaneRefresher(player);
+                } else if (!HunterService.awakenFromWolfsbane(player)) {
+                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
+                            .withStyle(ChatFormatting.GRAY));
                 }
             });
         }

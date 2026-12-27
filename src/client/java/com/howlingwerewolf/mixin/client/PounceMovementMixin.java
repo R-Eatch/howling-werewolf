@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class PounceMovementMixin extends ClientInput {
     @Inject(method = "tick", at = @At("TAIL"))
     private void howling$keepPounceTrajectory(CallbackInfo event) {
-        if (ClientPouncePose.flyingLocally()) {
+        if (ClientPouncePose.flyingLocally() || com.howlingwerewolf.client.wheel.ClientSkillWheel.blocksMovement()) {
             keyPresses = Input.EMPTY;
             moveVector = Vec2.ZERO;
         } else {

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "IPI",
+    " S "
+  ],
+  "key": {
+    "S": "howlingwerewolf:silver_ingot",
+    "I": "minecraft:iron_ingot",
+    "P": "howlingwerewolf:werewolf_pelt"
+  },
+  "result": {
+    "id": "howlingwerewolf:silver_repair_kit",
+    "count": 2
+  },
+  "category": "misc"
+}

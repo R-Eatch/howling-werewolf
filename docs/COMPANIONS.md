@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 26.3, Fabric Loader 0.20.1 / Fabric API 0.166.2+26.3 and Java 25, Howling Werewolf 1.7.0. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 26.3, Fabric Loader 0.20.1 / Fabric API 0.166.2+26.3 and Java 25, Howling Werewolf 1.8.2. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md)
 
@@ -78,7 +78,7 @@ When there is no safe ground nearby, recall, revival and returning hunters wait 
 
 Bring your companion to the middle of your storage, open the Sorting tab and choose **Start sorting**.
 
-The work area is a sphere with a radius of 16 blocks around where the companion stood when it started, and it stays put as the companion moves. That reaches 16 blocks straight up or down and less toward the corners. **Chests, copper chests and barrels** inside it join the job, up to the nearest 64, with a double chest counting once.
+The work area is a sphere with a radius of 16 blocks around where the companion stood when it started, and it stays put as the companion moves. That reaches 16 blocks straight up or down and less toward the corners. **Chests and barrels** inside it join the job, up to the nearest 64, with a double chest counting once.
 
 Your companion works the way you would: it walks over, opens the lid with the real animation and sound, takes the items, closes up, then walks to the destination, opens it and sets them down. After a full round it lets you know and stays on site, tidying anything added later. Any other order ends the job.
 
@@ -121,7 +121,7 @@ Gray dots on the radar are containers skipped for now, and hovering shows their 
 
 A container your companion cannot walk up to is still tidied from where it stands, as long as it lies within the sorting reach.
 
-Protection checks cover vanilla spawn and access rules plus Fabric's right-click interaction event. Whether a claim plugin uses that event depends on the plugin, so try it on yours.
+Protection checks cover vanilla spawn and access rules plus NeoForge's right-click interaction event. Whether a claim plugin uses that event depends on the plugin, so try it on yours.
 
 ### Pausing and multiplayer
 
@@ -156,27 +156,28 @@ Each companion then rests for two Minecraft days (48000 game ticks), early recal
 
 ## Server settings
 
-`config/howlingwerewolf-common.json`:
+`config/howlingwerewolf-common.toml`:
 
-```json
-{
-  "gameplay.enableCompanions": true,
-  "gameplay.enableCompanionSorting": true,
-  "gameplay.companionSortingReach": 32,
-  "gameplay.npcModelSet": "modern"
-}
+```toml
+[gameplay]
+enableCompanions = true
+enableCompanionSorting = true
+companionSortingReach = 32
+npcModelSet = "modern"
 ```
 
 - `enableCompanions = false` stops rites, trading, recruiting, inventories and all companion actions. Entities are put away, records and items are kept, and hunt and rest timers pause. The window still opens and explains why. Pack Oath takes new points again once this is back on, and learned ranks are kept. Other werewolf features carry on.
 - `enableCompanionSorting = false` turns off sorting alone.
 - `companionSortingReach` is how far a companion can still reach into a container it cannot walk up to: 3–64 blocks, 32 by default. At 3, anything it cannot reach on foot is skipped.
-- Data packs can override the hunt table at `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`, the regular trade pool at `data/howlingwerewolf/trade_set/werewolf_brother.json` and the offers under `data/howlingwerewolf/villager_trade/werewolf_brother/`.
+- Data packs can override the hunt table at `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`. The merchant's nine trades are defined in [code](../src/main/java/com/howlingwerewolf/entity/WerewolfCompanionEntity.java).
 
 ## Combat detail
 
 The splash damage of a player's Long Claws passes over every recruited companion. A companion hit directly takes that hit under the usual rules, unless its Ignore My Hits switch is on.
 
-When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent. A red strand and a small ground ring mark each companion reached by the howl. Their eyes glow red during the surge if NPC glowing eyes and enhanced skill visuals are enabled. [Configuration guide](CONFIG.md)
+When you cast Moonblood Surge, your recruited companions within 16 blocks in the same dimension share its effects and the crash that follows. Your Resistance rank clears the matching penalties for them too. Each affected companion keeps its remaining time when recalled or loaded again. Temporary hearts already spent stay spent. Crimson orbits and eyes mark affected companions.
+
+A red strand and a small ground ring mark each companion reached by the howl. Their eyes glow red during the surge if NPC glowing eyes and enhanced skill visuals are enabled. [Configuration guide](CONFIG.md)
 
 ## Data and multiplayer
 

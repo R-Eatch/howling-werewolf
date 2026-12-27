@@ -258,7 +258,7 @@ public final class WerewolfSkinScreen extends Screen {
         }
     }
 
-    static RemotePlayer createPreviewPlayer(ClientLevel level, AbstractClientPlayer source) {
+    public static RemotePlayer createPreviewPlayer(ClientLevel level, AbstractClientPlayer source) {
         RemotePlayer player = new RemotePlayer(level, source.getGameProfile()) {
             @Override public PlayerSkin getSkin() {
                 return source.getSkin();

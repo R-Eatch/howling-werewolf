@@ -42,8 +42,8 @@ abstract class LivingEntityMixin {
 
     @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;getDamageAfterMagicAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F"))
-    private float howling$finalDamage(float damage, @Local(argsOnly = true) DamageSource source) {
-        return WerewolfDamageEvents.finalizeDamage((LivingEntity) (Object) this, source, damage);
+    private float howling$finalDamage(float damage, @Local(argsOnly = true) DamageSource source, @Local(argsOnly = true) float originalAmount) {
+        return WerewolfDamageEvents.finalizeDamage((LivingEntity) (Object) this, source, damage, originalAmount);
     }
 
     @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE",
@@ -74,6 +74,11 @@ abstract class LivingEntityMixin {
     @Inject(method = "heal", at = @At("HEAD"), cancellable = true)
     private void howling$noTrialBossHealing(float amount, CallbackInfo ci) {
         if (StageTrialEncounters.isBoss((LivingEntity) (Object) this)) ci.cancel();
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true)
+    private float howling$reduceSilverSnareHealing(float amount) {
+        return com.howlingwerewolf.hunter.ability.HunterAbilityService.adjustSnareHealing((LivingEntity) (Object) this, amount);
     }
 
     @Inject(method = "dropExperience", at = @At("HEAD"), cancellable = true)

@@ -91,7 +91,8 @@ final class WerewolfUnitTests {
         combatAnimationChoreography();
         noCooldownDebugMode();
         animationResourcePaths();
-        System.out.println("32 werewolf unit checks passed");
+        com.howlingwerewolf.hunter.HunterUnitTests.run();
+        System.out.println("33 werewolf + hunter unit checks passed");
     }
 
     private static void combatAnimationChoreography() {
@@ -839,7 +840,7 @@ final class WerewolfUnitTests {
         var en = json("lang/en_us.json");
         var zh = json("lang/zh_cn.json");
         equal(en.keySet(), zh.keySet(), "Bilingual key parity");
-        equal(858, en.size(), "Fabric 26.3 bilingual key count");
+        equal(1247, en.size(), "Fabric 26.3 bilingual key count");
         for (String key : en.keySet()) {
             equal(placeholders(en.get(key).getAsString()), placeholders(zh.get(key).getAsString()), key);
         }

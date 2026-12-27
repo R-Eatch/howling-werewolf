@@ -9,6 +9,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import com.howlingwerewolf.content.ModSounds;
+import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -159,8 +161,14 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     public void aiStep() {
         super.aiStep();
         NpcAppearanceData.refresh(this, APPEARANCE);
-        if (!level().isClientSide() && summonedByAlpha && tickCount % (20 * 60 * 5) == 0) {
-            refreshSummonedEffects();
+        if (summonedByAlpha && level() instanceof ServerLevel server && tickCount % 20 == 0) {
+            Long hunterTrialCenter = getAttached(com.howlingwerewolf.capability.ModAttachments.HUNTER_ALPHA_TRIAL_CENTER);
+            if (hunterTrialCenter != null
+                    && HunterAlphaTrialManager.isOrphaned(server, BlockPos.of(hunterTrialCenter), alphaOwner)) {
+                discard();
+                return;
+            }
+            if (tickCount % (20 * 60 * 5) == 0) refreshSummonedEffects();
         }
     }
 

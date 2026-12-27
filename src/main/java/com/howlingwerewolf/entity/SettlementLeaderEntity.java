@@ -74,6 +74,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     private long workDay = -1;
     private long nextRestockAt;
     private int restocksToday;
+    private final java.util.Map<String, Integer> hunterOfferUses = new java.util.HashMap<>();
 
     public SettlementLeaderEntity(EntityType<? extends SettlementLeaderEntity> type, Level level) {
         super(type, level);
@@ -234,9 +235,10 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         }
         if (restocksToday >= 2 || level().getGameTime() < nextRestockAt) return;
         MerchantOffers offers = getOffers();
-        if (offers.stream().noneMatch(offer -> offer.getUses() > 0)) return;
+        if (offers.stream().noneMatch(offer -> offer.getUses() > 0) && hunterOfferUses.isEmpty()) return;
         if (routine == null || !routine.work().closerThan(blockPosition(), 3)) return;
         offers.forEach(MerchantOffer::resetUses);
+        hunterOfferUses.clear();
         restocksToday++;
         nextRestockAt = level().getGameTime() + 2400;
     }
@@ -259,12 +261,30 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!isAlive() || getTarget() != null && getTarget().isAlive() || isTrading() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer visitor) {
+            if (!isWarden() && com.howlingwerewolf.HWConfig.isTribeChiefSiegeBanEnabled()) {
+                var hunterData = com.howlingwerewolf.hunter.HunterApi.get(visitor).orElse(null);
+                if (hunterData != null && hunterData.isHunter() && hunterData.getVillageSiegeWins() >= 1) {
+                    level().playSound(null, blockPosition(), com.howlingwerewolf.content.ModSounds.classicWolfGrowl(level()),
+                            net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 0.85F);
+                    dialogue.refuseSiegeHunter(visitor);
+                    return InteractionResult.SUCCESS;
+                }
+            }
+            if (isWarden() && visitor.isShiftKeyDown() && com.howlingwerewolf.hunter.HunterApi.isHunter(visitor)) {
+                com.howlingwerewolf.hunter.siege.VillageSiegeManager.tryStart(
+                        visitor, blockPosition(), com.howlingwerewolf.hunter.siege.VillageSiegeManager.TriggerSource.MANUAL);
+                return InteractionResult.SUCCESS;
+            }
             MerchantOffers offers = getOffers();
             explorerMaps.prepare(visitor.level(), blockPosition(), offers, merchantRole());
+            if (isWarden()) {
+                com.howlingwerewolf.hunter.siege.HunterReputationService.prepareWardenOffers(visitor, offers, hunterOfferUses);
+            }
             if (offers.isEmpty()) return InteractionResult.CONSUME;
             dialogue.greet(visitor);
             setTradingPlayer(player);
             openTradingScreen(player, getDisplayName(), 1);
+            if (isWarden()) com.howlingwerewolf.hunter.siege.HunterReputationService.trackWardenMenu(visitor);
         }
         return InteractionResult.SUCCESS;
     }
@@ -295,6 +315,9 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
     @Override public void notifyTrade(MerchantOffer offer) {
         super.notifyTrade(offer);
         if (getTradingPlayer() instanceof ServerPlayer player) {
+            if (isWarden()) {
+                com.howlingwerewolf.hunter.siege.HunterReputationService.recordWardenTrade(player, offer, hunterOfferUses);
+            }
             ModSounds.playTradeConfirmation(player, isWarden());
             dialogue.traded(player);
         }
@@ -318,6 +341,11 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         tag.putLong("NextRestock", nextRestockAt);
         tag.putInt("Restocks", restocksToday);
         explorerMaps.save(tag);
+        if (!hunterOfferUses.isEmpty()) {
+            CompoundTag usesTag = new CompoundTag();
+            hunterOfferUses.forEach(usesTag::putInt);
+            tag.put("HunterOfferUses", usesTag);
+        }
         return tag;
     }
 
@@ -326,6 +354,14 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         nextRestockAt = tag.getLongOr("NextRestock", 0);
         restocksToday = tag.getIntOr("Restocks", 0);
         explorerMaps.load(tag);
+        hunterOfferUses.clear();
+        if (tag.contains("HunterOfferUses")) {
+            CompoundTag usesTag = tag.getCompoundOrEmpty("HunterOfferUses");
+            for (String key : usesTag.keySet()) {
+                int used = usesTag.getIntOr(key, 0);
+                if (used > 0) hunterOfferUses.put(key, used);
+            }
+        }
         if (tag.contains("Offers")) {
             MerchantOffers.CODEC.parse(registryAccess().createSerializationContext(NbtOps.INSTANCE), tag.get("Offers"))
                     .result().ifPresent(stock -> { getOffers().clear(); getOffers().addAll(stock); });
@@ -421,7 +457,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
 
         @Override public boolean canUse() {
             if (routine == null || isTrading() || getTarget() != null || (tickCount + getId()) % 20 != 0) return false;
-            if (atWorkTime() && getOffers().stream().anyMatch(offer -> offer.getUses() > 0)
+            if (atWorkTime() && (getOffers().stream().anyMatch(offer -> offer.getUses() > 0) || !hunterOfferUses.isEmpty())
                     && !routine.work().closerThan(blockPosition(), 2)) {
                 destination = Vec3.atBottomCenterOf(routine.work());
             } else if (!SettlementPositions.isDay(level())) {

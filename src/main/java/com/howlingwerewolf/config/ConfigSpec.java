@@ -9,7 +9,12 @@ import java.util.function.Predicate;
 /** Validated, server-authoritative configuration, stored as UTF-8 JSON. */
 public final class ConfigSpec {
     private final Map<String, ConfigValue<?>> values;
-    private ConfigSpec(Map<String, ConfigValue<?>> values) { this.values = Map.copyOf(values); }
+    private final Runnable migrate;
+
+    private ConfigSpec(Map<String, ConfigValue<?>> values, Runnable migrate) {
+        this.values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
+        this.migrate = migrate;
+    }
     private volatile boolean loaded;
     public boolean isLoaded() { return loaded; }
     public void load() {
@@ -17,25 +22,41 @@ public final class ConfigSpec {
     }
     public void reset() { values.values().forEach(ConfigValue::reset); }
     public Set<String> keys() { return values.keySet(); }
-    public void load(Path path) {
+    public synchronized void load(Path path) {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         try {
             JsonObject input = Files.exists(path) ? JsonParser.parseString(Files.readString(path)).getAsJsonObject() : new JsonObject();
-            JsonObject output = new JsonObject();
+            // Re-read the schema from disk on every reload, including pre-version files.
+            JsonObject output = input.deepCopy();
             boolean valid = true;
             for (var entry : values.entrySet()) {
                 String key = entry.getKey();
                 ConfigValue<?> value = entry.getValue();
                 JsonElement raw = input.get(key);
-                if (raw != null && !value.read(raw)) {
+                if (raw == null) value.reset();
+                else if (!value.read(raw)) {
                     HowlingWerewolf.LOGGER.warn("Invalid configuration value for {}. Keeping its last valid value.", key);
                     valid = false;
                 }
-                output.add(key, gson.toJsonTree(value.get()));
             }
             if (valid) {
-                Files.createDirectories(path.getParent());
-                Files.writeString(path, gson.toJson(output) + "\n");
+                migrate.run();
+                values.forEach((key, value) -> output.add(key, gson.toJsonTree(value.get())));
+                if (!output.equals(input)) {
+                    Path directory = path.toAbsolutePath().getParent();
+                    Files.createDirectories(directory);
+                    Path temp = Files.createTempFile(directory, "howlingwerewolf-", ".tmp");
+                    try {
+                        Files.writeString(temp, gson.toJson(output) + "\n");
+                        try {
+                            Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                        } catch (AtomicMoveNotSupportedException unsupported) {
+                            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    } finally {
+                        Files.deleteIfExists(temp);
+                    }
+                }
             }
             loaded = true;
         } catch (Exception error) {
@@ -50,6 +71,9 @@ public final class ConfigSpec {
         private final Predicate<Object> validator;
         ConfigValue(T value, Predicate<Object> validator) { this.initial=value; this.value=value; this.validator=validator; }
         public T get() { return value; }
+        public void set(T next) {
+            if (validator.test(next)) value = next;
+        }
         @SuppressWarnings("unchecked") boolean read(JsonElement input) {
             try {
                 if (value instanceof Boolean && (!input.isJsonPrimitive() || !input.getAsJsonPrimitive().isBoolean())) {
@@ -85,12 +109,13 @@ public final class ConfigSpec {
     public static final class BooleanValue extends ConfigValue<Boolean> { BooleanValue(boolean value) { super(value,v -> v instanceof Boolean); } }
     public static final class Builder {
         private final Map<String,ConfigValue<?>> values=new LinkedHashMap<>();
-        private String section="";
-        public Builder push(String section) { this.section=section+"."; return this; }
-        public Builder pop() { section=""; return this; }
+        private final Deque<String> sections=new ArrayDeque<>();
+        public Builder push(String section) { sections.addLast(section); return this; }
+        public Builder pop() { if (!sections.isEmpty()) sections.removeLast(); return this; }
         public Builder comment(String... comments) { return this; }
         public Builder worldRestart() { return this; }
-        private <T extends ConfigValue<?>> T add(String name,T value) { values.put(section+name,value); return value; }
+        private String prefix() { return sections.isEmpty() ? "" : String.join(".", sections) + "."; }
+        private <T extends ConfigValue<?>> T add(String name,T value) { values.put(prefix()+name,value); return value; }
         public DoubleValue defineInRange(String name,double value,double min,double max) { return add(name,new DoubleValue(value,min,max)); }
         public IntValue defineInRange(String name,int value,int min,int max) { return add(name,new IntValue(value,min,max)); }
         public BooleanValue define(String name,boolean value) { return add(name,new BooleanValue(value)); }
@@ -100,6 +125,7 @@ public final class ConfigSpec {
             return add(name, new ConfigValue<>(List.copyOf(defaults),
                     value -> value instanceof List<?> entries && entries.stream().allMatch(validator)));
         }
-        public ConfigSpec build() { return new ConfigSpec(values); }
+        public ConfigSpec build() { return build(() -> {}); }
+        public ConfigSpec build(Runnable migrate) { return new ConfigSpec(values, migrate); }
     }
 }

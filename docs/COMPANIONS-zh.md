@@ -1,6 +1,6 @@
 # 随从指南
 
-适用于 Minecraft 26.3 / Fabric Loader 0.20.1 / Fabric API 0.166.2+26.3 / Java 25，Howling Werewolf 1.7.0。客户端和服务端需要安装相同版本。[English](COMPANIONS.md)
+适用于 Minecraft 26.3 / Fabric Loader 0.20.1 / Fabric API 0.166.2+26.3 / Java 25，Howling Werewolf 1.8.2。客户端和服务端需要安装相同版本。[English](COMPANIONS.md)
 
 配套资料：[狩猎与交易表](COMPANION-TABLES-zh.md)
 
@@ -78,7 +78,7 @@
 
 把随从带到仓库中央，打开“整理”页，点 **开始整理**。
 
-工作范围是一个球形，以开始时随从所在的位置为中心，半径 16 格，随从走动时范围保持不变。正上方和正下方最远 16 格，斜角方向更短。范围内的 **箱子、铜箱和木桶** 自动加入，最多照看最近的 64 个，双联箱算一个。
+工作范围是一个球形，以开始时随从所在的位置为中心，半径 16 格，随从走动时范围保持不变。正上方和正下方最远 16 格，斜角方向更短。范围内的 **箱子和木桶** 自动加入，最多照看最近的 64 个，双联箱算一个。
 
 随从的工作方式和你一样：走到容器前开盖（有真实动画和音效）、拿起物品、合盖，走到目标容器开盖放下。一轮做完后它会告诉你，并留在现场，之后放进来的东西也会继续收拾。下达其他指令即可结束。
 
@@ -108,7 +108,7 @@
 
 ### 物品安全
 
-随从手上拿的只是展示。物品在放下的一刻才转移，在一次经过检查的操作中完成，所以中途停止、随从倒下或服务器重启时，物品都还在原来的容器里。
+随从手上拿的只是展示。物品在放下的一刻才转移，用一次检查后完成的转移完成，所以中途停止、随从倒下或服务器重启时，物品都还在原来的容器里。
 
 ### 暂时跳过的容器
 
@@ -121,7 +121,7 @@
 
 走不到跟前的容器只要在整理距离以内，随从会站在原地伸手整理，不再跳过。
 
-保护检查包括原版出生点保护、访问规则，以及 Fabric 的右键交互事件。领地插件是否经过这个事件要看插件本身，建议实际试一下。
+保护检查包括原版出生点保护、访问规则，以及 NeoForge 的右键交互事件。领地插件是否经过这个事件要看插件本身，建议实际试一下。
 
 ### 暂停与多人
 
@@ -156,27 +156,26 @@
 
 ## 服务器设置
 
-`config/howlingwerewolf-common.json`：
+`config/howlingwerewolf-common.toml`：
 
-```json
-{
-  "gameplay.enableCompanions": true,
-  "gameplay.enableCompanionSorting": true,
-  "gameplay.companionSortingReach": 32,
-  "gameplay.npcModelSet": "modern"
-}
+```toml
+[gameplay]
+enableCompanions = true
+enableCompanionSorting = true
+companionSortingReach = 32
+npcModelSet = "modern"
 ```
 
 - `enableCompanions = false`：停用仪式、交易、招募、背包和所有随从操作，实体收起，档案和物品保留，狩猎与休整计时暂停。窗口仍可查看并显示提示。“狼群誓约”暂停加点，已学等级保留。其他狼人玩法照常。
 - `enableCompanionSorting = false`：只关闭整理。
 - `companionSortingReach`：随从走不到跟前时，仍能伸手整理的最远距离，3–64 格，默认 32。设为 3 时，走不到的容器一律跳过。
-- 数据包可覆盖狩猎表 `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`、常规交易池 `data/howlingwerewolf/trade_set/werewolf_brother.json` 和 `data/howlingwerewolf/villager_trade/werewolf_brother/` 下的报价。
+- 数据包可覆盖狩猎表 `data/howlingwerewolf/loot_table/gameplay/companion_hunt.json`。商人的九项交易写在[代码](../src/main/java/com/howlingwerewolf/entity/WerewolfCompanionEntity.java)里。
 
 ## 战斗细节
 
 玩家长爪的范围副伤害会避开所有已招募的随从，直接命中的主要目标仍按原规则；开启“不受主人伤害”的随从除外。
 
-施放月血沸腾时，同一维度、16 格内的己方已招募随从会获得与你相同的效果，结束后也会虚脱。你的「抗性」等级同样会为它们清除对应的负面效果。召回或重新加载随从会保留剩余时间，已经消耗的吸收生命值不会补回。增强特效会用红色连线和地面光环标出受影响的随从。启用 NPC 发光眼与增强技能特效时，随从在沸腾期间双眼泛红。
+施放月血沸腾时，同一维度、16 格内的己方已招募随从会获得与你相同的效果，结束后也会虚脱。你的「抗性」等级同样会为它们清除对应的负面效果。召回或重新加载随从会保留剩余时间，已经消耗的吸收生命值不会补回。 狂化期间，随从周身会环绕血月星环，眼睛泛红。
 
 长嚎发出时，血丝和脚下的小血月波环会标示每名共鸣随从。同时开启 NPC 发光眼和增强技能特效时，共鸣随从的眼眸会在狂化期间暂染血红。 [配置指南](CONFIG-zh.md)
 

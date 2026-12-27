@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    public static final String PROTOCOL = "37";
+    public static final String PROTOCOL = "44";
 
     // Fabric advertises configuration channels before gameplay payloads can be sent.
     public record Protocol() implements CustomPacketPayload {
@@ -81,6 +81,7 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(CompanionActionPacket.TYPE, (packet, context) -> context.server().execute(() -> CompanionActionPacket.handle(packet, context)));
         PayloadTypeRegistry.clientboundPlay().register(CompanionViewPacket.TYPE, CompanionViewPacket.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(UseAbilityPacket.TYPE, (packet, context) -> context.server().execute(() -> UseAbilityPacket.handle(packet, context)));
+        com.howlingwerewolf.hunter.network.HunterNetwork.register();
     }
 
     public static void sendToPlayer(ServerPlayer player, net.minecraft.network.protocol.common.custom.CustomPacketPayload packet) {

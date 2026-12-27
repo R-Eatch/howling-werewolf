@@ -114,7 +114,7 @@ public final class WerewolfData {
     /** Whether worn armour and elytra show on the transformed werewolf model; a cosmetic preference like the coat. */
     public boolean showsEquipment() { return equipmentShown; }
     public void setEquipmentShown(boolean value) { equipmentShown = value; }
-    /** Debug mode toggled by /werewolf nocooldown: active abilities incur zero cooldown. */
+    /** Debug mode toggled by /howlingwerewolf werewolf nocooldown (or /hw werewolf nocooldown): active abilities incur zero cooldown. */
     public boolean isNoCooldown() { return noCooldown; }
     public void setNoCooldown(boolean value) { noCooldown = value; }
     public void clearAbilityCooldowns() {
@@ -332,6 +332,9 @@ public final class WerewolfData {
         return levelsGained;
     }
 
+    /** Global baseline werewolf XP pacing factor introduced in v1.8.0 (0.7x relative to v1.7.0). */
+    public static final double BASE_EXPERIENCE_SCALE = 0.7D;
+
     /** Applies the server growth-rate setting while preserving fractional XP between awards. */
     public int addScaledExperience(int amount) {
         return addScaledExperience(amount, 1.0);
@@ -340,7 +343,7 @@ public final class WerewolfData {
     public int addScaledExperience(int amount, double bonus) {
         int maxLevel = getMaxLevel();
         if (!werewolf || level >= maxLevel || amount <= 0) return 0;
-        double multiplier = HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
+        double multiplier = BASE_EXPERIENCE_SCALE * HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
         if (multiplier <= 0.0D) {
             experienceGainRemainder = 0.0D;
             return 0;

@@ -2,6 +2,10 @@ package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.form.WerewolfFormService;
+import com.howlingwerewolf.hunter.HunterApi;
+import com.howlingwerewolf.hunter.HunterService;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +23,7 @@ import net.minecraft.world.level.Level;
 
 public final class WerewolfPotionItem extends Item {
     public WerewolfPotionItem(Item.Properties properties) {
-        super(properties.stacksTo(16));
+        super(properties.stacksTo(16).component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK));
     }
 
     @Override
@@ -38,6 +42,8 @@ public final class WerewolfPotionItem extends Item {
                 .withStyle(ChatFormatting.DARK_PURPLE));
         tooltip.accept(Component.translatable("item.howlingwerewolf.werewolf_potion.desc2")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.howlingwerewolf.werewolf_potion.hunter_warning")
+                .withStyle(ChatFormatting.RED));
     }
 
     @Override
@@ -58,6 +64,9 @@ public final class WerewolfPotionItem extends Item {
                 if (data.isWerewolf()) {
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.already_werewolf")
                             .withStyle(ChatFormatting.GRAY));
+                } else if (HunterApi.hasOath(player)) {
+                    // 1st Werewolf Potion neutralizes Wolfsbane and reverts the Hunter to an ordinary human.
+                    HunterService.breakOathFromPotion(player);
                 } else {
                     WerewolfFormService.awakenFromPotion(player, data);
                     player.sendSystemMessage(Component.translatable("message.howlingwerewolf.potion_awakened")

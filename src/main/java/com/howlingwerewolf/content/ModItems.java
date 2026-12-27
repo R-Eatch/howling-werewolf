@@ -2,7 +2,6 @@ package com.howlingwerewolf.content;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import java.util.function.Supplier;
 
@@ -27,7 +26,7 @@ public final class ModItems {
     public static final Supplier<Item> ALPHA_WEREWOLF_BADGE = ITEMS.registerItem("alpha_werewolf_badge",
             AlphaWerewolfBadgeItem::new);
     public static final Supplier<Item> SILVER_SWORD = ITEMS.registerItem("silver_sword",
-            props -> new Item(props.sword(ToolMaterial.IRON, 3.0F, -2.4F)));
+            SilverSwordItem::new);
     public static final Supplier<Item> WEREWOLF_SPAWN_EGG = ITEMS.registerItem("werewolf_spawn_egg",
             props -> new SpawnEggItem(props.spawnEgg(ModEntities.WEREWOLF.get())));
     public static final Supplier<Item> HUNTER_SPAWN_EGG = ITEMS.registerItem("hunter_spawn_egg",

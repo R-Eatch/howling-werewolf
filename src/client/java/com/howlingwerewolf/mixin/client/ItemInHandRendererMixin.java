@@ -37,6 +37,11 @@ abstract class ItemInHandRendererMixin {
                                         float partialTick, float xRot, InteractionHand hand, float swingProgress,
                                         ItemStack stack, float equipProgress, PoseStack pose,
                                         SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        var local = Minecraft.getInstance().player;
+        if (local != null) {
+            com.howlingwerewolf.hunter.client.animation.HunterClientAnimator.applyFirstPersonPose(
+                    local, hand, stack, pose, partialTick);
+        }
         if (hand != InteractionHand.MAIN_HAND) return;
         if (stack.isEmpty() && player.avatarRenderState != null
                 && com.howlingwerewolf.client.MoonfallActor.hands(pose, partialTick, equipProgress, light,

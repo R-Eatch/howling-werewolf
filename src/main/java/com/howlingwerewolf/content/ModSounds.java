@@ -17,6 +17,14 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public final class ModSounds {
+    public static SoundEvent classicWolfHowl(net.minecraft.world.level.Level level) {
+        return STAGE_TRIAL_HOWL;
+    }
+
+    public static SoundEvent classicWolfGrowl(net.minecraft.world.level.Level level) {
+        return classicWolfSounds().growlSound().value();
+    }
+
     private static final SoundEvent HOWL = Registry.register(BuiltInRegistries.SOUND_EVENT, ModRegistry.id("moonblood_howl"),
             SoundEvent.createFixedRangeEvent(ModRegistry.id("moonblood_howl"), 64.0F));
 
