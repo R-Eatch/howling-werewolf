@@ -5,7 +5,6 @@ import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.hunter.forge.SilverForgeAnvilBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -28,7 +27,7 @@ public final class HunterBlocks {
 
     static {
         HunterItems.ITEMS.register("silver_forge_anvil", () -> new BlockItem(
-                SILVER_FORGE_ANVIL.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+                SILVER_FORGE_ANVIL.get(), new Item.Properties()));
     }
 
     private HunterBlocks() {}

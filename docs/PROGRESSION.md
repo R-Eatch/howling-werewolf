@@ -2,7 +2,21 @@
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.8.0 on NeoForge 1.21.1. The K progression screen shows your level, ranks and skill bonuses. Related switches and multipliers live in [the common configuration](CONFIG.md#gameplay-gameplay).
+These values apply to Howling Werewolf 1.8.3 on NeoForge 1.21.1. The K progression screen shows your level, ranks and skill bonuses. Related switches and multipliers live in [the common configuration](CONFIG.md#gameplay-gameplay).
+
+## Seismic Howl
+
+Spend **3 skill points** in the K menu. While transformed, press **Y** or select the goat horn on the Left Alt wheel. The howl pushes visible players and creatures away without direct damage. All forms share a 20-second cooldown, reduced to 16 seconds with the full moon blessing.
+
+| Form | Radius | Base knockback strength |
+|---|---:|---:|
+| Quadruped | 5 blocks | 0.85 |
+| Werewolf | 6 blocks | 1.15 |
+| Beast | 8 blocks | 1.55 |
+
+Client setting `visualStyle = "enhanced"` displays a moon sigil and three waves at the cast location. Knockback happens once on cast. Choose `"classic"` for the original gust. The third-person howl pose follows `combatAnimationStyle = "enhanced"` independently.
+
+Terrain and knockback resistance affect displacement. The howl respects server PvP settings and the same ally protections as Feral Leap.
 
 ## Claw damage
 
@@ -54,7 +68,7 @@ On Overworld full-moon nights (moon phase `0`, `dayTime % 24000` in `13000–229
 | Movement speed | `+8%` (multiplicative) |
 | Extra regeneration | `+0.5` health every `50` ticks (`2.5` s), stacked with the Regeneration skill |
 | Hunting XP | `×1.5` (`+50%`) |
-| Active skill cooldowns | `×0.8` (`−20%` on Bloody Bite, Moonblood Surge, Feral Leap, Scent Tracking and Summon Wolf Spirits) |
+| Active skill cooldowns | `×0.8` (`−20%` on Bloody Bite, Moonblood Surge, Feral Leap, Scent Tracking, Seismic Howl and Summon Wolf Spirits) |
 | Scent Tracking range | `+20%` (Overworld full-moon nights) |
 | Instinct gain | `×1.5` (Overworld full-moon nights, independent of `enableFullMoonBuff`) |
 | Full-moon sleep lock (optional) | When `gameplay.preventWerewolfFullMoonSleep = true`, werewolves cannot sleep in the Overworld from dusk (`dayTime % 24000 >= 12000`) through the full-moon night |

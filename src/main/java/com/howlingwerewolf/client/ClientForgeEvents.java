@@ -59,6 +59,7 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void movementInput(MovementInputUpdateEvent event) {
         ClientFeralMovement.move(Minecraft.getInstance(), event.getInput());
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.modifyMovement(event.getInput());
     }
 
     @SubscribeEvent
@@ -79,9 +80,11 @@ public final class ClientForgeEvents {
             lastClientDimension = null;
             dimensionResyncTicks = -1;
             secondDimensionResyncTicks = -1;
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.onLogout();
             com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.onLogout();
             return;
         }
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.tick(minecraft);
 
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
@@ -129,6 +132,9 @@ public final class ClientForgeEvents {
         while (ClientModEvents.SCENT_TRACKING.consumeClick()) {
             ClientScentTracking.onKeyPressed();
         }
+        while (ClientModEvents.SEISMIC_HOWL.consumeClick()) {
+            PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.SEISMIC_HOWL));
+        }
         while (ClientModEvents.MOONBLOOD_SURGE.consumeClick()) {
             PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE));
         }
@@ -162,6 +168,24 @@ public final class ClientForgeEvents {
         ClientInstinct.draw(event.getGuiGraphics(), partialTick);
     }
 
+    @SubscribeEvent
+    public static void onWheelMouseScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if (com.howlingwerewolf.client.wheel.ClientSkillWheel.onMouseScroll(event.getScrollDeltaY())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScreenOpening(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
+        if (!com.howlingwerewolf.client.wheel.ClientSkillWheel.isOpen()) return;
+        if (event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.cancel();
+            event.setCanceled(true);
+        } else {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.closeImmediate();
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void skillFov(ViewportEvent.ComputeFov event) {
         ClientSkillScreenEffects.fov(event);
@@ -175,6 +199,10 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void skillCameraDistance(CalculateDetachedCameraDistanceEvent event) {
         ClientFormPresentation.cameraDistance(event);
+    }
+
+    public static void triggerBloodyBite() {
+        useBloodyBite();
     }
 
     static void useBloodyBite() {

@@ -1,12 +1,17 @@
 package com.howlingwerewolf;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class HWConfig {
+    public static final int CURRENT_CONFIG_VERSION = 2;
     private static final int HUNTER_BASE_WEIGHT = 25;
     private static final int FERAL_WEREWOLF_BASE_WEIGHT = 200;
     public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.IntValue CONFIG_VERSION;
     public static final ModConfigSpec.DoubleValue WOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue FERAL_WEREWOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER;
@@ -38,6 +43,8 @@ public final class HWConfig {
     public static final ModConfigSpec.DoubleValue GAIN;
     public static final ModConfigSpec.BooleanValue ENABLE_FULL_MOON_BUFF;
     public static final ModConfigSpec.BooleanValue ENABLE_ALPHA_INTIMIDATION;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ALPHA_FEAR_IMMUNE_ENTITIES;
+    private static volatile Set<ResourceLocation> alphaFearImmune = Set.of();
     public static final ModConfigSpec.DoubleValue ALPHA_INTIMIDATION_RADIUS;
     public static final ModConfigSpec.DoubleValue BEAST_ALPHA_INTIMIDATION_RADIUS;
     public static final ModConfigSpec.BooleanValue DISABLE_HUNTER_PATH;
@@ -74,6 +81,10 @@ public final class HWConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        CONFIG_VERSION = builder.comment(
+                        "Internal config schema version used to migrate unchanged defaults across mod updates without overwriting custom edits.",
+                        "Managed automatically by Howling Werewolf; do not lower manually.")
+                .defineInRange("configVersion", 0, 0, Integer.MAX_VALUE);
         builder.push("gameplay");
         ENABLE_MOONFALL = builder.comment("Allow the experimental Moonfall ritual to advance the Overworld clock to the next full moon, even with daylight cycle paused.")
                 .define("enableMoonfall", true);
@@ -142,6 +153,11 @@ public final class HWConfig {
         ENABLE_ALPHA_INTIMIDATION = builder.comment(
                         "Allow transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. Controlled strictly via config. Default is true.")
                 .define("enableAlphaIntimidation", true);
+        ALPHA_FEAR_IMMUNE_ENTITIES = builder.comment(
+                        "Additional entity type IDs immune to Alpha intimidation, e.g. [\"minecraft:zombie\", \"minecraft:creeper\"].",
+                        "These mobs may still target the Alpha. An empty list keeps only built-in and data pack exemptions.")
+                .defineListAllowEmpty("alphaFearImmuneEntities", List.<String>of(),
+                        () -> "minecraft:zombie", HWConfig::validFearImmuneId);
         ALPHA_INTIMIDATION_RADIUS = builder.comment(
                         "Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. Default is 10.0.")
                 .defineInRange("alphaIntimidationRadius", 10.0D, 2.0D, 32.0D);
@@ -286,18 +302,18 @@ public final class HWConfig {
         builder.pop();
 
         builder.push("forgeXp");
-        HUNTER_T0_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 0 Hunter gear. Default is 2.")
-                .defineInRange("tier0EnhanceXpLevels", 2, 0, 100);
-        HUNTER_T1_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 1 Hunter gear. Default is 4.")
-                .defineInRange("tier1EnhanceXpLevels", 4, 0, 100);
-        HUNTER_T2_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 2 Hunter gear. Default is 6.")
-                .defineInRange("tier2EnhanceXpLevels", 6, 0, 100);
-        HUNTER_ASCEND_T1_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 0 to Tier 1. Default is 10.")
-                .defineInRange("ascendToTier1XpLevels", 10, 0, 100);
-        HUNTER_ASCEND_T2_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 1 to Tier 2. Default is 18.")
-                .defineInRange("ascendToTier2XpLevels", 18, 0, 100);
-        HUNTER_ASCEND_T3_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 2 to Tier 3. Default is 28.")
-                .defineInRange("ascendToTier3XpLevels", 28, 0, 100);
+        HUNTER_T0_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 0 Hunter gear. Default is 1.")
+                .defineInRange("tier0EnhanceXpLevels", 1, 0, 100);
+        HUNTER_T1_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 1 Hunter gear. Default is 2.")
+                .defineInRange("tier1EnhanceXpLevels", 2, 0, 100);
+        HUNTER_T2_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 2 Hunter gear. Default is 3.")
+                .defineInRange("tier2EnhanceXpLevels", 3, 0, 100);
+        HUNTER_ASCEND_T1_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 0 to Tier 1. Default is 6.")
+                .defineInRange("ascendToTier1XpLevels", 6, 0, 100);
+        HUNTER_ASCEND_T2_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 1 to Tier 2. Default is 12.")
+                .defineInRange("ascendToTier2XpLevels", 12, 0, 100);
+        HUNTER_ASCEND_T3_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 2 to Tier 3. Default is 18.")
+                .defineInRange("ascendToTier3XpLevels", 18, 0, 100);
         HUNTER_ASCEND_T4_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Tier 3 Hunter weapons to Tier 4 (Sovereign Eclipse). Default is 30.")
                 .defineInRange("ascendToTier4XpLevels", 30, 0, 100);
         builder.pop();
@@ -319,6 +335,22 @@ public final class HWConfig {
 
         builder.pop();
         SPEC = builder.build();
+    }
+
+    static boolean validFearImmuneId(Object value) {
+        if (!(value instanceof String id)) return false;
+        int separator = id.indexOf(':');
+        return separator > 0 && separator < id.length() - 1 && ResourceLocation.tryParse(id) != null;
+    }
+
+    // Config reloads may run on a file watcher. Publish one immutable lookup for both AI hooks.
+    static void refreshFearImmunity() {
+        alphaFearImmune = ALPHA_FEAR_IMMUNE_ENTITIES.get().stream()
+                .filter(HWConfig::validFearImmuneId).map(ResourceLocation::parse).collect(Collectors.toUnmodifiableSet());
+    }
+
+    public static boolean isAlphaFearImmune(ResourceLocation type) {
+        return alphaFearImmune.contains(type);
     }
 
     public static boolean isHunterPathEnabled() {
@@ -381,7 +413,7 @@ public final class HWConfig {
     }
 
     public static int hunterEnhanceXpLevels(int gearTier) {
-        if (!SPEC.isLoaded()) return switch (gearTier) { case 0 -> 2; case 1 -> 4; case 2 -> 6; default -> 0; };
+        if (!SPEC.isLoaded()) return switch (gearTier) { case 0 -> 1; case 1 -> 2; case 2 -> 3; default -> 0; };
         return switch (gearTier) {
             case 0 -> HUNTER_T0_ENHANCE_XP_LEVELS.get();
             case 1 -> HUNTER_T1_ENHANCE_XP_LEVELS.get();
@@ -391,7 +423,7 @@ public final class HWConfig {
     }
 
     public static int hunterAscendXpLevels(int targetTier) {
-        if (!SPEC.isLoaded()) return switch (targetTier) { case 1 -> 10; case 2 -> 18; case 3 -> 28; case 4 -> 30; default -> 0; };
+        if (!SPEC.isLoaded()) return switch (targetTier) { case 1 -> 6; case 2 -> 12; case 3 -> 18; case 4 -> 30; default -> 0; };
         return switch (targetTier) {
             case 1 -> HUNTER_ASCEND_T1_XP_LEVELS.get();
             case 2 -> HUNTER_ASCEND_T2_XP_LEVELS.get();
@@ -399,6 +431,55 @@ public final class HWConfig {
             case 4 -> HUNTER_ASCEND_T4_XP_LEVELS.get();
             default -> 0;
         };
+    }
+
+    /**
+     * Migrates untouched legacy defaults when loading an older howlingwerewolf-common.toml, preserving any
+     * value manually customized by the player or server administrator.
+     */
+    public static boolean migrateIfNeeded() {
+        if (!SPEC.isLoaded()) return false;
+        int currentVersion = CONFIG_VERSION.get();
+        if (currentVersion >= CURRENT_CONFIG_VERSION) return false;
+
+        int[] enhance = new int[]{
+                HUNTER_T0_ENHANCE_XP_LEVELS.get(),
+                HUNTER_T1_ENHANCE_XP_LEVELS.get(),
+                HUNTER_T2_ENHANCE_XP_LEVELS.get()
+        };
+        int[] ascend = new int[]{
+                HUNTER_ASCEND_T1_XP_LEVELS.get(),
+                HUNTER_ASCEND_T2_XP_LEVELS.get(),
+                HUNTER_ASCEND_T3_XP_LEVELS.get(),
+                HUNTER_ASCEND_T4_XP_LEVELS.get()
+        };
+        if (migrateForgeXpValues(currentVersion, enhance, ascend)) {
+            HUNTER_T0_ENHANCE_XP_LEVELS.set(enhance[0]);
+            HUNTER_T1_ENHANCE_XP_LEVELS.set(enhance[1]);
+            HUNTER_T2_ENHANCE_XP_LEVELS.set(enhance[2]);
+            HUNTER_ASCEND_T1_XP_LEVELS.set(ascend[0]);
+            HUNTER_ASCEND_T2_XP_LEVELS.set(ascend[1]);
+            HUNTER_ASCEND_T3_XP_LEVELS.set(ascend[2]);
+            HUNTER_ASCEND_T4_XP_LEVELS.set(ascend[3]);
+        }
+        CONFIG_VERSION.set(CURRENT_CONFIG_VERSION);
+        SPEC.save();
+        return true;
+    }
+
+    /** Pure migration helper for unit testing and cross-platform parity: replaces only unchanged v1.8.0/1.8.1 defaults. */
+    public static boolean migrateForgeXpValues(int fromVersion, int[] enhanceXp, int[] ascendXp) {
+        if (fromVersion >= CURRENT_CONFIG_VERSION) return false;
+        boolean changed = false;
+        if (fromVersion < 2) {
+            if (enhanceXp[0] == 2) { enhanceXp[0] = 1; changed = true; }
+            if (enhanceXp[1] == 4) { enhanceXp[1] = 2; changed = true; }
+            if (enhanceXp[2] == 6) { enhanceXp[2] = 3; changed = true; }
+            if (ascendXp[0] == 10) { ascendXp[0] = 6; changed = true; }
+            if (ascendXp[1] == 18) { ascendXp[1] = 12; changed = true; }
+            if (ascendXp[2] == 28) { ascendXp[2] = 18; changed = true; }
+        }
+        return changed;
     }
 
     public static float hunterTierHostileDamageBonus(int hunterTier) {

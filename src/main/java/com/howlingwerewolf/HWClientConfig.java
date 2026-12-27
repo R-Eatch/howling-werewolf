@@ -11,10 +11,14 @@ public final class HWClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue NIGHTFALL;
     private static final ModConfigSpec.BooleanValue HUNTER_HUD_OVERLAY;
+    private static final ModConfigSpec.ConfigValue<String> SKILL_WHEEL_MODE;
+    private static final ModConfigSpec.BooleanValue SKILL_WHEEL_KEEP_MOVING;
+    private static final ModConfigSpec.BooleanValue SKILL_WHEEL_SOUND;
     private static final ModConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ModConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
     private static final ModConfigSpec.ConfigValue<String> COMBAT_ANIMATION_STYLE;
     private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
+    private static final ModConfigSpec.ConfigValue<String> TRANSFORM_SOUND_STYLE;
     private static final ModConfigSpec.BooleanValue MOONFALL_AUDIO;
     private static final ModConfigSpec.BooleanValue PLAY_TRIAL_MUSIC;
     private static final ModConfigSpec.BooleanValue INSTINCT_VISUALS, INSTINCT_AUDIO;
@@ -26,6 +30,12 @@ public final class HWClientConfig {
                 .define("progressionNightfall", false);
         HUNTER_HUD_OVERLAY = builder.comment("Show the active Silver-Oath Hunter skill timer HUD (Hawkeye / Moon Judgment) in the bottom-left corner. Default is true.")
                 .define("hunterHudOverlay", true);
+        SKILL_WHEEL_MODE = builder.comment("Skill Wheel activation mode (default key Left Alt): hold (hold to open, flick mouse, release to cast) or toggle (tap to open, click or tap again to cast). Default is hold.")
+                .define("skillWheelMode", "hold", value -> value instanceof String s && ("hold".equalsIgnoreCase(s) || "toggle".equalsIgnoreCase(s)));
+        SKILL_WHEEL_KEEP_MOVING = builder.comment("Allow WASD movement and jumping while the Skill Wheel overlay is open. Default is true.")
+                .define("skillWheelKeepMoving", true);
+        SKILL_WHEEL_SOUND = builder.comment("Play subtle acoustic feedback when hovering sectors or confirming/canceling on the Skill Wheel. Default is true.")
+                .define("skillWheelSound", true);
         builder.pop();
         builder.push("effects");
         COMBAT_ANIMATION_STYLE = builder.comment(
@@ -45,6 +55,8 @@ public final class HWClientConfig {
                 .define("instinctVisuals", true);
         builder.pop();
         builder.push("audio");
+        TRANSFORM_SOUND_STYLE = builder.comment("Form changes only. moonlit uses the six bundled sounds. classic uses the original vanilla mixes.")
+                .define("transformSoundStyle", "moonlit", value -> "moonlit".equals(value) || "classic".equals(value));
         INSTINCT_AUDIO = builder.comment("Play Instinct growls, breathing, heartbeat and entry howl.")
                 .define("instinctAudio", true);
         MOONFALL_AUDIO = builder.comment("Play the built-in Moonfall soundscape and pack howl near the altar.")
@@ -55,8 +67,16 @@ public final class HWClientConfig {
         SPEC = builder.build();
     }
 
+    public static boolean classicTransformSounds() {
+        return SPEC.isLoaded() && "classic".equals(TRANSFORM_SOUND_STYLE.get());
+    }
     public static boolean nightfall() { return SPEC.isLoaded() && NIGHTFALL.get(); }
     public static boolean hunterHudOverlay() { return !SPEC.isLoaded() || HUNTER_HUD_OVERLAY.get(); }
+    public static boolean skillWheelToggleMode() {
+        return SPEC.isLoaded() && "toggle".equalsIgnoreCase(SKILL_WHEEL_MODE.get());
+    }
+    public static boolean skillWheelKeepMoving() { return !SPEC.isLoaded() || SKILL_WHEEL_KEEP_MOVING.get(); }
+    public static boolean skillWheelSound() { return !SPEC.isLoaded() || SKILL_WHEEL_SOUND.get(); }
     public static ClientEffectStyle visualStyle() {
         return SPEC.isLoaded() ? ClientEffectStyle.byId(VISUAL_STYLE.get()) : ClientEffectStyle.ENHANCED;
     }

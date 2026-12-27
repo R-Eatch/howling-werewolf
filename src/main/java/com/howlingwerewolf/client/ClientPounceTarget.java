@@ -39,7 +39,11 @@ public final class ClientPounceTarget {
     private static final BlockPos.MutableBlockPos SAMPLE_POS = new BlockPos.MutableBlockPos();
     private static boolean consumeHeldAttack;
 
-    static void toggle() {
+    public static boolean active() {
+        return caster != null;
+    }
+
+    public static void toggle() {
         var minecraft = Minecraft.getInstance();
         var player = minecraft.player;
         if (cancel() || player == null || minecraft.screen != null || !player.onGround() || PounceAbility.invalid(player)) return;

@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.8.0 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.8.3 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
@@ -38,6 +38,7 @@ All worlds share the global configuration files.
 | `enableWerewolfAutoStep` | `true` | true / false | Steps up automatically: 1.0 block as a Quadruped Wolf, 1.5 as a Werewolf and 2.0 as a Beast. `false` restores normal stepping. |
 | `preventWerewolfFullMoonSleep` | `false` | true / false | When `true`, a player with werewolf blood cannot sleep in the Overworld from dusk to dawn on a full-moon night. |
 | `enableAlphaIntimidation` | `true` | true / false | Allows transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. |
+| `alphaFearImmuneEntities` | `[]` | Entity type IDs | Extra mobs immune to Alpha intimidation, e.g. `["minecraft:zombie", "minecraft:creeper"]`. Full modded IDs also work. These mobs can still target an Alpha. Clearing the list keeps built-in exemptions and `#howlingwerewolf:alpha_fear_immune`. Seismic Howl knockback is unaffected. |
 | `alphaIntimidationRadius` | `10.0` | 2.0–32.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. |
 | `beastAlphaIntimidationRadius` | `16.0` | 2.0–48.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in Beast Form. |
 
@@ -69,7 +70,7 @@ All worlds share the global configuration files.
 | `enableInstinct` | `true` | true / false | Enables Instinct. Turning it off clears Instinct and ends any active frenzy. |
 | `gainMultiplier` | `1.0` | 0–10 | Scales Instinct gains. Set it to `2.0` to double gains or `0` to stop natural gains. |
 
-Use the entity type tag `#howlingwerewolf:feral_prey` to customize Feral prey. Press **K** → **Werewolf Traits** for in-game mechanics, or use `/werewolf setinstinct` and `/werewolf status` for testing.
+Use the entity type tag `#howlingwerewolf:feral_prey` to customize Feral prey. Press **K** → **Werewolf Traits** for in-game mechanics, or use `/hw werewolf setinstinct` and `/hw werewolf status` (also available under `/howlingwerewolf`) for testing.
 
 ### Full Moon's Might (fullMoon)
 
@@ -132,13 +133,15 @@ Per-rank value granted by each selectable tempering affix. All 18 affixes sync t
 
 | Key | Default | Range | What it does |
 |---|---|---|---|
-| `tier0EnhanceXpLevels` | `2` | 0–100 | Vanilla XP levels consumed per Tier 0 tempering roll. |
-| `tier1EnhanceXpLevels` | `4` | 0–100 | Vanilla XP levels consumed per Tier 1 tempering roll. |
-| `tier2EnhanceXpLevels` | `6` | 0–100 | Vanilla XP levels consumed per Tier 2 tempering roll. |
-| `ascendToTier1XpLevels` | `10` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 0 to Tier 1. |
-| `ascendToTier2XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 1 to Tier 2. |
-| `ascendToTier3XpLevels` | `28` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
+| `tier0EnhanceXpLevels` | `1` | 0–100 | Vanilla XP levels consumed per Tier 0 tempering roll. |
+| `tier1EnhanceXpLevels` | `2` | 0–100 | Vanilla XP levels consumed per Tier 1 tempering roll. |
+| `tier2EnhanceXpLevels` | `3` | 0–100 | Vanilla XP levels consumed per Tier 2 tempering roll. |
+| `ascendToTier1XpLevels` | `6` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 0 to Tier 1. |
+| `ascendToTier2XpLevels` | `12` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 1 to Tier 2. |
+| `ascendToTier3XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
 | `ascendToTier4XpLevels` | `30` | 0–100 | Vanilla XP levels consumed to ascend Tier 3 weapons to Tier 4 (Sovereign Eclipse). |
+
+> `howlingwerewolf-common.toml` also tracks a top-level `configVersion` field automatically: when updating from an older config, unchanged legacy defaults migrate safely to the new defaults while preserving any custom server edits.
 
 ### Hunter tier passives (`hunter.passives`)
 
@@ -157,6 +160,9 @@ Per-rank value granted by each selectable tempering affix. All 18 affixes sync t
 |---|---|---|
 | `progressionNightfall` | `false` | Shows the K progression screen and Hunter screens on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. |
 | `hunterHudOverlay` | `true` | Shows the active Silver-Oath Hunter skill timer HUD (Hawkeye / Moon Judgment) in the bottom-left corner. |
+| `skillWheelMode` | `"hold"` | Skill Wheel (default `Left Alt`) activation mode: `"hold"` (hold to open, flick mouse, release to cast) or `"toggle"` (tap to open, click or tap again to cast). |
+| `skillWheelKeepMoving` | `true` | Allows `WASD` movement and jumping while the Skill Wheel HUD overlay is open. |
+| `skillWheelSound` | `true` | Plays subtle acoustic feedback when hovering sectors, confirming, or canceling on the Skill Wheel. |
 
 ## Client audio (audio)
 
@@ -165,6 +171,7 @@ Edit the `[audio]` section of your local `config/howlingwerewolf-client.toml`.
 | Key | Default | What it does |
 |---|---|---|
 | `instinctAudio` | `true` | Plays Instinct growls, breathing, heartbeat and the Feral howl. |
+| `transformSoundStyle` | `"moonlit"` | `"moonlit"` uses six bundled transformation sounds. `"classic"` restores the original wolf and ravager mixes. Each player can choose independently without a resource pack. The three Seismic Howl voices stay the same. |
 | `moonfallAudio` | `true` | Play the built-in Moonfall score and howl at the Blocks volume. |
 | `playTrialMusic` | `true` | Plays background music during the Alpha Trial and Realm Trials. Saving `false` fades out the current track. Turning it back on resumes music in an ongoing trial. Music follows Minecraft's Master and Music volume sliders. |
 

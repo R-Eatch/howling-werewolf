@@ -21,12 +21,13 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
     private enum Kind {
         MOONBLOOD_BURST, MOONBLOOD_RESONANCE, MOONBLOOD_CRASH, BLOODY_BITE, SCENT_WAVE,
         TRANSFORM, WOLF_SPIRIT_SUMMON, POUNCE_LAUNCH, POUNCE_IMPACT, TRIAL_CUE, WOUND_MARK, SPIRIT_TRAIL, CLAW_STRIKE,
-        ALPHA_PACK_SUMMON
+        ALPHA_PACK_SUMMON, SEISMIC_HOWL
     }
 
     public sealed interface Effect permits MoonbloodBurst, MoonbloodResonance, MoonbloodCrash, BloodyBite,
             ScentWave, Transform, WolfSpiritSummon, PounceLaunch, PounceImpact, TrialCue, WoundMark, SpiritTrail,
-            ClawStrike, AlphaPackSummon {}
+            ClawStrike, AlphaPackSummon, SeismicHowl {}
+    public record SeismicHowl(Vec3 feet, WerewolfForm form, float eyeHeight, float radius) implements Effect {}
     public record MoonbloodBurst(Vec3 feet) implements Effect {}
     public record MoonbloodResonance(Vec3 from, Vec3 to, Vec3 feet) implements Effect {}
     public record MoonbloodCrash(Vec3 feet, float height) implements Effect {}
@@ -35,7 +36,9 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
             implements Effect {}
 
     public enum TransformCause { VOLUNTARY, FULL_MOON }
-    public record Transform(Vec3 feet, WerewolfForm from, WerewolfForm to, TransformCause cause) implements Effect {}
+    public enum ShiftSound { SILENT, WOLF_IN, WOLF_OUT, QUAD_IN, QUAD_OUT, BEAST_IN, BEAST_OUT }
+    public record Transform(Vec3 feet, WerewolfForm from, WerewolfForm to, TransformCause cause,
+                            ShiftSound sound) implements Effect {}
 
     public record WolfSpiritSummon(Vec3 feet, List<Vec3> arrivals) implements Effect {
         public WolfSpiritSummon {
@@ -126,6 +129,14 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
                 buf.writeEnum(change.from());
                 buf.writeEnum(change.to());
                 buf.writeEnum(change.cause());
+                buf.writeEnum(change.sound());
+            }
+            case SeismicHowl howl -> {
+                buf.writeEnum(Kind.SEISMIC_HOWL);
+                buf.writeVec3(howl.feet());
+                buf.writeEnum(howl.form());
+                buf.writeFloat(howl.eyeHeight());
+                buf.writeFloat(howl.radius());
             }
             case WolfSpiritSummon summon -> {
                 buf.writeEnum(Kind.WOLF_SPIRIT_SUMMON);
@@ -189,7 +200,9 @@ public record SkillVisualPacket(int casterId, long gameTick, Effect effect) impl
             case SCENT_WAVE -> new ScentWave(buf.readVec3(), buf.readEnum(ScentTracking.Mode.class),
                     buf.readFloat(), buf.readBoolean(), buf.readBoolean());
             case TRANSFORM -> new Transform(buf.readVec3(), buf.readEnum(WerewolfForm.class),
-                    buf.readEnum(WerewolfForm.class), buf.readEnum(TransformCause.class));
+                    buf.readEnum(WerewolfForm.class), buf.readEnum(TransformCause.class), buf.readEnum(ShiftSound.class));
+            case SEISMIC_HOWL -> new SeismicHowl(buf.readVec3(), buf.readEnum(WerewolfForm.class),
+                    buf.readFloat(), buf.readFloat());
             case WOLF_SPIRIT_SUMMON -> new WolfSpiritSummon(buf.readVec3(),
                     buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 5),
                             input -> input.readVec3()));

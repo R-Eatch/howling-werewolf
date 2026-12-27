@@ -1,6 +1,7 @@
 package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.music.TrialMusicTrack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +31,34 @@ public final class ModSounds {
             SoundEvent::createVariableRangeEvent);
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONRISE = SOUNDS.register("moonrise",
             SoundEvent::createVariableRangeEvent);
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOWL_QUADRUPED = SOUNDS.register("howl_quadruped",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOWL_WEREWOLF = SOUNDS.register("howl_werewolf",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOWL_BEAST = SOUNDS.register("howl_beast",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> WOLF_IN = SOUNDS.register("wolf_in",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> WOLF_OUT = SOUNDS.register("wolf_out",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> QUAD_IN = SOUNDS.register("quad_in",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> QUAD_OUT = SOUNDS.register("quad_out",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BEAST_IN = SOUNDS.register("beast_in",
+            SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BEAST_OUT = SOUNDS.register("beast_out",
+            SoundEvent::createVariableRangeEvent);
+
+    public static SoundEvent howl(WerewolfForm form) {
+        return switch (form) {
+            case QUADRUPED -> HOWL_QUADRUPED.get();
+            case WEREWOLF -> HOWL_WEREWOLF.get();
+            case BEAST -> HOWL_BEAST.get();
+            case HUMAN -> throw new IllegalArgumentException("Human form cannot howl");
+        };
+    }
 
     private static final Map<TrialMusicTrack, DeferredHolder<SoundEvent, SoundEvent>> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
 

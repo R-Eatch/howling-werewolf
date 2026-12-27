@@ -23,7 +23,8 @@
     "client.PounceClickMixin",
     "client.PounceMovementMixin",
     "client.ScentEntityMixin",
-    "client.ScentMinecraftMixin"
+    "client.ScentMinecraftMixin",
+    "client.SkillWheelMouseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

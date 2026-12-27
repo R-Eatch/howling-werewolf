@@ -1,4 +1,40 @@
 {
+  "howl_quadruped": {
+    "subtitle": "subtitles.howlingwerewolf.howl_quadruped",
+    "sounds": [{ "name": "howlingwerewolf:howl_quadruped" }]
+  },
+  "howl_werewolf": {
+    "subtitle": "subtitles.howlingwerewolf.howl_werewolf",
+    "sounds": [{ "name": "howlingwerewolf:howl_werewolf" }]
+  },
+  "howl_beast": {
+    "subtitle": "subtitles.howlingwerewolf.howl_beast",
+    "sounds": [{ "name": "howlingwerewolf:howl_beast" }]
+  },
+  "wolf_in": {
+    "subtitle": "subtitles.howlingwerewolf.wolf_in",
+    "sounds": [{ "name": "howlingwerewolf:wolf_in" }]
+  },
+  "wolf_out": {
+    "subtitle": "subtitles.howlingwerewolf.wolf_out",
+    "sounds": [{ "name": "howlingwerewolf:wolf_out" }]
+  },
+  "quad_in": {
+    "subtitle": "subtitles.howlingwerewolf.quad_in",
+    "sounds": [{ "name": "howlingwerewolf:quad_in" }]
+  },
+  "quad_out": {
+    "subtitle": "subtitles.howlingwerewolf.quad_out",
+    "sounds": [{ "name": "howlingwerewolf:quad_out" }]
+  },
+  "beast_in": {
+    "subtitle": "subtitles.howlingwerewolf.beast_in",
+    "sounds": [{ "name": "howlingwerewolf:beast_in" }]
+  },
+  "beast_out": {
+    "subtitle": "subtitles.howlingwerewolf.beast_out",
+    "sounds": [{ "name": "howlingwerewolf:beast_out" }]
+  },
   "moonfall": {
     "subtitle": "subtitles.howlingwerewolf.moonfall",
     "sounds": [{ "name": "howlingwerewolf:moonfall", "stream": true }]

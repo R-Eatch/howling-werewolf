@@ -6,6 +6,8 @@ import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterTier;
+import com.howlingwerewolf.hunter.HunterSkill;
+import com.howlingwerewolf.hunter.common.HunterCosts;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
@@ -100,6 +102,36 @@ public final class HunterForgeRules {
         return copy.subList(0, Math.min(3, copy.size()));
     }
 
+    private static MaterialCost resolve(HunterCosts.Ingredient ingredient) {
+        ItemLike item = switch (ingredient.material()) {
+            case SILVER_INGOT -> ModItems.SILVER_INGOT.get();
+            case WOLF_FANG -> HunterItems.WOLF_FANG.get();
+            case AMETHYST_SHARD -> Items.AMETHYST_SHARD;
+            case GLOWSTONE_DUST -> Items.GLOWSTONE_DUST;
+            case DIAMOND -> Items.DIAMOND;
+            case MOONBANE_PEARL -> ModItems.MOONBANE_PEARL.get();
+            case SPYGLASS -> Items.SPYGLASS;
+            case WOLFSBANE -> ModBlocks.WOLFSBANE.get();
+            case CHAIN -> Items.CHAIN;
+            case LUNAR_QUENCH_DUST -> HunterItems.LUNAR_QUENCH_DUST.get();
+            case ECLIPSE_SILVER_CORE -> HunterItems.ECLIPSE_SILVER_CORE.get();
+            case GLISTERING_MELON_SLICE -> Items.GLISTERING_MELON_SLICE;
+            case WEREWOLF_PELT -> ModItems.WEREWOLF_PELT.get();
+            case NETHER_STAR -> Items.NETHER_STAR;
+            case SILVER_REPAIR_KIT -> HunterItems.SILVER_REPAIR_KIT.get();
+        };
+        return new MaterialCost(item, ingredient.count());
+    }
+
+    private static List<MaterialCost> resolve(List<HunterCosts.Ingredient> ingredients) {
+        return ingredients.stream().map(HunterForgeRules::resolve).toList();
+    }
+
+    public static ForgeCost skillUpgradeCost(HunterSkill skill, int currentLevel) {
+        HunterCosts.Price price = HunterCosts.upgradeCost(skill, currentLevel);
+        return new ForgeCost(resolve(price.materials()), price.xpLevels());
+    }
+
     /** Thematic per-affix catalyst material paired with each tempering option. */
     public static MaterialCost catalystFor(HunterAffix affix, int tier) {
         int scale = tier >= 2 ? 2 : 1;
@@ -136,27 +168,7 @@ public final class HunterForgeRules {
         int maxSteps = ht.maxEnhanceSteps();
         if (maxSteps <= 0) return new ForgeCost(List.of(), 0);
         int step = Math.clamp(currentLevel + 1, 1, maxSteps);
-        List<MaterialCost> mats = new ArrayList<>();
-        switch (ht) {
-            case INITIATE -> {
-                mats.add(new MaterialCost(ModItems.SILVER_INGOT.get(), 1 + step));
-                mats.add(new MaterialCost(ModItems.WEREWOLF_PELT.get(), Math.max(1, (step + 1) / 2)));
-                mats.add(new MaterialCost(ModBlocks.WOLFSBANE.get(), 1 + step / 2));
-            }
-            case SILVER_HUNTER -> {
-                mats.add(new MaterialCost(ModItems.SILVER_INGOT.get(), 2 + step));
-                mats.add(new MaterialCost(ModItems.WEREWOLF_PELT.get(), 1 + step / 2));
-                mats.add(new MaterialCost(step >= 4 ? HunterItems.WOLF_FANG.get() : ModBlocks.WOLFSBANE.get(),
-                        step >= 4 ? (step >= 6 ? 2 : 1) : 2));
-            }
-            case MOONSLAYER -> {
-                mats.add(new MaterialCost(ModItems.SILVER_INGOT.get(), 3 + step));
-                mats.add(new MaterialCost(HunterItems.WOLF_FANG.get(), 1 + step / 3));
-                if (step >= 4) mats.add(new MaterialCost(Items.DIAMOND, step >= 7 ? 2 : 1));
-                if (step >= 6) mats.add(new MaterialCost(ModItems.MOONBANE_PEARL.get(), 1));
-            }
-            default -> {}
-        }
+        List<MaterialCost> mats = new ArrayList<>(resolve(HunterCosts.enhancement(ht.level(), step)));
         if (affix != null) {
             mats.add(catalystFor(affix, tier));
         }
@@ -167,32 +179,13 @@ public final class HunterForgeRules {
     public static ForgeCost ascensionCost(int currentTier) {
         int next = Math.clamp(currentTier + 1, 1, HunterTier.MAX_WEAPON_TIER);
         HunterTier target = HunterTier.byGearTier(next);
-        List<MaterialCost> mats = switch (next) {
-            case 1 -> List.of(
-                    new MaterialCost(ModItems.SILVER_INGOT.get(), 6),
-                    new MaterialCost(ModItems.WEREWOLF_PELT.get(), 4),
-                    new MaterialCost(ModBlocks.WOLFSBANE.get(), 4));
-            case 2 -> List.of(
-                    new MaterialCost(ModItems.SILVER_INGOT.get(), 10),
-                    new MaterialCost(HunterItems.WOLF_FANG.get(), 4),
-                    new MaterialCost(Items.DIAMOND, 2),
-                    new MaterialCost(ModItems.MOONBANE_PEARL.get(), 1));
-            case 3 -> List.of(
-                    new MaterialCost(ModItems.SILVER_INGOT.get(), 16),
-                    new MaterialCost(HunterItems.WOLF_FANG.get(), 6),
-                    new MaterialCost(Items.DIAMOND, 4),
-                    new MaterialCost(ModItems.MOONBANE_PEARL.get(), 2),
-                    new MaterialCost(HunterItems.ECLIPSE_SILVER_CORE.get(), 2));
-            default -> List.of(
-                    new MaterialCost(HunterItems.ECLIPSE_SILVER_CORE.get(), 4),
-                    new MaterialCost(Items.NETHER_STAR, 1));
-        };
+        List<MaterialCost> mats = resolve(HunterCosts.ascension(next));
         return new ForgeCost(mats, target.ascendXpLevelCost());
     }
 
     /** Pure-math count of Lunar Quench Dust needed to reroll affixes for a given temperable tier (1 / 2 / 3 for T0-T2). */
     public static int rerollDustCount(int tier) {
-        return 1 + Math.clamp(tier, 0, 2);
+        return HunterCosts.rerollDustCount(tier);
     }
 
     /** Cost to reroll the 3 pending affixes once using Lunar Quench Dust (1 / 2 / 3 by tier T0-T2). */
@@ -202,9 +195,7 @@ public final class HunterForgeRules {
 
     /** Pure-math count of Silver Repair Kits scaled by gear Tier (1-4) and damage ratio (0..1). */
     public static int repairKitCount(int tier, float damageRatio) {
-        int clampedTier = Math.clamp(tier, 1, HunterTier.MAX_WEAPON_TIER);
-        float clampedRatio = Mth.clamp(damageRatio, 0.01F, 1.0F);
-        return Math.max(1, (int) Math.ceil(clampedRatio * (clampedTier + 1)));
+        return HunterCosts.repairKitCount(tier, damageRatio);
     }
 
     /** True when the piece is Tier 1+ Hunter gear with missing durability eligible for Anvil Repair Kit mending. */
@@ -217,18 +208,7 @@ public final class HunterForgeRules {
         if (!canRepair(stack)) return new ForgeCost(List.of(), 0);
         int tier = Math.clamp(getTier(stack), 1, HunterTier.MAX_WEAPON_TIER);
         float damageRatio = Mth.clamp((float) stack.getDamageValue() / Math.max(1, stack.getMaxDamage()), 0.01F, 1.0F);
-        int kits = repairKitCount(tier, damageRatio);
-        int ingots = Math.max(1, (int) Math.ceil(damageRatio * (tier * 2 + 1)));
-        List<MaterialCost> mats = new ArrayList<>();
-        mats.add(new MaterialCost(HunterItems.SILVER_REPAIR_KIT.get(), kits));
-        mats.add(new MaterialCost(ModItems.SILVER_INGOT.get(), ingots));
-        if (tier >= 2 && damageRatio > 0.35F) {
-            mats.add(new MaterialCost(HunterItems.WOLF_FANG.get(), Math.min(3, tier - 1)));
-        }
-        if (tier >= 3 && damageRatio > 0.55F) {
-            mats.add(new MaterialCost(Items.DIAMOND, tier >= 4 && damageRatio > 0.80F ? 2 : 1));
-        }
-        return new ForgeCost(List.copyOf(mats), 0);
+        return new ForgeCost(resolve(HunterCosts.repair(tier, damageRatio)), 0);
     }
 
     public static int countItem(Inventory inventory, Item item) {

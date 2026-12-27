@@ -40,7 +40,7 @@ public final class HunterService {
         return WerewolfApi.get(player).map(w -> w.isWerewolf() || w.isInfected()).orElse(false);
     }
 
-    /** Only an explicit /hunter join may discard werewolf progression. */
+    /** Only an explicit /howlingwerewolf hunter join (or /hw hunter join) may discard werewolf progression. */
     public static void joinDirect(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(w -> {
             if (w.isWerewolf() || w.isInfected()) {
@@ -60,22 +60,36 @@ public final class HunterService {
     }
 
     /**
-     * Permanently breaks the Silver-Oath Hunter vow. Clears all hunter tier, trial, and reputation
-     * progress without retaining historical ranks.
+     * Permanently breaks the Silver-Oath Hunter vow via Werewolf Potion. Clears all hunter tier, trial,
+     * skill, and reputation progress without retaining historical ranks.
      */
     public static void breakOathFromPotion(ServerPlayer player) {
+        if (!clearOathAndActiveState(player)) return;
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.85F, 0.75F);
+        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.oath_broken")
+                .withStyle(ChatFormatting.RED));
+    }
+
+    /**
+     * Admin-only (/howlingwerewolf hunter leave / /hw hunter leave) oath clearing. Uses the exact same full runtime cleanup as potion oath-breaking
+     * and succeeds even while {@code disableHunterPath = true}.
+     */
+    public static boolean breakOathFromAdmin(ServerPlayer player) {
+        return clearOathAndActiveState(player);
+    }
+
+    private static boolean clearOathAndActiveState(ServerPlayer player) {
         HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
-        if (!data.hasHunterOath()) return;
+        if (!data.hasHunterOath()) return false;
         data.clearAllOnOathBreak();
         com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
         com.howlingwerewolf.hunter.trial.HunterTrialManager.cancelFor(player);
         com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager.cancelFor(player);
         com.howlingwerewolf.hunter.siege.VillageSiegeManager.cancelFor(player);
         com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCaster(player.getUUID());
+        com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
         HunterNetwork.sync(player, data);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.85F, 0.75F);
-        player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.oath_broken")
-                .withStyle(ChatFormatting.RED));
+        return true;
     }
 
     public static void grantWolfsbaneRefresher(ServerPlayer player) {

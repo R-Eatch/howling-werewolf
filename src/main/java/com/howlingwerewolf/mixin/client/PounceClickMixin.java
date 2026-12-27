@@ -1,6 +1,7 @@
 package com.howlingwerewolf.mixin.client;
 
 import com.howlingwerewolf.client.ClientPounceTarget;
+import com.howlingwerewolf.client.wheel.ClientSkillWheel;
 import com.howlingwerewolf.hunter.client.ClientSnareTarget;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PounceClickMixin {
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void howling$confirmPounce(CallbackInfoReturnable<Boolean> event) {
+        if (ClientSkillWheel.onLeftClick() || ClientSkillWheel.suppressesClicks()) {
+            event.setReturnValue(false);
+            return;
+        }
         if (ClientPounceTarget.confirm() || ClientPounceTarget.consumesAttack()
                 || ClientSnareTarget.confirm() || ClientSnareTarget.consumesAttack()) {
             event.setReturnValue(false);
@@ -21,13 +26,18 @@ abstract class PounceClickMixin {
 
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void howling$consumePounceClick(boolean held, CallbackInfo event) {
-        if (held && (ClientPounceTarget.consumesAttack() || ClientSnareTarget.consumesAttack())) {
+        if (held && (ClientSkillWheel.suppressesClicks()
+                || ClientPounceTarget.consumesAttack() || ClientSnareTarget.consumesAttack())) {
             event.cancel();
         }
     }
 
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void howling$cancelPounce(CallbackInfo event) {
+        if (ClientSkillWheel.onRightClick() || ClientSkillWheel.suppressesClicks()) {
+            event.cancel();
+            return;
+        }
         if (ClientPounceTarget.cancel() || ClientSnareTarget.cancel()) event.cancel();
     }
 }

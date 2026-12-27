@@ -25,20 +25,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** Dedicated admin and debugging command tree (/hunter ...) decoupled from /werewolf. */
-@EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
+/** Dedicated hunter admin and debugging sub-branch mounted under /howlingwerewolf hunter and /hw hunter. */
 public final class HunterCommands {
-    @SubscribeEvent
-    public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("hunter")
+    public static LiteralArgumentBuilder<CommandSourceStack> buildBranch() {
+        return Commands.literal("hunter")
                 .then(admin("join")
                         .executes(ctx -> join(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(ctx -> join(ctx, EntityArgument.getPlayer(ctx, "target")))))
+                .then(admin("leave")
+                        .executes(ctx -> leave(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(ctx -> leave(ctx, EntityArgument.getPlayer(ctx, "target")))))
                 .then(admin("settier")
                         .then(Commands.argument("tier", IntegerArgumentType.integer(0, HunterTier.MAX_TIER))
                                 .executes(ctx -> setTier(ctx, ctx.getSource().getPlayerOrException(),
@@ -143,7 +142,7 @@ public final class HunterCommands {
                         .executes(ctx -> status(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .requires(source -> source.hasPermission(2))
-                                .executes(ctx -> status(ctx, EntityArgument.getPlayer(ctx, "target"))))));
+                                .executes(ctx -> status(ctx, EntityArgument.getPlayer(ctx, "target")))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> admin(String name) {
@@ -188,6 +187,14 @@ public final class HunterCommands {
         HunterService.joinDirect(target);
         ctx.getSource().sendSuccess(() -> Component.literal("Hunter joined for " + target.getGameProfile().getName()), true);
         return 1;
+    }
+
+    private static int leave(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (!compatibleTarget(ctx, target)) return 0;
+        boolean cleared = HunterService.breakOathFromAdmin(target);
+        ctx.getSource().sendSuccess(() -> Component.literal((cleared ? "Hunter cleared for " : "Not a Hunter: ")
+                + target.getGameProfile().getName()), true);
+        return cleared ? 1 : 0;
     }
 
     private static int rejectDemotion(CommandContext<CommandSourceStack> ctx) {

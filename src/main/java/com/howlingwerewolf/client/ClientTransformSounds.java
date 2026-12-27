@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+package com.howlingwerewolf.client;
+
+import com.howlingwerewolf.HWClientConfig;
+import com.howlingwerewolf.content.ModSounds;
+import com.howlingwerewolf.network.SkillVisualPacket.Transform;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+
+/** Each listener chooses one mix for the same server-authorized transition. */
+final class ClientTransformSounds {
+    static void play(ClientLevel level, Transform change) {
+        Vec3 pos = change.feet();
+        if (HWClientConfig.classicTransformSounds()) {
+            switch (change.sound()) {
+                case WOLF_IN -> {
+                    play(level, pos, SoundEvents.WOLF_GROWL, 1.25F, 0.72F);
+                    play(level, pos, SoundEvents.WOLF_AMBIENT, 1.0F, 0.58F);
+                }
+                case WOLF_OUT -> play(level, pos, SoundEvents.WOLF_WHINE, 0.9F, 1.08F);
+                case QUAD_IN -> play(level, pos, SoundEvents.WOLF_GROWL, 1.0F, 0.78F);
+                case QUAD_OUT -> play(level, pos, SoundEvents.WOLF_AMBIENT, 1.0F, 0.96F);
+                case BEAST_IN -> {
+                    play(level, pos, SoundEvents.WOLF_GROWL, 1.35F, 0.55F);
+                    play(level, pos, SoundEvents.RAVAGER_ROAR, 0.95F, 0.72F);
+                }
+                case BEAST_OUT -> {
+                    play(level, pos, SoundEvents.WOLF_WHINE, 1.0F, 0.82F);
+                    play(level, pos, SoundEvents.WOLF_AMBIENT, 0.75F, 0.92F);
+                }
+                case SILENT -> {}
+            }
+            return;
+        }
+        var sound = switch (change.sound()) {
+            case WOLF_IN -> ModSounds.WOLF_IN;
+            case WOLF_OUT -> ModSounds.WOLF_OUT;
+            case QUAD_IN -> ModSounds.QUAD_IN;
+            case QUAD_OUT -> ModSounds.QUAD_OUT;
+            case BEAST_IN -> ModSounds.BEAST_IN;
+            case BEAST_OUT -> ModSounds.BEAST_OUT;
+            case SILENT -> null;
+        };
+        if (sound != null) play(level, pos, sound.get(), 1.0F, 1.0F);
+    }
+
+    private static void play(ClientLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {
+        level.playLocalSound(pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch, false);
+    }
+
+    private ClientTransformSounds() {}
+}
