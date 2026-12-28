@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * Cinema-grade motion graphics renderer for both faction Skill Wheels:
  * <ul>
- *   <li><b>Werewolf — Lunar Eclipse Compass (8 sectors)</b>: live Moon phase medallion, 64-tick lunar graduation ring,
+ *   <li><b>Werewolf — Lunar Eclipse Compass (9 sectors)</b>: live Moon phase medallion, 64-tick lunar graduation ring,
  *       crimson/moonlight frosted gradient blades, sweeping cooldown arcs, orbiting crescent needle, and a dedicated
  *       clickable Night Vision lunar-eye pill.</li>
  *   <li><b>Silver-Oath Hunter — Silver Astrolabe Triad (3 x 120° sectors)</b>: counter-rotating Silver-Oath astrolabe

@@ -15,7 +15,7 @@ public final class HunterItems {
 
     /** Mid/late-game drop from Feral Werewolves, Tribe Werewolves, Chiefs, and Siege Leaders. */
     public static final Supplier<Item> WOLF_FANG = ITEMS.register("wolf_fang",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new Item(new Item.Properties()));
 
     /** Endgame core dropped by the Tier 3 Hunter promotion boss and high-tier siege bosses. */
     public static final Supplier<Item> ECLIPSE_SILVER_CORE = ITEMS.register("eclipse_silver_core",
@@ -23,11 +23,11 @@ public final class HunterItems {
 
     /** Silver-moon tempering powder consumed at the Tempering Anvil to reroll pending affixes. */
     public static final Supplier<Item> LUNAR_QUENCH_DUST = ITEMS.register("lunar_quench_dust",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new Item(new Item.Properties()));
 
     /** Field-craft silver repair kit consumed at the Tempering Anvil to mend Tier 1+ Hunter gear. */
     public static final Supplier<Item> SILVER_REPAIR_KIT = ITEMS.register("silver_repair_kit",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new Item(new Item.Properties()));
 
     public static final Supplier<HunterContractItem> CONTRACT_FOREST_PURGE = ITEMS.register("contract_forest_purge",
             () -> new HunterContractItem(HunterTrialType.FOREST_PURGE));

@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    public static final String PROTOCOL = "44";
+    public static final String PROTOCOL = "46";
     public static final ResourceLocation PROTOCOL_QUERY = ModRegistry.id("protocol");
     public static final int PROTOCOL_NUMBER = Integer.parseInt(PROTOCOL);
 

@@ -4,8 +4,6 @@ package com.howlingwerewolf.hunter.content;
 import com.howlingwerewolf.content.ModRegistry;
 import com.howlingwerewolf.hunter.forge.SilverForgeAnvilBlock;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -28,7 +26,7 @@ public final class HunterBlocks {
 
     static {
         HunterItems.ITEMS.registerBlockItem(() -> SILVER_FORGE_ANVIL.get(),
-                props -> new BlockItem(SILVER_FORGE_ANVIL.get(), props.rarity(Rarity.UNCOMMON)));
+                props -> new BlockItem(SILVER_FORGE_ANVIL.get(), props));
     }
 
     public static void initialize() {}

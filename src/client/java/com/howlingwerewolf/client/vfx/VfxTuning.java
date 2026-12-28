@@ -8,6 +8,8 @@ package com.howlingwerewolf.client.vfx;
  */
 public final class VfxTuning {
     // Combat (preserved as praised in Round 2; Moonblood Surge matched to moonblood_howl.ogg 5.5s envelope)
+    public static final int HOWL_DURATION = 44;
+    public static final int HOWL_WAVE_TICKS = 14;
     public static final int CLAW_TICKS = 7;
     public static final int MOONBLOOD_BURST_DURATION = 104;
     public static final double MOONBLOOD_SHATTER_TICK = 74.0;

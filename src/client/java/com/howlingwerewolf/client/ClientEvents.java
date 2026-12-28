@@ -108,6 +108,9 @@ public final class ClientEvents {
         while (ClientModEvents.SCENT_TRACKING.consumeClick()) {
             ClientScentTracking.onKeyPressed();
         }
+        while (ClientModEvents.SEISMIC_HOWL.consumeClick()) {
+            ClientPlayNetworking.send(new UseAbilityPacket(WerewolfAbility.SEISMIC_HOWL));
+        }
         while (ClientModEvents.MOONBLOOD_SURGE.consumeClick()) {
             ClientPlayNetworking.send(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE));
         }

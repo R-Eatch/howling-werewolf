@@ -272,26 +272,51 @@ public final class HunterSkillVisuals {
     }
 
     private static void drawSilverSnare(Layers layers, HunterSkillVisualPacket p, double age, int dur, double now) {
+        Vec3 start = p.origin();
         Vec3 impact = p.target();
         double r = Math.max(1.5, p.radius());
-        // 1. Opening thrown twin-helix chain beam (first 10 ticks)
-        if (age < 10.0) {
-            double bt = age / 10.0;
-            double bFade = (1.0 - bt) * (1.0 - bt);
-            helix(layers, p.origin(), impact.add(0, 0.35, 0), 0.24, 0.55, now * 1.4,
-                    SNARE_TEAL, SILVER_CORE, bFade * 0.85, 22);
-            beam(layers.glow(), p.origin(), impact.add(0, 0.35, 0), 0.14, SILVER_CORE, bFade * 0.65, bFade * 0.95);
+        int flightTicks = com.howlingwerewolf.hunter.ability.SnareTargeting.flightTicks(start, impact);
+        Vec3 ground = impact.add(0, 0.09, 0);
+
+        // 1. Parabolic throw projectile & curved comet trail before landing
+        if (age < flightTicks) {
+            double t = Mth.clamp(age / (double) flightTicks, 0.0, 1.0);
+            Vec3 orb = com.howlingwerewolf.hunter.ability.SnareTargeting.arcPoint(start, impact, t);
+            int trailSteps = 8;
+            double trailSpan = Math.min(t, 0.42);
+            Vec3 prev = orb;
+            for (int i = 1; i <= trailSteps; i++) {
+                double pt = Math.max(0.0, t - trailSpan * (i / (double) trailSteps));
+                Vec3 next = com.howlingwerewolf.hunter.ability.SnareTargeting.arcPoint(start, impact, pt);
+                double fade = 1.0 - (i / (double) trailSteps);
+                beam(layers.glow(), prev, next, 0.11 * fade, SILVER_CORE, fade * 0.85, fade * 0.65);
+                beam(layers.aura(), prev, next, 0.24 * fade, SNARE_TEAL, fade * 0.42, fade * 0.24);
+                prev = next;
+            }
+            glint(layers.glow(), orb, 0.34, SILVER_CORE, 0.96);
+            glint(layers.aura(), orb, 0.56, SNARE_TEAL, 0.62);
+            // Subtle converging telegraph ring at landing spot
+            double teleR = r * (0.30 + 0.70 * t);
+            ring(layers.glow(), ground, teleR, 0.055, SNARE_TEAL, 0.30 + 0.40 * t);
+            return;
         }
 
-        // 2. Persistent 3D hexagonal silver-rune trap circle on the ground
-        double enter = Mth.clamp(age / 7.0, 0.0, 1.0);
-        double exit = Mth.clamp((dur - age) / 14.0, 0.0, 1.0);
+        // 2. Persistent 3D hexagonal silver-rune trap circle after landing
+        double zoneAge = age - flightTicks;
+        double zoneDur = Math.max(20.0, dur - flightTicks);
+        if (zoneAge < 10.0) {
+            double bt = zoneAge / 10.0;
+            double shockR = r * (0.25 + 0.95 * (1.0 - (1.0 - bt) * (1.0 - bt)));
+            ring(layers.glow(), ground.add(0, 0.06, 0), shockR, 0.14 * (1.0 - bt), SILVER_CORE, (1.0 - bt) * 0.92);
+        }
+
+        double enter = Mth.clamp(zoneAge / 7.0, 0.0, 1.0);
+        double exit = Mth.clamp((zoneDur - zoneAge) / 14.0, 0.0, 1.0);
         double op = enter * exit;
         if (op <= 0.01) return;
 
         double curR = r * (0.35 + 0.65 * (1.0 - (1.0 - enter) * (1.0 - enter)));
         double spin = now * 0.038;
-        Vec3 ground = impact.add(0, 0.09, 0);
 
         // Outer translucent seal + crisp luminous silver-teal rim
         ring(layers.aura(), ground, curR, 0.42, SNARE_TEAL, op * 0.34);

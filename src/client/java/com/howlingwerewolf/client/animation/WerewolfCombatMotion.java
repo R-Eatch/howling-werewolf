@@ -92,7 +92,17 @@ public enum WerewolfCombatMotion {
             key(.18, 13,  8,  8, 12,-13, 6, -5,-22,-12, -6,1.4F, -4,  3),
             key(.36,  9,  6, -3,  5, -8, 4, -2,-14, -7, -4, .8F, -3, 11),
             key(.60, -3, -3, -6,  3,  3,-1,  2, -4,  2,  2,-.3F,  2, -4),
-            key(.80,  2,  0,  2,  0, -2, 0,  0, -2, -1,  0, .1F,  0, -2));
+            key(.80,  2,  0,  2,  0, -2, 0,  0, -2, -1,  0, .1F,  0, -2)),
+    // Short brace, throat opens on the first wave, two smaller accents, then release.
+    HOWL(44, false, 0F,
+            key(.04,  7, -2,  3,  7, -16, 12, -7,-26,-16,  2, .6F,  0, -8),
+            key(.14,-18,  0,-38, 42, -18,-35, 48,-15,-18,  0,-.8F,  0, 14),
+            key(.25,-13,  2,-31, 31, -14,-29, 39,-12,-14, -1,-.4F,  3,  9),
+            key(.35,-16, -3,-36, 38, -15,-32, 44,-12,-15,  2,-.6F, -3, 13),
+            key(.47,-11, -1,-30, 29, -12,-26, 34,-13,-12,  1,-.2F, -1,  7),
+            key(.59,-14,  2,-33, 35, -13,-30, 38,-11,-13, -1,-.4F,  2, 11),
+            key(.74, -9,  1,-23, 23, -10,-16, 22, -8,-10,  0,-.2F,  0,  5),
+            key(.91,  4,  0,  5,  3,  -3,  2,  0, -5, -3,  0, .3F,  0, -4));
 
     public record Pose(float pitch, float twist, float look, float jaw, float reach, float cross,
                        float roll, float elbow, float guard, float bank, float drive,

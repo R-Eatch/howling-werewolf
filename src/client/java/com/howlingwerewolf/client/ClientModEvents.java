@@ -53,10 +53,13 @@ public final class ClientModEvents {
     public static final KeyMapping MOONBLOOD_SURGE = new KeyMapping(
             "key.howlingwerewolf.moonblood_surge", InputConstants.Type.KEYSYM, InputConstants.KEY_R,
             KEY_CATEGORY);
+    public static final KeyMapping SEISMIC_HOWL = new KeyMapping(
+            "key.howlingwerewolf.seismic_howl", InputConstants.Type.KEYSYM, InputConstants.KEY_Y,
+            KEY_CATEGORY);
 
     public static void initialize() {
         BlockRenderLayerMap.INSTANCE.putBlock(com.howlingwerewolf.content.ModBlocks.WOLFSBANE.get(), RenderType.cutout());
-        for (KeyMapping key : new KeyMapping[]{OPEN_PROGRESSION, OPEN_COMPANIONS, OPEN_SKILL_WHEEL,TRANSFORM,BEAST_MODE,QUADRUPED_MODE,NIGHT_VISION,SUMMON_WOLF_SPIRIT,BLOODY_BITE,POUNCE,SCENT_TRACKING,MOONBLOOD_SURGE})
+        for (KeyMapping key : new KeyMapping[]{OPEN_PROGRESSION, OPEN_COMPANIONS, OPEN_SKILL_WHEEL,TRANSFORM,BEAST_MODE,QUADRUPED_MODE,NIGHT_VISION,SUMMON_WOLF_SPIRIT,BLOODY_BITE,POUNCE,SCENT_TRACKING,MOONBLOOD_SURGE,SEISMIC_HOWL})
             net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(key);
         net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry.registerModelLayer(QUADRUPED_WEREWOLF_LAYER,QuadrupedWerewolfModel::createBodyLayer);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(ModEntities.HUNTER.get(),HunterRenderer::new);
