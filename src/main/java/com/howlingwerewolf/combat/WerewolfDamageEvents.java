@@ -161,6 +161,8 @@ public final class WerewolfDamageEvents {
         }
         damage = PeltArmor.reduce(victim, source, damage);
         damage = StageTrialEncounters.reduceBossDamage(victim, source, damage);
+        damage = com.howlingwerewolf.hunter.trial.HunterTrialManager.applyContractBossNaturalDr(
+                victim, source, damage, skilled.hawkeyeLevel());
         return Math.max(0.0F, damage);
     }
 

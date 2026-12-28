@@ -81,6 +81,11 @@ public final class ClientSkillVisuals {
     public static void receive(SkillVisualPacket packet) {
         Minecraft mc = Minecraft.getInstance();
         if (updateScene(mc) == null) return;
+        if (packet.effect() instanceof Transform change) {
+            ClientTransformSounds.play(scene, change);
+            // A repeat awakening has a sound but must not replay a transition or reset combat.
+            if (change.from() == change.to()) return;
+        }
         Entity caster = scene.getEntity(packet.casterId());
         packet = ClientCombatAnimator.receive(packet, caster);
         long now = scene.getGameTime();
@@ -238,6 +243,12 @@ public final class ClientSkillVisuals {
                 double age = cue.age(now);
                 if (now < cue.start || age >= cue.duration) continue;
                 switch (cue.packet.effect()) {
+                    case SeismicHowl howl -> {
+                        // Keep the wave centered on the server hit, even when the caster runs away.
+                        howlWaves(layers, howl, age, firstPersonCaster, gpu);
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.seismicHowl(
+                                viewProj, camPos, layers, howl, age, firstPersonCaster);
+                    }
                     case MoonbloodBurst burst -> {
                         Entity caster = scene.getEntity(cue.packet.casterId());
                         Vec3 feet = caster == null ? burst.feet() : caster.getPosition(partialTick);

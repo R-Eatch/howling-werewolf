@@ -36,18 +36,18 @@ public final class HunterProgression {
 
     public static float villagerDiscountRate(int rank) {
         return switch (rank) {
-            case 1 -> 0.06F;
-            case 2 -> 0.18F;
-            case 3 -> 0.30F;
+            case 1 -> 0.05F;
+            case 2 -> 0.10F;
+            case 3 -> 0.15F;
             default -> 0.0F;
         };
     }
 
     public static float wardenDiscountRate(int rank) {
         return switch (rank) {
-            case 1 -> 0.08F;
-            case 2 -> 0.24F;
-            case 3 -> 0.40F;
+            case 1 -> 0.05F;
+            case 2 -> 0.12F;
+            case 3 -> 0.20F;
             default -> 0.0F;
         };
     }

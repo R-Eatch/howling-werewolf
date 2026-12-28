@@ -60,8 +60,8 @@ public final class HunterCombatEvents {
     };
     public static final float MAX_TOTAL_WEREWOLF_DR = 0.20F;
     private static final float BASE_PELT_WOLF_DR_PER_PIECE = 0.015F;
-    private static final float TIER4_VOID_RATIO_NORMAL = 0.35F;
-    private static final float TIER4_VOID_RATIO_WEREWOLF = 0.50F;
+    public static final float TIER4_VOID_RATIO_NORMAL = 0.10F;
+    public static final float TIER4_VOID_RATIO_WEREWOLF = 0.20F;
     public static final float TIER4_BLOCK_VOID_REDUCTION = 0.55F;
 
     public record BlockResult(boolean canceled, float amount) {}

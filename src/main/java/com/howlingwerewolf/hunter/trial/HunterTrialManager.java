@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.trial;
 
-import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.combat.AlphaIntimidationService;
 import com.howlingwerewolf.content.ModEntities;
 import com.howlingwerewolf.content.ModItems;
@@ -13,9 +12,13 @@ import com.howlingwerewolf.hunter.HunterTier;
 import com.howlingwerewolf.hunter.HunterService;
 import com.howlingwerewolf.hunter.HunterSpawnPlacer;
 import com.howlingwerewolf.hunter.HunterTrialType;
+import com.howlingwerewolf.hunter.ability.HunterAbilityService;
+import com.howlingwerewolf.hunter.content.HunterBlocks;
 import com.howlingwerewolf.hunter.content.HunterItems;
+import com.howlingwerewolf.hunter.forge.SilverForgeBlockEntity;
 import com.howlingwerewolf.hunter.gear.HunterEquipmentEvents;
 import com.howlingwerewolf.hunter.network.HunterNetwork;
+import com.howlingwerewolf.hunter.network.HunterSkillVisualPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -29,6 +32,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.damagesource.DamageSource;
@@ -57,8 +61,34 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class HunterTrialManager {
     public static final String TRIAL_MOB_TAG = "howlingwerewolf.hunter_trial_mob";
+    // Contract trials only survive while their owning encounter is active, including chunk reloads.
+    public static float applyContractBossNaturalDr(LivingEntity target, DamageSource source,
+                                                  float damage, Integer hawkeyeLevel) {
+        if (damage <= 0 || ACTIVE.isEmpty() || source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
+                || !target.entityTags().contains(TRIAL_MOB_TAG)) return damage;
+        for (ActiveTrial trial : ACTIVE.values()) {
+            if (trial.level != target.level() || !target.getUUID().equals(trial.bossId)) continue;
+            double dr = contractBossNaturalDr(trial.type);
+            if (source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) dr *= 0.5D;
+            double effective = HunterAbilityService.applyHawkeyeNaturalDrPierce(hawkeyeLevel, dr);
+            return Math.max(0.0F, damage * (float) (1.0D - effective));
+        }
+        return damage;
+    }
+
+    public static final int ACTIVATION_TICKS = 60;
     private static final int MAX_MISSING_TICKS = 100;
     private static final Map<UUID, ActiveTrial> ACTIVE = new ConcurrentHashMap<>();
+
+    /** Innate natural damage reduction granted to Tier II & Tier III Hunting Contract Bosses without inflating HP. */
+    public static float contractBossNaturalDr(HunterTrialType type) {
+        if (type == null) return 0.0F;
+        return switch (type) {
+            case FOREST_PURGE -> 0.0F;
+            case TRIBE_CRACKDOWN -> 0.20F;
+            case MOON_RECKONING -> 0.30F;
+        };
+    }
 
     private static final class ActiveTrial {
         final UUID ownerId;
@@ -78,18 +108,19 @@ public final class HunterTrialManager {
         long nextSpecialAt;
         boolean phaseTwoTriggered;
 
-        ActiveTrial(ServerPlayer owner, HunterTrialType type, boolean adminForced) {
+        ActiveTrial(ServerPlayer owner, BlockPos anvilPos, HunterTrialType type, boolean adminForced) {
             this.ownerId = owner.getUUID();
             this.level = owner.level();
-            this.center = owner.blockPosition().immutable();
+            this.center = anvilPos.immutable();
             this.type = type;
             this.adminForced = adminForced;
             this.fullMoonBonus = HunterEquipmentEvents.isOverworldFullMoonNight(level);
             this.startedAt = level.getGameTime();
-            this.nextSpecialAt = startedAt + 140;
+            this.nextSpecialAt = startedAt + ACTIVATION_TICKS + 140;
             this.bossBar = new ServerBossEvent(UUID.randomUUID(),
                     Component.translatable("bossbar.howlingwerewolf.hunter_trial." + type.id()),
-                    type == HunterTrialType.MOON_RECKONING ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.BLUE,
+                    type == HunterTrialType.MOON_RECKONING ? BossEvent.BossBarColor.PURPLE
+                            : (type == HunterTrialType.TRIBE_CRACKDOWN ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.BLUE),
                     BossEvent.BossBarOverlay.NOTCHED_10);
             this.bossBar.addPlayer(owner);
         }
@@ -102,28 +133,51 @@ public final class HunterTrialManager {
     public static void cancelFor(ServerPlayer player) {
         if (player == null) return;
         ActiveTrial trial = ACTIVE.remove(player.getUUID());
-        if (trial != null) cleanupTrial(trial, player, true);
+        if (trial != null) cleanupTrial(trial, player, true, false);
     }
 
-    /** Shared eligibility check enforced during active trial ticking and before granting promotion/rewards (P2-03). */
-    public static boolean isEligibleForTrial(ServerPlayer owner, HunterTrialType type, boolean adminForced) {
-        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()) return false;
-        if (!HunterApi.canParticipate(owner)) return false;
-        HunterData data = HunterApi.get(owner).orElse(null);
-        if (data == null || !data.isHunter()) return false;
-        if (type.targetTier() > data.maxHunterTier()) return false;
-        if (!adminForced) {
-            if (data.getTierLevel() < type.requiredTier()) return false;
-            if (type.requiredSiegeWins() > 0 && data.getVillageSiegeWins() < type.requiredSiegeWins()) return false;
+    /** Terminates an active contract trial immediately when its anchor Tempering Anvil is broken. */
+    public static void failForAnvil(SilverForgeBlockEntity anvil, boolean broken) {
+        if (anvil == null || !(anvil.getLevel() instanceof ServerLevel level)) return;
+        BlockPos pos = anvil.getBlockPos();
+        UUID ownerId = anvil.getTrialOwner();
+        ActiveTrial found = null;
+        if (ownerId != null) {
+            ActiveTrial candidate = ACTIVE.get(ownerId);
+            if (candidate != null && candidate.level == level && candidate.center.equals(pos)) {
+                found = ACTIVE.remove(ownerId);
+            }
         }
-        return true;
+        if (found == null) {
+            for (var it = ACTIVE.entrySet().iterator(); it.hasNext(); ) {
+                ActiveTrial candidate = it.next().getValue();
+                if (candidate.level == level && candidate.center.equals(pos)) {
+                    found = candidate;
+                    it.remove();
+                    break;
+                }
+            }
+        }
+        if (found != null) {
+            ServerPlayer owner = level.getServer().getPlayerList().getPlayer(found.ownerId);
+            cleanupTrial(found, owner, true, broken);
+        }
+        anvil.resetTrial();
     }
 
-    public static boolean tryStart(ServerPlayer player, HunterTrialType trial) {
-        return tryStart(player, trial, false);
+    /** Clears orphaned contract-phase state on an anvil after server restart if no in-memory trial owns it. */
+    public static void tickAnvil(SilverForgeBlockEntity anvil) {
+        if (anvil == null || !(anvil.getLevel() instanceof ServerLevel level)) return;
+        UUID ownerId = anvil.getTrialOwner();
+        ActiveTrial active = ownerId == null ? null : ACTIVE.get(ownerId);
+        if (active == null || active.level != level || active.type != anvil.getActiveContract()
+                || !active.center.equals(anvil.getBlockPos())) {
+            anvil.resetTrial();
+        }
     }
 
-    public static boolean tryStart(ServerPlayer player, HunterTrialType trial, boolean adminForced) {
+    /** Pre-checks whether a player can start a contract trial here (used by admin command before placing an anvil). */
+    public static boolean canStartHere(ServerPlayer player, HunterTrialType trial, boolean adminForced) {
         HunterData data = HunterApi.get(player).orElse(null);
         if (!HunterApi.canParticipate(player) || data == null) return false;
         if (!data.hunterPathEnabled()) {
@@ -142,7 +196,7 @@ public final class HunterTrialManager {
             reject(player, "message.howlingwerewolf.hunter.trial.not_hunter");
             return false;
         }
-        if (ACTIVE.containsKey(player.getUUID())) {
+        if (ACTIVE.containsKey(player.getUUID()) || HunterAlphaTrialManager.hasActiveTrial(player.getUUID())) {
             reject(player, "message.howlingwerewolf.hunter.trial.already_active");
             return false;
         }
@@ -155,9 +209,38 @@ public final class HunterTrialManager {
             reject(player, "message.howlingwerewolf.hunter.trial.not_peaceful");
             return false;
         }
+        return true;
+    }
+
+    /** Shared eligibility check enforced during active trial ticking and before granting promotion/rewards (P2-03). */
+    public static boolean isEligibleForTrial(ServerPlayer owner, HunterTrialType type, boolean adminForced) {
+        if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()) return false;
+        if (!HunterApi.canParticipate(owner)) return false;
+        HunterData data = HunterApi.get(owner).orElse(null);
+        if (data == null || !data.isHunter()) return false;
+        if (type.targetTier() > data.maxHunterTier()) return false;
+        if (!adminForced) {
+            if (data.getTierLevel() < type.requiredTier()) return false;
+            if (type.requiredSiegeWins() > 0 && data.getVillageSiegeWins() < type.requiredSiegeWins()) return false;
+        }
+        return true;
+    }
+
+    public static boolean tryStart(ServerPlayer player, SilverForgeBlockEntity anvil, HunterTrialType trial, boolean adminForced) {
+        if (anvil == null || trial == null) return false;
+        if (!canStartHere(player, trial, adminForced)) return false;
+        ServerLevel level = player.level();
+        BlockPos center = anvil.getBlockPos();
+        if (anvil.getLevel() != level || level.getBlockEntity(center) != anvil) return false;
+        if (anvil.isTrialActive()) {
+            reject(player, "message.howlingwerewolf.hunter.alpha_trial.anvil_busy");
+            return false;
+        }
+        HunterData data = HunterApi.get(player).orElse(null);
+        if (data == null) return false;
         long day = level.getOverworldClockTime() / 24000L;
         if (!adminForced) {
-            long tod = level.getOverworldClockTime() % 24000L;
+            long tod = Math.floorMod(level.getOverworldClockTime(), 24000L);
             if (tod < 13000L || tod >= 23000L) {
                 reject(player, "message.howlingwerewolf.hunter.trial.night_only");
                 return false;
@@ -178,27 +261,33 @@ public final class HunterTrialManager {
                 reject(player, "message.howlingwerewolf.hunter.trial.cooldown", remaining);
                 return false;
             }
+            if (anvil.getPlacedContract() != trial || anvil.hasAlphaOfferings()) {
+                reject(player, "message.howlingwerewolf.hunter.trial.requires_anvil");
+                return false;
+            }
+            anvil.consumeContractForTrial();
         }
 
-        ActiveTrial active = new ActiveTrial(player, trial, adminForced);
-        ACTIVE.put(player.getUUID(), active);
-        if (!spawnWave(active, player, 1)) {
-            ACTIVE.remove(player.getUUID());
-            cleanupTrial(active, player, true);
-            return false;
-        }
         if (adminForced && !data.isHunter()) HunterService.ensureHunter(player);
         if (!adminForced) {
             data.setLastContractUseDay(day);
             HunterNetwork.sync(player, data);
         }
+
+        anvil.startContractTrial(player.getUUID(), trial);
+        ActiveTrial active = new ActiveTrial(player, center, trial, adminForced);
+        ACTIVE.put(player.getUUID(), active);
+
         HunterNetwork.sendCue(player, HunterNetwork.Cue.CONTRACT_IGNITE);
-        level.playSound(null, active.center, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.3F, 1.15F);
-        level.sendParticles(ParticleTypes.END_ROD, active.center.getX() + 0.5, active.center.getY() + 1.2,
-                active.center.getZ() + 0.5, 40, 1.4, 1.0, 1.4, 0.08);
+        broadcastVisual(level, center, player.getId(), HunterSkillVisualPacket.Kind.ALPHA_TRIAL_IGNITE,
+                Vec3.atBottomCenterOf(center), Vec3.atBottomCenterOf(center),
+                (float) trial.arenaRadius(), trial.targetTier(), 1, ACTIVATION_TICKS);
+        level.playSound(null, center, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.3F, 1.05F);
+        level.playSound(null, center, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 0.95F);
+        level.sendParticles(ParticleTypes.END_ROD, center.getX() + 0.5, center.getY() + 1.2,
+                center.getZ() + 0.5, 40, 1.4, 1.0, 1.4, 0.08);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.begin", trial.displayName())
                 .withStyle(ChatFormatting.AQUA));
-        announceWave(active, player);
         return true;
     }
 
@@ -253,12 +342,12 @@ public final class HunterTrialManager {
 
     public static void onLogout(ServerPlayer player) {
         ActiveTrial trial = ACTIVE.remove(player.getUUID());
-        if (trial != null) cleanupTrial(trial, player, true);
+        if (trial != null) cleanupTrial(trial, player, true, false);
     }
 
     public static void onServerStopping(MinecraftServer server) {
         for (ActiveTrial trial : ACTIVE.values()) {
-            cleanupTrial(trial, null, false);
+            cleanupTrial(trial, null, false, false);
         }
         ACTIVE.clear();
     }
@@ -268,26 +357,67 @@ public final class HunterTrialManager {
         if (!isEligibleForTrial(owner, trial.type, trial.adminForced)
                 || owner.level() != trial.level
                 || trial.level.getDifficulty() == Difficulty.PEACEFUL) {
-            cleanupTrial(trial, owner, true);
+            cleanupTrial(trial, owner, true, false);
             return false;
         }
+        if (!trial.level.getBlockState(trial.center).is(HunterBlocks.SILVER_FORGE_ANVIL.get())
+                || !(trial.level.getBlockEntity(trial.center) instanceof SilverForgeBlockEntity anvil)
+                || !anvil.isContractTrialActive() || anvil.getActiveContract() != trial.type
+                || !trial.ownerId.equals(anvil.getTrialOwner())) {
+            cleanupTrial(trial, owner, true, true);
+            return false;
+        }
+
         Vec3 centerVec = Vec3.atBottomCenterOf(trial.center);
-        double distSq = owner.position().distanceToSqr(centerVec);
-        double maxR = trial.type.arenaRadius() + 4.5D;
-        if (distSq > maxR * maxR) {
+        double dx = owner.getX() - centerVec.x;
+        double dz = owner.getZ() - centerVec.z;
+        double horizDist = Math.hypot(dx, dz);
+        double vertDist = Math.abs(owner.getY() - trial.center.getY());
+        double radius = trial.type.arenaRadius();
+        if (horizDist > radius + 4.5D || vertDist > radius + 4.5D) {
             owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.left_arena")
                     .withStyle(ChatFormatting.RED));
-            cleanupTrial(trial, owner, true);
+            cleanupTrial(trial, owner, true, false);
             return false;
         }
-        if (distSq > (trial.type.arenaRadius() - 0.8D) * (trial.type.arenaRadius() - 0.8D)) {
-            Vec3 pull = centerVec.subtract(owner.position()).normalize().scale(0.32D);
-            owner.push(pull.x, 0.05D, pull.z);
+        if (horizDist > radius - 1.1D) {
+            Vec3 pull = centerVec.subtract(owner.position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.55D);
+            owner.setDeltaMovement(pull.x, 0.22D, pull.z);
             owner.syncVelocity = true;
+            if (anvil.allowBarrierRipple(owner.getId(), trial.level.getGameTime())) {
+                Vec3 normal = new Vec3(dx, 0.0D, dz).normalize();
+                double h = Mth.clamp(owner.getY() + owner.getBbHeight() * 0.5D - centerVec.y, 0.6D, 8.0D);
+                Vec3 hitPos = centerVec.add(normal.scale(radius)).add(0.0D, h, 0.0D);
+                broadcastVisual(trial.level, trial.center, -1, HunterSkillVisualPacket.Kind.ALPHA_TRIAL_BARRIER_HIT,
+                        centerVec, hitPos, (float) radius, trial.type.targetTier(), trial.wave == 0 ? 0 : 1, 16);
+                trial.level.playSound(null, BlockPos.containing(hitPos), SoundEvents.AMETHYST_CLUSTER_HIT,
+                        SoundSource.BLOCKS, 0.85F, 1.25F);
+            }
+        }
+
+        // Phase 0: 3-second Tempering Anvil ritual ignition before Wave 1 arrives.
+        if (trial.wave == 0) {
+            anvil.advanceRitualTick();
+            int ticks = anvil.getRitualTicks();
+            trial.bossBar.setProgress(Mth.clamp((float) ticks / Math.max(1, ACTIVATION_TICKS), 0.05F, 1.0F));
+            if (ticks == ACTIVATION_TICKS / 2) {
+                trial.level.playSound(null, trial.center, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.3F, 1.15F);
+                trial.level.playSound(null, trial.center, com.howlingwerewolf.content.ModSounds.classicWolfHowl(trial.level), SoundSource.HOSTILE, 1.3F, 0.85F);
+            }
+            if (ticks >= ACTIVATION_TICKS) {
+                anvil.beginContractBattlePhase();
+                if (!spawnWave(trial, owner, 1)) {
+                    cleanupTrial(trial, owner, true, false);
+                    return false;
+                }
+                broadcastVisual(trial.level, trial.center, owner.getId(), HunterSkillVisualPacket.Kind.ALPHA_TRIAL_ARRIVE,
+                        centerVec, centerVec, (float) radius, trial.type.targetTier(), 0, 36);
+                announceWave(trial, owner);
+            }
+            return true;
         }
 
         long now = trial.level.getGameTime();
-        if (now % 8 == 0) drawArenaRing(trial);
 
         int alive = 0;
         boolean missing = false;
@@ -301,10 +431,11 @@ public final class HunterTrialManager {
                 if (mob.isAlive() && !mob.isDeadOrDying()) {
                     alive++;
                     if (mob.getTarget() != owner) mob.setTarget(owner);
-                    double mobDistSq = mob.position().distanceToSqr(centerVec);
-                    if (mobDistSq > trial.type.arenaRadius() * trial.type.arenaRadius()) {
-                        Vec3 back = centerVec.subtract(mob.position()).normalize().scale(0.5D);
-                        mob.setDeltaMovement(back.x, 0.15D, back.z);
+                    double mobHoriz = Math.hypot(mob.getX() - centerVec.x, mob.getZ() - centerVec.z);
+                    if (mobHoriz > radius - 0.8D) {
+                        Vec3 back = centerVec.subtract(mob.position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.55D);
+                        mob.setDeltaMovement(back.x, 0.20D, back.z);
+                        mob.syncVelocity = true;
                     }
                     if (id.equals(trial.bossId)) {
                         hasBoss = true;
@@ -326,7 +457,7 @@ public final class HunterTrialManager {
         if (missing) {
             trial.missingTicks++;
             if (trial.missingTicks >= MAX_MISSING_TICKS) {
-                cleanupTrial(trial, owner, true);
+                cleanupTrial(trial, owner, true, false);
                 return false;
             }
         } else {
@@ -342,12 +473,12 @@ public final class HunterTrialManager {
         if (trial.activeMobIds.isEmpty()) {
             if (trial.wave < trial.type.waveCount()) {
                 if (!spawnWave(trial, owner, trial.wave + 1)) {
-                    cleanupTrial(trial, owner, true);
+                    cleanupTrial(trial, owner, true, false);
                     return false;
                 }
                 announceWave(trial, owner);
             } else {
-                completeVictory(trial, owner);
+                completeVictory(trial, owner, anvil);
                 return false;
             }
         }
@@ -542,9 +673,9 @@ public final class HunterTrialManager {
         boss.syncVelocity = true;
     }
 
-    private static void completeVictory(ActiveTrial trial, ServerPlayer owner) {
+    private static void completeVictory(ActiveTrial trial, ServerPlayer owner, SilverForgeBlockEntity anvil) {
         if (!isEligibleForTrial(owner, trial.type, trial.adminForced)) {
-            cleanupTrial(trial, owner, true);
+            cleanupTrial(trial, owner, true, false);
             return;
         }
         trial.bossBar.removeAllPlayers();
@@ -564,7 +695,11 @@ public final class HunterTrialManager {
             }
             grantRewards(trial, owner, firstClear);
         }
-        trial.level.playSound(null, owner.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.2F, 1.05F);
+        Vec3 centerVec = Vec3.atBottomCenterOf(trial.center);
+        broadcastVisual(trial.level, trial.center, owner.getId(), HunterSkillVisualPacket.Kind.ALPHA_TRIAL_VICTORY,
+                centerVec, owner.position(), (float) trial.type.arenaRadius(), trial.type.targetTier(), 0, 70);
+        anvil.resetTrial();
+        trial.level.playSound(null, trial.center, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.2F, 1.05F);
         trial.level.sendParticles(ParticleTypes.END_ROD, owner.getX(), owner.getY() + 1.2, owner.getZ(),
                 48, 1.4, 1.2, 1.4, 0.12);
     }
@@ -610,7 +745,7 @@ public final class HunterTrialManager {
         }
     }
 
-    private static void cleanupTrial(ActiveTrial trial, ServerPlayer owner, boolean failed) {
+    private static void cleanupTrial(ActiveTrial trial, ServerPlayer owner, boolean failed, boolean anvilBroken) {
         trial.bossBar.removeAllPlayers();
         if (trial.bossId != null) {
             for (WerewolfEntity minion : trial.level.getEntitiesOfClass(WerewolfEntity.class,
@@ -624,22 +759,31 @@ public final class HunterTrialManager {
             if (e != null) e.discard();
         }
         trial.activeMobIds.clear();
+        if (trial.level.hasChunkAt(trial.center)
+                && trial.level.getBlockEntity(trial.center) instanceof SilverForgeBlockEntity anvil
+                && anvil.isContractTrialActive()
+                && trial.ownerId.equals(anvil.getTrialOwner())) {
+            anvil.resetTrial();
+        }
+        if (failed) {
+            trial.level.playSound(null, trial.center, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.1F, 0.62F);
+        }
         if (failed && owner != null) {
-            owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.failed",
-                    trial.type.displayName()).withStyle(ChatFormatting.RED));
+            if (anvilBroken) {
+                owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.failed_broken",
+                        trial.type.displayName()).withStyle(ChatFormatting.DARK_RED));
+            } else {
+                owner.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trial.failed",
+                        trial.type.displayName()).withStyle(ChatFormatting.RED));
+            }
         }
     }
 
-    private static void drawArenaRing(ActiveTrial trial) {
-        double r = trial.type.arenaRadius();
-        int points = 36;
-        for (int i = 0; i < points; i++) {
-            double a = i * (Mth.TWO_PI / points);
-            double x = trial.center.getX() + 0.5D + Math.cos(a) * r;
-            double z = trial.center.getZ() + 0.5D + Math.sin(a) * r;
-            trial.level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, trial.center.getY() + 0.4D, z,
-                    1, 0.0D, 0.15D, 0.0D, 0.01D);
-        }
+    private static void broadcastVisual(ServerLevel level, BlockPos center, int casterId,
+                                        HunterSkillVisualPacket.Kind kind, Vec3 origin, Vec3 target,
+                                        float radius, int tier, int step, int duration) {
+        HunterNetwork.sendWorldVisual(level, center,
+                new HunterSkillVisualPacket(casterId, kind, origin, target, radius, tier, step, duration));
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {

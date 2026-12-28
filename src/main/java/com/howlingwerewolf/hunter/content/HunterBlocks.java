@@ -2,15 +2,11 @@
 package com.howlingwerewolf.hunter.content;
 
 import com.howlingwerewolf.content.ModRegistry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.function.Supplier;
 import com.howlingwerewolf.hunter.forge.SilverForgeAnvilBlock;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -29,7 +25,7 @@ public final class HunterBlocks {
 
     static {
         HunterItems.ITEMS.registerBlockItem(SILVER_FORGE_ANVIL::get, properties -> new BlockItem(
-                SILVER_FORGE_ANVIL.get(), properties.useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON)));
+                SILVER_FORGE_ANVIL.get(), properties.useBlockDescriptionPrefix()));
     }
 
     public static void initialize() {}

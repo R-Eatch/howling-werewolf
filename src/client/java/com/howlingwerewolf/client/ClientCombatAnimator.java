@@ -96,6 +96,7 @@ public final class ClientCombatAnimator {
             case BloodyBite ignored -> WerewolfCombatMotion.BITE;
             case WolfSpiritSummon ignored -> WerewolfCombatMotion.SPIRIT_CALL;
             case ScentWave ignored -> WerewolfCombatMotion.SCENT;
+            case SeismicHowl ignored -> WerewolfCombatMotion.HOWL;
             case MoonbloodBurst ignored -> WerewolfCombatMotion.SURGE;
             case MoonbloodCrash ignored -> WerewolfCombatMotion.EXHALE;
             default -> null;

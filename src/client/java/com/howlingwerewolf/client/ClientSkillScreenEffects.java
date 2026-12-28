@@ -46,6 +46,7 @@ public final class ClientSkillScreenEffects {
     private static final int HEARTBEAT_INTERVAL = 36;
     private static Flash transform;
     private static Flash spirit;
+    private static Flash howlFlash;
     private static Flash landing;
     private static Flash trial;
 
@@ -54,7 +55,7 @@ public final class ClientSkillScreenEffects {
         double fadeAt(double now) { return fade(age(now), duration); }
     }
 
-    static void reset() { transform = spirit = landing = trial = null; }
+    static void reset() { transform = spirit = howlFlash = landing = trial = null; }
 
     static void accept(Effect effect, long now, boolean local, Player viewer) {
         if (local && effect instanceof Transform change) {
@@ -63,7 +64,10 @@ public final class ClientSkillScreenEffects {
             transform = new Flash(now, fullMoon ? 0xC7CFFF : formLight(change.to()),
                     heavy ? 0.56 : 0.44, heavy ? 1.52 : 0.79, 17);
         } else if (local && effect instanceof WolfSpiritSummon) {
-            spirit = new Flash(now, 0x9BD9FF, 0.39, 0.20, 10);
+            spirit = new Flash(now, 0x9BD9FF, 0.34, 0.20, 10);
+        } else if (local && effect instanceof SeismicHowl howl) {
+            boolean beast = howl.form() == WerewolfForm.BEAST;
+            howlFlash = new Flash(now, formLight(howl.form()), beast ? 0.13 : 0.09, beast ? 1.0 : 0.58, 10);
         } else if (local && effect instanceof PounceImpact impact) {
             boolean beast = impact.form() == WerewolfForm.BEAST;
             landing = new Flash(now, formLight(impact.form()), beast ? 0.45 : 0.27, beast ? 1.65 : 0.67, 10);
@@ -108,6 +112,7 @@ public final class ClientSkillScreenEffects {
                 if (crash < 13) scale -= 0.043 * fade(crash, 13);
                 if (ClientPouncePose.inFlight(mc.player)) scale += 0.040 * fadeAtLanding(now);
                 if (spirit != null) scale += 0.039 * spirit.fadeAt(now);
+                if (howlFlash != null) scale -= 0.035 * howlFlash.fadeAt(now);
                 if (landing != null) scale -= 0.038 * landing.fadeAt(now);
             }
             if (transform != null) {
@@ -137,7 +142,8 @@ public final class ClientSkillScreenEffects {
         if (!active(mc) || camera.entity() != mc.player) return CameraMotion.NONE;
         double now = mc.level.getGameTime() + partialTick;
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
-        double shake = response(transform, now) + response(landing, now) + response(trial, now);
+        double shake = response(transform, now) + response(landing, now) + response(howlFlash, now)
+                + response(trial, now);
         double lift = transform == null ? 0 : -0.72 * transform.fadeAt(now);
         if (firstPerson) {
             double bite = ClientSkillVisuals.biteAge(now), burst = ClientSkillVisuals.burstAge(now);
@@ -201,7 +207,7 @@ public final class ClientSkillScreenEffects {
         ScentTracking.Mode scent = ClientScentTracking.activeMode();
         if (!surge && !frost && !burstFlash && !shatterFlash && !biteFlash && !wind
                 && scent == null && !visible(transform, now) && !visible(spirit, now)
-                && !visible(landing, now) && !visible(trial, now)) return;
+                && !visible(howlFlash, now) && !visible(landing, now) && !visible(trial, now)) return;
 
         Mesh mesh = new Mesh(Vec3.ZERO, false);
         double width = gui.guiWidth(), height = gui.guiHeight();
@@ -237,6 +243,7 @@ public final class ClientSkillScreenEffects {
         if (wind) windLines(mesh, width, height, now, formLight(ClientFormPresentation.form(mc.player)));
         drawFlash(mesh, width, height, transform, now);
         drawFlash(mesh, width, height, spirit, now);
+        drawFlash(mesh, width, height, howlFlash, now);
         drawFlash(mesh, width, height, landing, now);
         drawFlash(mesh, width, height, trial, now);
         var bounds = new ScreenRectangle(0, 0, gui.guiWidth(), gui.guiHeight());

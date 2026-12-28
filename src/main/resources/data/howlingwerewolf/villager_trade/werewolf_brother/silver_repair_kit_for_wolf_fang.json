@@ -1,0 +1,16 @@
+{
+  "wants": {
+    "id": "howlingwerewolf:wolf_fang",
+    "count": 2
+  },
+  "gives": {
+    "id": "howlingwerewolf:silver_repair_kit",
+    "count": 1
+  },
+  "max_uses": 8,
+  "xp": 0,
+  "additional_wants": {
+    "id": "howlingwerewolf:silver_ingot",
+    "count": 3
+  }
+}

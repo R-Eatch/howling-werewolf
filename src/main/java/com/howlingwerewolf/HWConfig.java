@@ -2,9 +2,12 @@ package com.howlingwerewolf;
 
 import com.howlingwerewolf.config.ConfigSpec;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.minecraft.resources.Identifier;
 
 public final class HWConfig {
-    public static final int CURRENT_CONFIG_VERSION = 2;
+    public static final int CURRENT_CONFIG_VERSION = 3;
     private static final int HUNTER_BASE_WEIGHT = 25;
     private static final int FERAL_WEREWOLF_BASE_WEIGHT = 200;
     public static final ConfigSpec SPEC;
@@ -40,6 +43,8 @@ public final class HWConfig {
     public static final ConfigSpec.DoubleValue GAIN;
     public static final ConfigSpec.BooleanValue ENABLE_FULL_MOON_BUFF;
     public static final ConfigSpec.BooleanValue ENABLE_ALPHA_INTIMIDATION;
+    public static final ConfigSpec.ConfigValue<List<? extends String>> ALPHA_FEAR_IMMUNE_ENTITIES;
+    private static volatile Set<Identifier> alphaFearImmune = Set.of();
     public static final ConfigSpec.DoubleValue ALPHA_INTIMIDATION_RADIUS;
     public static final ConfigSpec.DoubleValue BEAST_ALPHA_INTIMIDATION_RADIUS;
     public static final ConfigSpec.BooleanValue DISABLE_HUNTER_PATH;
@@ -147,6 +152,11 @@ public final class HWConfig {
         ENABLE_ALPHA_INTIMIDATION = builder.comment(
                         "Allow transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. Controlled strictly via config. Default is true.")
                 .define("enableAlphaIntimidation", true);
+        ALPHA_FEAR_IMMUNE_ENTITIES = builder.comment(
+                        "Additional entity type IDs immune to Alpha intimidation, e.g. [\"minecraft:zombie\", \"minecraft:creeper\"].",
+                        "These mobs may still target the Alpha. An empty list keeps only built-in and data pack exemptions.")
+                .defineListAllowEmpty("alphaFearImmuneEntities", List.<String>of(),
+                        HWConfig::validFearImmuneId);
         ALPHA_INTIMIDATION_RADIUS = builder.comment(
                         "Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. Default is 10.0.")
                 .defineInRange("alphaIntimidationRadius", 10.0D, 2.0D, 32.0D);
@@ -245,8 +255,8 @@ public final class HWConfig {
                         "Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell (pelt/silver) or Moonwarden coordination. Does not affect natural sieges. Set to 0 to disable. Default is 1.")
                 .defineInRange("villageSiegeManualCooldownDays", 1, 0, 30);
         ENABLE_TRIBE_CHIEF_SIEGE_BAN = builder.comment(
-                        "When true, Werewolf Tribe Chiefs refuse to trade with Silver-Oath Hunters who have won at least one Village Wolf Siege until they break their Hunter oath. Default is true.")
-                .define("enableTribeChiefSiegeBan", true);
+                        "When true, Werewolf Tribe Chiefs refuse to trade with Silver-Oath Hunters who have won at least one Village Wolf Siege until they break their Hunter oath. Default is false (cold-truce trade remains open unless a server opts into strict faction lockout).")
+                .define("enableTribeChiefSiegeBan", false);
 
         builder.push("affixes");
         var affixMap = new java.util.EnumMap<com.howlingwerewolf.hunter.gear.HunterAffix, ConfigSpec.DoubleValue>(
@@ -323,10 +333,26 @@ public final class HWConfig {
         builder.pop();
 
         builder.pop();
-        SPEC = builder.build(HWConfig::migrateIfNeeded);
+        SPEC = builder.build(() -> { migrateIfNeeded(); refreshFearImmunity(); });
     }
 
     public static void load() { SPEC.load(); }
+
+    static boolean validFearImmuneId(Object value) {
+        if (!(value instanceof String id)) return false;
+        int separator = id.indexOf(':');
+        return separator > 0 && separator < id.length() - 1 && Identifier.tryParse(id) != null;
+    }
+
+    // Config reloads may run on a file watcher. Publish one immutable lookup for both AI hooks.
+    static void refreshFearImmunity() {
+        alphaFearImmune = ALPHA_FEAR_IMMUNE_ENTITIES.get().stream()
+                .filter(HWConfig::validFearImmuneId).map(Identifier::parse).collect(Collectors.toUnmodifiableSet());
+    }
+
+    public static boolean isAlphaFearImmune(Identifier type) {
+        return alphaFearImmune.contains(type);
+    }
 
     public static boolean isHunterPathEnabled() {
         return !SPEC.isLoaded() || !DISABLE_HUNTER_PATH.get();
@@ -377,7 +403,7 @@ public final class HWConfig {
     }
 
     public static boolean isTribeChiefSiegeBanEnabled() {
-        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_TRIBE_CHIEF_SIEGE_BAN.get());
+        return isHunterPathEnabled() && SPEC.isLoaded() && ENABLE_TRIBE_CHIEF_SIEGE_BAN.get();
     }
 
     public static double hunterAffixPerRank(com.howlingwerewolf.hunter.gear.HunterAffix affix) {
@@ -435,6 +461,9 @@ public final class HWConfig {
             HUNTER_ASCEND_T2_XP_LEVELS.set(ascend[1]);
             HUNTER_ASCEND_T3_XP_LEVELS.set(ascend[2]);
             HUNTER_ASCEND_T4_XP_LEVELS.set(ascend[3]);
+        }
+        if (currentVersion < 3 && ENABLE_TRIBE_CHIEF_SIEGE_BAN.get()) {
+            ENABLE_TRIBE_CHIEF_SIEGE_BAN.set(false);
         }
         CONFIG_VERSION.set(CURRENT_CONFIG_VERSION);
         return true;

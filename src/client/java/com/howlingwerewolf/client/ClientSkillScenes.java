@@ -5,6 +5,7 @@ import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.client.animation.FormTransitionTiming;
+import com.howlingwerewolf.client.vfx.VfxTuning;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -38,6 +39,31 @@ final class ClientSkillScenes {
             case QUADRUPED -> ICE;
             case BEAST -> 0xFF5270;
         };
+    }
+
+    static void howlWaves(Layers layers, SeismicHowl howl, double age, boolean firstPerson, boolean gpu) {
+        int color = formColor(howl.form()), light = formLight(howl.form());
+        Vec3 base = howl.feet().add(0, 0.075, 0);
+        double f = fade(age, VfxTuning.HOWL_DURATION);
+        if (!gpu) {
+            moonPhase(layers, base, howl.radius() * 0.43, age * 0.055, color, light, f);
+            fissures(layers.glow(), base, howl.radius() * ease(age / VfxTuning.HOWL_WAVE_TICKS), 12, light, f);
+        }
+        for (int i = 0; i < 3; i++) {
+            double t = (age - 10 * i) / VfxTuning.HOWL_WAVE_TICKS;
+            if (t < 0 || t >= 1) continue;
+            double progress = ease(t);
+            double radius = (0.45 + (howl.radius() - 0.45) * progress) * (1 - i * 0.15);
+            double alpha = (1 - t * t) * (1 - i * 0.22);
+            ring(layers.aura(), base, radius, 0.36, color, alpha * 0.65);
+            ring(layers.glow(), base.add(0, 0.04, 0), radius, 0.095, light, alpha);
+            if (firstPerson && radius < 1.35) continue;
+            Vec3 voice = base.add(0, howl.eyeHeight() * (1 - progress) + 0.2, 0);
+            for (int j = 0; j < 4; j++) {
+                double heading = j * TAU / 4 + age * (i == 1 ? -0.085 : 0.085);
+                crescent(layers.glow(), voice, EAST, SOUTH, radius, 0.14, heading, 1.25, light, alpha * 0.75, 12);
+            }
+        }
     }
 
     static void moonblood(Layers layers, Vec3 feet, double age, boolean firstPerson) {

@@ -12,8 +12,19 @@
     "howlingwerewolf:werewolf_brother/pelt_for_wolfsbane",
     "howlingwerewolf:werewolf_brother/pelt_for_silver",
     "howlingwerewolf:werewolf_brother/wolfsbane_for_pelt",
-    "howlingwerewolf:werewolf_brother/silver_for_pelt"
+    "howlingwerewolf:werewolf_brother/silver_for_pelt",
+    "howlingwerewolf:werewolf_brother/wolf_fang_for_werewolf_pelt",
+    "howlingwerewolf:werewolf_brother/werewolf_pelt_for_wolf_fang",
+    "howlingwerewolf:werewolf_brother/wolf_fang_for_emerald",
+    "howlingwerewolf:werewolf_brother/silver_ingot_for_wolf_fang",
+    "howlingwerewolf:werewolf_brother/lunar_quench_dust_for_silver_ingot",
+    "howlingwerewolf:werewolf_brother/silver_repair_kit_for_wolf_fang",
+    "howlingwerewolf:werewolf_brother/silverhide_for_emerald",
+    "howlingwerewolf:werewolf_brother/amethyst_shard_for_emerald",
+    "howlingwerewolf:werewolf_brother/glowstone_dust_for_emerald",
+    "howlingwerewolf:werewolf_brother/blaze_powder_for_emerald",
+    "howlingwerewolf:werewolf_brother/cooked_beef_for_emerald"
   ],
-  "amount": 8,
+  "amount": 12,
   "allow_duplicates": false
 }

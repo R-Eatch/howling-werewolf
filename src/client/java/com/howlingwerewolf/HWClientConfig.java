@@ -27,6 +27,7 @@ public final class HWClientConfig {
     private static boolean instinctVisuals = true;
     private static boolean instinctAudio = true;
     private static CombatAnimationStyle combatAnimationStyle = CombatAnimationStyle.ENHANCED;
+    private static String transformSoundStyle = "moonlit";
     private static boolean moonfallAudio = true;
     private static boolean playTrialMusic = true;
     private static TransformAnimationStyle transformAnimationStyle = TransformAnimationStyle.DYNAMIC;
@@ -66,10 +67,12 @@ public final class HWClientConfig {
             if (root.get("audio.instinctAudio") instanceof JsonPrimitive v && v.isBoolean()) instinctAudio = v.getAsBoolean();
             if (root.get("effects.combatAnimationStyle") instanceof JsonPrimitive v && v.isString())
                 combatAnimationStyle = CombatAnimationStyle.byId(v.getAsString());
+            if (root.get("audio.transformSoundStyle") instanceof JsonPrimitive style && style.isString()
+                    && "classic".equals(style.getAsString())) transformSoundStyle = "classic";
             if (root.get("audio.moonfallAudio") instanceof JsonPrimitive v && v.isBoolean()) moonfallAudio = v.getAsBoolean();
             if (root.get("audio.playTrialMusic") instanceof JsonPrimitive v && v.isBoolean()) playTrialMusic = v.getAsBoolean();
             if (!root.has("interface.hunterHudOverlay") || !root.has("effects.instinctVisuals") || !root.has("audio.instinctAudio") || !root.has("audio.playTrialMusic")
-                    || !root.has("audio.moonfallAudio") || !root.has("effects.combatAnimationStyle")
+                    || !root.has("audio.transformSoundStyle") || !root.has("audio.moonfallAudio") || !root.has("effects.combatAnimationStyle")
                     || !root.has("effects.visualStyle") || !root.has("effects.skillScreenEffects")
                     || !root.has("interface.skillWheelMode") || !root.has("interface.skillWheelKeepMoving")
                     || !root.has("interface.skillWheelSound") || !root.has("effects.transformAnimationStyle")) save();
@@ -90,6 +93,7 @@ public final class HWClientConfig {
             root.addProperty("effects.instinctVisuals", instinctVisuals);
             root.addProperty("audio.instinctAudio", instinctAudio);
             root.addProperty("audio.playTrialMusic", playTrialMusic);
+            root.addProperty("audio.transformSoundStyle", transformSoundStyle);
             root.addProperty("audio.moonfallAudio", moonfallAudio);
             root.addProperty("effects.combatAnimationStyle", combatAnimationStyle.id());
             root.addProperty("effects.transformAnimationStyle", transformAnimationStyle.id());
@@ -118,6 +122,7 @@ public final class HWClientConfig {
     public static boolean instinctAudio() { load(); return instinctAudio; }
     public static boolean playTrialMusic() { load(); return playTrialMusic; }
 
+    public static boolean classicTransformSounds() { load(); return "classic".equals(transformSoundStyle); }
     public static boolean moonfallAudio() { load(); return moonfallAudio; }
     public static CombatAnimationStyle combatAnimationStyle() { load(); return combatAnimationStyle; }
     public static boolean enhancedCombatAnimation() { return combatAnimationStyle() == CombatAnimationStyle.ENHANCED; }

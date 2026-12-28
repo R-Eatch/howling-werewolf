@@ -1,6 +1,7 @@
 package com.howlingwerewolf.content;
 
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.music.TrialMusicTrack;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,6 +42,34 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> MOONFALL_DUSK = () -> MOONFALL_DUSK_EVENT;
     private static final SoundEvent MOONRISE_EVENT = register("moonrise");
     public static final Supplier<SoundEvent> MOONRISE = () -> MOONRISE_EVENT;
+    private static final SoundEvent HOWL_QUADRUPED_EVENT = register("howl_quadruped");
+    public static final Supplier<SoundEvent> HOWL_QUADRUPED = () -> HOWL_QUADRUPED_EVENT;
+    private static final SoundEvent HOWL_WEREWOLF_EVENT = register("howl_werewolf");
+    public static final Supplier<SoundEvent> HOWL_WEREWOLF = () -> HOWL_WEREWOLF_EVENT;
+    private static final SoundEvent HOWL_BEAST_EVENT = register("howl_beast");
+    public static final Supplier<SoundEvent> HOWL_BEAST = () -> HOWL_BEAST_EVENT;
+    private static final SoundEvent WOLF_IN_EVENT = register("wolf_in");
+    public static final Supplier<SoundEvent> WOLF_IN = () -> WOLF_IN_EVENT;
+    private static final SoundEvent WOLF_OUT_EVENT = register("wolf_out");
+    public static final Supplier<SoundEvent> WOLF_OUT = () -> WOLF_OUT_EVENT;
+    private static final SoundEvent QUAD_IN_EVENT = register("quad_in");
+    public static final Supplier<SoundEvent> QUAD_IN = () -> QUAD_IN_EVENT;
+    private static final SoundEvent QUAD_OUT_EVENT = register("quad_out");
+    public static final Supplier<SoundEvent> QUAD_OUT = () -> QUAD_OUT_EVENT;
+    private static final SoundEvent BEAST_IN_EVENT = register("beast_in");
+    public static final Supplier<SoundEvent> BEAST_IN = () -> BEAST_IN_EVENT;
+    private static final SoundEvent BEAST_OUT_EVENT = register("beast_out");
+    public static final Supplier<SoundEvent> BEAST_OUT = () -> BEAST_OUT_EVENT;
+
+    public static SoundEvent howl(WerewolfForm form) {
+        return switch (form) {
+            case QUADRUPED -> HOWL_QUADRUPED.get();
+            case WEREWOLF -> HOWL_WEREWOLF.get();
+            case BEAST -> HOWL_BEAST.get();
+            case HUMAN -> throw new IllegalArgumentException("Human form cannot howl");
+        };
+    }
+
     private static final Map<TrialMusicTrack, SoundEvent> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
 
     static {

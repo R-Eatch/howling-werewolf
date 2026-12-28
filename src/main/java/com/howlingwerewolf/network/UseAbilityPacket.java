@@ -33,7 +33,8 @@ public record UseAbilityPacket(WerewolfAbility ability, int targetId) implements
         if (packet.ability() != WerewolfAbility.SUMMON_WOLF_SPIRIT
                 && packet.ability() != WerewolfAbility.BLOODY_BITE
                 && packet.ability() != WerewolfAbility.POUNCE
-                && packet.ability() != WerewolfAbility.MOONBLOOD_SURGE) return;
+                && packet.ability() != WerewolfAbility.MOONBLOOD_SURGE
+                && packet.ability() != WerewolfAbility.SEISMIC_HOWL) return;
         if (packet.ability() != WerewolfAbility.BLOODY_BITE && packet.targetId() != -1) return;
         WerewolfGameplayEvents.useAbility(sender, packet.ability(), packet.targetId());
     }

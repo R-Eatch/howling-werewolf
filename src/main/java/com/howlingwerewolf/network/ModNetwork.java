@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    public static final String PROTOCOL = "44";
+    public static final String PROTOCOL = "46";
 
     // Fabric advertises configuration channels before gameplay payloads can be sent.
     public record Protocol() implements CustomPacketPayload {

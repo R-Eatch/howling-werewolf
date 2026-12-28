@@ -90,8 +90,11 @@ final class WerewolfUnitTests {
         com.howlingwerewolf.moonfall.MoonfallTests.run();
         combatAnimationChoreography();
         noCooldownDebugMode();
+        seismicHowl();
+        com.howlingwerewolf.PresentationConfigTests.cues();
         animationResourcePaths();
         com.howlingwerewolf.hunter.HunterUnitTests.run();
+        com.howlingwerewolf.PresentationConfigTests.run();
         System.out.println("33 werewolf + hunter unit checks passed");
     }
 
@@ -116,6 +119,11 @@ final class WerewolfUnitTests {
             throw new AssertionError("Attack clips must normalize to vanilla first-person swing progress");
         equal(com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_BURST_DURATION, WerewolfCombatMotion.SURGE.ticks,
                 "Moonblood Surge animation must match Enhanced burst duration");
+        equal(com.howlingwerewolf.client.vfx.VfxTuning.HOWL_DURATION, WerewolfCombatMotion.HOWL.ticks,
+                "Seismic Howl cast length");
+        var howlPeak = WerewolfCombatMotion.HOWL.sample(.14F);
+        if (howlPeak.look() >= -30 || howlPeak.jaw() < 35 || howlPeak.pitch() >= 0)
+            throw new AssertionError("Howl must lift the head and open the jaw");
         var surgePeak = WerewolfCombatMotion.SURGE.sample(0.72F);
         if (surgePeak.look() >= -25F || surgePeak.jaw() < 35F)
             throw new AssertionError("Moonblood Surge must hold an elevated howl pose through the climax");
@@ -161,6 +169,51 @@ final class WerewolfUnitTests {
                         || a.center().equals(b.center())) throw new AssertionError("Forepaw thrust alignment");
             } else if (a.tangent().z * b.tangent().z >= 0 || a.tangent().y >= 0 || b.tangent().y >= 0)
                 throw new AssertionError("Mirrored downward contact strokes");
+        }
+    }
+
+    private static void seismicHowl() {
+        var data = new com.howlingwerewolf.capability.WerewolfData();
+        var skill = com.howlingwerewolf.WerewolfAbility.SEISMIC_HOWL;
+        data.setWerewolf(true);
+        // Supply the synced cap in the standalone harness, where FML has not loaded the server config.
+        var snapshot = data.serializeNBT();
+        snapshot.putInt("NetworkMaxLevel", com.howlingwerewolf.capability.WerewolfData.DEFAULT_MAX_LEVEL);
+        data.deserializeNBT(snapshot);
+        data.setAvailableSkillPoints(2);
+        equal(false, data.unlockAbility(skill), "Howl requires three points");
+        data.setAvailableSkillPoints(3);
+        equal(true, data.unlockAbility(skill), "Howl unlock");
+        equal(0, data.getAvailableSkillPoints(), "Howl cost");
+        equal(false, data.unlockAbility(skill), "Howl cannot be learned twice");
+        data.setSeismicHowlCooldownEnd(600);
+        var tag = data.serializeNBT();
+        tag.putInt("NetworkMaxLevel", com.howlingwerewolf.capability.WerewolfData.DEFAULT_MAX_LEVEL);
+        var saved = new com.howlingwerewolf.capability.WerewolfData();
+        saved.deserializeNBT(tag);
+        equal(true, saved.hasAbility(skill), "Howl persists");
+        data.reset();
+        data.copyFrom(saved);
+        equal(600L, data.getSeismicHowlCooldownEnd(), "Howl cooldown persists across copies");
+        data.clearAbilityCooldowns();
+        equal(0L, data.getSeismicHowlCooldownEnd(), "Debug reset");
+        tag.remove("SeismicHowlCooldownEnd");
+        saved.deserializeNBT(tag);
+        equal(0L, saved.getSeismicHowlCooldownEnd(), "Older saves default to ready");
+        equal(400, com.howlingwerewolf.ability.SeismicHowlAbility.COOLDOWN, "Base howl cooldown");
+        double[] radii = {5.0, 6.0, 8.0};
+        double[] strengths = {0.85, 1.15, 1.55};
+        int index = 0;
+        for (var form : List.of(WerewolfForm.QUADRUPED, WerewolfForm.WEREWOLF, WerewolfForm.BEAST)) {
+            var pulse = com.howlingwerewolf.ability.SeismicHowlAbility.pulse(form);
+            equal(radii[index], pulse.radius(), "Howl radius " + form);
+            equal(strengths[index], pulse.strength(), "Howl strength " + form);
+            index++;
+        }
+        for (int i = 0; i < 9; i++) {
+            float angle = com.howlingwerewolf.client.wheel.SkillWheelMath.sectorCenterAngle(i, 9);
+            equal(i, com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(
+                    (float) Math.cos(angle) * 80, (float) Math.sin(angle) * 80, 12, 9), "Wheel sector");
         }
     }
 
@@ -258,7 +311,9 @@ final class WerewolfUnitTests {
 
     private static void trialMusicAssets() throws Exception {
         JsonObject bundled = json("sounds.json");
-        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise", "moonfall_dawn", "moonfall_dusk", "stage_trial_howl"), bundled.keySet(), "Bundled howls");
+        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise", "moonfall_dawn", "moonfall_dusk", "stage_trial_howl",
+                "howl_quadruped", "howl_werewolf", "howl_beast", "wolf_in", "wolf_out",
+                "quad_in", "quad_out", "beast_in", "beast_out"), bundled.keySet(), "Bundled howls");
         var stage = bundled.getAsJsonObject("stage_trial_howl");
         equal("subtitles.howlingwerewolf.howl", stage.get("subtitle").getAsString(), "Stage trial subtitle");
         equal("howlingwerewolf:stage_trial_howl", stage.getAsJsonArray("sounds").get(0).getAsString(), "Stage trial sound");
@@ -840,7 +895,7 @@ final class WerewolfUnitTests {
         var en = json("lang/en_us.json");
         var zh = json("lang/zh_cn.json");
         equal(en.keySet(), zh.keySet(), "Bilingual key parity");
-        equal(1247, en.size(), "Fabric 26.3 bilingual key count");
+        equal(1337, en.size(), "Fabric 26.3 bilingual key count");
         for (String key : en.keySet()) {
             equal(placeholders(en.get(key).getAsString()), placeholders(zh.get(key).getAsString()), key);
         }
