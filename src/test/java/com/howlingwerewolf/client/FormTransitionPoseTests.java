@@ -7,6 +7,7 @@ import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.client.animation.DynamicAnimationClip;
 import com.howlingwerewolf.client.animation.FormTransitionRoute;
 import com.howlingwerewolf.client.animation.FormTransitionRoute.Pose;
+import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
@@ -69,6 +70,41 @@ public final class FormTransitionPoseTests {
                 rig.paths().get("right_foot_lower2"), rig.paths().get("right_foot_lower"));
     }
 
+    private static void checkHandAndCoat(CinematicTransform movie) {
+        var plan = ClientFormPresentation.plan(movie.route, WerewolfModelSet.MODERN, false,
+                TransformAnimationStyle.CINEMATIC, (form, overlay) -> null);
+        var handoff = plan.createHandoff();
+        for (boolean right : new boolean[]{false, true}) {
+            float last = 0;
+            for (float t = 0; t <= movie.duration; t += .25F) {
+                var hand = movie.handFrame(t, right);
+                if (!(hand.progress() >= last && hand.progress() <= 1)) throw new AssertionError("Hand reversed " + movie);
+                if (movie.changesCoat() && hand.coat() != movie.coat(right ? Part.RIGHT_ARM : Part.LEFT_ARM, t))
+                    throw new AssertionError("Hand coat out of sync " + movie);
+                if (!movie.low() && !movie.rising() && !hand.switching()
+                        && Math.max(hand.humanScale(false), hand.bodyArmScale(false)) < .80F)
+                    throw new AssertionError("Missing wrist " + movie + " at " + t);
+                last = hand.progress();
+            }
+            if (Math.abs(1 - last) > 1e-5F) throw new AssertionError("Unfinished hand gesture " + movie);
+        }
+        if (!movie.changesCoat()) return;
+        boolean returning = movie.route.to() == WerewolfForm.HUMAN;
+        for (Part part : Part.values()) {
+            float last = returning ? 1 : 0;
+            for (float t = 0; t <= movie.duration; t += .25F) {
+                float coat = movie.coat(part, t);
+                if (!(coat >= 0 && coat <= 1) || (returning ? coat > last : coat < last))
+                    throw new AssertionError("Fur reversed " + movie + " " + part + " at " + t);
+                var frame = new ClientFormPresentation.Frame(plan, true, t, handoff);
+                if (coat > 0 && !frame.drawsCustom(returning)) throw new AssertionError("Missing fur pass " + movie);
+                if (coat > 0 && coat < 1 && !frame.morphing()) throw new AssertionError("Unbound coat " + movie);
+                last = coat;
+            }
+            if (last != (returning ? 0 : 1)) throw new AssertionError("Unfinished coat " + movie);
+        }
+    }
+
     public static void cinematicTimeline() {
         for (var current : net.minecraft.client.CameraType.values()) {
             for (var saved : net.minecraft.client.CameraType.values()) {
@@ -81,6 +117,7 @@ public final class FormTransitionPoseTests {
             var movie = CinematicTransform.forRoute(route);
             if (movie.route != route || movie.impact >= movie.handoff || movie.handoff >= movie.release
                     || movie.release >= movie.duration) throw new AssertionError("Bad cinematic beats " + route);
+            checkHandAndCoat(movie);
             float stride = 0, turn = 0;
             for (float t = 0; t <= movie.duration; t += 0.5F) {
                 var feet = movie.step(t);

@@ -2,6 +2,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import com.howlingwerewolf.client.animation.FormTransitionRoute;
 import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import net.minecraft.util.Mth;
@@ -114,11 +115,52 @@ enum CinematicTransform {
         return Mth.lerp(ramp(t, impact - 6, release), from, to) / (outgoing ? from : to);
     }
 
-    /** Advance or retract the temporary coat on the human pass. */
-    float coatTime(float t) {
-        if (route.from() == HUMAN) return 46 * ramp(t, 0, impact * 0.88F);
-        if (route.to() == HUMAN) return 46 * (1 - ramp(t, handoff + 6, duration - 5));
-        return 0;
+    boolean changesCoat() { return route.from() == HUMAN || route.to() == HUMAN; }
+
+    // Fraction of the whole region covered in wolf fur, independent of the skeleton blend.
+    // The leading wrist is the first patch to grow and the last to clear on the return.
+    float coat(Part part, float age) {
+        if (route.to() == HUMAN) {
+            return 1 - switch (part) {
+                case HEAD -> ramp(age, handoff - 7, handoff + 11);
+                case BODY, TAIL -> ramp(age, handoff - 3, release + 2);
+                case LEFT_LEG -> ramp(age, handoff + 3, release + 9);
+                case RIGHT_LEG -> ramp(age, handoff + 6, release + 14);
+                case LEFT_ARM -> ramp(age, handoff + 8, duration - 12);
+                case RIGHT_ARM -> ramp(age, handoff + 11, duration - 5);
+            };
+        }
+        return switch (part) {
+            case RIGHT_ARM -> ramp(age, impact * .13F, impact * .72F);
+            case LEFT_ARM -> ramp(age, impact * .29F, impact * .84F);
+            case RIGHT_LEG -> ramp(age, impact * .34F, impact * .88F);
+            case LEFT_LEG -> ramp(age, impact * .42F, impact * .98F);
+            case BODY, TAIL -> ramp(age, impact * .65F, handoff + 2);
+            case HEAD -> ramp(age, handoff - 8, handoff + 11);
+        };
+    }
+
+    // Retain the Dynamic hand's inspection, flex and follow-through. Its change of
+    // volume belongs on the weight transfer, even on routes of very different length.
+    FirstPersonTransformAnimator.Frame handFrame(float age, boolean right) {
+        Part arm = right ? Part.RIGHT_ARM : Part.LEFT_ARM;
+        float progress = Mth.clamp(handProgress(age, arm), 0, 1);
+        return new FirstPersonTransformAnimator.Frame(route.from(), route.to(), progress, age / 20,
+                changesCoat() ? coat(arm, age) : -1);
+    }
+
+    private float handProgress(float age, Part arm) {
+        float transfer = 1 - outgoing(arm, age);
+        if (rising() || low()) return .18F * ramp(age, 0, impact) + .64F * transfer
+                + .18F * ramp(age, release - 2, duration);
+        if (route.from() == HUMAN) {
+            return .19F * ramp(age, 0, impact * .28F) + .23F * ramp(age, impact * .28F, impact)
+                    + .36F * transfer + .22F * ramp(age, release - 2, duration);
+        }
+        if (route.to() == HUMAN) {
+            return .22F * ramp(age, 0, impact) + .36F * transfer + .42F * ramp(age, handoff + 5, duration);
+        }
+        return .12F * ramp(age, 0, impact) + .66F * transfer + .22F * ramp(age, release - 2, duration);
     }
 
     record Motion(float crouch, float plant, float twist, float pitch, float reach, float spread,
@@ -210,7 +252,14 @@ enum CinematicTransform {
     }
 
     record Shot(float yawOffset, float pitch, float focus, float distance, float roll,
-                float forward, float lateral, float lens) {}
+                float forward, float lateral, float lens) {
+        Shot {
+            // Leave a little more space for extended claws and the crest of the howl.
+            distance *= 1.08F;
+            float floor = (float) Math.asin(Mth.clamp((.22F - focus) / distance, -1, 1)) * Mth.RAD_TO_DEG;
+            pitch = Math.max(pitch, floor);
+        }
+    }
 
     private static float center(WerewolfForm form) {
         return switch (form) {
@@ -243,9 +292,7 @@ enum CinematicTransform {
         distance += 0.62F * reveal - 0.54F * close;
         distance = Math.max(2.06F, distance);
         float pitch = 9 * inspect - 6 * legs - 5 * close - 12 * reveal + 1.3F * shake;
-        // A standing low angle would push a quadruped camera under the floor.
-        float floor = (float) Math.asin(Mth.clamp((.22F - focus) / distance, -1, 1)) * Mth.RAD_TO_DEG;
-        return new Shot(yaw, Math.max(pitch, floor),
+        return new Shot(yaw, pitch,
                 focus, distance, (heavy() ? -1 : 1) * (2.4F * legs - 1.8F * reveal),
                 .38F * drop * (1 - rise), 0, -.05F * close + .04F * reveal);
     }

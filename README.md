@@ -17,7 +17,7 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.5-neofo
 
 - Classic and Modern now offer nine matched coats each. Chestnut, Pale, Spotted, Stripped and Woods join Classic in all three forms. Model switching, wild werewolves, Alpha packs, tribes and merchants use the same color pairs.
 - Cinematic transformations reshape the body between the two posed skeletons. The skull follows the rib cage, ears and muzzle grow out of the head, and the shoulders, arms and hind legs flex in sequence.
-- Human to Werewolf, Werewolf to Beast and Werewolf to Human each have their own camera choreography. Inspect the motion at half speed under **Werewolf Progression → Skins → Motion & Effects**. Disable screen effects for a fixed angle.
+- Human to Werewolf, Werewolf to Beast and Werewolf to Human each have their own camera choreography. Inspect the motion at half speed under **Werewolf Progression → Skins & Animations → Motion & Effects**. Disable screen effects for a fixed angle. Select **Keep view** and shift in first person with an empty main hand to watch the fur and claws grow or recede.
 
 ## v1.8.4
 
@@ -90,9 +90,9 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.5-neofo
 
 ## v1.6.3
 
-- The three realm trials unlock at levels 5, 10, and 15. A sky orb summons 4–7 foes per wave at 10, 30, and 60 seconds, with the Timbergray Stalker, Blazefang Ravager, or Silver-Oath Moonwarden Captain in the third wave. Nether and End foes have increased health, and Hunters can reinforce End waves. Companions can join. First clears award +1/+1, +2/+1, and +3/+2 Skill Points and Skill-tree Points; cleared realm trials can be replayed with no extra point rewards.
+- The three realm trials unlock at levels 5, 10, and 15. A sky orb summons 4–7 foes per wave at 10, 30, and 60 seconds, with the Timbergray Stalker, Blazefang Ravager, or Silver-Oath Moonwarden Captain in the third wave. Nether and End foes have increased health, and Hunters can reinforce End waves. Companions can join. First clears award +1/+1, +2/+1, and +3/+2 Skill Points and Talent Points; cleared realm trials can be replayed with no extra point rewards.
 - The K progression screen shows your title, and its interactive guide shows the trial order and altar offerings. Enhanced visuals give the Alpha Trial its own larger sky orb. The Alpha Trial requires level 15 and all three realm clears. Players with a previous Alpha victory keep the Alpha title and can replay the Alpha Trial at level 15.
-- Open **Werewolf Progression → Skins → Motion & Effects** to choose Cinematic, Dynamic or Classic. Preview all 12 directions, pause, replay, rotate the model or scrub the timeline. Saving local settings leaves your pending skin selection alone.
+- Open **Werewolf Progression → Skins & Animations → Motion & Effects** to choose Cinematic, Dynamic or Classic. Preview all 12 directions, pause, replay, rotate the model or scrub the timeline. Saving local settings leaves your pending skin selection alone.
 - New configurations use Cinematic and automatic third person. Press the perspective key (default F5) to leave early or choose Keep view to disable automatic switching. Existing preferences are preserved.
 - Each realm trial has an advancement. The Last Alpha requires defeating Alpha and reaching werewolf level 20.
 
@@ -123,7 +123,7 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.5-neofo
 
 ## v1.5.4
 
-- Tribe chiefs sell Hunter Watchtower Explorer Maps, Silver-Oath Moonwardens sell Werewolf Tribe Explorer Maps, and summoned Werewolf Brothers can sell both. Pay 14 Emeralds and a Compass for a map in the Overworld when the destination can be located. [Merchant trades](docs/COMPANION-TABLES.md#merchant-trades)
+- Tribe chiefs sell Hunter Watchtower Explorer Maps, Silver-Oath Moonwardens sell Werewolf Tribe Explorer Maps, and summoned Werewolf Merchants can sell both. Pay 14 Emeralds and a Compass for a map in the Overworld when the destination can be located. [Merchant trades](docs/COMPANION-TABLES.md#merchant-trades)
 - Five advancements cover a first active skill, discovering each faction's structure, wearing a complete Silverhide set, and trading with either settlement leader. The Silver-Oath Crossbow now unlocks in the recipe book.
 - Moonblood Surge plays one loud howl from eye height with a 64-block broadcast range. Its heartbeat still plays.
 - With Curios installed, a Charm slot grants the Alpha Werewolf Badge's hotbar effects. It gives 5 werewolf XP per minute by default and protects against fatal damage while transformed. Revival consumes the badge from its slot according to `preserveAlphaBadgeOnRevival`.
@@ -133,7 +133,7 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.5-neofo
 
 v1.5.3 upgrades Scent Tracking (2 Skill Points, outward terrain-hugging scent wave with sudden reveal bursts, Wild Winds 32 / Marked Quarry 64 blocks, +25% in Quadruped Wolf form, full-moon boost and rain dampening, 12s duration / 40s cooldown), refines Feral Leap (multi-arc trajectory solving, high-visibility 3D reticle and parabolic arc preview, windup input lock), boosts Moonblood Surge howl volume, and keeps glowing eyes, configurable meat rules, bed-seeking companions, vanilla wolf sounds, and quiet werewolf merchant quotes.
 
-v1.5.1 adds **Scent Tracking** (`X` / `Shift+X`, 1 Skill Point, Sense All disposition colors & Track Target species sniffing with client-only glowing outlines and scent particles), configurable werewolf meat compatibility (`additionalWerewolfMeatEntries` with `*meat*` wildcard support alongside `#howlingwerewolf:werewolf_meat`), emissive **Glowing Eyes** in the Skins screen (default on, NPC toggle via `npcGlowingEyes`, editable via `*_eye.png` resource-pack overlays), nighttime/thunderstorm bed sleeping with bilingual dialogue for resting companions, and restores the 30% Silver-Oath Crossbow spawn chance for Hunter spawn eggs and natural Hunter spawns.
+v1.5.1 adds **Scent Tracking** (`X` / `Shift+X`, 1 Skill Point, Sense All disposition colors & Track Target species sniffing with client-only glowing outlines and scent particles), configurable werewolf meat compatibility (`additionalWerewolfMeatEntries` with `*meat*` wildcard support alongside `#howlingwerewolf:werewolf_meat`), emissive **Glowing Eyes** in the Skins & Animations screen (default on, NPC toggle via `npcGlowingEyes`, editable via `*_eye.png` resource-pack overlays), nighttime/thunderstorm bed sleeping with bilingual dialogue for resting companions, and restores the 30% Silver-Oath Crossbow spawn chance for Hunter spawn eggs and natural Hunter spawns.
 
 The tutorial, companion guide, and existing dialogue use revised English and Chinese text. Tribe chiefs and Moonwardens each gain three additional ambient conversations.
 

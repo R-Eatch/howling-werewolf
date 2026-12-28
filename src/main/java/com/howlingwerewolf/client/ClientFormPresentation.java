@@ -16,6 +16,7 @@ import com.howlingwerewolf.network.SkillVisualPacket.Transform;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
@@ -180,8 +181,18 @@ public final class ClientFormPresentation {
             return plan.cinematic() != null && !sharedBody() && drawsCustom(true) && drawsCustom(false);
         }
 
+        boolean blendingSkeletons() {
+            if (plan.cinematic() == null || sharedBody()) return false;
+            float weight = outgoing(Part.BODY);
+            return weight > 0 && weight < 1;
+        }
+
         boolean drawsCustom(boolean outgoing) {
             if (!outgoing && authoredBody()) return clipStarted();
+            // A fully human skeleton can already carry the other model's coat.
+            var movie = plan.cinematic();
+            if (movie != null && movie.changesCoat() && !vanilla(outgoing ? from() : to())
+                    && movie.coat(Part.RIGHT_ARM, age) > 0) return true;
             for (Part part : Part.values()) {
                 if (outgoing ? outgoing(part) > 0 : outgoing(part) < 1) return true;
             }
@@ -200,7 +211,6 @@ public final class ClientFormPresentation {
     static void reset() {
         releaseCamera(Minecraft.getInstance());
         CHANGES.clear();
-        FirstPersonTransformAnimator.reset();
     }
 
     static @Nullable CinematicTransform start(Player player, Transform transform, long now) {
@@ -217,12 +227,9 @@ public final class ClientFormPresentation {
         change.lastYaw = change.yaw = player.yBodyRot;
         CHANGES.put(player, change);
         if (local && HWClientConfig.cinematicTransformations() && eligible(player) && mc.getCameraEntity() == player) {
-            FirstPersonTransformAnimator.reset();
             actor = player;
             previousView = mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        } else if (local) {
-            FirstPersonTransformAnimator.start(clientPlayer, transform, now);
         }
         return plan.cinematic();
     }
@@ -288,6 +295,20 @@ public final class ClientFormPresentation {
 
     public static WerewolfForm form(Player player) {
         return WerewolfApi.get(player).map(data -> data.getForm()).orElse(WerewolfForm.HUMAN);
+    }
+
+    /** First and third person read the same change, including its start tick and captured style. */
+    static @Nullable FirstPersonTransformAnimator.Frame handFrame(AbstractClientPlayer player, float partialTick) {
+        // A manual exit from the automatic camera cancels the entire animation on the next tick.
+        if (player == actor || Minecraft.getInstance().player != player || !eligible(player)) return null;
+        var change = CHANGES.get(player);
+        if (change == null || change.style == TransformAnimationStyle.CLASSIC || form(player) != change.transform.to())
+            return null;
+        float age = change.age(player, partialTick);
+        var movie = change.lastPlan.cinematic();
+        if (movie == null) return FirstPersonTransformAnimator.dynamic(change.transform.from(), change.transform.to(), age);
+        if (age >= movie.duration) return null;
+        return movie.handFrame(age, player.getMainArm() == HumanoidArm.RIGHT);
     }
 
     static @Nullable Frame frame(AbstractClientPlayer player, float partialTick) {

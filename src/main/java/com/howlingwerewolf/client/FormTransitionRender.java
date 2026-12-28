@@ -5,8 +5,6 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.ClientFormPresentation.ClipMode;
 import com.howlingwerewolf.client.ClientFormPresentation.Frame;
 import com.howlingwerewolf.client.animation.FormTransitionRoute;
-import com.howlingwerewolf.client.animation.FirstPersonFurMesh;
-import net.minecraft.client.resources.PlayerSkin;
 import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -120,7 +118,7 @@ public final class FormTransitionRender {
         Pass pass = pass(renderer, entity);
         if (pass == null) return true;
         // The old eyes, armour and held items follow only one skeleton and would float off the blended body.
-        if (pass.frame().morphing()) return false;
+        if (pass.frame().blendingSkeletons()) return false;
         if (layer instanceof ModernPlayerOverlayLayer) return true;
         if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof WerewolfHeldItemLayer<?>) return pass.ownsHands();
         return layer instanceof WerewolfEyeGlowLayer<?, ?> ? pass.ownsHead() : pass.ownsLayers();
@@ -345,32 +343,6 @@ public final class FormTransitionRender {
         for (Part part : PARTS) alphas[part.ordinal()] = withOpacity(color, pass.opacity(part));
         drawParts(root, Part.BODY, alphas, pose, output, light, overlay);
         return true;
-    }
-
-    // Request the coat buffer only after the vanilla body consumer has been submitted.
-    public static void drawGrowingCoat(EntityRenderer<?> renderer, LivingEntity entity, EntityModel<?> model,
-                                       PoseStack pose, MultiBufferSource buffers, int light) {
-        if (!(entity instanceof AbstractClientPlayer player) || !(model instanceof PlayerModel<?> human)) return;
-        var pass = pass(renderer, player);
-        if (pass == null || pass.frame().plan().cinematic() == null) return;
-        var frame = pass.frame();
-        var movie = frame.plan().cinematic();
-        float coatTime = movie.coatTime(frame.age());
-        if (coatTime <= 9) return;
-        float plant = movie.motion(frame.age()).plant();
-        var set = WerewolfSkinRenderContext.getModelSet(player);
-        var texture = WerewolfSkinCatalog.texture(WerewolfSkinRenderContext.getSkinId(player), set, WerewolfForm.WEREWOLF);
-        // Recede under the growing surface before the original wrist and calf pivots diverge.
-        float humanWeight = frame.outgoing(Part.BODY);
-        if (frame.from() != WerewolfForm.HUMAN) humanWeight = 1 - humanWeight;
-        float retract = CinematicTransform.ramp(humanWeight, .76F, 1);
-        if (retract <= 0) return;
-        var coat = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
-        boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
-        for (int i = 0; i < 2; i++) {
-            boolean right = i == 0;
-            FirstPersonFurMesh.grow(pose, coat, light, set, slim, right, coatTime * retract, human, plant, 1, 1);
-        }
     }
 
     private static void drawPlayerPart(ModelPart body, ModelPart clothing, float alpha, PoseStack pose,

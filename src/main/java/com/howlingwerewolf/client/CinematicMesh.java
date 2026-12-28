@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -189,7 +190,7 @@ final class CinematicMesh {
                     if (tension < EPS) drawDetail(box, box.pose, out);
                     else {
                         var slice = new Slice(box, 0, 1);
-                        new Segment(part, i, slice, slice, 0, tension, 0).draw(this, out, false);
+                        new Segment(part, i, slice, slice, 0, tension, 0).draw(this, out, false, false);
                     }
                 }
                 for (var detail : chain.details) drawDetail(detail.box, detail.box.pose, out);
@@ -211,7 +212,7 @@ final class CinematicMesh {
         }
     }
 
-    private record Slice(Box box, float low, float high) {
+    record Slice(Box box, float low, float high) {
         Matrix4f matrix() { return box.unit(low, high); }
     }
 
@@ -261,14 +262,33 @@ final class CinematicMesh {
         Vector3f center() { return surface.transformPosition(.5F, .5F, .5F, new Vector3f()); }
 
         // Both textures occupy complementary bands of the very same moving surface.
-        void draw(Body body, VertexConsumer out, boolean target) {
+        void draw(Body body, VertexConsumer out, boolean target, boolean returning) {
             if (target ? skin <= 0 : skin >= 1) return;
-            Slice slice = target ? to : from;
+            drawBand(body, out, target, returning, target ? to : from, surface);
+        }
+
+        // Clip sleeves, trousers, jacket and hat at the same seam as the underlying skin.
+        // Preserve their native inflation at the ends of the motion, including slim arms.
+        void clothing(Body body, VertexConsumer out, boolean target, Box layer, int count) {
+            if (target ? skin <= 0 : skin >= 1) return;
+            Slice base = target ? to : from;
+            float weight = target ? growth : 1 - growth;
+            var margin = new Vector3f(layer.size).div(base.box.size).sub(1, 1, 1).mul(.5F * weight);
+            float top = index == 0 ? count * margin.y : 0;
+            float bottom = index == count - 1 ? count * margin.y : 0;
+            var shell = new Matrix4f(surface).translate(-margin.x, -top, -margin.z)
+                    .scale(1 + 2 * margin.x, 1 + top + bottom, 1 + 2 * margin.z);
+            drawBand(body, out, target, target, new Slice(layer, base.low, base.high), shell);
+        }
+
+        private void drawBand(Body body, VertexConsumer out, boolean target, boolean returning,
+                              Slice slice, Matrix4f matrix) {
             Box box = slice.box;
-            float cut = 1 - skin;
-            float lo = target ? cut : 0, hi = target ? 1 : cut;
+            float cut = returning ? skin : 1 - skin;
+            boolean distal = target != returning;
+            float lo = distal ? cut : 0, hi = distal ? 1 : cut;
             boolean reversed = target && flip.y;
-            var axes = new Matrix4f(surface);
+            var axes = new Matrix4f(matrix);
             if (target) flip.apply(axes);
             var normals = new Matrix3f(axes).normal();
             var normal = new Vector3f();
@@ -282,7 +302,7 @@ final class CinematicMesh {
                     if (reversed) y = 1 - y;
                     if (y < lo || y > hi) continue;
                     for (var v : face.vertices) {
-                        emit(body, out, v, v, 0, top ? 0 : 1, target, normal, point);
+                        emit(body, out, matrix, box, v, v, 0, top ? 0 : 1, target, normal, point);
                     }
                     continue;
                 }
@@ -297,15 +317,15 @@ final class CinematicMesh {
                         float y = top != reversed ? a : b;
                         float local = reversed ? 1 - y : y;
                         float uv = Mth.lerp(local, slice.low, slice.high);
-                        emit(body, out, v, other, top ? uv : 1 - uv, local, target, normal, point);
+                        emit(body, out, matrix, box, v, other, top ? uv : 1 - uv, local, target, normal, point);
                     }
                 }
             }
         }
 
-        private void emit(Body body, VertexConsumer out, ModelPart.Vertex v, ModelPart.Vertex other, float along,
+        private void emit(Body body, VertexConsumer out, Matrix4f matrix, Box box,
+                          ModelPart.Vertex v, ModelPart.Vertex other, float along,
                           float y, boolean target, Vector3f normal, Vector3f point) {
-            Box box = target ? to.box : from.box;
             float x = (v.pos.x - box.min.x) / box.size.x;
             float z = (v.pos.z - box.min.z) / box.size.z;
             if (target) {
@@ -314,7 +334,7 @@ final class CinematicMesh {
                 if (flip.z) z = 1 - z;
             }
             float tension = swell * 4 * y * (1 - y);
-            surface.transformPosition(x + (x - .5F) * tension, y, z + (z - .5F) * tension, point);
+            matrix.transformPosition(x + (x - .5F) * tension, y, z + (z - .5F) * tension, point);
             out.addVertex(point.x, point.y, point.z, body.color, Mth.lerp(along, v.u, other.u),
                     Mth.lerp(along, v.v, other.v), body.overlay, body.light, normal.x, normal.y, normal.z);
         }
@@ -324,20 +344,27 @@ final class CinematicMesh {
         final List<Segment> segments = new ArrayList<>();
         final EnumMap<Part, Segment[]> chains = new EnumMap<>(Part.class);
         final Body source, target;
+        final boolean changesCoat, returning;
+        final float plant;
 
         Shape(Body source, Body target, CinematicTransform movie, float age) {
             this.source = source;
             this.target = target;
+            changesCoat = movie.changesCoat();
+            returning = movie.route.to() == WerewolfForm.HUMAN;
+            plant = movie.motion(age).plant();
             for (Part part : PARTS) {
                 if (part == Part.TAIL) continue;
                 Chain a = source.regions.get(part), b = target.regions.get(part);
                 int count = Math.max(a.length(), b.length());
                 var group = new Segment[count];
+                float t = 1 - movie.outgoing(part, age);
+                float coverage = changesCoat ? movie.coat(part, age)
+                        : part == Part.HEAD ? CinematicTransform.ramp(t, .20F, .60F) : t;
                 for (int i = 0; i < count; i++) {
-                    float t = 1 - movie.outgoing(part, age);
-                    // Sweep the skin once along the entire limb. The bone beneath it keeps moving.
-                    float skin = Mth.clamp(t * count - (count - 1 - i), 0, 1);
-                    if (part == Part.HEAD) skin = CinematicTransform.ramp(t, .20F, .60F);
+                    // The distal end stays furry until the last patch leaves the fingertips.
+                    float distal = Mth.clamp(coverage * count - (count - 1 - i), 0, 1);
+                    float skin = returning ? 1 - distal : distal;
                     group[i] = new Segment(part, i, a.slice(i, count), b.slice(i, count), t,
                             movie.swell(part, i, t, age), skin);
                     segments.add(group[i]);
@@ -405,11 +432,19 @@ final class CinematicMesh {
 
         void draw(VertexConsumer out, boolean incoming) {
             var body = incoming ? target : source;
-            for (var segment : segments) segment.draw(body, out, incoming);
+            for (var segment : segments) segment.draw(body, out, incoming, returning);
+            if (changesCoat && incoming != returning) {
+                var fur = new CinematicFur(body, out, plant);
+                for (var segment : segments) fur.draw(segment, chains.get(segment.part).length, incoming);
+            }
             // Shrink secondary geometry into its moving bone, never into the model origin.
             for (Part part : PARTS) {
                 var chain = chains.get(part == Part.TAIL ? Part.BODY : part);
                 for (var detail : body.regions.get(part).details) {
+                    if (changesCoat && detail.name.equals("clothing") && detail.box.solid()) {
+                        for (var segment : chain) segment.clothing(body, out, incoming, detail.box, chain.length);
+                        continue;
+                    }
                     var bone = chain[part == Part.TAIL ? chain.length - 1 : Math.min(detail.slot, chain.length - 1)];
                     float volume = incoming ? bone.growth : 1 - bone.growth;
                     if (volume < 0.001F) continue;

@@ -110,7 +110,7 @@ public final class HWConfig {
                         && (name.equals("classic") || name.equals("modern")));
         NPC_GLOWING_EYES = builder.comment(
                         "Render emissive glowing eyes on NPC werewolves (wild Feral Werewolves, Tribe Werewolves, Tribe Chiefs, Alpha, minions, and companions). Default is true.",
-                        "Player glowing eyes are controlled individually in the Skins screen.")
+                        "Player glowing eyes are controlled individually on the Skins & Animations screen.")
                 .define("npcGlowingEyes", true);
         ADDITIONAL_WEREWOLF_MEAT_ENTRIES = builder.comment(
                         "Additional item tag or item ID patterns treated as meat for transformed werewolves without Hard Life (applies only to edible food items; the #howlingwerewolf:werewolf_meat tag always remains active).",

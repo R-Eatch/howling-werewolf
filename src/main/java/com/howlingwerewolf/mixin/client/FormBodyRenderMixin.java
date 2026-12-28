@@ -55,7 +55,6 @@ abstract class FormBodyRenderMixin {
         if (!FormTransitionRender.drawBody(renderer, entity, model, pose, buffers, light, overlay, color)) {
             original.call(model, pose, consumer, light, overlay, color);
         }
-        FormTransitionRender.drawGrowingCoat(renderer, entity, model, pose, buffers, light);
     }
 
     @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

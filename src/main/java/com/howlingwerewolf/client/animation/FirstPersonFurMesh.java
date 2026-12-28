@@ -5,7 +5,6 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -19,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Temporary fur and curved claws mapped to the arm and claw regions of the selected coat atlas. */
-public final class FirstPersonFurMesh {
+final class FirstPersonFurMesh {
     private static final int BAND_COUNT = 3;
     private static final int TUFT_COUNT = 7;
     private static final int CLAW_COUNT = 4;
@@ -48,6 +47,9 @@ public final class FirstPersonFurMesh {
     private final ModelPart[] tufts = new ModelPart[TUFT_COUNT];
     private final ModelPart[] claws = new ModelPart[CLAW_COUNT];
 
+    // Cover the outer sleeve, which extends a quarter pixel beyond the player's hand.
+    private static float bandLength(int index) { return index == BAND_COUNT - 1 ? 4.32F : 4; }
+
     private FirstPersonFurMesh(Shape shape) {
         Atlas atlas = Atlas.forShape(shape);
         var mesh = new MeshDefinition();
@@ -58,7 +60,7 @@ public final class FirstPersonFurMesh {
         for (int index = 0; index < BAND_COUNT; index++) {
             float inflation = 0.35F + 0.15F * index;
             root.addOrReplaceChild("band" + index, CubeListBuilder.create().texOffs(atlas.coatU(), atlas.coatV() + 3 * index)
-                            .addBox(-width / 2, 0, -2, width, 4, 4, new CubeDeformation(inflation, 0, inflation)),
+                            .addBox(-width / 2, 0, -2, width, bandLength(index), 4, new CubeDeformation(inflation, 0, inflation)),
                     PartPose.offset(center, -2 + 4 * index, 0));
         }
         for (int index = 0; index < TUFT_COUNT; index++) {
@@ -89,57 +91,6 @@ public final class FirstPersonFurMesh {
         for (int i = 0; i < claws.length; i++) claws[i] = baked.getChild("claw" + i);
     }
 
-    /** Third-person growth advances from the leading wrist up the arm, independent of Dynamic playback. */
-    public static void grow(PoseStack pose, VertexConsumer coat, int light, WerewolfModelSet model,
-                            boolean slim, boolean right, float age, PlayerModel<?> human, float plant, float arm, float leg) {
-        if (arm > 0) {
-            pose.pushPose();
-            try {
-                (right ? human.rightArm : human.leftArm).translateAndRotate(pose);
-                growLimb(pose, coat, light, model, slim, right, age, arm, false, plant);
-            } finally {
-                pose.popPose();
-            }
-        }
-        if (leg > 0 && age > 12) {
-            pose.pushPose();
-            try {
-                (right ? human.rightLeg : human.leftLeg).translateAndRotate(pose);
-                // Move the wide arm mesh's offset shoulder to the center of the calf.
-                pose.translate((right ? 1 : -1) / 16F, 2 / 16F, 0);
-                growLimb(pose, coat, light, model, false, right, age - 3, leg, true, 0);
-            } finally {
-                pose.popPose();
-            }
-        }
-    }
-
-    private static void growLimb(PoseStack pose, VertexConsumer coat, int light, WerewolfModelSet model,
-                                 boolean slim, boolean right, float age, float opacity, boolean calf, float plant) {
-        var shape = new Shape(model, WerewolfForm.WEREWOLF, slim, right);
-        var mesh = MESHES.computeIfAbsent(shape, FirstPersonFurMesh::new);
-        float tick = right ? age : age - 7;
-        for (int i = 0; i < BAND_COUNT; i++) {
-            float length = FormTransitionRoute.smooth((tick - 9 - (2 - i) * 6) / 9);
-            if (length <= 0) continue;
-            pose.pushPose();
-            pose.translate(0, (1 - length) * 0.25F, 0);
-            drawPart(mesh.bands[i], pose, coat, light, 1, length, 1, 0, opacity);
-            pose.popPose();
-        }
-        for (int i = 0; i < TUFT_COUNT; i++) {
-            float bristle = FormTransitionRoute.smooth((tick - 27 + 2 * i) / 7);
-            drawPart(mesh.tufts[i], pose, coat, light, bristle, bristle, bristle * 1.3F, 0, opacity);
-        }
-        if (calf) return;
-        for (int i = 0; i < CLAW_COUNT; i++) {
-            float blade = FormTransitionRoute.smooth((tick - 12 - i) / 10);
-            // Splay the fingertips forward as the palms bear weight instead of driving them into the floor.
-            drawPart(mesh.claws[i], pose, coat, light, blade, blade * (1.16F - 0.44F * plant), blade,
-                    0.44F * blade - 1.86F * plant, opacity);
-        }
-    }
-
     static void draw(PoseStack pose, VertexConsumer coat, int light, FirstPersonTransformAnimator.Frame frame,
                      WerewolfModelSet model, boolean slim, boolean right) {
         var shape = new Shape(model, frame.coatForm(), slim, right);
@@ -147,12 +98,23 @@ public final class FirstPersonFurMesh {
         float fur = frame.furHandoff();
         for (int i = 0; i < mesh.bands.length; i++) {
             float growth = frame.band(i);
-            float volume = Mth.lerp(growth, 0.86F, 1) + 0.04F * frame.bandBounce(i);
-            drawPart(mesh.bands[i], pose, coat, light, volume * fur, growth * fur, volume * fur, 0);
+            if (growth <= 0) continue;
+            float volume = (frame.followsCoat() ? 1 : Mth.lerp(growth, 0.86F, 1)) + 0.04F * frame.bandBounce(i);
+            // Keep the distal end fixed while the covered part extends toward the shoulder.
+            pose.pushPose();
+            try {
+                if (frame.followsCoat()) pose.translate(0, (1 - growth) * bandLength(i) / 16, 0);
+                drawPart(mesh.bands[i], pose, coat, light, volume * fur, growth * fur, volume * fur, 0);
+            } finally {
+                pose.popPose();
+            }
         }
         for (int i = 0; i < mesh.tufts.length; i++) {
             int band = i * BAND_COUNT / TUFT_COUNT;
-            float volume = (frame.band(band) + 0.15F * frame.bandBounce(band)) * fur;
+            float along = (1.85F + 1.58F * i) / 12;
+            float bristle = frame.followsCoat() ? FirstPersonTransformAnimator.smooth(1 - along, 1.12F - along, frame.coat())
+                    : frame.band(band) + 0.15F * frame.bandBounce(band);
+            float volume = bristle * fur;
             drawPart(mesh.tufts[i], pose, coat, light, volume, volume, volume, 0);
         }
         float length = frame.clawLength();
@@ -163,17 +125,12 @@ public final class FirstPersonFurMesh {
 
     private static void drawPart(ModelPart part, PoseStack pose, VertexConsumer coat, int light,
                                  float x, float y, float z, float pitch) {
-        drawPart(part, pose, coat, light, x, y, z, pitch, 1);
-    }
-
-    private static void drawPart(ModelPart part, PoseStack pose, VertexConsumer coat, int light,
-                                 float x, float y, float z, float pitch, float opacity) {
         part.resetPose();
         part.xScale = x;
         part.yScale = y;
         part.zScale = z;
         part.xRot += pitch;
         if (FirstPersonTransformAnimator.validScale(part)) part.render(pose, coat, light,
-                OverlayTexture.NO_OVERLAY, 0xFFFFFF | (Math.round(255 * opacity) << 24));
+                OverlayTexture.NO_OVERLAY);
     }
 }

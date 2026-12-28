@@ -600,6 +600,14 @@ final class WerewolfUnitTests {
                 throw new AssertionError("Both wrists shrank during the handoff at " + i);
         }
         close(0, start.bodyArmScale(false), "Hidden wolf arm");
+        for (boolean returning : new boolean[]{false, true}) {
+            var wrist = new FirstPersonTransformAnimator.Frame(returning ? WEREWOLF : HUMAN,
+                    returning ? HUMAN : WEREWOLF, .5F, 0, .5F);
+            close(1, wrist.band(2), "Cinematic wrist stays covered");
+            close(.5, wrist.band(1), "Cinematic leading edge");
+            close(0, wrist.band(0), "Cinematic shoulder stays bare");
+        }
+        close(0, frame(WEREWOLF, QUADRUPED, .45F).humanScale(false), "Wolf to quadruped never exposes a human arm");
         var middle = frame(HUMAN, WEREWOLF, 0.39F);
         equal(true, middle.band(0) > middle.band(1) && middle.band(1) > middle.band(2), "Creeping fur order");
         close(1, frame(HUMAN, WEREWOLF, 0.42F).bandBounce(0), "First fur band overshoot");

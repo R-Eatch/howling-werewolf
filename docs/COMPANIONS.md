@@ -8,9 +8,9 @@ Press **C** in game to open the companion window; its Guide tab covers the same 
 
 ## One-minute start
 
-1. Learn **Pack Oath** (one skill-tree point per rank).
+1. Learn **Pack Oath** (one talent point per rank).
 2. Build five altars: one in the center and one three blocks away to the north, south, east and west, all at one height. Put a Wolfsbane on each outer altar and a Moonbane Pearl in the center, then right-click the center with an empty hand.
-3. A Werewolf Brother arrives and stays ten minutes. Right-click to trade. Hold an Alpha Werewolf Badge and right-click to recruit, then confirm.
+3. A Werewolf Merchant arrives and stays ten minutes. Right-click to trade. Hold an Alpha Werewolf Badge and right-click to recruit, then confirm.
 4. Press **C** to give orders. Right-click a companion to open the window with it selected, or sneak-right-click to open its nine-slot inventory.
 
 ## Summoning the merchant
@@ -19,7 +19,7 @@ The merchant and the Alpha Trial share one altar layout, and the offerings decid
 
 | Rite | Center | Outer altars |
 |---|---|---|
-| Summon a Werewolf Brother | Moonbane Pearl | Wolfsbane |
+| Summon a Werewolf Merchant | Moonbane Pearl | Wolfsbane |
 | Alpha Trial | Alpha Werewolf Badge | Moonbane Pearl |
 
 Right-click the center altar with an empty hand to begin. Before it starts, sneak-right-click takes the offerings back. The rite lasts four seconds: the flowers' shadows drift to the center, the pearl rises and a ring of moonlight closes in.
@@ -32,7 +32,7 @@ In Enhanced, emerald and violet streams converge on the pearl for 80 ticks, then
 
 ## Trading and recruiting
 
-Each merchant draws eight of thirteen regular trades. In the Overworld, a summoned Werewolf Brother can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
+Each merchant draws eight of thirteen regular trades. In the Overworld, a summoned Werewolf Merchant can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
 
 Hold an Alpha Werewolf Badge and right-click the merchant, then confirm to spend one badge and recruit him. The prompt lasts ten seconds. On confirming, the server checks distance, health, skill, party size and the badge again, and takes the badge once everything passes. He then stays with you for good, named after his coat by default.
 

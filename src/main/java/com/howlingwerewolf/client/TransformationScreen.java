@@ -251,7 +251,7 @@ final class TransformationScreen extends MoonInput.Page {
         g.enableScissor(left - 6, 59, right + 6, bar - 4);
         try {
             WerewolfSkinRenderContext.withPreview(preview, plan.route().to(), model, skin, overlay, eyes, frame,
-                    () -> g.entity(preview, 1.71F * radius * zoom / height, center, middle + radius * 0.83F,
+                    () -> g.entity(preview, (plan.cinematic() == null ? 1.71F : 1.60F) * radius * zoom / height, center, middle + radius * 0.83F,
                             new Quaternionf().rotateZ(Mth.PI), new Quaternionf()));
         } finally {
             g.disableScissor();
