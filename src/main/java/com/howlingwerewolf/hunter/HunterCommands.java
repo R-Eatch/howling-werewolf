@@ -2,7 +2,6 @@
 package com.howlingwerewolf.hunter;
 
 import com.howlingwerewolf.HWConfig;
-import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.hunter.ability.HunterSkillRules;
@@ -177,7 +176,7 @@ public final class HunterCommands {
     }
 
     private static boolean compatibleTarget(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
-        if (!HunterService.hasWolfBlood(target)) return true;
+        if (com.howlingwerewolf.identity.IdentityTransitions.canJoinHunters(target)) return true;
         ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.command.wolf_target"));
         return false;
     }
@@ -190,7 +189,6 @@ public final class HunterCommands {
     }
 
     private static int leave(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
-        if (!compatibleTarget(ctx, target)) return 0;
         boolean cleared = HunterService.breakOathFromAdmin(target);
         ctx.getSource().sendSuccess(() -> Component.literal((cleared ? "Hunter cleared for " : "Not a Hunter: ")
                 + target.getGameProfile().getName()), true);
@@ -474,7 +472,7 @@ public final class HunterCommands {
         long trialRem = data.remainingContractCooldownDays(day, trialCdCfg);
         ctx.getSource().sendSuccess(() -> Component.literal(target.getGameProfile().getName()
                 + ": pathEnabled=" + data.hunterPathEnabled()
-                + ", hunter=" + data.hasHunterOath() + "(active=" + data.isHunter() + ")"
+                + ", hunter=" + data.hasHunterOath() + "(active=" + data.isHunter() + ", suspended=" + data.isSuspended() + ")"
                 + ", tier=" + data.getTierLevel() + "/" + data.maxHunterTier()
                 + (data.getRawTierLevel() != data.getTierLevel() ? "(saved=" + data.getRawTierLevel() + ")" : "")
                 + ", alphaDefeated=" + data.hasDefeatedHunterAlpha()

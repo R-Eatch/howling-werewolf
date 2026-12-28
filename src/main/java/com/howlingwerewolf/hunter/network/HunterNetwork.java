@@ -42,6 +42,7 @@ public final class HunterNetwork {
 
     public static SyncHunterDataPacket createSyncPacket(int entityId, HunterData data) {
         CompoundTag tag = data.serializeNBT();
+        if (data.isSuspended()) tag.putBoolean("NetworkConflict", true);
         tag.putBoolean("NetworkHunterEnabled", data.hunterPathEnabled());
         tag.putBoolean("NetworkSiegeEnabled", data.villageSiegeEnabled());
         tag.putBoolean("NetworkSkillsEnabled", data.skillsEnabled());
@@ -51,9 +52,14 @@ public final class HunterNetwork {
         tag.putBoolean("NetworkTier4VoidEnabled", data.tier4SwordVoidEnabled());
         tag.putBoolean("NetworkTier4BlockEnabled", data.tier4SwordBlockEnabled());
         tag.putInt("NetworkMaxTier", data.maxHunterTier());
-        tag.put("NetworkTuning", buildTuningTag());
+        if (tuning == null) tuning = buildTuningTag();
+        tag.put("NetworkTuning", tuning);
         return new SyncHunterDataPacket(entityId, tag);
     }
+
+    private static final java.util.Map<ServerPlayer, CompoundTag> SENT_TUNING = new java.util.WeakHashMap<>();
+    private static CompoundTag tuning;
+    public static void invalidateTuning() { tuning = null; }
 
     private static CompoundTag buildTuningTag() {
         CompoundTag t = new CompoundTag();
@@ -88,8 +94,25 @@ public final class HunterNetwork {
         PacketDistributor.sendToPlayer(player, createSyncPacket(player.getId(), data));
     }
 
+    private static final java.util.Map<ServerPlayer, Long> LAST_AURA = new java.util.WeakHashMap<>();
+
+    public static SyncHunterDataPacket publicPacket(int entityId, HunterData data) {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("Public", true);
+        tag.putLong("Aura", data.hasSkill(com.howlingwerewolf.hunter.HunterSkill.MOON_JUDGMENT)
+                ? data.getJudgmentExpireTime() : 0L);
+        return new SyncHunterDataPacket(entityId, tag);
+    }
+
     public static void sync(ServerPlayer player, HunterData data) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, createSyncPacket(player.getId(), data));
+        var personal = createSyncPacket(player.getId(), data);
+        // Login, respawn, rule reload and explicit requests carry the complete tuning.
+        if (SENT_TUNING.put(player, tuning) == tuning) personal.data().remove("NetworkTuning");
+        PacketDistributor.sendToPlayer(player, personal);
+        var view = publicPacket(player.getId(), data);
+        long end = view.data().getLong("Aura");
+        Long previous = LAST_AURA.put(player, end);
+        if (previous == null || previous != end) PacketDistributor.sendToPlayersTrackingEntity(player, view);
     }
 
     public static void sendCue(ServerPlayer player, Cue cue) {

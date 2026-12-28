@@ -147,6 +147,7 @@ public final class WerewolfSurvivalRules {
             int mastery = data.getTreeSkillRank(WerewolfTreeSkill.HUNTING_MASTERY);
             float multiplier = mastery >= 2 ? 0.75F : mastery == 1 ? 0.60F : 0.50F;
             int amount = Math.max(1, (int)Math.ceil(target.getMaxHealth() * multiplier));
+            if (data.getLevel() >= data.getEffectiveMaxLevel()) return;
             int levels = data.addScaledExperience(amount, FullMoonService.huntingXpMultiplier(player, data));
             if (levels > 0) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.level_up",

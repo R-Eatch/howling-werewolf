@@ -94,7 +94,7 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 9));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, SettlementCombat::isHunter));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, target -> com.howlingwerewolf.identity.Relations.tribeTarget(this, target)));
     }
 
     public void protectChief(LivingEntity attacker) {

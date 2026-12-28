@@ -1,5 +1,6 @@
 package com.howlingwerewolf.combat;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
@@ -151,10 +152,8 @@ public final class WerewolfDamageEvents {
                             || infectionSource instanceof TribeWerewolfEntity
                             || infectionSource instanceof SettlementLeaderEntity leader && !leader.isWarden())
                     ? HWConfig.FERAL_WEREWOLF_INFECTION_CHANCE.get() : -1.0D;
-            if (!data.isWerewolf() && !data.isInfected()
-                    && !com.howlingwerewolf.hunter.HunterApi.get(victim).map(com.howlingwerewolf.hunter.HunterData::hasHunterOath).orElse(false)
-                    && event.getAmount() > 0.0F
-                    && infectionChance >= 0.0D
+            if (infectionChance >= 0.0D && event.getAmount() > 0.0F
+                    && com.howlingwerewolf.identity.IdentityTransitions.canBeInfected(victim)
                     && victim.getRandom().nextDouble() < infectionChance) {
                 WerewolfFormService.infectFromBite(victim, data);
             }
@@ -224,15 +223,18 @@ public final class WerewolfDamageEvents {
         float damage = HunterCrossbowItem.damage(victim, source, event.getNewDamage());
         if (victim instanceof ServerPlayer player) {
             WerewolfData data = WerewolfApi.get(player).orElse(null);
-            if (data != null && data.isWerewolf() && data.isTransformed()) {
+            boolean nativeWolf = data != null && data.isWerewolf() && data.isTransformed();
+            if (nativeWolf || Identity.exposedWolf(player)) {
                 boolean judgmentBurst = com.howlingwerewolf.hunter.ability.HunterAbilityService.isApplyingJudgmentBurst();
                 boolean eclipseVoid = com.howlingwerewolf.hunter.gear.HunterCombatEvents.isEclipseVoidSource(source);
-                if (source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
+                if (nativeWolf && source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
                 if (!judgmentBurst && !HunterCrossbowItem.firedArrow(source) && source.getEntity() instanceof LivingEntity attacker
                         && attacker.getMainHandItem().is(ModTags.SILVER_WEAPONS)) {
                     if (!eclipseVoid) damage *= HWConfig.silverWeaponWerewolfMultiplier();
                     if (damage > 0.0F) player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
                 }
+            }
+            if (nativeWolf) {
                 if (!source.is(DamageTypes.GENERIC_KILL)) {
                     double reduction = naturalReduction(player, data, source);
                     if (reduction < 1.0D) {
@@ -243,10 +245,12 @@ public final class WerewolfDamageEvents {
                 }
                 if (source.is(DamageTypes.FALL)
                         && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) == 1) damage *= 0.5F;
-            } else if (!source.is(DamageTypes.GENERIC_KILL)) {
+            }
+            // A provider can explicitly authorise both paths. Single-path damage order is unchanged.
+            if (!source.is(DamageTypes.GENERIC_KILL)) {
                 var hunter = com.howlingwerewolf.hunter.HunterApi.get(player).orElse(null);
                 if (hunter != null && hunter.isHunter() && hunter.hunterPathEnabled()) {
-                    double hunterDr = hunter.getTier().naturalDamageReduction();
+                    double hunterDr = hunter.rank().naturalDamageReduction();
                     if (hunterDr > 0.0D) {
                         if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) hunterDr *= 0.5D;
                         damage *= (float) (1.0D - hunterDr);

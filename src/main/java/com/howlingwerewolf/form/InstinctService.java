@@ -120,7 +120,7 @@ public final class InstinctService {
 
     private static void haste(ServerPlayer player, InstinctState state) {
         int ticks = (int) Math.min(22, state.end() - player.level().getGameTime());
-        if (ticks > 0) player.addEffect(new MobEffectInstance(
+        if (ticks > 0) com.howlingwerewolf.identity.SkillEffects.add(player, com.howlingwerewolf.identity.SkillEffects.Path.WOLF, new MobEffectInstance(
                 MobEffects.DIG_SPEED, ticks, 2, true, false, false));
     }
 

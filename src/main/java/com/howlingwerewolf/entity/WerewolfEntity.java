@@ -1,6 +1,5 @@
 package com.howlingwerewolf.entity;
 
-import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfSkin;
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
@@ -108,9 +107,7 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
             return false;
         }
         if (summonedByAlpha) return true;
-        return WerewolfApi.get(player)
-                .map(data -> !data.isInfected() && !data.isWerewolf())
-                .orElse(true);
+        return com.howlingwerewolf.identity.Relations.wildTarget(this, player);
     }
 
     @Override
@@ -252,6 +249,6 @@ public final class WerewolfEntity extends Monster implements WerewolfNpcAppearan
     /** Hunters recognize transformed players as werewolves too. / 猎人也会把已变身玩家识别为狼人。 */
     public static boolean isTransformedWerewolfPlayer(@Nullable LivingEntity entity) {
         return entity instanceof Player player && !player.isCreative() && !player.isSpectator()
-                && WerewolfApi.get(player).map(data -> data.isTransformed()).orElse(false);
+                && com.howlingwerewolf.identity.Identity.of(player).transformed();
     }
 }

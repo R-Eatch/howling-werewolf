@@ -31,7 +31,7 @@
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | 狼人经验的最终倍率，不影响管理员经验命令。 |
 | `alphaBadgeExperiencePerMinute` | `5` | 0–10000 | 每 1200 刻发放的徽章经验，乘以 `werewolfExperienceGainMultiplier`，不受狩猎的 0.7 系数或满月狩猎加成影响。多枚不叠加，小数结转。设为 0 只关闭徽章经验，保留复起。 |
 | `werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | 服务端空手爪击和有伤害的野性飞跃落地倍率。长爪和血腥撕咬从爪伤继承一次倍率。服务端重载后，下次攻击或属性刷新即生效。剑斧等武器和裂月百分比独立结算。 |
-| `maxWerewolfLevel` | `20` | 1–25 | 狼人等级上限。调低后，存档里超出上限的等级会在加载时降到上限。 |
+| `maxWerewolfLevel` | `20` | 1–25 | 狼人等级上限。调低后限制生效等级和等级提供的点数，保留存档等级。调高上限后恢复。 |
 | `beastModeVoidDamage` | `false` | true / false | 为 `true` 时，野兽形态的近战改用虚空伤害类型；为 `false` 时与普通狼人攻击相同。 |
 | `alphaTrialDamageFrequencyLimitTicks` | `10` | 0 起 | Alpha 试炼 Boss 两次受伤之间的最短间隔（游戏刻）。0 表示不额外限制。无来源且无视无敌时间的伤害、玩家野兽形态造成的虚空伤害不受此限。 |
 | `preserveAlphaBadgeOnRevival` | `false` | true / false | 为 `true` 时，Alpha 狼人徽章抵挡致命伤害后不被消耗，且不看伤害类型（包括 `/kill` 和虚空）；掉出世界被救下的玩家会回到最近的安全地面，其次是重生点（不消耗重生锚），再次是世界出生点。为 `false` 时消耗一枚，复活效果与不死图腾相同。 |

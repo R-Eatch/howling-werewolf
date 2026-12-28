@@ -77,6 +77,7 @@ public final class ClientForgeEvents {
         ClientInstinct.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
+            ClientPerception.clear();
             com.howlingwerewolf.content.AlphaWerewolfBadgeItem.setClientXpRate("");
             lastClientDimension = null;
             dimensionResyncTicks = -1;
@@ -90,6 +91,7 @@ public final class ClientForgeEvents {
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
+            ClientPerception.clear();
             ClientPacketHandlers.clearPendingSyncs();
             com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.clearPendingSyncs();
             // Server-side dimension events may sync before the client has finished swapping its
@@ -286,6 +288,7 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void suppressDuplicateName(RenderNameTagEvent event) {
+        ClientPerception.decorate(event);
         if (event.getEntity() instanceof AbstractClientPlayer player
                 && (!FormTransitionRender.drawsName(event.getEntityRenderer(), player)
                 || WerewolfSkinRenderContext.isPreview(player) && WerewolfSkinRenderContext.usesModernPlayerModel(player))) {

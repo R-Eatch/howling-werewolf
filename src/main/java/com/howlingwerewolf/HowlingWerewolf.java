@@ -104,6 +104,8 @@ public final class HowlingWerewolf {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
             HWConfig.migrateIfNeeded();
             HWConfig.refreshFearImmunity();
+            com.howlingwerewolf.hunter.network.HunterNetwork.invalidateTuning();
+            HWConfig.warnProgressionLimits();
         });
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) -> {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
@@ -113,6 +115,8 @@ public final class HowlingWerewolf {
             if (server == null) return;
             // File watchers may reload off-thread. Refresh the clients watching each player, too.
             server.execute(() -> {
+                com.howlingwerewolf.hunter.network.HunterNetwork.invalidateTuning();
+                HWConfig.warnProgressionLimits();
                 if (!HWConfig.isHunterSkillsEnabled()) {
                     com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
                 }

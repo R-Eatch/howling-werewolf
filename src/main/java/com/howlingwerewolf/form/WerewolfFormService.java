@@ -1,10 +1,11 @@
 package com.howlingwerewolf.form;
 
+import com.howlingwerewolf.identity.SkillEffects;
+import com.howlingwerewolf.identity.IdentityTransitions;
 import com.howlingwerewolf.HWServerConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
-import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.WerewolfModelPose;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.WerewolfTreeSkill;
@@ -168,7 +169,7 @@ public final class WerewolfFormService {
 
     public static void toggleNightVision(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
-            if (!data.hasAbility(WerewolfAbility.NIGHT_VISION)) return;
+            if (!data.isWerewolf() || !data.hasAbility(WerewolfAbility.NIGHT_VISION)) return;
             boolean enabled = !data.isNightVisionEnabled();
             data.setNightVisionEnabled(enabled);
             if (!enabled) clearAutomaticNightVision(player);
@@ -188,7 +189,7 @@ public final class WerewolfFormService {
         boolean inOverworld = player.serverLevel().dimension() == Level.OVERWORLD;
         boolean fullMoon = FullMoonService.fullMoonNight(player);
 
-        if (data.isInfected() && !HunterApi.hasOath(player) && night && data.getAwakeningDayTime() >= 0L && absoluteDayTime >= data.getAwakeningDayTime()) {
+        if (data.isInfected() && IdentityTransitions.canGainWolfBlood(player) && night && data.getAwakeningDayTime() >= 0L && absoluteDayTime >= data.getAwakeningDayTime()) {
             transition(player, data, () -> {
                 data.setInfected(false);
                 data.setWerewolf(true);
@@ -241,8 +242,9 @@ public final class WerewolfFormService {
     }
 
     private static void infect(ServerPlayer player, WerewolfData data, Runnable feedback) {
-        if (HunterApi.hasOath(player)) return;
+        if (!IdentityTransitions.canGainWolfBlood(player)) return;
         transition(player, data, () -> {
+            if (data.isWerewolf()) IdentityTransitions.leaveWolf(player);
             data.setWerewolf(false);
             data.setTransformed(false);
             data.setMoonForced(false);
@@ -260,7 +262,7 @@ public final class WerewolfFormService {
     }
 
     private static void awaken(ServerPlayer player, WerewolfData data, boolean reset) {
-        if (HunterApi.hasOath(player)) return;
+        if (!IdentityTransitions.canGainWolfBlood(player)) return;
         transition(player, data, () -> {
             if (reset) {
                 WolfSpiritAbility.removeSpiritWolves(player, data);
@@ -273,9 +275,11 @@ public final class WerewolfFormService {
     }
 
     public static void resetAll(ServerPlayer player, WerewolfData data) {
+        if (data.hasWolfBlood()) IdentityTransitions.leaveWolf(player);
         transition(player, data, () -> {
             WolfSpiritAbility.removeSpiritWolves(player, data);
             data.reset();
+            IdentityTransitions.reconcile(player);
         }, Presentation.VISUAL, null);
     }
 
@@ -293,7 +297,7 @@ public final class WerewolfFormService {
     }
 
     public static void setTransformed(ServerPlayer player, WerewolfData data, boolean transformed) {
-        if (transformed && HunterApi.hasOath(player)) return;
+        if (transformed && !IdentityTransitions.canGainWolfBlood(player)) return;
         transition(player, data, () -> {
             if (transformed) prepareWerewolf(data);
             data.setTransformed(transformed);
@@ -302,7 +306,7 @@ public final class WerewolfFormService {
     }
 
     public static void setMoonForced(ServerPlayer player, WerewolfData data, boolean forced) {
-        if (forced && HunterApi.hasOath(player)) return;
+        if (forced && !IdentityTransitions.canGainWolfBlood(player)) return;
         transition(player, data, () -> {
             if (forced) {
                 prepareWerewolf(data);
@@ -314,7 +318,7 @@ public final class WerewolfFormService {
 
     public static void editProgression(ServerPlayer player, WerewolfData data, boolean grantBloodline,
                                        Consumer<WerewolfData> edit) {
-        if (grantBloodline && HunterApi.hasOath(player)) return;
+        if (grantBloodline && !IdentityTransitions.canGainWolfBlood(player)) return;
         transition(player, data, () -> {
             if (grantBloodline) prepareWerewolf(data);
             edit.accept(data);
@@ -342,6 +346,14 @@ public final class WerewolfFormService {
 
     public static void restoreAndSync(ServerPlayer player, WerewolfData data) {
         WerewolfPersistence.recoverIfFresh(player, data);
+        IdentityTransitions.reconcile(player);
+        if (data.isSuspended()) {
+            // Preserve both sides until an administrator resolves the conflict.
+            WerewolfAttributeModifiers.refresh(player, data);
+            player.refreshDimensions();
+            ModNetwork.sync(player, data);
+            return;
+        }
         enforceBeastSetting(player, data);
         if (player.serverLevel().dimension() != Level.OVERWORLD) data.setMoonForced(false);
         refreshFormState(player, data, true);
@@ -440,7 +452,7 @@ public final class WerewolfFormService {
     private static void applyHumanWerewolfTransitionEffects(ServerPlayer player, WerewolfData data,
                                                              boolean enteringWerewolfForm) {
         if (enteringWerewolfForm) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,
+            SkillEffects.add(player, SkillEffects.Path.WOLF, new MobEffectInstance(MobEffects.DAMAGE_BOOST,
                     HUMAN_TO_WEREWOLF_STRENGTH_TICKS, 0));
             return;
         }

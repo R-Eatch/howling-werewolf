@@ -77,11 +77,13 @@ public final class ClientPacketHandlers {
                 ? minecraft.player : minecraft.level.getEntity(entityId);
         if (!(entity instanceof Player player)) return false;
 
+        if (tag.getBoolean("Public") == (player == minecraft.player)) return true;
         final boolean[] applied = {false};
         WerewolfApi.get(player).ifPresent(data -> {
             boolean wasTransformed = data.isTransformed();
             boolean vision = data.isNightVisionEnabled();
-            data.deserializeNBT(tag);
+            if (tag.getBoolean("Public")) data.applyPresentation(tag);
+            else data.deserializeNBT(tag);
             if (player == minecraft.player) {
                 com.howlingwerewolf.content.AlphaWerewolfBadgeItem.setClientXpRate(tag.getString("NetworkBadgeXpRate"));
             }

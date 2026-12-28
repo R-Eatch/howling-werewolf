@@ -60,9 +60,13 @@ public final class HunterClientPacketHandlers {
         Entity entity = mc.player != null && mc.player.getId() == entityId
                 ? mc.player : mc.level.getEntity(entityId);
         if (!(entity instanceof Player player)) return false;
+        if (tag.getBoolean("Public") == (player == mc.player)) return true;
         HunterApi.get(player).ifPresent(data -> {
+            if (tag.getBoolean("Public")) {
+                data.setVisibleJudgmentEnd(tag.getLong("Aura"));
+                return;
+            }
             data.deserializeNBT(tag);
-            if (player == mc.player && mc.screen instanceof HunterHandbookScreen book) book.onHunterSync();
             if (tag.contains("NetworkHunterEnabled") && tag.contains("NetworkSiegeEnabled")) {
                 boolean hunterEnabled = tag.getBoolean("NetworkHunterEnabled");
                 boolean siegeEnabled = tag.getBoolean("NetworkSiegeEnabled");
@@ -82,6 +86,7 @@ public final class HunterClientPacketHandlers {
                     }
                 }
             }
+            if (mc.screen instanceof HunterHandbookScreen book) book.onHunterSync();
         });
         return true;
     }

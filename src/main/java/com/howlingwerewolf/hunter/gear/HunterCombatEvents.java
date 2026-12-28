@@ -1,14 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.gear;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.combat.WerewolfDamageEvents;
 import com.howlingwerewolf.content.HunterCrossbowItem;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.content.SilverSwordItem;
-import com.howlingwerewolf.entity.SettlementCombat;
 import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
@@ -44,7 +43,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -216,21 +214,14 @@ public final class HunterCombatEvents {
         LivingEntity target = event.getEntity();
         if (!(source.getEntity() instanceof ServerPlayer attacker) || target == attacker) return;
 
-        boolean crossbowHit = HunterCrossbowItem.firedArrow(source);
-        ItemStack weapon = crossbowHit && source.getDirectEntity() instanceof AbstractArrow arrow
-                ? arrow.getWeaponItem() : attacker.getMainHandItem();
-        if (weapon == null || weapon.isEmpty()) return;
-
+        ItemStack weapon = HunterGearKind.attackWeapon(attacker, source, false);
+        if (weapon.isEmpty()) return;
         HunterGearKind kind = HunterGearKind.of(weapon);
-        if (kind != HunterGearKind.SWORD && kind != HunterGearKind.CROSSBOW) return;
-        if (kind == HunterGearKind.SWORD && (!source.is(DamageTypes.PLAYER_ATTACK) || crossbowHit)) return;
-        if (kind == HunterGearKind.CROSSBOW && !crossbowHit) return;
-
         HunterGearData gear = HunterForgeRules.getData(weapon);
         HunterData hunter = HunterApi.get(attacker).orElse(null);
 
         // Enforce tier requirement on weapons of tier >= 1.
-        if (gear.tier() > 0 && (hunter == null || !hunter.canUseEquipmentTier(gear.tier()))) {
+        if (gear.tier() > 0 && !HunterApi.canUseEquipmentTier(attacker, gear.tier())) {
             event.setAmount(Math.min(event.getAmount(), 2.0F));
             HunterEquipmentEvents.notifyTierBlocked(attacker, gear.tier());
             return;
@@ -238,7 +229,7 @@ public final class HunterCombatEvents {
 
         float dmg = event.getAmount();
         HunterTier gearTier = gear.hunterTier();
-        boolean isWerewolfTarget = SettlementCombat.isWerewolf(target);
+        boolean isWerewolfTarget = Identity.exposedWolf(target);
         float cfgSwordBase = HWConfig.silverWeaponWerewolfMultiplier();
         float wolfScale = cfgSwordBase / 1.3F;
 
@@ -282,7 +273,7 @@ public final class HunterCombatEvents {
 
         // Passive Silver-Oath tier bonus against all hostile mobs (0% / +5% / +10% / +15%).
         if (hunter != null && hunter.isHunter() && (target instanceof Enemy || isWerewolfTarget)) {
-            dmg *= (1.0F + hunter.getTier().passiveHostileDamageBonus());
+            dmg *= (1.0F + hunter.rank().passiveHostileDamageBonus());
         }
 
         event.setAmount(dmg);
@@ -332,13 +323,12 @@ public final class HunterCombatEvents {
         float cap = Math.clamp(HWConfig.hunterArmorWerewolfDrCap(), 0.0F, 0.80F);
         if (cap <= 0.0F) return 0.0F;
         boolean pathEnabled = HWConfig.isHunterPathEnabled();
-        HunterData hunter = HunterApi.get(victim).orElse(null);
         float raw = 0.0F;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = victim.getItemBySlot(slot);
             if (HunterGearKind.of(piece) != HunterGearKind.ARMOR) continue;
             HunterGearData data = HunterForgeRules.getData(piece);
-            if (data.tier() > 0 && (hunter == null || !hunter.canUseEquipmentTier(data.tier()))) continue;
+            if (data.tier() > 0 && !HunterApi.canUseEquipmentTier(victim, data.tier())) continue;
             if (pathEnabled) {
                 raw += data.hunterTier().armorWerewolfDrPerPiece();
                 raw += (float) data.stat(HunterAffix.WEREWOLF_DR);
@@ -382,16 +372,9 @@ public final class HunterCombatEvents {
         LivingEntity target = event.getEntity();
         if (target == attacker) return;
         boolean eclipseVoid = isEclipseVoidSource(source);
-        boolean crossbowHit = HunterCrossbowItem.firedArrow(source);
-        ItemStack weapon = crossbowHit && source.getDirectEntity() instanceof AbstractArrow arrow
-                ? arrow.getWeaponItem() : attacker.getMainHandItem();
-        if (weapon == null || weapon.isEmpty()) return;
-
+        ItemStack weapon = HunterGearKind.attackWeapon(attacker, source, eclipseVoid);
+        if (weapon.isEmpty()) return;
         HunterGearKind kind = HunterGearKind.of(weapon);
-        if (kind != HunterGearKind.SWORD && kind != HunterGearKind.CROSSBOW) return;
-        if (kind == HunterGearKind.SWORD && !eclipseVoid && (!source.is(DamageTypes.PLAYER_ATTACK) || crossbowHit)) return;
-        if (kind == HunterGearKind.CROSSBOW && !crossbowHit) return;
-
         HunterGearData gear = HunterForgeRules.getData(weapon);
         if (gear.tier() > 0 && !HunterApi.canUseEquipmentTier(attacker, gear.tier())) return;
 

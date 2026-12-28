@@ -136,7 +136,7 @@ public final class HWConfig {
                         "Multiplies empty-hand werewolf claw damage and damaging Feral Leap landings. Long Claws and Bloody Bite inherit the adjusted claw damage. Held weapons and Moon Rend's percentage are independent.")
                 .defineInRange("werewolfClawDamageMultiplier", 1.0D, 0.1D, 10.0D);
         MAX_WEREWOLF_LEVEL = builder.comment(
-                        "Maximum werewolf progression level. Existing data above a lowered limit is clamped when loaded. Default is 20; maximum is 25.")
+                        "Maximum werewolf progression level. Higher saved levels are preserved while the effective level is capped. Default is 20; maximum is 25.")
                 .defineInRange("maxWerewolfLevel", 20, 1, 25);
         BEAST_VOID_DAMAGE = builder.comment(
                         "Use out-of-world damage for Beast Mode melee attacks. When false, Beast Mode uses the same damage type as normal werewolf attacks. Default is false.")
@@ -362,6 +362,18 @@ public final class HWConfig {
 
     public static boolean isAlphaFearImmune(ResourceLocation type) {
         return alphaFearImmune.contains(type);
+    }
+
+    static void warnProgressionLimits() {
+        if (MAX_WEREWOLF_LEVEL.get() < com.howlingwerewolf.trial.AlphaTrialManager.MIN_LEVEL) {
+            HowlingWerewolf.LOGGER.warn("maxWerewolfLevel limits access to higher stage trials and Alpha. Saved levels are preserved.");
+        }
+        if (!isHunterPathEnabled()) return;
+        if (maxHunterTier() > 0 && !isHunterTrialsEnabled()) {
+            HowlingWerewolf.LOGGER.warn("Hunter trials are disabled. New hunters cannot earn promotions.");
+        } else if (maxHunterTier() >= 2 && !isVillageWolfSiegeEnabled()) {
+            HowlingWerewolf.LOGGER.warn("Village sieges are disabled. T2/T3 contracts still require previous siege victories.");
+        }
     }
 
     public static boolean isHunterPathEnabled() {

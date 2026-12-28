@@ -3,6 +3,8 @@ package com.howlingwerewolf.capability;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.ability.BloodyBiteWound;
+import com.howlingwerewolf.ability.PounceAbility;
+import java.util.Optional;
 import com.howlingwerewolf.hunter.HunterData;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -28,6 +30,11 @@ public final class ModAttachments {
             ATTACHMENT_TYPES.register("hunter_data", () -> AttachmentType.serializable(HunterData::new)
                     .copyOnDeath()
                     .build());
+
+    /** A flight belongs to the live entity only. No serialization, death copy or automatic sync. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<PounceAbility.Flight>>> FLIGHT =
+            ATTACHMENT_TYPES.register("pounce_flight", () -> AttachmentType
+                    .builder(() -> Optional.<PounceAbility.Flight>empty()).build());
 
     private ModAttachments() {}
 }

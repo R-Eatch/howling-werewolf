@@ -1,5 +1,7 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.capability.ModAttachments;
+import com.howlingwerewolf.identity.SkillEffects;
 import com.howlingwerewolf.form.InstinctRules;
 import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.FullMoonService;
@@ -39,12 +41,24 @@ public final class PounceAbility {
     public record Flight(ServerLevel level, WerewolfForm form, Vec3 target, long startedAt,
                          boolean launched, boolean airborne, double startY) {}
 
+    private static Flight flight(ServerPlayer player) {
+        return player.hasData(ModAttachments.FLIGHT) ? player.getData(ModAttachments.FLIGHT).orElse(null) : null;
+    }
+
+    private static void setFlight(ServerPlayer player, Flight flight) {
+        player.setData(ModAttachments.FLIGHT, java.util.Optional.of(flight));
+    }
+
+    public static void cancel(ServerPlayer player) {
+        if (player.removeData(ModAttachments.FLIGHT) != null) ModNetwork.showPounce(player, Motion.CLEAR);
+    }
+
     public static void start(ServerPlayer player, Vec3 target) {
         WerewolfData data = WerewolfApi.get(player).orElseThrow();
         if (!data.hasAbility(WerewolfAbility.POUNCE) || !data.isTransformed() || !player.onGround() || invalid(player)) return;
         if (InstinctService.rejectSkill(player, data)) return;
         long now = player.level().getGameTime();
-        if (data.getPounceFlight() != null || (!data.isNoCooldown() && now < data.getPounceCooldownEnd())) {
+        if (flight(player) != null || (!data.isNoCooldown() && now < data.getPounceCooldownEnd())) {
             long seconds = Math.max(1, (data.getPounceCooldownEnd() - now + 19) / 20);
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", seconds), true);
             return;
@@ -53,12 +67,12 @@ public final class PounceAbility {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_invalid"), true);
             return;
         }
-        data.setPounceFlight(new Flight(player.serverLevel(), data.getForm(), target, now, false, false, player.getY()));
+        setFlight(player, new Flight(player.serverLevel(), data.getForm(), target, now, false, false, player.getY()));
         ModNetwork.showPounce(player, Motion.WINDUP);
     }
 
     public static void tick(ServerPlayer player, WerewolfData data) {
-        Flight flight = data.getPounceFlight();
+        Flight flight = flight(player);
         if (flight == null) return;
         long now = player.level().getGameTime();
         if ((!flight.launched() && InstinctRules.blocksSkills(player, data))
@@ -74,13 +88,13 @@ public final class PounceAbility {
         }
         if (!player.onGround()) {
             if (!flight.airborne() && player.getY() > flight.startY() + 0.125) {
-                data.setPounceFlight(new Flight(flight.level(), flight.form(), flight.target(),
+                setFlight(player, new Flight(flight.level(), flight.form(), flight.target(),
                         flight.startedAt(), true, true, flight.startY()));
             }
         } else if (flight.airborne()) {
             end(player, data, Motion.LAND);
             impact(player, data, flight);
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100));
+            SkillEffects.add(player, SkillEffects.Path.WOLF, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100));
         } else if (now - flight.startedAt() > WINDUP + 6) end(player, data, Motion.CLEAR);
     }
 
@@ -96,7 +110,7 @@ public final class PounceAbility {
         player.setIgnoreFallDamageFromCurrentImpulse(true);
         player.setOnGround(false);
         player.hasImpulse = true;
-        data.setPounceFlight(new Flight(flight.level(), flight.form(), flight.target(), now, true, false, player.getY()));
+        setFlight(player, new Flight(flight.level(), flight.form(), flight.target(), now, true, false, player.getY()));
         data.setPounceCooldownEnd(now + FullMoonService.cooldown(player, data, COOLDOWN));
         WerewolfGuide.firstActiveSkill(player);
         ModNetwork.sync(player, data);
@@ -136,7 +150,7 @@ public final class PounceAbility {
     }
 
     private static void end(ServerPlayer player, WerewolfData data, Motion motion) {
-        data.setPounceFlight(null);
+        player.removeData(ModAttachments.FLIGHT);
         if (motion == Motion.LAND) player.setDeltaMovement(Vec3.ZERO);
         ModNetwork.showPounce(player, motion);
     }

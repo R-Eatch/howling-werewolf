@@ -1,9 +1,6 @@
 package com.howlingwerewolf.content;
 
-import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.form.WerewolfFormService;
-import com.howlingwerewolf.hunter.HunterApi;
-import com.howlingwerewolf.hunter.HunterService;
+import com.howlingwerewolf.identity.IdentityTransitions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,25 +50,7 @@ public final class WerewolfPotionItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity living) {
         if (!level.isClientSide && living instanceof ServerPlayer player) {
-            java.util.Optional<com.howlingwerewolf.capability.WerewolfData> optional = WerewolfApi.get(player);
-            if (!optional.isPresent()) {
-                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.data_unavailable")
-                        .withStyle(ChatFormatting.RED));
-                return stack;
-            }
-            optional.ifPresent(data -> {
-                if (data.isWerewolf()) {
-                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.already_werewolf")
-                            .withStyle(ChatFormatting.GRAY));
-                } else if (HunterApi.hasOath(player)) {
-                    // 1st Werewolf Potion neutralizes Wolfsbane and reverts the Hunter to an ordinary human.
-                    HunterService.breakOathFromPotion(player);
-                } else {
-                    WerewolfFormService.awakenFromPotion(player, data);
-                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.potion_awakened")
-                            .withStyle(ChatFormatting.DARK_PURPLE));
-                }
-            });
+            if (!IdentityTransitions.drink(player, IdentityTransitions.Potion.WOLF)) return stack;
         }
         return WolfsbanePotionItem.consumeAndReturnBottle(stack, living);
     }

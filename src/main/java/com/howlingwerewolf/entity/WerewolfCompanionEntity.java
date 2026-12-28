@@ -16,7 +16,6 @@ import com.howlingwerewolf.companion.CompanionRecord;
 import com.howlingwerewolf.companion.CompanionRules;
 import com.howlingwerewolf.companion.CompanionSavedData;
 import com.howlingwerewolf.companion.CompanionSorting;
-import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import net.minecraft.core.BlockPos;
@@ -57,7 +56,6 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
@@ -69,13 +67,11 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.pathfinder.Path;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /** A temporary merchant, or one live projection of a persistent, player-owned companion. */
 public final class WerewolfCompanionEntity extends AbstractVillager implements WerewolfNpcAppearance {
@@ -341,7 +337,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
             if (restBedGoal != null) restBedGoal.resetSleepPeriodIfAwakeTime(level);
         }
         ServerPlayer player = owner();
-        if (player == null) { wakeUpFromBed(); CompanionManager.remember(this); discard(); return; }
+        if (player == null || CompanionManager.sheltered(player)) { park(); return; }
         if (moonbloodCrashPending && level.getGameTime() >= record.moonblood.surgeEnd()) {
             moonbloodCrashPending = false;
             applyMoonbloodCrash(player, level.getGameTime() - record.moonblood.surgeEnd());

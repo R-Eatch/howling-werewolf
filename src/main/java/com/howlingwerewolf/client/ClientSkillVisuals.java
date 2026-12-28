@@ -669,7 +669,7 @@ public final class ClientSkillVisuals {
         }
 
         boolean tick(ClientLevel level, int casterId, long now, boolean remote) {
-            if (level.getEntity(casterId) instanceof Player caster) {
+            if (!remote && level.getEntity(casterId) instanceof Player caster) {
                 WerewolfData data = WerewolfApi.get(caster).orElse(null);
                 if (ScentTracking.isActive(caster, data) && data.getScentMode() == wave.mode()) {
                     range = ScentTracking.effectiveRange(caster, data);

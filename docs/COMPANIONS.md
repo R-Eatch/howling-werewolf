@@ -55,7 +55,7 @@ Companions start at tier 0. Tiers 1, 2 and 3 cost 2, 4 and 8 Moonbane Pearls, 14
 
 Regeneration starts five seconds after the last hit. An upgrade raises the health cap and leaves current health as it is.
 
-Companions out hunting or fallen still count toward the party limit. Respeccing or curing keeps every record and item: companions over the limit rest, and their active tier follows the skill rank until you relearn it, when purchased tiers return.
+Companions out hunting or fallen still count toward the party limit. Respeccing preserves the roster. Companions over the limit rest and their active tiers follow your skill rank. A cure ends hunts and sorting and removes the companions from the world. Their names, tiers and items are saved. Use Retrieve in the companion screen to reclaim items. Reawaken and relearn Pack Oath to use the companions again.
 
 ## Orders
 

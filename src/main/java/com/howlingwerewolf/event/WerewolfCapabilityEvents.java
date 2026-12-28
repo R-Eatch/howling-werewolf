@@ -34,24 +34,27 @@ public final class WerewolfCapabilityEvents {
         Player original = event.getOriginal();
         Player replacement = event.getEntity();
 
-        // NeoForge copies serializable attachments before this lowest-priority listener. Preserve
-        // the Forge 1.20.1 PlayerPersisted mirror as an additional old-world recovery route.
-        WerewolfPersistence.copyPersistentRoot(original, replacement);
+        // The platform has already copied attachments and PlayerPersisted. Import a legacy-only
+        // save once, and never replace another mod's entries or resurrect an explicit cure.
+        var oldData = original.getData(com.howlingwerewolf.capability.ModAttachments.WEREWOLF);
         WerewolfData newData = replacement.getData(com.howlingwerewolf.capability.ModAttachments.WEREWOLF);
-        if (newData.isDefaultState()) {
+        if (!oldData.hasStoredIdentity() && newData.isDefaultState()) {
             CompoundTag legacySnapshot = WerewolfPersistence.readSnapshot(original);
             if (legacySnapshot != null) newData.deserializeNBT(legacySnapshot);
         }
 
         if (event.isWasDeath()) {
-            if (original instanceof ServerPlayer player) ClawCombatEvents.clearTransientTracking(player);
+            if (original instanceof ServerPlayer player) {
+                ClawCombatEvents.clearTransientTracking(player);
+                com.howlingwerewolf.trial.AlphaTrialManager.cancelForDeath(player);
+            }
             WerewolfFormService.prepareAfterDeath(replacement, newData);
         }
 
         WerewolfPersistence.save(replacement, newData);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         restoreAndSync(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -60,7 +63,7 @@ public final class WerewolfCapabilityEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void playerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         restoreAndSync(event.getEntity());
     }
@@ -94,7 +97,7 @@ public final class WerewolfCapabilityEvents {
     public static void startTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof ServerPlayer target) {
             WerewolfApi.get(target).ifPresent(data -> PacketDistributor.sendToPlayer(observer,
-                    ModNetwork.createSyncPacket(target.getId(), data)));
+                    ModNetwork.publicPacket(target.getId(), data)));
         }
     }
 
