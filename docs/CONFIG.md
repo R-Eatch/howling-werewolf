@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.8.2 for Minecraft 26.1.2 / NeoForge.
+This guide covers Howling Werewolf 1.8.4 for Minecraft 26.1.2 / NeoForge.
 
 ## Where the files are
 
@@ -40,6 +40,7 @@ All worlds share the global configuration files.
 | `enableAlphaIntimidation` | `true` | true / false | Allows transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. |
 | `alphaIntimidationRadius` | `10.0` | 2.0–32.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. |
 | `beastAlphaIntimidationRadius` | `16.0` | 2.0–48.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in Beast Form. |
+| `alphaFearImmuneEntities` | `[]` | Entity type IDs | Extra mobs immune to Alpha intimidation, e.g. `["minecraft:zombie", "minecraft:creeper"]`. Full modded IDs also work. These mobs can still target an Alpha. Clearing the list keeps built-in exemptions and `#howlingwerewolf:alpha_fear_immune`. Seismic Howl knockback is unaffected. |
 
 ## World generation (worldGeneration)
 
@@ -101,7 +102,7 @@ All settings in `[hunter]` are server-controlled and synchronized automatically 
 | `villageSiegeNaturalChance` | `0.03` | 0.0–1.0 | Chance per night check (every 2 minutes) for a wolf siege to begin naturally while a Hunter stays inside a village (1.5x on full moons). `0` keeps sieges manual-only. |
 | `villageSiegeCooldownDays` | `5` | 0–30 | Minimum Minecraft days between natural wolf sieges in the same village. |
 | `villageSiegeManualCooldownDays` | `1` | 0–30 | Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell or Moonwarden coordination. `0` disables the cooldown. |
-| `enableTribeChiefSiegeBan` | `true` | true / false | When `true`, Werewolf Tribe Chiefs refuse trade with Silver-Oath Hunters who have won a Village Wolf Siege until they break their Hunter oath. |
+| `enableTribeChiefSiegeBan` | `false` | true / false | Upgrading to config version 3 resets this flag to false. Re-enable after migration if needed. When `true`, Werewolf Tribe Chiefs refuse trade with Silver-Oath Hunters who have won a Village Wolf Siege until they break their Hunter oath. |
 
 ### Hunter gear affixes (`hunter.affixes`)
 
@@ -140,7 +141,7 @@ Per-rank value granted by each selectable tempering affix. All 18 affixes sync t
 | `ascendToTier3XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
 | `ascendToTier4XpLevels` | `30` | 0–100 | Vanilla XP levels consumed to ascend Tier 3 weapons to Tier 4 (Sovereign Eclipse). |
 
-> `howlingwerewolf-common.toml` also tracks a top-level `configVersion` field automatically: when updating from an older config, unchanged legacy defaults migrate safely to the new defaults while preserving any custom server edits.
+> `howlingwerewolf-common.toml` also tracks a top-level `configVersion` field automatically: custom XP costs are preserved. Migrating to version 3 turns off the Chief trade ban once.
 
 ### Hunter tier passives (`hunter.passives`)
 
@@ -171,6 +172,7 @@ Edit the `[audio]` section of your local `config/howlingwerewolf-client.toml`.
 |---|---|---|
 | `instinctAudio` | `true` | Plays Instinct growls, breathing, heartbeat and the Feral howl. |
 | `moonfallAudio` | `true` | Play the built-in Moonfall score and howl at the Blocks volume. |
+| `transformSoundStyle` | `"moonlit"` | `"moonlit"` uses six bundled transformation sounds. `"classic"` restores the original wolf and ravager mixes. Each player can choose independently without a resource pack. The three Seismic Howl voices stay the same. |
 | `playTrialMusic` | `true` | Plays background music during the Alpha Trial and Realm Trials. Saving `false` fades out the current track. Turning it back on resumes music in an ongoing trial. Music follows Minecraft's Master and Music volume sliders. |
 
 ### Trial music (audio)

@@ -5,6 +5,7 @@ import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.forge.SilverForgeBlockEntity;
 import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import com.howlingwerewolf.hunter.trial.HunterTrialManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -37,6 +38,7 @@ public final class SilverForgeAnvilRenderer implements
         int phase;
         int cores;
         boolean badge;
+        final ItemStackRenderState contractModel = new ItemStackRenderState();
         double gameTime;
         double ritualAge;
         final ItemStackRenderState coreModel = new ItemStackRenderState();
@@ -54,6 +56,9 @@ public final class SilverForgeAnvilRenderer implements
         BlockEntityRenderer.super.extractRenderState(anvil, state, partialTick, cameraPosition, breaking);
         var level = anvil.getLevel();
         state.phase = anvil.getTrialPhase();
+        var contract = anvil.isContractTrialActive() ? anvil.getActiveContract() : anvil.getPlacedContract();
+        resolver.updateForTopItem(state.contractModel, SilverForgeBlockEntity.contractStack(contract),
+                ItemDisplayContext.GROUND, level, null, 0);
         state.cores = anvil.getPlacedCores();
         state.badge = anvil.hasAlphaBadge();
         state.gameTime = level == null ? 0 : level.getGameTime() + (double) partialTick;
@@ -77,7 +82,16 @@ public final class SilverForgeAnvilRenderer implements
             renderActivationCeremony(state, poseStack, buffer, packedLight);
             return;
         }
+        if (state.phase == SilverForgeBlockEntity.PHASE_CONTRACT_ACTIVATION) {
+            renderContractActivationCeremony(state, poseStack, buffer, packedLight);
+            return;
+        }
         if (state.phase != SilverForgeBlockEntity.PHASE_IDLE) return;
+        if (!state.contractModel.isEmpty()) {
+            double y = 1.28D + Math.sin(gameTime * 0.09D) * 0.06D;
+            renderStack(state.contractModel, poseStack, buffer, packedLight, 0.5D, y, 0.5D, (float) (gameTime * 2.6D), 0.88F);
+            return;
+        }
         int cores = state.cores;
         if (cores > 0) {
             ItemStackRenderState coreStack = state.coreModel;
@@ -95,6 +109,24 @@ public final class SilverForgeAnvilRenderer implements
             double y = (cores > 0 ? 1.54D : 1.28D) + Math.sin(gameTime * 0.08D) * 0.07D;
             renderStack(badgeStack, poseStack, buffer, packedLight, 0.5D, y, 0.5D, (float) (gameTime * 2.4D), 0.85F);
         }
+    }
+
+    private void renderContractActivationCeremony(State state,
+                                                  PoseStack poseStack, SubmitNodeCollector buffer, int packedLight) {
+        double ticks = state.ritualAge;
+        double total = HunterTrialManager.ACTIVATION_TICKS;
+        if (ticks >= total) return;
+        ItemStackRenderState contract = state.contractModel;
+        if (contract.isEmpty()) return;
+        double prog = Mth.clamp(ticks / Math.max(1.0D, total - 6.0D), 0.0D, 1.0D);
+        double ease = 1.0D - (1.0D - prog) * (1.0D - prog);
+        double y = 1.32D + ease * 3.10D;
+        float scale = 0.90F + (float) Math.sin(prog * Math.PI) * 0.28F;
+        if (ticks > total - 10.0D) {
+            scale *= (float) Mth.clamp((total - ticks) / 10.0D, 0.05D, 1.0D);
+        }
+        renderStack(contract, poseStack, buffer, packedLight, 0.5D, y, 0.5D,
+                (float) (ticks * (4.5D + prog * 16.0D)), scale);
     }
 
     private void renderActivationCeremony(State state,

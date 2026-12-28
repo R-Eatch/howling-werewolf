@@ -101,7 +101,7 @@ public final class HunterAlphaTrialManager {
         ServerLevel level = player.level().getServer().getLevel(loc.dimension());
         if (level != null && level.hasChunkAt(loc.center())
                 && level.getBlockEntity(loc.center()) instanceof SilverForgeBlockEntity anvil
-                && anvil.isTrialActive() && player.getUUID().equals(anvil.getTrialOwner())) {
+                && anvil.isAlphaTrialActive() && player.getUUID().equals(anvil.getTrialOwner())) {
             fail(anvil, FailureReason.OWNER_MISSING);
         }
     }
@@ -135,7 +135,7 @@ public final class HunterAlphaTrialManager {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.overworld_only");
             return false;
         }
-        if (hasActiveTrial(player.getUUID())) {
+        if (hasActiveTrial(player.getUUID()) || HunterTrialManager.hasActiveTrial(player.getUUID())) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.already_active");
             return false;
         }
@@ -363,7 +363,7 @@ public final class HunterAlphaTrialManager {
     }
 
     public static void fail(SilverForgeBlockEntity anvil, FailureReason reason) {
-        if (!(anvil.getLevel() instanceof ServerLevel level) || !anvil.isTrialActive()) return;
+        if (!(anvil.getLevel() instanceof ServerLevel level) || !anvil.isAlphaTrialActive()) return;
         UUID ownerId = anvil.getTrialOwner();
         if (ownerId != null) ACTIVE_TRIALS.remove(ownerId, new TrialLocation(level.dimension(), anvil.getBlockPos()));
 
@@ -498,7 +498,7 @@ public final class HunterAlphaTrialManager {
                 FailureReason reason = ownerValid ? FailureReason.OWNER_LEFT : FailureReason.OWNER_MISSING;
                 if (level != null && level.hasChunkAt(loc.center())
                         && level.getBlockEntity(loc.center()) instanceof SilverForgeBlockEntity anvil
-                        && anvil.isTrialActive() && ownerId.equals(anvil.getTrialOwner())) {
+                        && anvil.isAlphaTrialActive() && ownerId.equals(anvil.getTrialOwner())) {
                     fail(anvil, reason);
                 } else {
                     ACTIVE_TRIALS.remove(ownerId);
@@ -519,7 +519,7 @@ public final class HunterAlphaTrialManager {
         ServerLevel level = player.level().getServer().getLevel(loc.dimension());
         if (level != null && level.hasChunkAt(loc.center())
                 && level.getBlockEntity(loc.center()) instanceof SilverForgeBlockEntity anvil
-                && anvil.isTrialActive() && player.getUUID().equals(anvil.getTrialOwner())) {
+                && anvil.isAlphaTrialActive() && player.getUUID().equals(anvil.getTrialOwner())) {
             fail(anvil, FailureReason.OWNER_MISSING);
         }
     }
@@ -531,7 +531,7 @@ public final class HunterAlphaTrialManager {
             ServerLevel level = server.getLevel(entry.getValue().dimension());
             if (level != null && level.hasChunkAt(entry.getValue().center())
                     && level.getBlockEntity(entry.getValue().center()) instanceof SilverForgeBlockEntity anvil
-                    && anvil.isTrialActive() && entry.getKey().equals(anvil.getTrialOwner())) {
+                    && anvil.isAlphaTrialActive() && entry.getKey().equals(anvil.getTrialOwner())) {
                 fail(anvil, FailureReason.OWNER_MISSING);
             }
         }

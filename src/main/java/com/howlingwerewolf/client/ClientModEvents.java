@@ -62,6 +62,9 @@ public final class ClientModEvents {
     public static final KeyMapping MOONBLOOD_SURGE = new KeyMapping(
             "key.howlingwerewolf.moonblood_surge", InputConstants.Type.KEYSYM, InputConstants.KEY_R,
             KEY_CATEGORY);
+    public static final KeyMapping SEISMIC_HOWL = new KeyMapping(
+            "key.howlingwerewolf.seismic_howl", InputConstants.Type.KEYSYM, InputConstants.KEY_Y,
+            KEY_CATEGORY);
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
@@ -96,6 +99,7 @@ public final class ClientModEvents {
         event.register(POUNCE);
         event.register(SCENT_TRACKING);
         event.register(MOONBLOOD_SURGE);
+        event.register(SEISMIC_HOWL);
     }
 
     @SubscribeEvent

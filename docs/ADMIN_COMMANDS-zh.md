@@ -2,7 +2,7 @@
 
 [English](ADMIN_COMMANDS.md)
 
-本文适用于 Howling Werewolf `1.8.2`（Minecraft 26.1.2 / NeoForge 26.1.2.122）。这些命令用于开发、验收、服务器管理和存档诊断。 客户端与服务端需安装相同版本（协议 44）。变身命令改变形态时会触发相应的客户端演出。
+本文适用于 Howling Werewolf `1.8.4`（Minecraft 26.1.2 / NeoForge 26.1.2.122）。这些命令用于开发、验收、服务器管理和存档诊断。 客户端与服务端需安装相同版本（协议 46）。变身命令改变形态时会触发相应的客户端演出。
 
 ## 使用条件
 
@@ -33,7 +33,7 @@
 | `/hw hunter resetcd [all\|siege\|trial\|skills] [target]` | 重置猎人冷却：`all`（默认，全部）、`siege`（手动与村庄守卫战冷却）、`trial`（狩猎契约共享冷却）、`skills`（三大主动技能冷却）。 |
 | `/hw hunter nocooldown [target] [state]` | 切换或显式设置猎人调试无冷却模式（`true`/`false`），开启后立即清空技能、契约与守卫战冷却。 |
 | `/hw hunter startsiege [target]` | 在目标当前位置强制发起一场村庄狼群守卫战（跳过昼夜与手动冷却限制）。 |
-| `/hw hunter starttrial <forest_purge\|tribe_crackdown\|moon_reckoning> [target]` | 为目标强制开启指定的狩猎契约升阶试炼。 |
+| `/hw hunter starttrial <forest_purge\|tribe_crackdown\|moon_reckoning> [target]` | 在目标附近 8 格内、上下相差不超过 3 格的最近空闲淬火砧上开启试炼。找不到时，若目标前方两格处为空位，则在那里放置淬火砧。 |
 | `/hw hunter setalpha [target] <true\|false>` | 授予淬火砧 Alpha 试炼通关标记（仅允许 `true`，同步升至 3 阶并解锁 4 阶武器与「圣银大审判官」称号；拒绝 `false`）。 |
 | `/hw hunter startalpha [target]` | 在附近淬火砧开启调试版猎人 Alpha 试炼（若附近无砧则尝试在前方两格空气处放置）；不消耗已有供品。 |
 | `/hw hunter givegear [target] <tier 0..4> <level 0..8>` | 发放全套指定阶层与强化次数的银剑、银誓猎弩与四件银鞣狼皮甲（护甲最高 3 阶）。 |

@@ -30,6 +30,11 @@ final class EnhancedSkillParticles {
 
     static int present(ClientLevel level, Effect effect) {
         return switch (effect) {
+            case SeismicHowl howl -> {
+                fogRing(level, howl.feet(), 20, 0.85, formColor(howl.form()), 0.76F, 0.28, 0.08);
+                debris(level, howl.feet(), 14, 1.25, 0.16);
+                yield com.howlingwerewolf.client.vfx.VfxTuning.HOWL_DURATION;
+            }
             case MoonbloodBurst burst -> {
                 Vec3 feet = burst.feet();
                 fogRing(level, feet, 32, 1.3, BLOOD_MIST, 1.05F, 0.20, 0.13);
@@ -93,6 +98,14 @@ final class EnhancedSkillParticles {
 
     static void continueCue(ClientLevel level, SkillVisualPacket packet, long age, boolean localFirstPerson) {
         switch (packet.effect()) {
+            case SeismicHowl howl when age == 5 || age == 15 || age == 25 -> {
+                var motes = dust(formLight(howl.form()), formColor(howl.form()), 0.69F);
+                for (int i = 0; i < 16; i++) {
+                    double angle = TAU * i / 16 + age * 0.28;
+                    Vec3 drift = radial(Vec3.ZERO, 0.26, angle, 0.045);
+                    emit(level, motes, radial(howl.feet(), 1.35, angle, 0.2 + level.getRandom().nextDouble() * 0.24), drift);
+                }
+            }
             case BloodyBite bite when age == 3 -> bite(level, bite);
             case MoonbloodBurst burst when age >= 12 && age < (long) com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK && age % 8 == 0 -> {
                 Entity caster = level.getEntity(packet.casterId());

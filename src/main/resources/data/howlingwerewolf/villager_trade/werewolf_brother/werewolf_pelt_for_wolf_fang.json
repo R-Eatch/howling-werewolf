@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "howlingwerewolf:wolf_fang",
+    "count": 2
+  },
+  "gives": {
+    "id": "howlingwerewolf:werewolf_pelt",
+    "count": 3
+  },
+  "max_uses": 8,
+  "xp": 0
+}

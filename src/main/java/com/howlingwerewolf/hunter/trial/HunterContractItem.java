@@ -14,7 +14,6 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-import java.util.List;
 
 /** Contract scroll used by Silver-Oath Hunters at night to initiate a promotion trial. */
 public final class HunterContractItem extends Item {
@@ -41,14 +40,10 @@ public final class HunterContractItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            if (HunterTrialManager.tryStart(serverPlayer, trial)) {
-                if (!serverPlayer.getAbilities().instabuild) {
-                    stack.shrink(1);
-                }
-                return InteractionResult.CONSUME;
-            }
+            serverPlayer.sendOverlayMessage(Component.translatable("message.howlingwerewolf.hunter.trial.requires_anvil")
+                    .withStyle(ChatFormatting.AQUA));
             return InteractionResult.FAIL;
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResult.PASS;
     }
 }

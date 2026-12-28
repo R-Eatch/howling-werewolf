@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.8.2（Minecraft 26.1.2 / NeoForge）。
+本页适用于月厄狼人 1.8.4（Minecraft 26.1.2 / NeoForge）。
 
 ## 文件位置
 
@@ -40,6 +40,7 @@
 | `enableAlphaIntimidation` | `true` | true / false | 允许变身后的 Alpha 狼人震慑普通敌对生物，使其主动逃离。 |
 | `alphaIntimidationRadius` | `10.0` | 2.0–32.0 | 双足或四足形态 Alpha 狼人震慑普通敌对生物的生效半径（格）。 |
 | `beastAlphaIntimidationRadius` | `16.0` | 2.0–48.0 | 野兽形态 Alpha 狼人震慑普通敌对生物的生效半径（格）。 |
+| `alphaFearImmuneEntities` | `[]` | 实体类型 ID 列表 | 额外免受 Alpha 威慑的生物。示例为 `["minecraft:zombie", "minecraft:creeper"]`，也支持模组的完整实体 ID。名单中的生物不会被驱离，仍可锁定 Alpha。清空列表会保留内置豁免及 `#howlingwerewolf:alpha_fear_immune` 标签。此项不影响震岳狼嚎的击退。 |
 
 ## 世界生成（worldGeneration）
 
@@ -101,7 +102,7 @@
 | `villageSiegeNaturalChance` | `0.03` | 0.0–1.0 | 猎人夜间驻留村庄时每 2 分钟自然触发狼群袭击的概率（满月夜为 1.5 倍）；设为 `0` 仅允许手动触发。 |
 | `villageSiegeCooldownDays` | `5` | 0–30 | 同一村庄两次自然触发袭击之间的最短间隔（MC 日）。 |
 | `villageSiegeManualCooldownDays` | `1` | 0–30 | 摇钟或向守月人协同手动开启守卫战后的个人冷却（MC 日）；`0` 为关闭冷却。 |
-| `enableTribeChiefSiegeBan` | `true` | true / false | 为 `true` 时，赢得过村庄守卫战的银誓猎人将被狼人部落酋长拒绝交易，直至破誓脱离猎人阵营。 |
+| `enableTribeChiefSiegeBan` | `false` | true / false | 旧配置升级到版本 3 时会重置为关闭，需要禁贸请在升级后重新开启。为 `true` 时，赢得过村庄守卫战的银誓猎人将被狼人部落酋长拒绝交易，直至破誓脱离猎人阵营。 |
 
 ### 猎人装备单条强化词条数值（`hunter.affixes`）
 
@@ -140,7 +141,7 @@
 | `ascendToTier3XpLevels` | `18` | 0–100 | 装备从 2 阶进阶至 3 阶消耗的经验等级。 |
 | `ascendToTier4XpLevels` | `30` | 0–100 | 3 阶武器进阶至 4 阶（弑月终阶）消耗的经验等级。 |
 
-> `howlingwerewolf-common.toml` 顶层会自动维护 `configVersion` 版本号：升级模组时仅自动迁移仍为旧默认值的项，绝不覆盖服主或玩家的手动改参。
+> `howlingwerewolf-common.toml` 顶层会自动维护 `configVersion` 版本号：升级时保留自定义经验消耗。旧配置中的酋长禁贸开关会在迁移到版本 3 时关闭一次。
 
 ### 猎人升阶被动数值（`hunter.passives`）
 
@@ -171,6 +172,7 @@
 |---|---|---|
 | `instinctAudio` | `true` | 播放野性值相关的低吼、喘息、心跳和失控狼嚎。 |
 | `moonfallAudio` | `true` | 播放噬昼仪式的内置声景与狼嚎，音量跟随方块滑块。 |
+| `transformSoundStyle` | `"moonlit"` | `"moonlit"` 使用内置的「月辉」六种变身音效，`"classic"` 使用原版狼声与劫掠兽的组合。每位玩家单独选择，无需资源包。此项不改变震岳狼嚎的三种声线。 |
 | `playTrialMusic` | `true` | 在 Alpha 试炼和三界试炼期间播放背景音乐。保存为 `false` 后，当前曲目会淡出。重新开启后，正在进行的试炼会恢复音乐。音量由 Minecraft 的主音量和音乐滑块控制。 |
 
 ### 试炼音乐

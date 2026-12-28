@@ -18,6 +18,7 @@ public final class HWClientConfig {
     private static final ModConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
     private static final ModConfigSpec.ConfigValue<String> COMBAT_ANIMATION_STYLE;
     private static final ModConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
+    private static final ModConfigSpec.ConfigValue<String> TRANSFORM_SOUND_STYLE;
     private static final ModConfigSpec.BooleanValue MOONFALL_AUDIO;
     private static final ModConfigSpec.BooleanValue PLAY_TRIAL_MUSIC;
     private static final ModConfigSpec.BooleanValue INSTINCT_VISUALS, INSTINCT_AUDIO;
@@ -54,6 +55,8 @@ public final class HWClientConfig {
                 .define("instinctVisuals", true);
         builder.pop();
         builder.push("audio");
+        TRANSFORM_SOUND_STYLE = builder.comment("Form changes only. moonlit uses the six bundled sounds. classic uses the original vanilla mixes.")
+                .define("transformSoundStyle", "moonlit", value -> "moonlit".equals(value) || "classic".equals(value));
         INSTINCT_AUDIO = builder.comment("Play Instinct growls, breathing, heartbeat and entry howl.")
                 .define("instinctAudio", true);
         MOONFALL_AUDIO = builder.comment("Play the built-in Moonfall soundscape and pack howl near the altar.")
@@ -64,6 +67,9 @@ public final class HWClientConfig {
         SPEC = builder.build();
     }
 
+    public static boolean classicTransformSounds() {
+        return SPEC.isLoaded() && "classic".equals(TRANSFORM_SOUND_STYLE.get());
+    }
     public static boolean nightfall() { return SPEC.isLoaded() && NIGHTFALL.get(); }
     public static boolean hunterHudOverlay() { return !SPEC.isLoaded() || HUNTER_HUD_OVERLAY.get(); }
     public static boolean skillWheelToggleMode() {

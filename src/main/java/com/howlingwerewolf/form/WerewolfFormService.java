@@ -16,6 +16,7 @@ import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.network.SkillVisualPacket;
+import com.howlingwerewolf.network.SkillVisualPacket.ShiftSound;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -74,15 +75,18 @@ public final class WerewolfFormService {
 
         // The awaken command also renews its original burst when the player is already transformed.
         if (changed || presentation == Presentation.AWAKEN) {
-            switch (presentation) {
+            ShiftSound sound = switch (presentation) {
                 case HUMAN, NATURAL, AWAKEN -> {
                     applyHumanWerewolfTransitionEffects(player, data, data.isTransformed());
-                    playTransformation(player, data.isTransformed());
+                    yield data.isTransformed() ? ShiftSound.WOLF_IN : ShiftSound.WOLF_OUT;
                 }
-                case BEAST -> playBeastTransformation(player, data.isBeastMode());
-                case QUADRUPED -> playQuadrupedTransformation(player, data.isQuadrupedMode());
-            }
-            if (changed) showTransformation(player, previous, data);
+                case BEAST -> data.isBeastMode() ? ShiftSound.BEAST_IN : ShiftSound.BEAST_OUT;
+                case QUADRUPED -> data.isQuadrupedMode() ? ShiftSound.QUAD_IN : ShiftSound.QUAD_OUT;
+                case VISUAL -> ShiftSound.SILENT;
+            };
+            ModNetwork.showSkill(player, new SkillVisualPacket.Transform(player.position(), previous, data.getForm(),
+                    previous == WerewolfForm.HUMAN && data.isMoonForced() ? SkillVisualPacket.TransformCause.FULL_MOON
+                            : SkillVisualPacket.TransformCause.VOLUNTARY, sound));
         }
         if (feedback != null) feedback.run();
         ModNetwork.sync(player, data);
@@ -457,47 +461,6 @@ public final class WerewolfFormService {
         if (resistance >= 1) player.removeEffect(MobEffects.WEAKNESS);
         if (resistance >= 3) player.removeEffect(MobEffects.SLOWNESS);
         if (resistance >= 4) player.removeEffect(MobEffects.MINING_FATIGUE);
-    }
-
-    private static void playBeastTransformation(ServerPlayer player, boolean enteringBeastForm) {
-        ServerLevel level = player.level();
-        if (enteringBeastForm) {
-            level.playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().growlSound().value(),
-                    SoundSource.PLAYERS, 1.35F, 0.55F);
-            level.playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR,
-                    SoundSource.PLAYERS, 0.95F, 0.72F);
-        } else {
-            level.playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().whineSound().value(),
-                    SoundSource.PLAYERS, 1.0F, 0.82F);
-            level.playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().ambientSound().value(),
-                    SoundSource.PLAYERS, 0.75F, 0.92F);
-        }
-    }
-
-    private static void playQuadrupedTransformation(ServerPlayer player, boolean enteringQuadrupedForm) {
-        ServerLevel level = player.level();
-        level.playSound(null, player.blockPosition(), enteringQuadrupedForm
-                        ? ModSounds.classicWolfSounds().growlSound().value() : ModSounds.classicWolfSounds().ambientSound().value(),
-                SoundSource.PLAYERS, 1.0F, enteringQuadrupedForm ? 0.78F : 0.96F);
-    }
-
-    private static void showTransformation(ServerPlayer player, WerewolfForm previous, WerewolfData data) {
-        ModNetwork.showSkill(player, new SkillVisualPacket.Transform(player.position(), previous, data.getForm(),
-                previous == WerewolfForm.HUMAN && data.isMoonForced() ? SkillVisualPacket.TransformCause.FULL_MOON
-                        : SkillVisualPacket.TransformCause.VOLUNTARY));
-    }
-
-    private static void playTransformation(ServerPlayer player, boolean transforming) {
-        ServerLevel level = player.level();
-        if (transforming) {
-            level.playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().growlSound().value(),
-                    SoundSource.PLAYERS, 1.25F, 0.72F);
-            level.playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().ambientSound().value(),
-                    SoundSource.PLAYERS, 1.0F, 0.58F);
-        } else {
-            level.playSound(null, player.blockPosition(), ModSounds.classicWolfSounds().whineSound().value(),
-                    SoundSource.PLAYERS, 0.9F, 1.08F);
-        }
     }
 
     private WerewolfFormService() {}

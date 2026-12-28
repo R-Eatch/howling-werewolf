@@ -9,7 +9,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -36,7 +35,7 @@ import java.util.WeakHashMap;
  * - Dynamic armor & sword base/affix attributes on ItemStack (held speed & weapon speed are enforced
  *   per-player so unqualified users/werewolves can never siphon movement or attack speed from Tier 1-3 weapons)
  * - Zero-tick armor tier enforcement on LivingEquipmentChangeEvent + periodic safety check
- * - Tier 3 full-set Moon-Hunter's Will buff on Overworld full moons
+ * - Tier 3 full-set Silverhide purification (permanent Weakness & Poison immunity)
  * - Rich tier, star, requirement, and affix tooltips
  */
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
@@ -149,14 +148,10 @@ public final class HunterEquipmentEvents {
             }
         }
 
-        // Tier 3 full-set bonus: Moon-Hunter's Will on Overworld full moons + immunity to weakness/poison.
+        // Tier 3 full-set bonus: permanent silver-wolfsbane purification (Weakness & Poison immunity).
         if (tier3Pieces == 4 && hunter != null && hunter.isHunter() && hunter.getTierLevel() >= HunterTier.MAX_TIER) {
             player.removeEffect(MobEffects.WEAKNESS);
             player.removeEffect(MobEffects.POISON);
-            if (isOverworldFullMoonNight(player.level())) {
-                player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 60, 0, true, false, true));
-                player.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, true, false, true));
-            }
         }
     }
 

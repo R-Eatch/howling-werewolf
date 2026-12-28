@@ -33,6 +33,7 @@ final class ClassicSkillParticles {
 
     static void present(ClientLevel level, Effect effect) {
         switch (effect) {
+            case SeismicHowl howl -> emit(level, ParticleTypes.GUST, howl.feet().add(0, howl.eyeHeight(), 0), Vec3.ZERO);
             case MoonbloodBurst burst -> {
                 Vec3 center = burst.feet().add(0, 1, 0);
                 scatter(level, ParticleTypes.CRIMSON_SPORE, center, 34, 0.55, 0.55, 0.048);

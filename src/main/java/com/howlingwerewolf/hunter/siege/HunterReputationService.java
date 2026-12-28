@@ -84,7 +84,8 @@ public final class HunterReputationService {
             if (baseCount <= 1) continue;
             int currentCost = offer.getCostA().getCount();
             if (currentCost <= 1) continue;
-            int reduction = Math.max(1, Math.round(baseCount * rate));
+            int reduction = (int) Math.floor(baseCount * rate);
+            if (reduction <= 0) continue;
             int delta = Math.min(currentCost - 1, reduction);
             if (delta > 0) {
                 offer.addToSpecialPriceDiff(-delta);
@@ -272,10 +273,12 @@ public final class HunterReputationService {
     public static void applyDiscount(MerchantOffers offers, float discountRate) {
         if (discountRate <= 0.001F) return;
         for (MerchantOffer offer : offers) {
-            if (isHunterBarterOffer(offer)) continue;
+            // Only discount Emerald-priced Moonwarden offers; all material-for-material barters stay fixed to prevent arbitrage loops.
+            if (!offer.getBaseCostA().is(Items.EMERALD)) continue;
             int baseCount = offer.getBaseCostA().getCount();
             if (baseCount <= 1) continue;
-            int reduction = Math.max(1, Math.round(baseCount * discountRate));
+            int reduction = (int) Math.floor(baseCount * discountRate);
+            if (reduction <= 0) continue;
             int clamped = Math.min(baseCount - 1, reduction);
             offer.setSpecialPriceDiff(-clamped);
         }
