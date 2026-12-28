@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "46";
+    private static final String PROTOCOL = "47";
 
     /** Registers all gameplay payloads; handlers run on the main game thread by default. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -78,6 +78,8 @@ public final class ModNetwork {
     public static SyncWerewolfDataPacket createSyncPacket(int entityId, WerewolfData data) {
         CompoundTag syncData = data.serializeNBT();
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
+        syncData.putString("NetworkBadgeXpRate", com.howlingwerewolf.HWConfig.alphaBadgeXpRate()
+                .stripTrailingZeros().toPlainString());
         syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
         syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
         syncData.putBoolean("NetworkMoonfall", data.moonfallEnabled());

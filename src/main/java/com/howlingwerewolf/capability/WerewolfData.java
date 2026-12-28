@@ -17,6 +17,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.core.HolderLookup;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -26,6 +27,7 @@ import java.util.UUID;
 
 public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public static final int CURRENT_DATA_VERSION = 2;
+    private static final int BADGE_XP_INTERVAL_TICKS = 20 * 60;
     public static final double BASE_EXPERIENCE_SCALE = 0.7D;
     public static final int DEFAULT_MAX_LEVEL = 20;
     public static final int MAX_LEVEL_LIMIT = 25;
@@ -104,7 +106,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public boolean isInfected() { return infected; }
     public boolean isMoonForced() { return moonForced; }
     public WerewolfForm getForm() { return form; }
-    public WerewolfSkin getSkin() { return WerewolfSkin.byId(skinId); }
+    public WerewolfSkin getSkin() { return WerewolfSkin.classicFor(skinId); }
     public String getSkinId() { return skinId; }
     public WerewolfModelSet getModelSet() { return modelSet; }
     public boolean prefersModernPlayerModel() { return modernPlayerModel; }
@@ -229,7 +231,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     public void setMoonbloodSurgeCooldownEnd(long value) { moonbloodSurgeCooldownEnd = Math.max(0L, value); }
     public void setMoonbloodCrashTime(long value) { moonbloodCrashTime = Math.max(0L, value); }
     public void setMoonbloodCrashVisualEnd(long value) { moonbloodCrashVisualEnd = Math.max(0L, value); }
-    public void setTotemExperienceTicks(int value) { totemExperienceTicks = Math.max(0, Math.min(1200, value)); }
+    public void setTotemExperienceTicks(int value) { totemExperienceTicks = Math.max(0, Math.min(BADGE_XP_INTERVAL_TICKS, value)); }
     public void setClawHotbarSlot(int value) { clawHotbarSlot = Math.max(0, Math.min(8, value)); }
 
     public void setLevel(int value) {
@@ -324,7 +326,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         int maxLevel = getMaxLevel();
         if (!werewolf || level >= maxLevel || amount <= 0) return 0;
         int levelsGained = 0;
-        experience += amount;
+        experience = (int) Math.min(Integer.MAX_VALUE, (long) experience + amount);
         while (level < maxLevel) {
             int needed = experienceForNextLevel(level);
             if (experience < needed) break;
@@ -342,18 +344,42 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
     }
 
     public int addScaledExperience(int amount, double bonus) {
-        int maxLevel = getMaxLevel();
-        if (!werewolf || level >= maxLevel || amount <= 0) return 0;
-        double multiplier = BASE_EXPERIENCE_SCALE * HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
-        if (multiplier <= 0.0D) {
-            experienceGainRemainder = 0.0D;
-            return 0;
+        if (!werewolf || level >= getMaxLevel() || amount <= 0 || !Double.isFinite(bonus) || bonus <= 0) return 0;
+        BigDecimal hunting = BigDecimal.valueOf(amount).multiply(BigDecimal.valueOf(BASE_EXPERIENCE_SCALE))
+                .multiply(BigDecimal.valueOf(HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get()))
+                .multiply(BigDecimal.valueOf(bonus));
+        return creditExperience(hunting);
+    }
+
+    /** The badge timer belongs to the player, so additional badges never accelerate it. */
+    public boolean advanceBadgeTimer(boolean equipped) {
+        if (!werewolf || !equipped || level >= getMaxLevel() || HWConfig.ALPHA_BADGE_EXPERIENCE_PER_MINUTE.get() == 0
+                || HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() <= 0.0D) {
+            totemExperienceTicks = 0;
+            return false;
         }
-        double scaled = amount * multiplier + experienceGainRemainder;
-        int wholePoints = scaled >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int)Math.floor(scaled);
-        experienceGainRemainder = wholePoints == Integer.MAX_VALUE ? 0.0D : scaled - wholePoints;
+        if (++totemExperienceTicks < BADGE_XP_INTERVAL_TICKS) return false;
+        totemExperienceTicks = 0;
+        return true;
+    }
+
+    public record BadgePayout(boolean receivedXp, int levelsGained) {}
+
+    public BadgePayout awardBadgeExperience() {
+        int before = experience;
+        int levels = creditExperience(HWConfig.alphaBadgeXpRate());
+        return new BadgePayout(levels > 0 || experience > before, levels);
+    }
+
+    /** Keep the existing shared fractional balance, but do decimal arithmetic before flooring. */
+    private int creditExperience(BigDecimal award) {
+        if (!werewolf || level >= getMaxLevel() || award.signum() <= 0) return 0;
+        BigDecimal total = award.add(BigDecimal.valueOf(experienceGainRemainder));
+        int wholePoints = total.min(BigDecimal.valueOf(Integer.MAX_VALUE)).intValue();
+        experienceGainRemainder = wholePoints == Integer.MAX_VALUE ? 0.0D
+                : total.subtract(BigDecimal.valueOf(wholePoints)).doubleValue();
         int levelsGained = addExperience(wholePoints);
-        if (level >= maxLevel) experienceGainRemainder = 0.0D;
+        if (level >= getMaxLevel()) experienceGainRemainder = 0.0D;
         return levelsGained;
     }
 
@@ -608,7 +634,7 @@ public final class WerewolfData implements INBTSerializable<CompoundTag> {
         moonbloodSurgeCooldownEnd = Math.max(0L, tag.getLong("MoonbloodSurgeCooldownEnd"));
         moonbloodCrashTime = Math.max(0L, tag.getLong("MoonbloodCrashTime"));
         moonbloodCrashVisualEnd = Math.max(0L, tag.getLong("MoonbloodCrashVisualEnd"));
-        totemExperienceTicks = Math.max(0, Math.min(1200, tag.getInt("TotemExperienceTicks")));
+        totemExperienceTicks = Math.max(0, Math.min(BADGE_XP_INTERVAL_TICKS, tag.getInt("TotemExperienceTicks")));
         noCooldown = tag.getBoolean("NoCooldown");
         treeSkills.clear();
         CompoundTag treeTag = tag.getCompound("TreeSkills");

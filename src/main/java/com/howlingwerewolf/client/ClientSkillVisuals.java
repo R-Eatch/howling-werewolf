@@ -24,6 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -63,9 +64,11 @@ public final class ClientSkillVisuals {
         final SkillVisualPacket packet;
         final long start;
         final int duration;
+        final @Nullable CinematicTransform movie;
         long lastTick = -1;
 
-        Cue(SkillVisualPacket packet, long start, int duration) {
+        Cue(SkillVisualPacket packet, long start, int duration, @Nullable CinematicTransform movie) {
+            this.movie = movie;
             this.packet = packet;
             this.start = start;
             this.duration = duration;
@@ -98,6 +101,16 @@ public final class ClientSkillVisuals {
             return;
         }
         boolean local = packet.casterId() == localPlayer.getId();
+        if (packet.effect() instanceof Transform transform && caster instanceof Player player) {
+            int id = packet.casterId();
+            CUES.removeIf(cue -> cue.packet.casterId() == id && cue.packet.effect() instanceof Transform);
+            var movie = ClientFormPresentation.start(player, transform, now);
+            if (movie != null) {
+                if (style == ClientEffectStyle.CLASSIC) ClassicSkillParticles.present(scene, transform);
+                addCue(packet, now, movie.duration, movie);
+                return;
+            }
+        }
         int duration = present(style, scene, packet.effect());
         if (duration > 0) addCue(packet, now, duration);
         if (style.usesScreenEffects()) {
@@ -118,11 +131,6 @@ public final class ClientSkillVisuals {
                 WAVES.remove(packet.casterId());
                 if (WAVES.size() >= MAX_WAVES) WAVES.pollFirstEntry();
                 WAVES.put(packet.casterId(), new Wavefront(wave, Math.min(now, packet.gameTick())));
-            }
-            case Transform transform -> {
-                if (scene.getEntity(packet.casterId()) instanceof Player player) {
-                    ClientFormPresentation.start(player, transform, now);
-                }
             }
             case PounceLaunch launch -> {
                 if (duration > 0) {
@@ -151,8 +159,12 @@ public final class ClientSkillVisuals {
     }
 
     private static void addCue(SkillVisualPacket packet, long now, int duration) {
+        addCue(packet, now, duration, null);
+    }
+
+    private static void addCue(SkillVisualPacket packet, long now, int duration, @Nullable CinematicTransform movie) {
         if (CUES.size() >= MAX_CUES) CUES.removeFirst();
-        CUES.addLast(new Cue(packet, now, duration));
+        CUES.addLast(new Cue(packet, now, duration, movie));
     }
 
     static void sonar(LivingEntity target, int rgb) {
@@ -165,12 +177,14 @@ public final class ClientSkillVisuals {
         Minecraft mc = Minecraft.getInstance();
         if (updateScene(mc) == null || mc.isPaused()) return;
         long now = scene.getGameTime();
+        ClientFormPresentation.tick(mc);
         ClientCombatAnimator.tick(scene);
         ClientRitualVisuals.tick(scene, localPlayer, style);
         boolean enhanced = style.usesWorldGeometry();
         tickMarks(WOUNDS, now, true, enhanced);
         tickMarks(SPIRITS, now, false, enhanced);
-        CUES.removeIf(cue -> now - cue.start >= cue.duration);
+        CUES.removeIf(cue -> now - cue.start >= cue.duration || cue.movie != null
+                && !ClientFormPresentation.playing(scene.getEntity(cue.packet.casterId()), cue.start));
         if (!enhanced && CUES.isEmpty()) return;
         SONAR.removeIf(sonar -> now - sonar.start >= 10 || !sonar.target.isAlive());
         WAVES.entrySet().removeIf(entry -> !entry.getValue().tick(scene, entry.getKey(), now,
@@ -180,7 +194,13 @@ public final class ClientSkillVisuals {
             long age = now - cue.start;
             if (age > cue.lastTick) {
                 boolean localFirstPerson = firstPerson && cue.packet.casterId() == localPlayer.getId();
-                if (cue.packet.effect() instanceof ClawStrike hit && HWClientConfig.enhancedCombatAnimation()) {
+                if (cue.movie != null) {
+                    Entity body = scene.getEntity(cue.packet.casterId());
+                    if (body != null && cue.packet.effect() instanceof Transform transform) {
+                        ClientTransformSounds.cinematic(scene, body, transform, cue.movie, (int) age);
+                        if (enhanced) CinematicEffects.tick(scene, body, cue.movie, (int) age);
+                    }
+                } else if (cue.packet.effect() instanceof ClawStrike hit && HWClientConfig.enhancedCombatAnimation()) {
                     if (age <= 2) {
                         for (int step = (int) cue.lastTick + 1; step <= age; step++)
                             clawParticles(hit, step, enhanced);
@@ -248,9 +268,8 @@ public final class ClientSkillVisuals {
                 switch (cue.packet.effect()) {
                     case SeismicHowl howl -> {
                         // Keep the wave centered on the server hit, even when the caster runs away.
-                        howlWaves(layers, howl, age, firstPersonCaster, gpu);
-                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.seismicHowl(
-                                viewProj, camPos, layers, howl, age, firstPersonCaster);
+                        howlWaves(layers, howl, age, firstPersonCaster);
+                        if (gpu) com.howlingwerewolf.client.vfx.CombatVfx.seismicHowl(howl, age, firstPersonCaster);
                     }
                     case MoonbloodBurst burst -> {
                         Entity caster = scene.getEntity(cue.packet.casterId());
@@ -285,7 +304,10 @@ public final class ClientSkillVisuals {
                         Entity caster = scene.getEntity(cue.packet.casterId());
                         Vec3 feet = caster == null ? transform.feet() : caster.getPosition(partialTick);
                         Vec3 heading = caster == null ? EAST : Vec3.directionFromRotation(0, caster.getYRot());
-                        if (gpu) com.howlingwerewolf.client.vfx.TransformVfx.renderWorld(
+                        if (cue.movie != null) {
+                            if (caster != null && !caster.isInvisible() && !firstPersonCaster)
+                                CinematicEffects.draw(layers, feet, heading, cue.movie, (float) age, gpu);
+                        } else if (gpu) com.howlingwerewolf.client.vfx.TransformVfx.renderWorld(
                                 viewProj, camPos, layers, feet, heading, transform, age, firstPersonCaster);
                         else ClientSkillScenes.transform(layers, feet, heading, transform, age, firstPersonCaster);
                     }

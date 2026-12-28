@@ -1,10 +1,14 @@
 # 制作自己的狼人皮肤
 
-适用于 **月厄狼人 1.8.3 · Minecraft 1.21.1 NeoForge**。无需安装额外 Mod。
+适用于 **月厄狼人 1.8.5 · Minecraft 1.21.1 NeoForge**。无需安装额外 Mod。
+
+## 内置毛色对应关系
+
+切换模型时，内置毛色会按同一顺序对应。Classic 保留原有标识，Adrian 对应 Rusty，Onyx 对应 Black，Ivory 对应 Snowy。其余六种沿用相同名称，包括 Ashen、Chestnut、Pale、Spotted、Stripped 和 Woods。两种模型的 UV 布局不同，绘制时需要使用对应模板。
 
 ## 从游戏内开始
 
-1. 打开狼人菜单（默认 **K**）→ **皮肤**，先在右上角选 **Classic / Modern**，再点击 **创建模板**。游戏会打开新建的资源包文件夹，其中包含当前系列的三形态贴图、Blockbench 模板和本说明；Classic 使用 Adrian 底图，Modern 使用当前内置配色（自定义配色暂用 Ashen 底图）。重复点击会创建新文件夹，不会覆盖你的作品。
+1. 打开狼人菜单（默认 **K**）→ **皮肤**，先在右上角选 **Classic / Modern**，再点击 **创建模板**。游戏会打开新建的资源包文件夹，其中包含当前系列的三形态贴图、Blockbench 模板和本说明；两套模型均可导出当前选中的内置配色。选择自定义皮肤时，Classic 使用 Adrian，Modern 使用 Ashen。重复点击会创建新文件夹，不会覆盖你的作品。
 2. 用 [Blockbench](https://www.blockbench.net/) 打开 `blockbench` 文件夹中的 `.bbmodel`，切到 **Paint / 绘制** 模式画毛色、纹理和眼睛。请保留模型、UV 和透明区域；可以先只画一个形态。
 3. 在 Blockbench 的纹理面板中**导出 PNG**，覆盖下表对应的文件。**只保存 `.bbmodel` 不会更新游戏皮肤**；未修改的形态仍使用模板中的配色。
 4. 返回皮肤页 → **资源包**，启用新建的 **My Wolf** 资源包并点击完成。选择导出时的 Classic / Modern 系列，用左侧翻页箭头找到 **My Wolf**，预览三个形态后点击 **应用**。
@@ -28,7 +32,7 @@
 
 ## 分享与常见问题
 
-- 将 `pack.mcmeta`、`assets` 等文件压缩到 ZIP 根目录，发给朋友放入自己的 `resourcepacks` 并启用。双方还需要安装 1.8.3 Mod。服务器也可以通过原版服务器资源包分发功能提供同一个包。
+- 将 `pack.mcmeta`、`assets` 等文件压缩到 ZIP 根目录，发给朋友放入自己的 `resourcepacks` 并启用。双方还需要安装 1.8.5 Mod。服务器也可以通过原版服务器资源包分发功能提供同一个包。
 - 联机同步模型系列和皮肤 ID，不会自动上传图片。没有安装对应资源包的人会看到对应系列的默认皮肤（Classic 为 Adrian，Modern 为 Ashen）；已选皮肤 ID 仍保留，重新启用包后恢复。分享后不要随意改命名空间文件夹或 `custom.json` 文件名，它们共同决定皮肤 ID。
 - 普通玩家的 64 × 64 人形皮肤不能直接套用。三张 PNG 都必须存在，支持表中尺寸的 **1、2、3、4 倍等比放大**，每张不超过 **1 MiB**。
 - 皮肤 JSON 不超过 16 KiB；名称和作者各最多 48 字符，介绍最多 160 字符。自定义命名空间不能使用保留的 `howlingwerewolf`。无效条目会跳过，原因见 `logs/latest.log`。

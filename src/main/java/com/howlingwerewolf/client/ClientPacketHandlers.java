@@ -82,6 +82,9 @@ public final class ClientPacketHandlers {
             boolean wasTransformed = data.isTransformed();
             boolean vision = data.isNightVisionEnabled();
             data.deserializeNBT(tag);
+            if (player == minecraft.player) {
+                com.howlingwerewolf.content.AlphaWerewolfBadgeItem.setClientXpRate(tag.getString("NetworkBadgeXpRate"));
+            }
             if (wasTransformed && data.isTransformed() && vision != data.isNightVisionEnabled())
                 ClientCombatAnimator.start(player, com.howlingwerewolf.client.animation.WerewolfCombatMotion.FOCUS);
             if (tag.contains("NetworkInstinct") && tag.contains("NetworkMoonBlessing")) {

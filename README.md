@@ -6,15 +6,22 @@ This is the source of Howling Werewolf for **Minecraft 1.21.1**, branch `1.21.1-
 
 | | |
 |---|---|
-| Mod version | **1.8.4** |
+| Mod version | **1.8.5** |
 | Minecraft Java Edition | 1.21.1 |
 | NeoForge | 21.1.248 or a later 21.1.x release |
 | Java | 21 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.4-neoforge.jar`. Install the same version on the server and on every client (network protocol 46). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.5-neoforge.jar`. Install the same version on the server and on every client (network protocol 47). Offline builds require the cached JEI compile API `mezz.jei:jei-1.21.1-common-api:19.22.0.315`.
+
+## v1.8.5
+
+- Classic and Modern now offer nine matched coats each. Chestnut, Pale, Spotted, Stripped and Woods join Classic in all three forms. Model switching, wild werewolves, Alpha packs, tribes and merchants use the same color pairs.
+- Cinematic transformations reshape the body between the two posed skeletons. The skull follows the rib cage, ears and muzzle grow out of the head, and the shoulders, arms and hind legs flex in sequence.
+- Human to Werewolf, Werewolf to Beast and Werewolf to Human each have their own camera choreography. Inspect the motion at half speed under **Werewolf Progression → Skins → Motion & Effects**. Disable screen effects for a fixed angle.
 
 ## v1.8.4
 
+- The Alpha Werewolf Badge grants 5 XP per minute by default. Adjust `gameplay.alphaBadgeExperiencePerMinute` to change the base rate. The tooltip shows the rate after the server multiplier.
 - Rebalanced Hunter endgame weapons: lowered Tier 4 Sovereign Eclipse bonus Void damage to `+20%` vs Werewolves / `+10%` vs non-Werewolves (with Alpha Werewolf's 70% damage reduction and 10-tick frequency limit applying to Tier 4 Eclipse Void), tuned Tier 4 Silver Sword attack speed to `1.92`, and scaled Silver-Oath Crossbow damage multipliers to `1.00× / 1.10× / 1.22× / 1.35× / 1.55×` (keeping reload speeds unchanged).
 - Anchored Hunting Contract promotion trials (Tier I–III) to the **Silver-Oath Tempering Anvil**: place a Hunting Contract onto a Tempering Anvil at night to ignite a 3-second ward ritual around the anvil; destroying the anvil terminates the trial immediately. Added innate natural damage reduction to Tier II (`20%`) and Tier III (`30%`) Contract Bosses without inflating HP, split the Hunter Alpha Trial pack-summon dialogue so Alpha no longer addresses Hunters as "usurpers", and changed `enableTribeChiefSiegeBan` default to `false` (configVersion `3`) so Hunters can experience all Tribe Chief tier/Alpha dialogues under cold-truce trade unless a server opts into strict siege trade lockout.
 - Updated the summoned Werewolf Merchant (`MerchantRole.BROTHER`) to adapt dialogue address and tone across Werewolves (kin, plus dedicated Alpha Werewolf lines regardless of current form), Silver-Oath Hunters (wary truce, plus Grand Silver Inquisitor greeting), and ordinary Humans (traveler), and expanded its trade draw to 12 slots (+ up to 2 explorer maps) covering Wolf Fangs, Silverhide, Lunar Quench Dust, Silver Repair Kits, and wilderness catalysts/rations with non-arbitrageable rates.
@@ -23,7 +30,7 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.4-neofo
 
 - Unlock Seismic Howl for 3 skill points in the K menu. While transformed, press Y or use the nine-sector Left Alt wheel to repel nearby players and creatures. Wolf, werewolf and beast forms have distinct voices, ranges and knockback strengths.
 - Choose Moonlit (default) or Classic transformation sounds in the client config. Both are built in. Updated the Silver-Oath forge textures and both altar inventory models.
-- Enhanced Seismic Howl adds form-specific lunar sigils and expanding sound waves. Enhanced combat animations include a new howl pose.
+- Enhanced Seismic Howl adds a low pressure wave and scattered debris that vary by form. Enhanced combat animations include a new howl pose.
 - Servers can add entity IDs to `alphaFearImmuneEntities` to exempt them from Alpha intimidation. Updated the badge tooltip and name colors for the badge, forge and common supplies.
 - Removed the Tier 3 Silverhide full-moon Speed/Strength buff (keeping permanent Weakness & Poison immunity), added a parabolic throw flight delay (`5–15` ticks with luminous orb & comet trail) before Silver Snare deploys on the ground, tightened overly long Hunter guide/skill texts and English UI bounds, lowered permanent reputation trade discounts to `-5% / -10% / -15%` (Villagers) and `-5% / -12% / -20%` (Moonwardens, Emerald-only with `floor` rounding to eliminate barter loops), and added tiered werewolf dialogues for both Moonwardens (human-disguise greetings & high-tier combat callouts) and Tribe Chiefs with 5 variants each for every Alpha-defeated tier.
 
@@ -85,7 +92,8 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.4-neofo
 
 - The three realm trials unlock at levels 5, 10, and 15. A sky orb summons 4–7 foes per wave at 10, 30, and 60 seconds, with the Timbergray Stalker, Blazefang Ravager, or Silver-Oath Moonwarden Captain in the third wave. Nether and End foes have increased health, and Hunters can reinforce End waves. Companions can join. First clears award +1/+1, +2/+1, and +3/+2 Skill Points and Skill-tree Points; cleared realm trials can be replayed with no extra point rewards.
 - The K progression screen shows your title, and its interactive guide shows the trial order and altar offerings. Enhanced visuals give the Alpha Trial its own larger sky orb. The Alpha Trial requires level 15 and all three realm clears. Players with a previous Alpha victory keep the Alpha title and can replay the Alpha Trial at level 15.
-- All four Modern models use keyframed transformations. Resource-pack overrides reload with **F3+T**. Set `effects.transformAnimationStyle` to `"classic"` for third-person elastic scaling and instant first-person arm changes. Dynamic first-person transitions animate the growth and retraction of fur and claws.
+- Open **Werewolf Progression → Skins → Motion & Effects** to choose Cinematic, Dynamic or Classic. Preview all 12 directions, pause, replay, rotate the model or scrub the timeline. Saving local settings leaves your pending skin selection alone.
+- New configurations use Cinematic and automatic third person. Press the perspective key (default F5) to leave early or choose Keep view to disable automatic switching. Existing preferences are preserved.
 - Each realm trial has an advancement. The Last Alpha requires defeating Alpha and reaching werewolf level 20.
 
 ## v1.6.0
@@ -118,7 +126,7 @@ Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.4-neofo
 - Tribe chiefs sell Hunter Watchtower Explorer Maps, Silver-Oath Moonwardens sell Werewolf Tribe Explorer Maps, and summoned Werewolf Brothers can sell both. Pay 14 Emeralds and a Compass for a map in the Overworld when the destination can be located. [Merchant trades](docs/COMPANION-TABLES.md#merchant-trades)
 - Five advancements cover a first active skill, discovering each faction's structure, wearing a complete Silverhide set, and trading with either settlement leader. The Silver-Oath Crossbow now unlocks in the recipe book.
 - Moonblood Surge plays one loud howl from eye height with a 64-block broadcast range. Its heartbeat still plays.
-- With Curios installed, a Charm slot grants the Alpha Werewolf Badge's hotbar effects. It gives 10 base werewolf XP per minute and protects against fatal damage while transformed. Revival consumes the badge from its slot according to `preserveAlphaBadgeOnRevival`.
+- With Curios installed, a Charm slot grants the Alpha Werewolf Badge's hotbar effects. It gives 5 werewolf XP per minute by default and protects against fatal damage while transformed. Revival consumes the badge from its slot according to `preserveAlphaBadgeOnRevival`.
 - With JEI installed, look up the uses of either Moon Oath altar for both rituals. The two potion brews and the Alpha Werewolf Badge's crafting layout also appear in their respective categories.
 
 ## Earlier updates

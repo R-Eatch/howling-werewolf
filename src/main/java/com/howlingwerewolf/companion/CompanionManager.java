@@ -304,7 +304,7 @@ public final class CompanionManager {
             if (record.modernSkin.equals(skin)) return;
             record.modernSkin = skin;
         } else {
-            boolean valid = java.util.Arrays.stream(WerewolfSkin.values()).anyMatch(coat -> ("howlingwerewolf:" + coat.getId()).equals(skin));
+            boolean valid = WerewolfSkin.CATALOG.stream().anyMatch(coat -> coat.skinId().equals(skin));
             if (!valid) return;
             if (record.classicSkin.equals(skin)) return;
             record.classicSkin = skin;
@@ -517,7 +517,7 @@ public final class CompanionManager {
         if (HWConfig.npcModelSet() == WerewolfModelSet.MODERN) {
             for (ModernSkin skin : ModernSkin.values()) addSkin(skins, skin.skinId());
         } else {
-            for (WerewolfSkin skin : WerewolfSkin.values()) addSkin(skins, "howlingwerewolf:" + skin.getId());
+            for (WerewolfSkin skin : WerewolfSkin.CATALOG) addSkin(skins, skin.skinId());
         }
         tag.put("Skins", skins);
         ListTag entries = new ListTag();

@@ -125,26 +125,19 @@ public final class SnareTargeting {
 
     /** Authoritative server validation: clamps distance & obstacle collisions so spoofed packets cannot cheat. */
     public static Vec3 resolveServerTarget(Player player, @Nullable Vec3 requested) {
-        if (requested != null
-                && Double.isFinite(requested.x) && Double.isFinite(requested.y) && Double.isFinite(requested.z)) {
-            Vec3 delta = requested.subtract(player.position());
-            double clampedY = Mth.clamp(delta.y, -MAX_DROP, MAX_RISE);
-            Vec3 vertClamped = new Vec3(delta.x, clampedY, delta.z);
-            double maxDist = MAX_RANGE + 2.0D;
-            Vec3 clamped = vertClamped.lengthSqr() > maxDist * maxDist
-                    ? player.position().add(vertClamped.normalize().scale(MAX_RANGE))
-                    : player.position().add(vertClamped);
-            Preview prev = preview(player, clamped);
-            if (prev.reachable()) return clamped;
-            if (prev.blockedAt() != null) return prev.blockedAt();
+        Vec3 target = requested;
+        if (target == null || !Double.isFinite(target.x) || !Double.isFinite(target.y) || !Double.isFinite(target.z)) {
+            target = aim(player);
+            if (target == null) target = player.getEyePosition().add(player.getLookAngle().scale(MAX_RANGE));
         }
-        Vec3 aimed = aim(player);
-        if (aimed != null) return aimed;
-        Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getLookAngle().scale(MAX_RANGE));
-        HitResult hit = player.level().clip(new ClipContext(eye, end,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        // A cast without client coordinates must pass the same checks as a targeted cast.
+        Vec3 delta = target.subtract(player.position());
+        Vec3 offset = new Vec3(delta.x, Mth.clamp(delta.y, -MAX_DROP, MAX_RISE), delta.z);
+        double maxDist = MAX_RANGE + 2.0D;
+        Vec3 clamped = player.position().add(offset.lengthSqr() > maxDist * maxDist
+                ? offset.normalize().scale(MAX_RANGE) : offset);
+        Preview path = preview(player, clamped);
+        return path.blockedAt() != null ? path.blockedAt() : clamped;
     }
 
     @Nullable

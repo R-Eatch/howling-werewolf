@@ -45,7 +45,7 @@ public final class TribeWerewolfEntity extends PathfinderMob implements Werewolf
         super(type, level);
         xpReward = 5;
         setPersistenceRequired();
-        NpcAppearanceData.initialize(this, APPEARANCE, false);
+        NpcAppearanceData.initialize(this, APPEARANCE, true);
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
         setPathfindingMalus(PathType.TRAPDOOR, -1.0F);
     }

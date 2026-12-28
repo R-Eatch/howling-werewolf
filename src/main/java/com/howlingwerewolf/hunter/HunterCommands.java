@@ -394,9 +394,10 @@ public final class HunterCommands {
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-8, -3, -8), origin.offset(8, 3, 8))) {
-            if (player.serverLevel().getBlockEntity(pos) instanceof SilverForgeBlockEntity) {
+            if (player.serverLevel().getBlockEntity(pos) instanceof SilverForgeBlockEntity candidate
+                    && !candidate.isTrialActive()) {
                 double d = pos.distSqr(origin);
-                if (d < bestDist) {
+                if (d <= 64.0D && d < bestDist) {
                     bestDist = d;
                     best = pos.immutable();
                 }

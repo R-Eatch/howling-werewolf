@@ -530,6 +530,11 @@ public final class HunterAbilityService {
             Iterator<PendingSnareThrow> thrIt = PENDING_SNARE_THROWS.iterator();
             while (thrIt.hasNext()) {
                 PendingSnareThrow thr = thrIt.next();
+                ServerPlayer caster = thr.level.getServer().getPlayerList().getPlayer(thr.casterId);
+                if (!HunterApi.canParticipate(caster) || caster.level() != thr.level || !HunterApi.isHunter(caster)) {
+                    thrIt.remove();
+                    continue;
+                }
                 long now = thr.level.getGameTime();
                 long elapsed = now - thr.launchTick;
                 if (elapsed >= thr.flightTicks) {

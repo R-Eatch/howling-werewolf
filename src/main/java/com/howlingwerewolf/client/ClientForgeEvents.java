@@ -77,6 +77,7 @@ public final class ClientForgeEvents {
         ClientInstinct.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
+            com.howlingwerewolf.content.AlphaWerewolfBadgeItem.setClientXpRate("");
             lastClientDimension = null;
             dimensionResyncTicks = -1;
             secondDimensionResyncTicks = -1;

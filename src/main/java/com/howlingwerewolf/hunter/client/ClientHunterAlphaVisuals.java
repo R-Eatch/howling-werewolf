@@ -396,7 +396,7 @@ public final class ClientHunterAlphaVisuals {
             case ALPHA_TRIAL_VICTORY -> {
                 for (int i = 0; i < 44; i++) {
                     double a = TAU * i / 44.0D;
-                    Vec3 rim = radial(center, RADIUS, a, 0.4D + (i % 4) * 0.5D);
+                    Vec3 rim = radial(center, p.radius(), a, 0.4D + (i % 4) * 0.5D);
                     level.addParticle(i % 2 == 0 ? ParticleTypes.END_ROD : VICTORY_GOLD.dust,
                             rim.x, rim.y, rim.z, 0.0D, 0.18D + (i % 3) * 0.05D, 0.0D);
                 }
@@ -712,13 +712,13 @@ public final class ClientHunterAlphaVisuals {
                 }
                 ring(layers.glow(), pos, tangent, UP, r * 0.85D, 0.12D * f, pal.light, f * 0.90D, 28);
             }
-            case ALPHA_TRIAL_VICTORY -> drawVictoryFinale(vp, cam, layers, center, focus, age, dur, timeSec, gpu);
+            case ALPHA_TRIAL_VICTORY -> drawVictoryFinale(vp, cam, layers, center, focus, p.radius(), age, dur, timeSec, gpu);
             default -> {}
         }
     }
 
     private static void drawVictoryFinale(Matrix4f vp, Vec3 cam, Layers layers, Vec3 center, Vec3 focus,
-                                          double age, int dur, double timeSec, boolean gpu) {
+                                          double radius, double age, int dur, double timeSec, boolean gpu) {
         double f = fade(age, dur);
         double bloom = ease(age / 24.0D);
         double rise = ease(age / 54.0D);
@@ -745,10 +745,10 @@ public final class ClientHunterAlphaVisuals {
             }
         }
 
-        // Expanding 20m Barrier Liberation Wave
+        // Expand the victory wave from the actual trial barrier.
         if (age < 38.0D) {
             double wf = fade(age, 38.0D);
-            double wRad = 1.4D + (RADIUS - 0.5D) * ease(age / 30.0D);
+            double wRad = 1.4D + (radius - 0.5D) * ease(age / 30.0D);
             ring(layers.aura(), center.add(0.0D, 0.16D, 0.0D), wRad, 0.85D * wf, VICTORY_GOLD.color, wf * 0.45D);
             ring(layers.glow(), center.add(0.0D, 0.22D, 0.0D), wRad, 0.20D * wf, VICTORY_GOLD.light, wf * 0.90D);
         }
@@ -757,7 +757,7 @@ public final class ClientHunterAlphaVisuals {
         drawHunterCrossBladeRelic(layers, apex, 1.8D + 1.8D * bloom, age * 1.3D, f * 0.92D, VICTORY_GOLD.color, SILVER_IGNITE.light);
         for (int i = 0; i < 84; i++) {
             double rising = ease((age - (i % 13)) / 72.0D);
-            Vec3 pt = radial(center, (i % 2 == 0 ? RADIUS : 3.5D + (i % 7) * 2.1D) + rising * 0.8D,
+            Vec3 pt = radial(center, (i % 2 == 0 ? radius : 3.5D + (i % 7) * 2.1D) + rising * 0.8D,
                     TAU * i / 84.0D + rising * 0.35D, 0.4D + (i % 6) * 0.45D + rising * (5.0D + i % 10));
             double rem = fade(age + (i % 17), 90.0D);
             int lCol = i % 3 == 0 ? 0xFFFFFF : (i % 3 == 1 ? SILVER_IGNITE.light : VICTORY_GOLD.color);

@@ -5,6 +5,7 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -18,7 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Temporary fur and curved claws mapped to the arm and claw regions of the selected coat atlas. */
-final class FirstPersonFurMesh {
+public final class FirstPersonFurMesh {
     private static final int BAND_COUNT = 3;
     private static final int TUFT_COUNT = 7;
     private static final int CLAW_COUNT = 4;
@@ -88,6 +89,57 @@ final class FirstPersonFurMesh {
         for (int i = 0; i < claws.length; i++) claws[i] = baked.getChild("claw" + i);
     }
 
+    /** Third-person growth advances from the leading wrist up the arm, independent of Dynamic playback. */
+    public static void grow(PoseStack pose, VertexConsumer coat, int light, WerewolfModelSet model,
+                            boolean slim, boolean right, float age, PlayerModel<?> human, float plant, float arm, float leg) {
+        if (arm > 0) {
+            pose.pushPose();
+            try {
+                (right ? human.rightArm : human.leftArm).translateAndRotate(pose);
+                growLimb(pose, coat, light, model, slim, right, age, arm, false, plant);
+            } finally {
+                pose.popPose();
+            }
+        }
+        if (leg > 0 && age > 12) {
+            pose.pushPose();
+            try {
+                (right ? human.rightLeg : human.leftLeg).translateAndRotate(pose);
+                // Move the wide arm mesh's offset shoulder to the center of the calf.
+                pose.translate((right ? 1 : -1) / 16F, 2 / 16F, 0);
+                growLimb(pose, coat, light, model, false, right, age - 3, leg, true, 0);
+            } finally {
+                pose.popPose();
+            }
+        }
+    }
+
+    private static void growLimb(PoseStack pose, VertexConsumer coat, int light, WerewolfModelSet model,
+                                 boolean slim, boolean right, float age, float opacity, boolean calf, float plant) {
+        var shape = new Shape(model, WerewolfForm.WEREWOLF, slim, right);
+        var mesh = MESHES.computeIfAbsent(shape, FirstPersonFurMesh::new);
+        float tick = right ? age : age - 7;
+        for (int i = 0; i < BAND_COUNT; i++) {
+            float length = FormTransitionRoute.smooth((tick - 9 - (2 - i) * 6) / 9);
+            if (length <= 0) continue;
+            pose.pushPose();
+            pose.translate(0, (1 - length) * 0.25F, 0);
+            drawPart(mesh.bands[i], pose, coat, light, 1, length, 1, 0, opacity);
+            pose.popPose();
+        }
+        for (int i = 0; i < TUFT_COUNT; i++) {
+            float bristle = FormTransitionRoute.smooth((tick - 27 + 2 * i) / 7);
+            drawPart(mesh.tufts[i], pose, coat, light, bristle, bristle, bristle * 1.3F, 0, opacity);
+        }
+        if (calf) return;
+        for (int i = 0; i < CLAW_COUNT; i++) {
+            float blade = FormTransitionRoute.smooth((tick - 12 - i) / 10);
+            // Splay the fingertips forward as the palms bear weight instead of driving them into the floor.
+            drawPart(mesh.claws[i], pose, coat, light, blade, blade * (1.16F - 0.44F * plant), blade,
+                    0.44F * blade - 1.86F * plant, opacity);
+        }
+    }
+
     static void draw(PoseStack pose, VertexConsumer coat, int light, FirstPersonTransformAnimator.Frame frame,
                      WerewolfModelSet model, boolean slim, boolean right) {
         var shape = new Shape(model, frame.coatForm(), slim, right);
@@ -111,11 +163,17 @@ final class FirstPersonFurMesh {
 
     private static void drawPart(ModelPart part, PoseStack pose, VertexConsumer coat, int light,
                                  float x, float y, float z, float pitch) {
+        drawPart(part, pose, coat, light, x, y, z, pitch, 1);
+    }
+
+    private static void drawPart(ModelPart part, PoseStack pose, VertexConsumer coat, int light,
+                                 float x, float y, float z, float pitch, float opacity) {
         part.resetPose();
         part.xScale = x;
         part.yScale = y;
         part.zScale = z;
         part.xRot += pitch;
-        if (FirstPersonTransformAnimator.validScale(part)) part.render(pose, coat, light, OverlayTexture.NO_OVERLAY);
+        if (FirstPersonTransformAnimator.validScale(part)) part.render(pose, coat, light,
+                OverlayTexture.NO_OVERLAY, 0xFFFFFF | (Math.round(255 * opacity) << 24));
     }
 }

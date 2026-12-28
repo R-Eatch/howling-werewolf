@@ -65,6 +65,9 @@ final class WerewolfUnitTests {
         directedTransitions();
         presentationTiming();
         FormTransitionPoseTests.run();
+        FormTransitionPoseTests.cinematicTimeline();
+        com.howlingwerewolf.client.SolidMorphTests.run();
+        com.howlingwerewolf.entity.CoatTests.assets();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
         trialMusicSelection();
         trialMusicFades();
@@ -85,8 +88,10 @@ final class WerewolfUnitTests {
         seismicHowl();
         com.howlingwerewolf.hunter.HunterUnitTests.run();
         com.howlingwerewolf.PresentationConfigTests.run();
+        com.howlingwerewolf.PresentationConfigTests.fittingRoom();
+        com.howlingwerewolf.PresentationConfigTests.badgeExperience();
         com.howlingwerewolf.PresentationConfigTests.cues();
-        System.out.println("34 werewolf + hunter unit checks passed");
+        System.out.println("40 werewolf + hunter unit checks passed");
     }
 
     private static void combatAnimationChoreography() {
@@ -191,12 +196,15 @@ final class WerewolfUnitTests {
         tag.remove("SeismicHowlCooldownEnd");
         saved.deserializeNBT(tag);
         equal(0L, saved.getSeismicHowlCooldownEnd(), "Older saves default to ready");
-        double previousRadius = 0, previousForce = 0;
+        equal(400, com.howlingwerewolf.ability.SeismicHowlAbility.COOLDOWN, "Base howl cooldown");
+        double[] radii = {5.0, 6.0, 8.0};
+        double[] strengths = {0.85, 1.15, 1.55};
+        int index = 0;
         for (var form : List.of(WerewolfForm.QUADRUPED, WerewolfForm.WEREWOLF, WerewolfForm.BEAST)) {
             var pulse = com.howlingwerewolf.ability.SeismicHowlAbility.pulse(form);
-            equal(true, pulse.radius() > previousRadius && pulse.strength() > previousForce, "Howl scaling " + form);
-            previousRadius = pulse.radius();
-            previousForce = pulse.strength();
+            equal(radii[index], pulse.radius(), "Howl radius " + form);
+            equal(strengths[index], pulse.strength(), "Howl strength " + form);
+            index++;
         }
         for (int i = 0; i < 9; i++) {
             float angle = com.howlingwerewolf.client.wheel.SkillWheelMath.sectorCenterAngle(i, 9);
@@ -772,7 +780,8 @@ final class WerewolfUnitTests {
                             case HUMAN_TO_QUADRUPED, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> quad;
                             default -> null;
                         };
-                        var mode = !dynamic ? ClipMode.NONE : switch (route) {
+                        var mode = style == TransformAnimationStyle.CINEMATIC ? ClipMode.CINEMATIC
+                                : !dynamic ? ClipMode.NONE : switch (route) {
                             case HUMAN_TO_WEREWOLF, HUMAN_TO_BEAST, HUMAN_TO_QUADRUPED -> ClipMode.FULL;
                             case WEREWOLF_TO_HUMAN -> overlay ? ClipMode.REVERSE : ClipMode.NONE;
                             case WEREWOLF_TO_BEAST, QUADRUPED_TO_BEAST, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> ClipMode.MOTION;
@@ -787,6 +796,20 @@ final class WerewolfUnitTests {
                                 });
                         float expectedDuration = switch (mode) {
                             case NONE -> procedural;
+                            case CINEMATIC -> switch (route) {
+                                case HUMAN_TO_WEREWOLF -> 180;
+                                case HUMAN_TO_BEAST -> 194;
+                                case HUMAN_TO_QUADRUPED -> 128;
+                                case WEREWOLF_TO_HUMAN -> 116;
+                                case WEREWOLF_TO_BEAST -> 144;
+                                case WEREWOLF_TO_QUADRUPED -> 84;
+                                case BEAST_TO_HUMAN -> 134;
+                                case BEAST_TO_WEREWOLF -> 108;
+                                case BEAST_TO_QUADRUPED -> 104;
+                                case QUADRUPED_TO_HUMAN -> 108;
+                                case QUADRUPED_TO_WEREWOLF -> 100;
+                                case QUADRUPED_TO_BEAST -> 126;
+                            };
                             case REVERSE -> 37.5F;
                             case FULL -> switch (route.to()) {
                                 case WEREWOLF -> overlay ? 37.5F : 52.5F;
@@ -830,6 +853,10 @@ final class WerewolfUnitTests {
                         if (mode == ClipMode.MOTION) motionHandoff(plan, start, label);
                         var missing = ClientFormPresentation.plan(route, modelSet, overlay, style, (form, playerOverlay) -> null);
                         equal(null, missing.clip(), label + " missing clip");
+                        if (mode == ClipMode.CINEMATIC) {
+                            equal(plan, missing, label + " independent of the Dynamic resource pack");
+                            continue;
+                        }
                         equal(ClipMode.NONE, missing.mode(), label + " missing clip falls back to procedural");
                         close(0, missing.clipStart(), label + " fallback starts immediately");
                         close(procedural, missing.duration(), label + " fallback duration");

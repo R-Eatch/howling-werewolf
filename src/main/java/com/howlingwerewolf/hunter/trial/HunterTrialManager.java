@@ -166,7 +166,8 @@ public final class HunterTrialManager {
         if (anvil == null || !(anvil.getLevel() instanceof ServerLevel level)) return;
         UUID ownerId = anvil.getTrialOwner();
         ActiveTrial active = ownerId == null ? null : ACTIVE.get(ownerId);
-        if (active == null || active.level != level || !active.center.equals(anvil.getBlockPos())) {
+        if (active == null || active.level != level || active.type != anvil.getActiveContract()
+                || !active.center.equals(anvil.getBlockPos())) {
             anvil.resetTrial();
         }
     }
@@ -256,6 +257,10 @@ public final class HunterTrialManager {
                 reject(player, "message.howlingwerewolf.hunter.trial.cooldown", remaining);
                 return false;
             }
+            if (anvil.getPlacedContract() != trial || anvil.hasAlphaOfferings()) {
+                reject(player, "message.howlingwerewolf.hunter.trial.requires_anvil");
+                return false;
+            }
             anvil.consumeContractForTrial();
         }
 
@@ -286,7 +291,7 @@ public final class HunterTrialManager {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void applyContractBossNaturalDr(LivingDamageEvent.Pre event) {
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide) return;
+        if (target.level().isClientSide || !target.getTags().contains(TRIAL_MOB_TAG)) return;
         float dr = target.getPersistentData().getFloat(CONTRACT_BOSS_DR_TAG);
         if (dr <= 0.0F || event.getNewDamage() <= 0.0F) return;
         if (event.getSource().is(DamageTypes.GENERIC_KILL)) return;
@@ -377,7 +382,7 @@ public final class HunterTrialManager {
         }
         if (!trial.level.getBlockState(trial.center).is(HunterBlocks.SILVER_FORGE_ANVIL.get())
                 || !(trial.level.getBlockEntity(trial.center) instanceof SilverForgeBlockEntity anvil)
-                || !anvil.isContractTrialActive()
+                || !anvil.isContractTrialActive() || anvil.getActiveContract() != trial.type
                 || !trial.ownerId.equals(anvil.getTrialOwner())) {
             cleanupTrial(trial, owner, true, true);
             return false;

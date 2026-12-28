@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.8.3. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.8.5. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md)
 
@@ -142,7 +142,7 @@ Each companion then rests for two Minecraft days (48000 game ticks), early recal
 ## Looks and address
 
 - **Name**: up to 32 characters; leave it blank for the coat's name.
-- **Coat**: one click previews it on the Appearance tab, then apply. Classic has four, Modern has nine, and each model family remembers its own choice. The world setting `gameplay.npcModelSet` decides which model companions use.
+- **Coat**: one click previews it on the Appearance tab, then apply. Both families have nine coats. A merchant starts with a matching pair when recruited. Each family remembers later changes independently. The world setting `gameplay.npcModelSet` decides which model companions use.
 - **Address**: set how your companions address you on the Pack tab, up to 16 characters, for all of yours. Default restores “my Alpha” (“主人” in Chinese).
 
 ## Window and keys

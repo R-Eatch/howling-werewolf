@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
+import com.howlingwerewolf.WerewolfSkin;
 import net.minecraft.util.GsonHelper;
 
 import java.io.IOException;
@@ -100,6 +101,18 @@ public final class WerewolfSkinTemplate {
                 }
             }
             throw new IOException("Missing Modern template texture");
+        }
+        if (modelSet == WerewolfModelSet.CLASSIC && (name.endsWith(".png") || name.endsWith(".bbmodel"))) {
+            WerewolfSkin coat = WerewolfSkin.byId(skinId);
+            String file = name.substring(name.lastIndexOf('/') + 1).replace(".bbmodel", ".png");
+            if (file.equals("quadruped.png")) file = "quadruped_werewolf.png";
+            byte[] texture = resource("/assets/howlingwerewolf/" + coat.textureFolder() + file);
+            if (name.endsWith(".png")) return texture;
+            JsonObject model = GsonHelper.parse(new String(resource("/howlingwerewolf_skin_template/" + name),
+                    StandardCharsets.UTF_8));
+            model.getAsJsonArray("textures").get(0).getAsJsonObject().addProperty("source",
+                    "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(texture));
+            return model.toString().getBytes(StandardCharsets.UTF_8);
         }
         byte[] data = resource("/howlingwerewolf_skin_template/" + name);
         if (name.endsWith("custom.json")) {

@@ -1,6 +1,5 @@
 package com.howlingwerewolf.entity;
 
-import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
@@ -11,10 +10,10 @@ public interface WerewolfNpcAppearance {
     WerewolfModelSet getNpcModelSet();
     ModernSkin getNpcCoat();
     WerewolfForm getNpcForm();
-    default WerewolfSkin getNpcClassicCoat() { return WerewolfSkin.ADRIAN; }
+    default WerewolfSkin getNpcClassicCoat() { return WerewolfSkin.fromModern(getNpcCoat()); }
 
     default String getNpcSkinId() {
         return getNpcModelSet() == WerewolfModelSet.MODERN ? getNpcCoat().skinId()
-                : HowlingWerewolf.MOD_ID + ":" + getNpcClassicCoat().getId();
+                : getNpcClassicCoat().skinId();
     }
 }

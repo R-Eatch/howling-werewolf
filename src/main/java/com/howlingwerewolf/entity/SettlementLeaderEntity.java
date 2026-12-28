@@ -80,7 +80,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         super(type, level);
         xpReward = isWarden() ? 16 : 10;
         setPersistenceRequired();
-        NpcAppearanceData.initialize(this, APPEARANCE, false);
+        NpcAppearanceData.initialize(this, APPEARANCE, !isWarden());
         setCustomName(Component.translatable(type.getDescriptionId()));
         setCustomNameVisible(true);
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);

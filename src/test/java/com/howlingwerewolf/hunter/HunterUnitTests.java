@@ -823,6 +823,12 @@ public final class HunterUnitTests {
                 throw new AssertionError("Tier " + t + " crossbow scaling mismatch");
             }
         }
+        if (com.howlingwerewolf.hunter.trial.HunterTrialManager.ACTIVATION_TICKS != 60
+                || HunterTrialType.FOREST_PURGE.arenaRadius() != 18.0D
+                || HunterTrialType.TRIBE_CRACKDOWN.arenaRadius() != 20.0D
+                || HunterTrialType.MOON_RECKONING.arenaRadius() != 22.0D) {
+            throw new AssertionError("Contract activation and arena radius mismatch");
+        }
         // 3. Tier II & III Contract Boss natural damage reduction (HP unchanged).
         if (Math.abs(com.howlingwerewolf.hunter.trial.HunterTrialManager.contractBossNaturalDr(HunterTrialType.FOREST_PURGE) - 0.0F) > 1e-5F
                 || Math.abs(com.howlingwerewolf.hunter.trial.HunterTrialManager.contractBossNaturalDr(HunterTrialType.TRIBE_CRACKDOWN) - 0.20F) > 1e-5F
