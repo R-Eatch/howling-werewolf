@@ -3,6 +3,7 @@ package com.howlingwerewolf.client.wheel;
 
 import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfAbility;
+import com.howlingwerewolf.ability.SeismicHowlAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.ability.ScentTracking;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -43,7 +44,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Live HUD Skill Wheel controller for both Werewolves (8-sector Lunar Eclipse Compass + clickable Night Vision pill)
+ * Live HUD Skill Wheel controller for both Werewolves (9-sector Lunar Eclipse Compass + clickable Night Vision pill)
  * and Silver-Oath Hunters (3-sector Silver Astrolabe Triad).
  *
  * <p>Runs directly as a non-pausing HUD overlay so players retain full WASD movement in combat while raw mouse
@@ -76,7 +77,8 @@ public final class ClientSkillWheel {
     private static float openAnim;
     private static float needleAngle = SkillWheelMath.TOP_ANGLE;
     private static float needleExtend;
-    private static final float[] HOVER_SPRINGS = new float[8];
+    private static final int WOLF_SECTORS = 9;
+    private static final float[] HOVER_SPRINGS = new float[WOLF_SECTORS];
 
     private static Faction confirmFaction = Faction.NONE;
     private static int confirmIndex = -1;
@@ -380,7 +382,7 @@ public final class ClientSkillWheel {
 
     private static int sectorCount(Faction faction) {
         return switch (faction) {
-            case WEREWOLF -> 8;
+            case WEREWOLF -> WOLF_SECTORS;
             case HUNTER -> 3;
             case NONE -> 0;
         };
@@ -438,7 +440,7 @@ public final class ClientSkillWheel {
         boolean transformed = data.isTransformed();
         boolean noCd = data.isNoCooldown();
 
-        List<SkillWheelEntry> list = new ArrayList<>(8);
+        List<SkillWheelEntry> list = new ArrayList<>(WOLF_SECTORS);
 
         // 0 — 12:00: Transform / Revert
         list.add(new SkillWheelEntry(
@@ -578,6 +580,21 @@ public final class ClientSkillWheel {
                 () -> ModNetwork.CHANNEL.sendToServer(new ToggleQuadrupedModePacket())
         ));
 
+        boolean howlUnlocked = data.hasAbility(WerewolfAbility.SEISMIC_HOWL);
+        long howlRem = noCd ? 0L : Math.max(0L, data.getSeismicHowlCooldownEnd() - now);
+        int howlSec = (int) ((howlRem + 19L) / 20L);
+        list.add(new SkillWheelEntry(
+                "seismic_howl",
+                Component.translatable(WerewolfAbility.SEISMIC_HOWL.translationKey()),
+                Component.translatable("wheel.howlingwerewolf.sub.seismic_howl"),
+                statusForWolfAbility(howlUnlocked, transformed, howlSec, false),
+                new ItemStack(Items.GOAT_HORN),
+                0xFFB9D9FF,
+                howlUnlocked, howlUnlocked && transformed, false,
+                howlSec, Mth.clamp((float) howlRem / SeismicHowlAbility.COOLDOWN, 0.0F, 1.0F),
+                0, 0.0F, 0, 0,
+                () -> ModNetwork.CHANNEL.sendToServer(new UseAbilityPacket(WerewolfAbility.SEISMIC_HOWL))
+        ));
         return list;
     }
 

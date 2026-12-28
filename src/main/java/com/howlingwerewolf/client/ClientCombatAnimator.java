@@ -95,7 +95,7 @@ public final class ClientCombatAnimator {
             return new SkillVisualPacket(packet.casterId(), packet.gameTick(),
                     new ClawStrike(strike.targetId(), strike.center(), strike.heading(), strike.form(), flags));
         }
-        WerewolfCombatMotion motion = null;
+        WerewolfCombatMotion motion = packet.effect() instanceof SeismicHowl ? WerewolfCombatMotion.HOWL : null;
         if (packet.effect() instanceof BloodyBite) motion = WerewolfCombatMotion.BITE;
         else if (packet.effect() instanceof WolfSpiritSummon) motion = WerewolfCombatMotion.SPIRIT_CALL;
         else if (packet.effect() instanceof ScentWave) motion = WerewolfCombatMotion.SCENT;

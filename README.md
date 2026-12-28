@@ -6,12 +6,26 @@ This is the source of Howling Werewolf for **Minecraft 1.20.1**, branch `1.20.1-
 
 | | |
 |---|---|
-| Mod version | **1.8.2** |
+| Mod version | **1.8.4** |
 | Minecraft Java Edition | 1.20.1 |
 | Forge | 47.4.16 or later |
 | Java | 17 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.2-forge.jar`. Install the same version on the server and on every client (network protocol 44).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.4-forge.jar`. Install the same version on the server and on every client (network protocol 46).
+
+## v1.8.4
+
+- Rebalanced Hunter endgame weapons: lowered Tier 4 Sovereign Eclipse bonus Void damage to `+20%` vs Werewolves / `+10%` vs non-Werewolves (with Alpha Werewolf's 70% damage reduction and 10-tick frequency limit applying to Tier 4 Eclipse Void), tuned Tier 4 Silver Sword attack speed to `1.92`, and scaled Silver-Oath Crossbow damage multipliers to `1.00× / 1.10× / 1.22× / 1.35× / 1.55×` (keeping reload speeds unchanged).
+- Anchored Hunting Contract promotion trials (Tier I–III) to the **Silver-Oath Tempering Anvil**: place a Hunting Contract onto a Tempering Anvil at night to ignite a 3-second ward ritual around the anvil; destroying the anvil terminates the trial immediately. Added innate natural damage reduction to Tier II (`20%`) and Tier III (`30%`) Contract Bosses without inflating HP, split the Hunter Alpha Trial pack-summon dialogue so Alpha no longer addresses Hunters as "usurpers", and changed `enableTribeChiefSiegeBan` default to `false` (configVersion `3`) so Hunters can experience all Tribe Chief tier/Alpha dialogues under cold-truce trade unless a server opts into strict siege trade lockout.
+- Updated the summoned Werewolf Merchant (`MerchantRole.BROTHER`) to adapt dialogue address and tone across Werewolves (kin, plus dedicated Alpha Werewolf lines regardless of current form), Silver-Oath Hunters (wary truce, plus Grand Silver Inquisitor greeting), and ordinary Humans (traveler), and expanded its trade draw to 12 slots (+ up to 2 explorer maps) covering Wolf Fangs, Silverhide, Lunar Quench Dust, Silver Repair Kits, and wilderness catalysts/rations with non-arbitrageable rates.
+
+## v1.8.3
+
+- Unlock Seismic Howl for 3 skill points in the K menu. While transformed, press Y or use the nine-sector Left Alt wheel to repel nearby players and creatures. Wolf, werewolf and beast forms have distinct voices, ranges and knockback strengths.
+- Choose Moonlit (default) or Classic transformation sounds in the client config. Both are built in. Updated the Silver-Oath forge textures and both altar inventory models.
+- Enhanced Seismic Howl adds form-specific lunar sigils and expanding sound waves. Enhanced combat animations include a new howl pose.
+- Servers can add entity IDs to `alphaFearImmuneEntities` to exempt them from Alpha intimidation. Updated the badge tooltip and name colors for the badge, forge and common supplies.
+- Removed the Tier 3 Silverhide full-moon Speed/Strength buff (keeping permanent Weakness & Poison immunity), added a parabolic throw flight delay (`5–15` ticks with luminous orb & comet trail) before Silver Snare deploys on the ground, tightened overly long Hunter guide/skill texts and English UI bounds, lowered permanent reputation trade discounts to `-5% / -10% / -15%` (Villagers) and `-5% / -12% / -20%` (Moonwardens, Emerald-only with `floor` rounding to eliminate barter loops), and added tiered werewolf dialogues for both Moonwardens (human-disguise greetings & high-tier combat callouts) and Tribe Chiefs with 5 variants each for every Alpha-defeated tier.
 
 ## v1.8.2
 

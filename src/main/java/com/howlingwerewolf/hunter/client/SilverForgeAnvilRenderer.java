@@ -5,6 +5,7 @@ import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.forge.SilverForgeBlockEntity;
 import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import com.howlingwerewolf.hunter.trial.HunterTrialManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -37,7 +38,20 @@ public final class SilverForgeAnvilRenderer implements BlockEntityRenderer<Silve
             renderActivationCeremony(anvil, gameTime, poseStack, buffer, packedLight);
             return;
         }
+        if (anvil.getTrialPhase() == SilverForgeBlockEntity.PHASE_CONTRACT_ACTIVATION) {
+            renderContractActivationCeremony(anvil, gameTime, poseStack, buffer, packedLight);
+            return;
+        }
         if (anvil.isTrialActive()) return;
+
+        if (anvil.hasPlacedContract()) {
+            ItemStack contractStack = SilverForgeBlockEntity.contractStack(anvil.getPlacedContract());
+            if (!contractStack.isEmpty()) {
+                double y = 1.28D + Math.sin(gameTime * 0.09D) * 0.06D;
+                renderStack(contractStack, poseStack, buffer, packedLight, 0.5D, y, 0.5D, (float) (gameTime * 2.6D), 0.88F);
+            }
+            return;
+        }
 
         int cores = anvil.getPlacedCores();
         if (cores > 0) {
@@ -56,6 +70,24 @@ public final class SilverForgeAnvilRenderer implements BlockEntityRenderer<Silve
             double y = (cores > 0 ? 1.54D : 1.28D) + Math.sin(gameTime * 0.08D) * 0.07D;
             renderStack(badgeStack, poseStack, buffer, packedLight, 0.5D, y, 0.5D, (float) (gameTime * 2.4D), 0.85F);
         }
+    }
+
+    private void renderContractActivationCeremony(SilverForgeBlockEntity anvil, double gameTime,
+                                                  PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        double ticks = anvil.clientRitualAge(gameTime);
+        double total = HunterTrialManager.ACTIVATION_TICKS;
+        if (ticks >= total) return;
+        ItemStack contract = SilverForgeBlockEntity.contractStack(anvil.getActiveContract());
+        if (contract.isEmpty()) return;
+        double prog = Mth.clamp(ticks / Math.max(1.0D, total - 6.0D), 0.0D, 1.0D);
+        double ease = 1.0D - (1.0D - prog) * (1.0D - prog);
+        double y = 1.32D + ease * 3.10D;
+        float scale = 0.90F + (float) Math.sin(prog * Math.PI) * 0.28F;
+        if (ticks > total - 10.0D) {
+            scale *= (float) Mth.clamp((total - ticks) / 10.0D, 0.05D, 1.0D);
+        }
+        renderStack(contract, poseStack, buffer, packedLight, 0.5D, y, 0.5D,
+                (float) (ticks * (4.5D + prog * 16.0D)), scale);
     }
 
     private void renderActivationCeremony(SilverForgeBlockEntity anvil, double gameTime,

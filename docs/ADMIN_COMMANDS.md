@@ -2,7 +2,7 @@
 
 [简体中文](ADMIN_COMMANDS-zh.md)
 
-This guide applies to Howling Werewolf `1.8.2` for Minecraft 1.20.1 / Forge 47.4.16. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 44). Commands that change a player’s form also trigger the corresponding client animation.
+This guide applies to Howling Werewolf `1.8.4` for Minecraft 1.20.1 / Forge 47.4.16. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 46). Commands that change a player’s form also trigger the corresponding client animation.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ All players can run `/hw hunter status` for themselves. All other Hunter command
 | `/hw hunter resetcd [all\|siege\|trial\|skills] [target]` | Resets active cooldowns: all Hunter cooldowns (`all`, default), manual/village siege cooldowns (`siege`), shared Hunting Contract cooldown (`trial`), or active skill cooldowns (`skills`). |
 | `/hw hunter nocooldown [target] [state]` | Toggles or sets Hunter debug no-cooldown mode (`true`/`false`), clearing active skill, trial, and siege cooldowns when enabled. |
 | `/hw hunter startsiege [target]` | Forces a Village Wolf Siege at the target's position (bypasses manual cooldown and night checks). |
-| `/hw hunter starttrial <forest_purge\|tribe_crackdown\|moon_reckoning> [target]` | Forces the specified Hunting Contract promotion trial for the target. |
+| `/hw hunter starttrial <forest_purge\|tribe_crackdown\|moon_reckoning> [target]` | Starts the specified trial at the nearest idle Tempering Anvil within 8 blocks and 3 blocks vertically. If none is available, places an anvil two blocks ahead of the target if that space is empty. |
 | `/hw hunter setalpha [target] <true\|false>` | Grants the Tempering Anvil Alpha Trial victory flag (`true`, promoting to Tier 3 and unlocking Tier 4 weapons / Grand Silver Inquisitor title). Setting `false` is rejected (no manual demotion). |
 | `/hw hunter startalpha [target]` | Starts a debug Hunter Alpha Trial at a nearby Tempering Anvil (placing one in air 2 blocks ahead if needed). Leaves pre-existing offerings untouched. |
 | `/hw hunter givegear [target] <tier 0..4> <level 0..8>` | Gives a full set of Silver Sword, Hunter Crossbow, and 4 Silverhide Armor pieces at the specified tier and tempering level (armor caps at Tier 3). |

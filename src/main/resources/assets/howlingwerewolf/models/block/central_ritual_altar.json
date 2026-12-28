@@ -1,4 +1,5 @@
 {
+  "parent": "minecraft:block/block",
   "textures": {
     "side": "howlingwerewolf:block/central_ritual_altar_side",
     "top": "howlingwerewolf:block/central_ritual_altar_top",

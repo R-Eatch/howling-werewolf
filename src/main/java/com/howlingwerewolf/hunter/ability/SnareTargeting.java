@@ -78,20 +78,38 @@ public final class SnareTargeting {
         return landed;
     }
 
-    /** Computes a parabolic silver-snare throw arc from the player's eye/hand to {@code target}. */
-    public static Preview preview(Player player, Vec3 target) {
-        Vec3 start = player.getEyePosition().add(player.getLookAngle().scale(0.35D)).subtract(0, 0.18D, 0);
+    /** Consistent hand/eye release point shared by aim preview, 3D projectile visuals, and server throw arcs. */
+    public static Vec3 throwStart(Player player) {
+        return player.getEyePosition().add(player.getLookAngle().scale(0.35D)).subtract(0, 0.18D, 0);
+    }
+
+    /** Evaluates a point along the parabolic silver-snare throw arc at normalized progress {@code t} in [0, 1]. */
+    public static Vec3 arcPoint(Vec3 start, Vec3 target, double t) {
         Vec3 end = target.add(0, 0.18D, 0);
         double horizDist = Math.hypot(end.x - start.x, end.z - start.z);
         double arcHeight = Mth.clamp(0.75D + horizDist * 0.13D, 0.75D, 3.2D);
+        double clampedT = Mth.clamp(t, 0.0D, 1.0D);
+        double lift = 4.0D * arcHeight * clampedT * (1.0D - clampedT);
+        return start.lerp(end, clampedT).add(0, lift, 0);
+    }
+
+    /** Deterministic parabolic flight duration in server ticks (5..15 ticks = 0.25s..0.75s) based on throw distance. */
+    public static int flightTicks(Vec3 start, Vec3 target) {
+        double dist = start.distanceTo(target);
+        return Mth.clamp((int) Math.round(4.0D + dist * 0.62D), 5, 15);
+    }
+
+    /** Computes a parabolic silver-snare throw arc from the player's eye/hand to {@code target}. */
+    public static Preview preview(Player player, Vec3 target) {
+        Vec3 start = throwStart(player);
+        Vec3 end = target.add(0, 0.18D, 0);
 
         List<Vec3> pts = new ArrayList<>(ARC_STEPS + 1);
         Vec3 prev = start;
         pts.add(start);
         for (int i = 1; i <= ARC_STEPS; i++) {
             double t = (double) i / ARC_STEPS;
-            double lift = 4.0D * arcHeight * t * (1.0D - t);
-            Vec3 next = start.lerp(end, t).add(0, lift, 0);
+            Vec3 next = arcPoint(start, target, t);
             var clip = player.level().clip(new ClipContext(prev, next,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             if (clip.getType() == HitResult.Type.BLOCK) {
@@ -107,26 +125,19 @@ public final class SnareTargeting {
 
     /** Authoritative server validation: clamps distance & obstacle collisions so spoofed packets cannot cheat. */
     public static Vec3 resolveServerTarget(Player player, @Nullable Vec3 requested) {
-        if (requested != null
-                && Double.isFinite(requested.x) && Double.isFinite(requested.y) && Double.isFinite(requested.z)) {
-            Vec3 delta = requested.subtract(player.position());
-            double clampedY = Mth.clamp(delta.y, -MAX_DROP, MAX_RISE);
-            Vec3 vertClamped = new Vec3(delta.x, clampedY, delta.z);
-            double maxDist = MAX_RANGE + 2.0D;
-            Vec3 clamped = vertClamped.lengthSqr() > maxDist * maxDist
-                    ? player.position().add(vertClamped.normalize().scale(MAX_RANGE))
-                    : player.position().add(vertClamped);
-            Preview prev = preview(player, clamped);
-            if (prev.reachable()) return clamped;
-            if (prev.blockedAt() != null) return prev.blockedAt();
+        Vec3 target = requested;
+        if (target == null || !Double.isFinite(target.x) || !Double.isFinite(target.y) || !Double.isFinite(target.z)) {
+            target = aim(player);
+            if (target == null) target = player.getEyePosition().add(player.getLookAngle().scale(MAX_RANGE));
         }
-        Vec3 aimed = aim(player);
-        if (aimed != null) return aimed;
-        Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getLookAngle().scale(MAX_RANGE));
-        HitResult hit = player.level().clip(new ClipContext(eye, end,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        // A cast without client coordinates must pass the same checks as a targeted cast.
+        Vec3 delta = target.subtract(player.position());
+        Vec3 offset = new Vec3(delta.x, Mth.clamp(delta.y, -MAX_DROP, MAX_RISE), delta.z);
+        double maxDist = MAX_RANGE + 2.0D;
+        Vec3 clamped = player.position().add(offset.lengthSqr() > maxDist * maxDist
+                ? offset.normalize().scale(MAX_RANGE) : offset);
+        Preview path = preview(player, clamped);
+        return path.blockedAt() != null ? path.blockedAt() : clamped;
     }
 
     @Nullable

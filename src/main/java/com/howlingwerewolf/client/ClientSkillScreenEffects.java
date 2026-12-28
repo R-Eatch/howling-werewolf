@@ -41,6 +41,7 @@ final class ClientSkillScreenEffects {
     private static double viewFov = 70.0;
     private static Flash transform;
     private static Flash spirit;
+    private static Flash howlFlash;
     private static Flash landing;
     private static Flash trial;
 
@@ -49,7 +50,7 @@ final class ClientSkillScreenEffects {
         double fadeAt(double now) { return fade(age(now), duration); }
     }
 
-    static void reset() { transform = spirit = landing = trial = null; }
+    static void reset() { transform = spirit = howlFlash = landing = trial = null; }
 
     static void accept(Effect effect, long now, boolean local, Player viewer) {
         if (local && effect instanceof Transform change) {
@@ -59,6 +60,9 @@ final class ClientSkillScreenEffects {
                     heavy ? 0.20 : 0.14, heavy ? 1.15 : 0.55, 14);
         } else if (local && effect instanceof WolfSpiritSummon) {
             spirit = new Flash(now, 0x9BD9FF, 0.34, 0.20, 10);
+        } else if (local && effect instanceof SeismicHowl howl) {
+            boolean beast = howl.form() == WerewolfForm.BEAST;
+            howlFlash = new Flash(now, formLight(howl.form()), beast ? 0.13 : 0.09, beast ? 1.0 : 0.58, 10);
         } else if (local && effect instanceof PounceImpact impact) {
             boolean beast = impact.form() == WerewolfForm.BEAST;
             landing = new Flash(now, formLight(impact.form()), beast ? 0.18 : 0.10, beast ? 1.45 : 0.65, 9);
@@ -104,6 +108,7 @@ final class ClientSkillScreenEffects {
                 if (crash < 13) scale -= 0.043 * fade(crash, 13);
                 if (ClientPouncePose.inFlight(mc.player)) scale += 0.040 * fadeAtLanding(now);
                 if (spirit != null) scale += 0.039 * spirit.fadeAt(now);
+                if (howlFlash != null) scale -= 0.035 * howlFlash.fadeAt(now);
                 if (landing != null) scale -= 0.038 * landing.fadeAt(now);
             }
             if (transform != null) {
@@ -129,7 +134,8 @@ final class ClientSkillScreenEffects {
         if (!active(mc) || event.getCamera().getEntity() != mc.player) return;
         double now = mc.level.getGameTime() + event.getPartialTick();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
-        double shake = response(transform, now) + response(landing, now) + response(trial, now);
+        double shake = response(transform, now) + response(landing, now) + response(howlFlash, now)
+                + response(trial, now);
         double lift = transform == null ? 0 : -0.72 * transform.fadeAt(now);
         if (firstPerson) {
             double bite = ClientSkillVisuals.biteAge(now), burst = ClientSkillVisuals.burstAge(now);
@@ -196,6 +202,7 @@ final class ClientSkillScreenEffects {
         }
         feedFlash(transform, now);
         feedFlash(spirit, now);
+        feedFlash(howlFlash, now);
         feedFlash(landing, now);
         feedFlash(trial, now);
     }
@@ -240,7 +247,7 @@ final class ClientSkillScreenEffects {
         double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
         if (!surge && !exhausted && !(firstPerson && (crash < 16 || burst < 18 || (burstClimax >= 0 && burstClimax < 14) || bite < 6)) && !wind
                 && scent == null && !visible(transform, now) && !visible(spirit, now)
-                && !visible(landing, now) && !visible(trial, now)) return;
+                && !visible(howlFlash, now) && !visible(landing, now) && !visible(trial, now)) return;
 
         gui.flush();
         var buffers = mc.renderBuffers().bufferSource();
@@ -282,6 +289,7 @@ final class ClientSkillScreenEffects {
         if (wind) windLines(mesh, width, height, now, formLight(ClientFormPresentation.form(mc.player)));
         drawFlash(mesh, width, height, transform, now);
         drawFlash(mesh, width, height, spirit, now);
+        drawFlash(mesh, width, height, howlFlash, now);
         drawFlash(mesh, width, height, landing, now);
         drawFlash(mesh, width, height, trial, now);
         // The 1.20.1 NO_DEPTH_TEST shard leaves depth testing as it was after gui.flush().

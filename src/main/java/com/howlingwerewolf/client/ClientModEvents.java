@@ -54,6 +54,9 @@ public final class ClientModEvents {
     public static final KeyMapping MOONBLOOD_SURGE = new KeyMapping(
             "key.howlingwerewolf.moonblood_surge", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R,
             "key.categories.howlingwerewolf");
+    public static final KeyMapping SEISMIC_HOWL = new KeyMapping(
+            "key.howlingwerewolf.seismic_howl", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y,
+            "key.categories.howlingwerewolf");
     public static final KeyMapping OPEN_COMPANIONS = new KeyMapping(
             "key.howlingwerewolf.open_companions", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C,
             "key.categories.howlingwerewolf");
@@ -96,6 +99,7 @@ public final class ClientModEvents {
         event.register(POUNCE);
         event.register(SCENT_TRACKING);
         event.register(MOONBLOOD_SURGE);
+        event.register(SEISMIC_HOWL);
         event.register(OPEN_SKILL_WHEEL);
         event.register(OPEN_COMPANIONS);
         event.register(com.howlingwerewolf.hunter.client.HunterClientEvents.OPEN_HANDBOOK);

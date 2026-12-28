@@ -56,6 +56,7 @@ public final class WerewolfData {
     private long bloodyBiteCooldownEnd;
     private BloodyBiteWound bloodyBiteWound;
     private long pounceCooldownEnd;
+    private long seismicHowlCooldownEnd;
     private com.howlingwerewolf.ability.PounceAbility.Flight pounceFlight;
     private long scentTrackingCooldownEnd;
     private long scentTrackingExpireTime;
@@ -125,6 +126,7 @@ public final class WerewolfData {
         wolfSpiritCooldownEnd = 0L;
         bloodyBiteCooldownEnd = 0L;
         pounceCooldownEnd = 0L;
+        seismicHowlCooldownEnd = 0L;
         scentTrackingCooldownEnd = 0L;
         moonbloodSurgeCooldownEnd = 0L;
     }
@@ -146,6 +148,7 @@ public final class WerewolfData {
     public long getWolfSpiritExpireTime() { return wolfSpiritExpireTime; }
     public long getBloodyBiteCooldownEnd() { return bloodyBiteCooldownEnd; }
     public long getPounceCooldownEnd() { return pounceCooldownEnd; }
+    public long getSeismicHowlCooldownEnd() { return seismicHowlCooldownEnd; }
     public com.howlingwerewolf.ability.PounceAbility.Flight getPounceFlight() { return pounceFlight; }
     public long getScentTrackingCooldownEnd() { return scentTrackingCooldownEnd; }
     public long getScentTrackingExpireTime() { return scentTrackingExpireTime; }
@@ -217,6 +220,7 @@ public final class WerewolfData {
     public void setWolfSpiritExpireTime(long value) { wolfSpiritExpireTime = Math.max(0L, value); }
     public void setBloodyBiteCooldownEnd(long value) { bloodyBiteCooldownEnd = Math.max(0L, value); }
     public void setPounceCooldownEnd(long value) { pounceCooldownEnd = Math.max(0L, value); }
+    public void setSeismicHowlCooldownEnd(long value) { seismicHowlCooldownEnd = Math.max(0L, value); }
     public void setPounceFlight(com.howlingwerewolf.ability.PounceAbility.Flight flight) { pounceFlight = flight; }
     public void setScentTrackingCooldownEnd(long value) { scentTrackingCooldownEnd = Math.max(0L, value); }
     public void setScentTrackingExpireTime(long value) { scentTrackingExpireTime = Math.max(0L, value); }
@@ -381,6 +385,7 @@ public final class WerewolfData {
         wolfSpiritExpireTime = 0L;
         bloodyBiteCooldownEnd = 0L;
         pounceCooldownEnd = 0L;
+        seismicHowlCooldownEnd = 0L;
         pounceFlight = null;
         scentTrackingCooldownEnd = 0L;
         scentTrackingExpireTime = 0L;
@@ -410,6 +415,7 @@ public final class WerewolfData {
                 && bonusSkillPoints == 0 && bonusTreePoints == 0 && clawHotbarSlot == 1
                 && awakeningDayTime == -1L && wolfSpiritCooldownEnd == 0L
                 && wolfSpiritExpireTime == 0L && bloodyBiteCooldownEnd == 0L
+                && seismicHowlCooldownEnd == 0L
                 && pounceCooldownEnd == 0L && scentTrackingCooldownEnd == 0L && scentTrackingExpireTime == 0L
                 && scentMode == com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES && scentTrackedEntityId.isEmpty()
                 && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L && moonbloodCrashVisualEnd == 0L
@@ -440,6 +446,7 @@ public final class WerewolfData {
         wolfSpiritExpireTime = 0L;
         bloodyBiteCooldownEnd = 0L;
         pounceCooldownEnd = 0L;
+        seismicHowlCooldownEnd = 0L;
         pounceFlight = null;
         scentTrackingCooldownEnd = 0L;
         scentTrackingExpireTime = 0L;
@@ -483,6 +490,7 @@ public final class WerewolfData {
         bloodyBiteCooldownEnd = other.bloodyBiteCooldownEnd;
         bloodyBiteWound = other.bloodyBiteWound;
         pounceCooldownEnd = other.pounceCooldownEnd;
+        seismicHowlCooldownEnd = other.seismicHowlCooldownEnd;
         pounceFlight = null;
         scentTrackingCooldownEnd = other.scentTrackingCooldownEnd;
         scentTrackingExpireTime = other.scentTrackingExpireTime;
@@ -530,6 +538,7 @@ public final class WerewolfData {
         tag.putLong("BloodyBiteCooldownEnd", bloodyBiteCooldownEnd);
         if (bloodyBiteWound != null) tag.put("BloodyBiteWound", bloodyBiteWound.save());
         tag.putLong("PounceCooldownEnd", pounceCooldownEnd);
+        tag.putLong("SeismicHowlCooldownEnd", seismicHowlCooldownEnd);
         tag.putLong("ScentTrackingCooldownEnd", scentTrackingCooldownEnd);
         tag.putLong("ScentTrackingExpireTime", scentTrackingExpireTime);
         tag.putString("ScentMode", scentMode.id());
@@ -594,6 +603,7 @@ public final class WerewolfData {
         bloodyBiteWound = tag.contains("BloodyBiteWound", Tag.TAG_COMPOUND)
                 ? BloodyBiteWound.load(tag.getCompound("BloodyBiteWound")) : null;
         pounceCooldownEnd = Math.max(0L, tag.getLong("PounceCooldownEnd"));
+        seismicHowlCooldownEnd = Math.max(0L, tag.getLong("SeismicHowlCooldownEnd"));
         pounceFlight = null;
         scentTrackingCooldownEnd = Math.max(0L, tag.getLong("ScentTrackingCooldownEnd"));
         scentTrackingExpireTime = Math.max(0L, tag.getLong("ScentTrackingExpireTime"));

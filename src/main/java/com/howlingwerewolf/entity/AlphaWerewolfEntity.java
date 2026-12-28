@@ -71,6 +71,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     private boolean halfHealthSummonTriggered;
     private int pendingForcedSummons;
     private int nextAllowedDamageTick;
+    private int nextAllowedVoidDamageTick;
     private boolean revived;
     private boolean hunterTrial;
 
@@ -271,7 +272,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         // Periodic and fixed pack calls share one 45-second start-to-start cooldown.
         // 周期召唤与固定召唤共享同一个 45 秒、从吟唱开始计算的冷却。
         nextSummonTick = tickCount + SUMMON_INTERVAL;
-        speakToTrialOwner("message.howlingwerewolf.trial.alpha_says_summon");
+        speakToTrialOwner(SettlementDialogue.alphaSummonDialogueKey(hunterTrial));
         level().playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR,
                 SoundSource.HOSTILE, 1.4F, 0.62F);
     }
@@ -388,10 +389,8 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     @Override
     public boolean hurt(DamageSource source, float amount) {
         int damageFrequencyLimitTicks = HWConfig.ALPHA_TRIAL_DAMAGE_FREQUENCY_LIMIT_TICKS.get();
-        // Judgment and Tier 4 Eclipse Void are part of an already accepted hit. Only their exact damage
-        // sources skip the interval, without extending it or bypassing actuallyHurt.
-        if (trialOwner != null && (HunterAbilityService.isJudgmentBurst(source)
-                || com.howlingwerewolf.hunter.gear.HunterCombatEvents.isEclipseVoidSource(source))) {
+        // Judgment bursts are part of an already accepted hit and skip the main interval without bypassing actuallyHurt.
+        if (trialOwner != null && HunterAbilityService.isJudgmentBurst(source)) {
             int previousTime = invulnerableTime;
             float previousDamage = lastHurt;
             try {
@@ -400,6 +399,22 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
                 invulnerableTime = previousTime;
                 lastHurt = previousDamage;
             }
+        }
+        // Tier 4 Eclipse Void still respects Alpha's damage frequency limit (default 10t) independently of vanilla i-frames.
+        if (trialOwner != null && com.howlingwerewolf.hunter.gear.HunterCombatEvents.isEclipseVoidSource(source)) {
+            boolean limitedVoid = !level().isClientSide && damageFrequencyLimitTicks > 0;
+            if (limitedVoid && tickCount < nextAllowedVoidDamageTick) return false;
+            int previousTime = invulnerableTime;
+            float previousDamage = lastHurt;
+            boolean hurt;
+            try {
+                hurt = super.hurt(source, amount);
+            } finally {
+                invulnerableTime = previousTime;
+                lastHurt = previousDamage;
+            }
+            if (limitedVoid && hurt) nextAllowedVoidDamageTick = tickCount + damageFrequencyLimitTicks;
+            return hurt;
         }
         boolean limitedTrialDamage = !level().isClientSide
                 && trialOwner != null
@@ -426,7 +441,8 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
     protected void actuallyHurt(DamageSource source, float amount) {
         // Ordinary damage is reduced by 70%; invulnerability-bypassing damage keeps its full value.
         // 普通伤害固定减免 70%；绕过无敌的伤害保持完整数值。
-        if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) amount *= 0.30F;
+        if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || com.howlingwerewolf.hunter.gear.HunterCombatEvents.isEclipseVoidSource(source)) amount *= 0.30F;
         super.actuallyHurt(source, amount);
     }
 
@@ -516,6 +532,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         tag.putBoolean("HalfHealthSummonTriggered", halfHealthSummonTriggered);
         tag.putInt("PendingForcedSummons", pendingForcedSummons);
         tag.putInt("NextAllowedDamageDelay", Math.max(0, nextAllowedDamageTick - tickCount));
+        tag.putInt("NextAllowedVoidDamageDelay", Math.max(0, nextAllowedVoidDamageTick - tickCount));
         tag.putBoolean("Revived", revived);
         if (hunterTrial) tag.putBoolean("HunterTrial", true);
         NpcAppearanceData.save(this, APPEARANCE, tag);
@@ -535,6 +552,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
                 ? Math.max(0, tag.getInt("PendingForcedSummons"))
                 : tag.getBoolean("PendingForcedSummon") ? 1 : 0;
         nextAllowedDamageTick = tickCount + Math.max(0, tag.getInt("NextAllowedDamageDelay"));
+        nextAllowedVoidDamageTick = tickCount + Math.max(0, tag.getInt("NextAllowedVoidDamageDelay"));
         revived = tag.getBoolean("Revived");
         hunterTrial = tag.getBoolean("HunterTrial");
         if (hunterTrial) {

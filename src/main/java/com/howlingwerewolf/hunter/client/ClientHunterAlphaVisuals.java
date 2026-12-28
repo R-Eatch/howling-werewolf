@@ -6,9 +6,11 @@ import com.howlingwerewolf.client.ClientSkillGeometry.Layers;
 import com.howlingwerewolf.client.SkillParticles;
 import com.howlingwerewolf.client.vfx.SkillPostFrame;
 import com.howlingwerewolf.client.vfx.SkillShaderEngine;
+import com.howlingwerewolf.hunter.HunterTrialType;
 import com.howlingwerewolf.hunter.forge.SilverForgeBlockEntity;
 import com.howlingwerewolf.hunter.network.HunterSkillVisualPacket;
 import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import com.howlingwerewolf.hunter.trial.HunterTrialManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -63,6 +65,7 @@ public final class ClientHunterAlphaVisuals {
     private static final Palette SILVER_IGNITE = new Palette(0x58C8FF, 0xEFFBFF);
     private static final Palette ECLIPSE_GOLD = new Palette(0xE8B442, 0xFFF3C8);
     private static final Palette HUNTER_CLASH = new Palette(0xD83A5E, 0xFFD978);
+    private static final Palette MOON_AMETHYST = new Palette(0xA855F7, 0xF3E8FF);
     private static final Palette PALE_STARLIGHT = new Palette(0x98DCFF, 0xFFFFFF);
     private static final Palette VICTORY_GOLD = new Palette(0xFFD254, 0xFFF8E0);
 
@@ -133,15 +136,16 @@ public final class ClientHunterAlphaVisuals {
             Vec3 base = Vec3.atBottomCenterOf(anvil.getBlockPos());
             if (base.distanceToSqr(player.position()) > 76.0D * 76.0D) continue;
             Palette pal = paletteFor(anvil);
+            double radius = radiusFor(anvil);
 
             if (enhanced) {
                 if (now % 4 == 0) {
-                    emitEnhancedBarrierParticles(level, base, player.position(), now, pal);
+                    emitEnhancedBarrierParticles(level, base, player.position(), radius, now, pal);
                     emitEnhancedAnvilParticles(level, base, anvil, now, pal);
                 }
             } else {
-                // Rich standalone Particle Mode (CLASSIC): crisp 20m barrier + full 3-act summoning + core halo!
-                emitClassicBarrierParticles(level, base, player.position(), now, pal);
+                // Rich standalone Particle Mode (CLASSIC): crisp barrier + summoning + core halo!
+                emitClassicBarrierParticles(level, base, player.position(), radius, now, pal);
                 emitClassicAnvilParticles(level, base, anvil, now, pal);
             }
         }
@@ -151,22 +155,24 @@ public final class ClientHunterAlphaVisuals {
     // 1. PARTICLE MODE (CLASSIC) & AMBIENT PARTICLES
     // =========================================================================
 
-    private static void emitClassicBarrierParticles(ClientLevel level, Vec3 center, Vec3 viewer, long now, Palette pal) {
+    private static void emitClassicBarrierParticles(ClientLevel level, Vec3 center, Vec3 viewer, double radius, long now, Palette pal) {
+        // Always-visible 3-tier glowing perimeter lattice so the full arena reads clearly from anywhere inside!
         int points = 64;
         int phase = (int) (now & 1L);
         for (int i = phase; i < points; i += 2) {
             double a = TAU * i / points + now * 0.004D;
             double bandY = 0.45D + (i % 4) * 1.15D;
-            Vec3 p = radial(center, RADIUS, a, bandY);
+            Vec3 p = radial(center, radius, a, bandY);
             level.addAlwaysVisibleParticle(i % 6 == 0 ? ParticleTypes.END_ROD : pal.boldDust,
                     p.x, p.y, p.z, 0.0D, 0.035D, 0.0D);
         }
+        // 16 vertical sanctuary light-pillars standing around the horizon (always visible)
         if (now % 2 == 0) {
             for (int i = 0; i < 16; i++) {
                 double a = TAU * i / 16.0D + now * 0.003D;
                 for (int layer = 0; layer < 2; layer++) {
                     double y = 0.55D + (((now / 2 + i * 2 + layer * 4) % 8) * 0.85D);
-                    Vec3 p = radial(center, RADIUS, a, y);
+                    Vec3 p = radial(center, radius, a, y);
                     level.addAlwaysVisibleParticle(
                             layer == 0 ? ParticleTypes.END_ROD
                                     : (i % 2 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : pal.boldDust),
@@ -177,18 +183,19 @@ public final class ClientHunterAlphaVisuals {
         if (now % 3 == 0) {
             for (int i = 0; i < 24; i++) {
                 double a = TAU * i / 24.0D - now * 0.006D;
-                Vec3 p = radial(center, RADIUS, a, 6.2D);
+                Vec3 p = radial(center, radius, a, 6.2D);
                 level.addAlwaysVisibleParticle(i % 2 == 0 ? pal.boldDust : ParticleTypes.END_ROD,
                         p.x, p.y, p.z, 0.0D, 0.01D, 0.0D);
             }
         }
-        double distToWall = Math.abs(Math.hypot(viewer.x - center.x, viewer.z - center.z) - RADIUS);
+        // Dense proximity shield curtain when player approaches within 6 blocks of the barrier edge
+        double distToWall = Math.abs(Math.hypot(viewer.x - center.x, viewer.z - center.z) - radius);
         if (distToWall < PROXIMITY) {
             double facing = Math.atan2(viewer.z - center.z, viewer.x - center.x);
             for (int i = -5; i <= 5; i++) {
                 double a = facing + i * 0.052D;
                 double y = 0.45D + Math.floorMod((int) now + i * 5, 18) * 0.26D;
-                Vec3 p = radial(center, RADIUS, a, y);
+                Vec3 p = radial(center, radius, a, y);
                 level.addAlwaysVisibleParticle(i % 2 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.END_ROD,
                         p.x, p.y, p.z, 0.0D, 0.045D, 0.0D);
             }
@@ -196,10 +203,10 @@ public final class ClientHunterAlphaVisuals {
     }
 
     private static void emitClassicAnvilParticles(ClientLevel level, Vec3 center, SilverForgeBlockEntity anvil, long now, Palette pal) {
-        if (anvil.getTrialPhase() == SilverForgeBlockEntity.PHASE_ACTIVATION) {
+        if (anvil.isActivationPhase()) {
             double age = anvil.clientRitualAge(now);
-            double total = HunterAlphaTrialManager.ACTIVATION_TICKS;
-            double conv = HunterAlphaTrialManager.CONVERGENCE_START;
+            double total = activationTicksFor(anvil);
+            double conv = anvil.isContractTrialActive() ? total * 0.35D : HunterAlphaTrialManager.CONVERGENCE_START;
             double ritualProg = Mth.clamp(age / total, 0.0D, 1.0D);
             Vec3 apex = center.add(0.0D, 5.4D, 0.0D);
 
@@ -301,30 +308,30 @@ public final class ClientHunterAlphaVisuals {
         }
     }
 
-    private static void emitEnhancedBarrierParticles(ClientLevel level, Vec3 center, Vec3 viewer, long now, Palette pal) {
+    private static void emitEnhancedBarrierParticles(ClientLevel level, Vec3 center, Vec3 viewer, double radius, long now, Palette pal) {
         for (int i = 0; i < 10; i++) {
             double a = now * 0.015D + TAU * i / 10.0D;
-            Vec3 p = radial(center, RADIUS, a, 0.35D + (i % 3) * 1.2D);
+            Vec3 p = radial(center, radius, a, 0.35D + (i % 3) * 1.2D);
             level.addParticle(pal.dust, p.x, p.y, p.z, 0.0D, 0.06D, 0.0D);
             if (i % 2 == 0) {
-                SkillParticles.emit(level, ParticleTypes.END_ROD, radial(center, RADIUS - 0.15D, a + 0.05D, 0.3D),
+                SkillParticles.emit(level, ParticleTypes.END_ROD, radial(center, radius - 0.15D, a + 0.05D, 0.3D),
                         new Vec3(0.0D, 0.075D, 0.0D));
             }
         }
-        double distToWall = Math.abs(Math.hypot(viewer.x - center.x, viewer.z - center.z) - RADIUS);
+        double distToWall = Math.abs(Math.hypot(viewer.x - center.x, viewer.z - center.z) - radius);
         if (distToWall < PROXIMITY) {
             double facing = Math.atan2(viewer.z - center.z, viewer.x - center.x);
             for (int i = -3; i <= 3; i++) {
                 double a = facing + i * 0.06D;
-                Vec3 p = radial(center, RADIUS, a, 0.5D + Math.floorMod((int) now + i * 4, 14) * 0.20D);
+                Vec3 p = radial(center, radius, a, 0.5D + Math.floorMod((int) now + i * 4, 14) * 0.20D);
                 level.addParticle(ParticleTypes.END_ROD, p.x, p.y, p.z, 0.0D, 0.055D, 0.0D);
             }
         }
     }
 
     private static void emitEnhancedAnvilParticles(ClientLevel level, Vec3 center, SilverForgeBlockEntity anvil, long now, Palette pal) {
-        Vec3 core = anvil.getTrialPhase() == SilverForgeBlockEntity.PHASE_ACTIVATION
-                ? center.add(0.0D, 2.2D + 3.2D * ease(anvil.clientRitualAge(now) / HunterAlphaTrialManager.ACTIVATION_TICKS), 0.0D)
+        Vec3 core = anvil.isActivationPhase()
+                ? center.add(0.0D, 2.2D + 3.2D * ease(anvil.clientRitualAge(now) / activationTicksFor(anvil)), 0.0D)
                 : center.add(0.0D, 6.6D, 0.0D);
         double a = now * 0.28D;
         SkillParticles.emit(level, ParticleTypes.END_ROD, radial(core, 2.1D, a, Math.sin(now * 0.16D) * 1.2D),
@@ -380,7 +387,7 @@ public final class ClientHunterAlphaVisuals {
             case ALPHA_TRIAL_VICTORY -> {
                 for (int i = 0; i < 44; i++) {
                     double a = TAU * i / 44.0D;
-                    Vec3 rim = radial(center, RADIUS, a, 0.4D + (i % 4) * 0.5D);
+                    Vec3 rim = radial(center, p.radius(), a, 0.4D + (i % 4) * 0.5D);
                     level.addParticle(i % 2 == 0 ? ParticleTypes.END_ROD : VICTORY_GOLD.dust,
                             rim.x, rim.y, rim.z, 0.0D, 0.18D + (i % 3) * 0.05D, 0.0D);
                 }
@@ -441,10 +448,12 @@ public final class ClientHunterAlphaVisuals {
                 Vec3 center = Vec3.atBottomCenterOf(anvil.getBlockPos());
                 if (center.distanceToSqr(camPos) > 90.0D * 90.0D && center.distanceToSqr(viewer) > 40.0D * 40.0D) continue;
                 Palette pal = paletteFor(anvil);
-                drawBarrier(viewProj, camPos, layers, center, viewer, now, timeSec, pal, gpu);
+                double radius = radiusFor(anvil);
+                drawBarrier(viewProj, camPos, layers, center, viewer, radius, now, timeSec, pal, gpu);
 
-                if (anvil.getTrialPhase() == SilverForgeBlockEntity.PHASE_ACTIVATION) {
-                    drawActivationScene(viewProj, camPos, layers, center, anvil.clientRitualAge(now), now, timeSec, gpu);
+                if (anvil.isActivationPhase()) {
+                    drawActivationScene(viewProj, camPos, layers, center, anvil.clientRitualAge(now),
+                            activationTicksFor(anvil), pal, now, timeSec, gpu);
                 } else {
                     drawBattleCenterpiece(viewProj, camPos, layers, center, anvil.isAlphaRevived(), now, timeSec, gpu);
                 }
@@ -461,18 +470,19 @@ public final class ClientHunterAlphaVisuals {
     }
 
     private static void drawBarrier(Matrix4f vp, Vec3 cam, Layers layers, Vec3 center, Vec3 viewer,
-                                    double now, double timeSec, Palette pal, boolean gpu) {
+                                    double radius, double now, double timeSec, Palette pal, boolean gpu) {
         Vec3 ground = center.add(0.0D, 0.05D, 0.0D);
         if (gpu) {
-            drawBarrierCylinder(vp, cam, ground, RADIUS, 11.5D, timeSec, 0.72D,
+            drawBarrierCylinder(vp, cam, ground, radius, 11.5D, timeSec, 0.72D,
                     pal.color, pal.light, viewer, PROXIMITY + 1.5D);
         } else {
-            ring(layers.aura(), ground, RADIUS, 0.75D, pal.color, 0.30D);
-            ring(layers.glow(), ground.add(0.0D, 0.04D, 0.0D), RADIUS, 0.24D, pal.light, 0.70D);
-            ring(layers.glow(), center.add(0.0D, 11.0D, 0.0D), RADIUS, 0.18D, pal.light, 0.42D);
+            // Non-shader Enhanced fallback: crisp 3D double ground ring + vertical pillar curtains
+            ring(layers.aura(), ground, radius, 0.75D, pal.color, 0.30D);
+            ring(layers.glow(), ground.add(0.0D, 0.04D, 0.0D), radius, 0.24D, pal.light, 0.70D);
+            ring(layers.glow(), center.add(0.0D, 11.0D, 0.0D), radius, 0.18D, pal.light, 0.42D);
             for (int i = 0; i < 24; i++) {
                 double a = TAU * i / 24.0D;
-                Vec3 foot = radial(ground, RADIUS, a, 0.05D);
+                Vec3 foot = radial(ground, radius, a, 0.05D);
                 beam(layers.aura(), foot, foot.add(0.0D, 10.5D, 0.0D), 0.50D, pal.color, 0.18D, 0.0D);
                 beam(layers.glow(), foot, foot.add(0.0D, 3.4D, 0.0D), 0.12D, pal.light, 0.58D, 0.0D);
             }
@@ -481,7 +491,7 @@ public final class ClientHunterAlphaVisuals {
         for (int i = 0; i < 24; i++) {
             double a = TAU * i / 24.0D + now * 0.011D;
             double bob = Math.sin(a * 6.0D - now * 0.07D) * 0.35D;
-            Vec3 star = radial(crown, RADIUS, a, bob);
+            Vec3 star = radial(crown, radius, a, bob);
             boolean major = (i % 2 == 0);
             glint(layers.glow(), star, major ? 0.42D : 0.20D, major ? ECLIPSE_GOLD.light : pal.light, 0.68D);
             if (major) {
@@ -491,24 +501,24 @@ public final class ClientHunterAlphaVisuals {
     }
 
     private static void drawActivationScene(Matrix4f vp, Vec3 cam, Layers layers, Vec3 center,
-                                            double age, double now, double timeSec, boolean gpu) {
-        double total = HunterAlphaTrialManager.ACTIVATION_TICKS;
-        double conv = HunterAlphaTrialManager.CONVERGENCE_START;
-        double prog = Mth.clamp(age / total, 0.0D, 1.0D);
-        double glow = 0.32D + 0.58D * ease(age / 55.0D);
+                                            double age, double total, Palette pal, double now, double timeSec, boolean gpu) {
+        double conv = total <= HunterTrialManager.ACTIVATION_TICKS ? total * 0.35D : HunterAlphaTrialManager.CONVERGENCE_START;
+        double prog = Mth.clamp(age / Math.max(1.0D, total), 0.0D, 1.0D);
+        double glow = 0.32D + 0.58D * ease(age / Math.min(55.0D, total * 0.6D));
         Vec3 ground = center.add(0.0D, 0.06D, 0.0D);
         Vec3 apex = center.add(0.0D, 2.0D + 3.4D * ease(prog), 0.0D);
 
-        double sealR = 6.2D * (0.45D + 0.55D * ease(age / 45.0D));
+        // Ground Silver-Oath Cathedral Astrolabe Seal directly beneath the Tempering Anvil
+        double sealR = 6.2D * (0.45D + 0.55D * ease(age / Math.min(45.0D, total * 0.55D)));
         if (gpu) {
             drawGroundSigil(vp, cam, ground, sealR, age * 0.026D, timeSec, glow * 0.80D, prog,
-                    SIGIL_ASTROLABE, SILVER_IGNITE.color, 0.0D, ECLIPSE_GOLD.light, 0.0D);
+                    SIGIL_ASTROLABE, pal.color, 0.0D, ECLIPSE_GOLD.light, 0.0D);
             drawGroundSigil(vp, cam, ground.add(0.0D, 0.06D, 0.0D), sealR * 0.66D, -age * 0.042D, timeSec,
-                    glow * 0.55D, prog, SIGIL_VORTEX, ECLIPSE_GOLD.color, 1.0D, SILVER_IGNITE.light, 0.0D);
+                    glow * 0.55D, prog, SIGIL_VORTEX, ECLIPSE_GOLD.color, 1.0D, pal.light, 0.0D);
         } else {
-            ring(layers.aura(), ground, sealR, 0.45D, SILVER_IGNITE.color, glow * 0.42D);
+            ring(layers.aura(), ground, sealR, 0.45D, pal.color, glow * 0.42D);
             ring(layers.glow(), ground.add(0.0D, 0.03D, 0.0D), sealR, 0.12D, ECLIPSE_GOLD.light, glow * 0.85D);
-            ring(layers.glow(), ground.add(0.0D, 0.05D, 0.0D), sealR * 0.65D, 0.09D, SILVER_IGNITE.light, glow * 0.72D);
+            ring(layers.glow(), ground.add(0.0D, 0.05D, 0.0D), sealR * 0.65D, 0.09D, pal.light, glow * 0.72D);
         }
 
         double convProg = Mth.clamp((age - conv) / Math.max(1.0D, total - conv), 0.0D, 1.0D);
@@ -686,13 +696,13 @@ public final class ClientHunterAlphaVisuals {
                 }
                 ring(layers.glow(), pos, tangent, UP, r * 0.85D, 0.12D * f, pal.light, f * 0.90D, 28);
             }
-            case ALPHA_TRIAL_VICTORY -> drawVictoryFinale(vp, cam, layers, center, focus, age, dur, timeSec, gpu);
+            case ALPHA_TRIAL_VICTORY -> drawVictoryFinale(vp, cam, layers, center, focus, p.radius(), age, dur, timeSec, gpu);
             default -> {}
         }
     }
 
     private static void drawVictoryFinale(Matrix4f vp, Vec3 cam, Layers layers, Vec3 center, Vec3 focus,
-                                          double age, int dur, double timeSec, boolean gpu) {
+                                          double radius, double age, int dur, double timeSec, boolean gpu) {
         double f = fade(age, dur);
         double bloom = ease(age / 24.0D);
         double rise = ease(age / 54.0D);
@@ -721,7 +731,7 @@ public final class ClientHunterAlphaVisuals {
 
         if (age < 38.0D) {
             double wf = fade(age, 38.0D);
-            double wRad = 1.4D + (RADIUS - 0.5D) * ease(age / 30.0D);
+            double wRad = 1.4D + (radius - 0.5D) * ease(age / 30.0D);
             ring(layers.aura(), center.add(0.0D, 0.16D, 0.0D), wRad, 0.85D * wf, VICTORY_GOLD.color, wf * 0.45D);
             ring(layers.glow(), center.add(0.0D, 0.22D, 0.0D), wRad, 0.20D * wf, VICTORY_GOLD.light, wf * 0.90D);
         }
@@ -729,7 +739,7 @@ public final class ClientHunterAlphaVisuals {
         drawHunterCrossBladeRelic(layers, apex, 1.8D + 1.8D * bloom, age * 1.3D, f * 0.92D, VICTORY_GOLD.color, SILVER_IGNITE.light);
         for (int i = 0; i < 84; i++) {
             double rising = ease((age - (i % 13)) / 72.0D);
-            Vec3 pt = radial(center, (i % 2 == 0 ? RADIUS : 3.5D + (i % 7) * 2.1D) + rising * 0.8D,
+            Vec3 pt = radial(center, (i % 2 == 0 ? radius : 3.5D + (i % 7) * 2.1D) + rising * 0.8D,
                     TAU * i / 84.0D + rising * 0.35D, 0.4D + (i % 6) * 0.45D + rising * (5.0D + i % 10));
             double rem = fade(age + (i % 17), 90.0D);
             int lCol = i % 3 == 0 ? 0xFFFFFF : (i % 3 == 1 ? SILVER_IGNITE.light : VICTORY_GOLD.color);
@@ -774,7 +784,27 @@ public final class ClientHunterAlphaVisuals {
         return pts;
     }
 
+    private static double radiusFor(SilverForgeBlockEntity anvil) {
+        if (anvil.isContractTrialActive()) {
+            HunterTrialType type = anvil.getActiveContract();
+            if (type != null) return type.arenaRadius();
+        }
+        return RADIUS;
+    }
+
+    private static double activationTicksFor(SilverForgeBlockEntity anvil) {
+        return anvil.getTrialPhase() == SilverForgeBlockEntity.PHASE_CONTRACT_ACTIVATION
+                ? HunterTrialManager.ACTIVATION_TICKS
+                : HunterAlphaTrialManager.ACTIVATION_TICKS;
+    }
+
     private static Palette paletteFor(SilverForgeBlockEntity anvil) {
+        if (anvil.isContractTrialActive()) {
+            HunterTrialType type = anvil.getActiveContract();
+            if (type == HunterTrialType.TRIBE_CRACKDOWN) return HUNTER_CLASH;
+            if (type == HunterTrialType.MOON_RECKONING) return MOON_AMETHYST;
+            return SILVER_IGNITE;
+        }
         if (anvil.getTrialPhase() == SilverForgeBlockEntity.PHASE_ACTIVATION) return SILVER_IGNITE;
         return anvil.isAlphaRevived() ? PALE_STARLIGHT : HUNTER_CLASH;
     }

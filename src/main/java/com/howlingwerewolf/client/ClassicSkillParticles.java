@@ -32,7 +32,8 @@ final class ClassicSkillParticles {
     }
 
     static void present(ClientLevel level, Effect effect) {
-        if (effect instanceof MoonbloodBurst burst) {
+        if (effect instanceof SeismicHowl howl) emit(level, ParticleTypes.CLOUD, howl.feet().add(0, howl.eyeHeight(), 0), Vec3.ZERO);
+        else if (effect instanceof MoonbloodBurst burst) {
             Vec3 center = burst.feet().add(0, 1, 0);
             scatter(level, ParticleTypes.CRIMSON_SPORE, center, 34, 0.55, 0.55, 0.048);
             scatter(level, ParticleTypes.DAMAGE_INDICATOR, center, 12, 0.42, 0.55, 0.06);

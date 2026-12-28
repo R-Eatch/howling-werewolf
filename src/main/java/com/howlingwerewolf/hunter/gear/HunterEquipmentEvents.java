@@ -8,7 +8,6 @@ import com.howlingwerewolf.hunter.HunterTier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -146,14 +145,10 @@ public final class HunterEquipmentEvents {
             }
         }
 
-        // Tier 3 full-set bonus: Moon-Hunter's Will on Overworld full moons + immunity to weakness/poison.
+        // Tier 3 full-set bonus: permanent silver-wolfsbane purification (Weakness & Poison immunity).
         if (tier3Pieces == 4 && hunter != null && hunter.isHunter() && hunter.getTierLevel() >= HunterTier.MAX_TIER) {
             player.removeEffect(MobEffects.WEAKNESS);
             player.removeEffect(MobEffects.POISON);
-            if (isOverworldFullMoonNight(player.level())) {
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, 0, true, false, true));
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0, true, false, true));
-            }
         }
     }
 

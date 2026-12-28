@@ -1,17 +1,21 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.content.PeltArmor;
+import com.howlingwerewolf.hunter.HunterData;
+import com.howlingwerewolf.trial.WerewolfTitle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Server-side settlement speech. Contextual triggers share a cooldown, and only the closest visitor hears ambient lines. */
-final class SettlementDialogue {
+public final class SettlementDialogue {
     private final SettlementLeaderEntity leader;
     private final Map<UUID, Long> recentTrades = new HashMap<>();
     private long nextAmbient;
@@ -26,28 +30,80 @@ final class SettlementDialogue {
         var data = WerewolfApi.get(player).orElse(null);
         if (data == null) return;
         var hunterData = com.howlingwerewolf.hunter.HunterApi.get(player).orElse(null);
-        String context;
-        int alternatives = 2;
-        if (leader.isWarden()) {
-            if (data.isInfected() || data.isWerewolf() && !data.isTransformed()) context = "infected";
-            else if (hunterData != null && hunterData.isHunter()) {
-                context = hunterData.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunterData.getTierLevel();
-            } else if (PeltArmor.wearingSet(player)) context = "hunter_gear";
-            else { context = "human"; alternatives = 3; }
-        } else {
-            if (hunterData != null && hunterData.isHunter()) {
-                context = hunterData.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunterData.getTierLevel();
-            } else {
-                context = switch (data.getForm()) {
-                    case BEAST -> "alpha";
-                    case QUADRUPED -> "quadruped";
-                    case WEREWOLF -> data.hasDefeatedAlpha() ? "alpha" : "werewolf";
-                    default -> "human";
-                };
-            }
-        }
+        String context = resolveGreetingContext(leader.isWarden(), data, hunterData, PeltArmor.wearingSet(player));
+        int alternatives = greetingAlternatives(leader.isWarden(), context);
         say(player, "greet." + context + "." + leader.getRandom().nextInt(alternatives));
         say(player, "trade.open");
+    }
+
+    /** Number of localized greeting variants registered for each leader/context pair (5 for all Alpha-victory tiers). */
+    public static int greetingAlternatives(boolean isWarden, String context) {
+        return switch (context) {
+            case "alpha", "wolf_alpha", "hunter_alpha" -> 5;
+            case "human" -> isWarden ? 3 : 2;
+            default -> 2;
+        };
+    }
+
+    /** Resolves the greeting dialogue category for both Moonwardens and Tribe Chiefs across all Hunter & Werewolf ranks. */
+    public static String resolveGreetingContext(boolean isWarden, @Nullable WerewolfData wolf,
+                                                @Nullable HunterData hunter, boolean wearingHunterGear) {
+        if (isWarden) {
+            if (wolf != null && wolf.isWerewolf()) {
+                return "wolf_" + wolfTitleId(wolf);
+            }
+            if (wolf != null && wolf.isInfected()) {
+                return "infected";
+            }
+            if (hunter != null && hunter.isHunter()) {
+                return hunter.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunter.getTierLevel();
+            }
+            if (wearingHunterGear) {
+                return "hunter_gear";
+            }
+            return "human";
+        }
+        if (hunter != null && hunter.isHunter()) {
+            return hunter.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunter.getTierLevel();
+        }
+        if (wolf != null && wolf.isWerewolf()) {
+            if (wolf.hasDefeatedAlpha() || wolf.isBeastMode()) {
+                return "alpha";
+            }
+            if (wolf.isQuadrupedMode()) {
+                return "quadruped";
+            }
+            return "wolf_" + wolfTitleId(wolf);
+        }
+        if (wolf != null && wolf.isInfected()) {
+            return "infected";
+        }
+        return "human";
+    }
+
+    /** Resolves the Moonwarden's combat callout prefix when engaging a werewolf target. */
+    public static String resolveWardenCombatCategory(@Nullable WerewolfData wolf) {
+        if (wolf != null && wolf.isWerewolf()) {
+            if (wolf.hasDefeatedAlpha() || wolf.isBeastMode()) return "combat.spot_alpha";
+            if (wolf.getTitle() == WerewolfTitle.PRIME) return "combat.spot_prime";
+        }
+        return "combat.spot_werewolf";
+    }
+
+    private static String wolfTitleId(WerewolfData wolf) {
+        return switch (wolf.getTitle()) {
+            case ALPHA -> "alpha";
+            case PRIME -> "prime";
+            case BETA -> "beta";
+            case GAMMA -> "gamma";
+            case OMEGA -> "omega";
+        };
+    }
+
+    public static String alphaSummonDialogueKey(boolean hunterTrial) {
+        return hunterTrial
+                ? "message.howlingwerewolf.hunter.alpha_trial.alpha_says_summon"
+                : "message.howlingwerewolf.trial.alpha_says_summon";
     }
 
     void refuseSiegeHunter(ServerPlayer player) {
@@ -69,8 +125,14 @@ final class SettlementDialogue {
         if (leader.level().getGameTime() < nextCombat) return;
         ServerPlayer player = target instanceof ServerPlayer recipient ? recipient : nearestPlayer(16);
         if (player == null) return;
-        String cue = leader.isWarden() ? "combat.spot_werewolf." + leader.getRandom().nextInt(2) : "combat.defend.0";
         if (leader.isWarden() && !HunterEntity.isWerewolfTarget(target)) return;
+        String cue;
+        if (leader.isWarden()) {
+            WerewolfData targetWolf = target instanceof ServerPlayer sp ? WerewolfApi.get(sp).orElse(null) : null;
+            cue = resolveWardenCombatCategory(targetWolf) + "." + leader.getRandom().nextInt(2);
+        } else {
+            cue = "combat.defend.0";
+        }
         nextCombat = leader.level().getGameTime() + 300;
         say(player, cue);
     }

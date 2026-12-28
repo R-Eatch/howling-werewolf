@@ -21,7 +21,8 @@ public record UseAbilityPacket(WerewolfAbility ability, int targetId) {
         ServerPlayer sender = context.get().getSender();
         if (sender != null && (packet.ability == WerewolfAbility.SUMMON_WOLF_SPIRIT
                 || packet.ability == WerewolfAbility.BLOODY_BITE
-                || packet.ability == WerewolfAbility.MOONBLOOD_SURGE)
+                || packet.ability == WerewolfAbility.MOONBLOOD_SURGE
+                || packet.ability == WerewolfAbility.SEISMIC_HOWL)
                 && (packet.ability == WerewolfAbility.BLOODY_BITE || packet.targetId == -1)) {
             WerewolfGameplayEvents.useAbility(sender, packet.ability, packet.targetId);
         }

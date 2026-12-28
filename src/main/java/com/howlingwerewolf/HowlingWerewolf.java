@@ -100,10 +100,12 @@ public final class HowlingWerewolf {
         modBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Loading event) -> {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
             HWConfig.migrateIfNeeded();
+            HWConfig.refreshFearImmunity();
         });
         modBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Reloading event) -> {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
             HWConfig.migrateIfNeeded();
+            HWConfig.refreshFearImmunity();
             var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server == null) return;
             // File watchers may reload off-thread. Refresh the clients watching each player, too.

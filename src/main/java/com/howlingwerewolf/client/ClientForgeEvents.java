@@ -150,6 +150,9 @@ public final class ClientForgeEvents {
         while (ClientModEvents.SCENT_TRACKING.consumeClick()) {
             ClientScentTracking.onKeyPressed();
         }
+        while (ClientModEvents.SEISMIC_HOWL.consumeClick()) {
+            ModNetwork.CHANNEL.sendToServer(new UseAbilityPacket(WerewolfAbility.SEISMIC_HOWL));
+        }
         while (ClientModEvents.MOONBLOOD_SURGE.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE));
         }

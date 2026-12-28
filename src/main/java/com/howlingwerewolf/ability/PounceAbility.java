@@ -8,9 +8,6 @@ import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
-import com.howlingwerewolf.entity.SettlementLeaderEntity;
-import com.howlingwerewolf.entity.TribeWerewolfEntity;
-import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.network.SkillVisualPacket;
@@ -27,7 +24,6 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -118,7 +114,7 @@ public final class PounceAbility {
                 * HWConfig.WEREWOLF_CLAW_DAMAGE_MULTIPLIER.get().floatValue();
         var damage = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(IMPACT), player);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 1.25, radius),
-                target -> eligible(player, target))) {
+                target -> AreaSkillTargets.eligible(player, target))) {
             Vec3 horizontal = target.position().subtract(player.position()).multiply(1, 0, 1);
             if (horizontal.lengthSqr() > radius * radius || !player.hasLineOfSight(target)) continue;
             if (wolf) {
@@ -130,15 +126,6 @@ public final class PounceAbility {
         ModNetwork.showSkill(player, new SkillVisualPacket.PounceImpact(player.position(), flight.form(), (float) radius));
         level.playSound(null, player.blockPosition(), beast ? SoundEvents.ANVIL_LAND : SoundEvents.PLAYER_SMALL_FALL,
                 SoundSource.PLAYERS, beast ? 0.48F : 0.68F, beast ? 0.62F : 0.93F);
-    }
-
-    private static boolean eligible(ServerPlayer player, LivingEntity target) {
-        return target != player && target.isAlive() && !target.isSpectator() && !player.isAlliedTo(target)
-                && !(target instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other)))
-                && !(target instanceof OwnableEntity ownable && player.getUUID().equals(ownable.getOwnerUUID()))
-                && !(target instanceof WerewolfCompanionEntity companion && companion.isRecruited())
-                && !(target instanceof TribeWerewolfEntity resident && resident.getTarget() != player)
-                && !(target instanceof SettlementLeaderEntity leader && !leader.isWarden() && leader.getTarget() != player);
     }
 
     public static boolean invalid(Player player) {

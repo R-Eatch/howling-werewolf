@@ -1,6 +1,7 @@
 package com.howlingwerewolf.content;
 
 import com.howlingwerewolf.HowlingWerewolf;
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.music.TrialMusicTrack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +31,34 @@ public final class ModSounds {
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "moonfall_dusk")));
     public static final RegistryObject<SoundEvent> MOONRISE = SOUNDS.register("moonrise",
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "moonrise")));
+    public static final RegistryObject<SoundEvent> HOWL_QUADRUPED = SOUNDS.register("howl_quadruped",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "howl_quadruped")));
+    public static final RegistryObject<SoundEvent> HOWL_WEREWOLF = SOUNDS.register("howl_werewolf",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "howl_werewolf")));
+    public static final RegistryObject<SoundEvent> HOWL_BEAST = SOUNDS.register("howl_beast",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "howl_beast")));
+    public static final RegistryObject<SoundEvent> WOLF_IN = SOUNDS.register("wolf_in",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "wolf_in")));
+    public static final RegistryObject<SoundEvent> WOLF_OUT = SOUNDS.register("wolf_out",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "wolf_out")));
+    public static final RegistryObject<SoundEvent> QUAD_IN = SOUNDS.register("quad_in",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "quad_in")));
+    public static final RegistryObject<SoundEvent> QUAD_OUT = SOUNDS.register("quad_out",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "quad_out")));
+    public static final RegistryObject<SoundEvent> BEAST_IN = SOUNDS.register("beast_in",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "beast_in")));
+    public static final RegistryObject<SoundEvent> BEAST_OUT = SOUNDS.register("beast_out",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HowlingWerewolf.MOD_ID, "beast_out")));
+
+    public static SoundEvent howl(WerewolfForm form) {
+        return switch (form) {
+            case QUADRUPED -> HOWL_QUADRUPED.get();
+            case WEREWOLF -> HOWL_WEREWOLF.get();
+            case BEAST -> HOWL_BEAST.get();
+            case HUMAN -> throw new IllegalArgumentException("Human form cannot howl");
+        };
+    }
+
     private static final Map<TrialMusicTrack, RegistryObject<SoundEvent>> TRIAL_MUSIC = new EnumMap<>(TrialMusicTrack.class);
 
     static {

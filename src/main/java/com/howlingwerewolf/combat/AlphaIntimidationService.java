@@ -15,6 +15,7 @@ import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -87,7 +88,8 @@ public final class AlphaIntimidationService {
                 || mob instanceof WerewolfEntity || mob instanceof TribeWerewolfEntity
                 || mob instanceof AlphaWerewolfEntity || mob instanceof AlphaMinionEntity
                 || mob instanceof WerewolfCompanionEntity) return false;
-        return !mob.getType().is(ModTags.ALPHA_FEAR_IMMUNE);
+        return !mob.getType().is(ModTags.ALPHA_FEAR_IMMUNE)
+                && !HWConfig.isAlphaFearImmune(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()));
     }
 
     public static boolean isDefiant(Mob mob, long now) {
@@ -98,7 +100,7 @@ public final class AlphaIntimidationService {
     public static void onAlphaAttacked(ServerPlayer attacker, LivingEntity target) {
         if (!(target instanceof Mob mob) || !mob.isAlive()) return;
         WerewolfApi.get(attacker).ifPresent(data -> {
-            if (data.isWerewolf() && data.hasDefeatedAlpha() && data.isTransformed()) {
+            if (isAlphaAuraActive(attacker, data) && isEligibleForFear(mob)) {
                 DEFIANT_UNTIL.put(mob, mob.level().getGameTime() + DEFIANCE_TICKS);
             }
         });

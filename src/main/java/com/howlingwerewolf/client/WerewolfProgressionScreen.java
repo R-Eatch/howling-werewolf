@@ -74,7 +74,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
     private final List<Line> article = new ArrayList<>();
     private final MoonUi.Backdrop backdrop = new MoonUi.Backdrop();
 
-    private MoonUi.Pill upgrade, reset, unlock, summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, beast, clawSwitch, scentMode, scentUse;
+    private MoonUi.Pill upgrade, reset, unlock, summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, howl, beast, clawSwitch, scentMode, scentUse;
     private float uiScale = 1;
     private int wide, tall, band, stageBottom, moonY, moonRadius, orbitX, orbitY, rowGap;
     private int articleX, articleY, articleWidth, articleHeight, articleLength;
@@ -100,7 +100,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         nodes.clear();
         tabs.clear();
         trialButtons.clear();
-        upgrade = reset = unlock = summon = toggleForm = toggleVision = clawLeft = clawRight = bite = surge = beast = clawSwitch = scentMode = scentUse = null;
+        upgrade = reset = unlock = summon = toggleForm = toggleVision = clawLeft = clawRight = bite = surge = howl = beast = clawSwitch = scentMode = scentUse = null;
         float fit = Math.min((float) width / MIN_WIDTH, (float) height / MIN_HEIGHT);
         uiScale = fit < 1 ? fit : Math.max(1, (int) Math.min((float) width / COMFORT_WIDTH, (float) height / COMFORT_HEIGHT));
         wide = Math.round(width / uiScale);
@@ -128,7 +128,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             int room = height - HEADER - 12;
             moonRadius = Math.min(room / 2 - 14, Math.round(wide * 0.165F));
             moonY = TOP_BAND + HEADER + room / 2;
-            int rows = page == Page.TREE ? WerewolfTreeSkill.values().length / 2 : WerewolfAbility.values().length / 2 + 1;
+            int rows = page == Page.TREE ? WerewolfTreeSkill.values().length / 2 : (WerewolfAbility.values().length + 1) / 2;
             int maxSpan = Math.min(moonY - TOP_BAND - NODE_RADIUS - 6, stageBottom - moonY - NODE_RADIUS - 6);
             rowGap = Math.min(56, Math.max(20, maxSpan * 2 / Math.max(rows - 1, 1)));
             orbitX = Math.max(moonRadius + 40, Math.round(wide * 0.25F));
@@ -228,6 +228,8 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         clawLeft = addRenderableWidget(new MoonUi.Pill(right - 62, row, 30, 16, Component.literal("<"), false, () -> changeClawSlot(-1)));
         clawRight = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal(">"), false, () -> changeClawSlot(1)));
         bite = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("B"), false, ClientForgeEvents::useBloodyBite));
+        howl = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("Y"), false,
+                () -> ModNetwork.CHANNEL.sendToServer(new UseAbilityPacket(WerewolfAbility.SEISMIC_HOWL))));
         surge = addRenderableWidget(new MoonUi.Pill(right - 30, row, 30, 16, Component.literal("R"), false,
                 () -> ModNetwork.CHANNEL.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE))));
         // Long, Tool and Fire Claws can be switched off once learned, and on again at no cost.
@@ -495,6 +497,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             control(clawLeft, data, WerewolfAbility.EMPTY_CLAW_SLOT);
             control(clawRight, data, WerewolfAbility.EMPTY_CLAW_SLOT);
             control(bite, data, WerewolfAbility.BLOODY_BITE);
+            control(howl, data, WerewolfAbility.SEISMIC_HOWL);
             control(surge, data, WerewolfAbility.MOONBLOOD_SURGE);
             control(scentMode, data, WerewolfAbility.SCENT_TRACKING);
             control(scentUse, data, WerewolfAbility.SCENT_TRACKING);
@@ -914,7 +917,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         if (unlock != null) {
             unlock.visible = visible;
             refresh();
-            if (!visible) for (MoonUi.Pill pill : List.of(summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, clawSwitch, scentMode, scentUse)) pill.visible = false;
+            if (!visible) for (MoonUi.Pill pill : List.of(summon, toggleForm, toggleVision, clawLeft, clawRight, bite, surge, howl, clawSwitch, scentMode, scentUse)) pill.visible = false;
         }
     }
 
@@ -971,6 +974,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             case BLOODY_BITE -> Items.BEEF;
             case POUNCE -> com.howlingwerewolf.content.ModItems.WEREWOLF_PELT.get();
             case SCENT_TRACKING -> Items.COMPASS;
+            case SEISMIC_HOWL -> Items.GOAT_HORN;
         };
     }
 

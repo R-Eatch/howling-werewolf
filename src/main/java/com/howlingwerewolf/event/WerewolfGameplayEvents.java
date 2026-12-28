@@ -7,6 +7,7 @@ import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.ability.BloodyBiteAbility;
 import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import com.howlingwerewolf.ability.PounceAbility;
+import com.howlingwerewolf.ability.SeismicHowlAbility;
 import com.howlingwerewolf.ability.WolfSpiritAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
@@ -61,6 +62,7 @@ public final class WerewolfGameplayEvents {
         if (ability == WerewolfAbility.SUMMON_WOLF_SPIRIT) WolfSpiritAbility.cast(player);
         else if (ability == WerewolfAbility.BLOODY_BITE) BloodyBiteAbility.cast(player, targetId);
         else if (ability == WerewolfAbility.MOONBLOOD_SURGE) MoonbloodSurgeAbility.cast(player);
+        else if (ability == WerewolfAbility.SEISMIC_HOWL) SeismicHowlAbility.cast(player);
     }
 
     private WerewolfGameplayEvents() {}
