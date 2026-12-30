@@ -2,7 +2,7 @@
 
 [简体中文](ALPHA-TRIAL-zh.md) · [Back to README](../README.md)
 
-This page lists numbers only and applies to Howling Werewolf 1.7.0 across all five maintained editions. For the ritual itself and tactics, see "The Moon-Oath and Alpha Trial" in the README.
+This page lists the exact numbers, rules, and author's strategy guide for Howling Werewolf 1.8.6 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline).
 
 Damage below is the mob's attack attribute. Vanilla also scales mob damage to players by game difficulty: about half plus 1 on Easy, unchanged on Normal and ×1.5 on Hard.
 
@@ -61,7 +61,7 @@ On defeat or interruption after starting, the Alpha Werewolf Badge drops beside 
 | Base attack | 3, holding a Silver Sword (iron-sword tier) |
 | Movement speed | 0.27 |
 | Permanent effects | Strength I, Speed I, Regeneration I, Resistance I, Glowing |
-| On hitting a transformed werewolf | Slowness I and Mining Fatigue I for 10 seconds; the Silver Sword also deals ×1.5 damage and applies Weakness II for 5 seconds |
+| On hitting a transformed werewolf | Slowness I and Mining Fatigue I for 10 seconds; the Silver Sword also deals ×1.3 damage by default (configurable via `hunter.silverWeaponWerewolfMultiplier`) and applies Weakness II for 5 seconds |
 | Drops | 1 Wolfsbane, plus a 50% chance of 1 more; no normal loot, and the Silver Sword never drops |
 
 ## Moon-Crowned Alpha Werewolf
@@ -119,3 +119,42 @@ On defeat or interruption after starting, the Alpha Werewolf Badge drops beside 
 | Repeat victory: Hard | 2 Moonbane Pearls, 1 Skill Point and 1 Skill-tree Point |
 
 With a full inventory, rewards drop at the challenger's feet. Resetting your progression clears the extra points from Hard victories; see [levels and skills](PROGRESSION.md#reset).
+
+## Author's strategy guide
+
+The Alpha Trial opens at werewolf **level 15** after clearing all three realm trials (legacy saves that already defeated Alpha can still replay at level 15), and because Beast Form is a powerful reward, the challenge is demanding. Your first victory on any difficulty unlocks Beast Form.
+
+### Reading the Alpha's moves
+
+1. **Melee attacks:** Hits targets within extended reach.
+2. **Summoning:** Periodically calls minions that inflict negative effects; extra summons are queued at 50% health and after revival. The Alpha pauses while channeling, creating an opening, though existing minions still need attention.
+3. **Blink Step:** Teleports behind you and attempts a heavy burst strike with Slowness I. Keep health in reserve for this hit.
+4. **Prowling:** Occurs only before revival (25% chance after each landed melee hit) and creates breathing room.
+5. **Revival:** Occurs only on Normal and Hard. Once revived, the Alpha stops prowling and hits harder, making the final phase relentless.
+
+### Easy and Normal: recommended levels and build
+
+Consider reaching **level 15 on Easy** or **level 18 on Normal** before attempting the trial:
+
+- **Skill tree:** Max out Claw Damage, Moonrend Claws, Natural Defense, Regeneration, and Lifesteal. Raise Speed, Knockback Resistance, Resistance, and Claw Efficiency as far as you can.
+- **Skills:** Learn Night Vision, Moonblood Surge, Bloody Bite, Empty Claw, and Long Claws.
+
+### Hard: recommended at level 20
+
+The following approach also works on Easy and Normal:
+
+1. **Watcher phase:** Use Long Claws' area damage while kiting around the group to avoid being surrounded.
+2. **Open against the Alpha:** Apply Weakness II with Bloody Bite, then burst during the debuff (aim to remove roughly one fifth to one quarter of its health).
+3. **Follow with Moonblood Surge:** Trigger Moonblood Surge as the bite's debuff nears expiry. Use its healing, absorption, and resistance to keep pushing and try to finish the fight during the buff.
+4. **Stabilize for the next opening:** If the boss survives, recover and kite until Bloody Bite returns, then reapply Weakness II. Falling critical hits grant vanilla's **1.5×** multiplier to base melee damage.
+
+Keeping other attackable creatures in the arena lets you top up via Lifesteal. Golden Apples, Totems of Undying, and Alpha Werewolf Badges (in the hotbar, while transformed) provide extra margin for error.
+
+### Cheese strategies
+
+These skip part of the intended challenge, but are documented for players who want them:
+
+- **Unlock the form first:** Defeat the Alpha on Easy, then use Beast Form for Normal or Hard attempts.
+- **Two-block shelter:** Fight beneath a shelter with only two blocks of vertical clearance (similar to an Enderman shelter), adjusted around the Alpha's blink positions.
+- **Boats no longer work (since v1.8.0):** The Alpha Werewolf can no longer ride boats, minecarts, or other vehicles and immediately dismounts if somehow seated.
+- **Adjust the configuration:** Optional settings such as preserving a badge on revival can substantially reduce trial difficulty for relaxed runs or practice.

@@ -1,8 +1,8 @@
 # Hunter Gear, Forging & Trials: The Numbers
 
-[简体中文](HUNTER-GEAR-TRIALS-zh.md) · [Silver-Oath Hunter Guide](HUNTER.md) · [Back to README](../README.md)
+[简体中文](HUNTER-GEAR-TRIALS-zh.md) · [Silver-Oath Hunter Guide](HUNTER.md) · [Hunting Contracts & Village Sieges](HUNTER-TRIALS-SIEGE.md) · [Back to README](../README.md)
 
-This page lists exact v1.8.0 stats, forging costs, affix pools, Hunting Contract bosses, and Tempering Anvil Alpha Trial mechanics for the **Silver-Oath Hunter** path. All affix values, forge XP levels, and multipliers can be tuned in `config/howlingwerewolf-common.toml` under `[hunter]`, `[hunter.affixes]`, `[hunter.forgeXp]`, and `[hunter.passives]`.
+This page lists exact **v1.8.6** stats, forging costs, affix pools, Hunting Contract bosses, and Tempering Anvil Alpha Trial mechanics for the **Silver-Oath Hunter** path. All affix values, forge XP levels, and multipliers can be tuned in `config/howlingwerewolf-common.toml` under `[hunter]`, `[hunter.affixes]`, `[hunter.forgeXp]`, and `[hunter.passives]`.
 
 ---
 
@@ -29,17 +29,17 @@ Both Silver Swords and Hunter Crossbows share a unified base anti-werewolf multi
 | Gear Tier | Name | Sword Base ATK | Sword Base AS | Crossbow Bolt Mult | Crossbow Charge | Unified Anti-Wolf Mult | Innate Held Speed / Lifesteal | Durability (Sword / Xbow) |
 |---:|---|---:|---:|---:|---:|---:|---|---:|
 | **0** | Initiate | `6.0` | `1.60` | `100%` | `25 ticks` | `1.30×` | — | `250 / 465` |
-| **1** | Silver-Oath Hunter | `8.0` | `1.65` | `115%` | `22 ticks` | `1.33×` | — | `650 / 900` |
-| **2** | Moonslayer Officer | `10.0` | `1.72` | `135%` | `19 ticks` | `1.36×` | — | `1350 / 1600` |
-| **3** | Silver Inquisitor | `12.5` | `1.82` | `160%` | `16 ticks` | `1.40×` | — | `2400 / 2600` |
-| **4** | **Sovereign Eclipse** | `16.5` | `2.18` | `215%` | `12 ticks` | `1.45×` | `+18% Speed / +8% Lifesteal` | `4096 / 4096` |
+| **1** | Silver-Oath Hunter | `8.0` | `1.65` | `110%` | `22 ticks` | `1.33×` | — | `650 / 900` |
+| **2** | Moonslayer Officer | `10.0` | `1.72` | `122%` | `19 ticks` | `1.36×` | — | `1350 / 1600` |
+| **3** | Silver Inquisitor | `12.5` | `1.82` | `135%` | `16 ticks` | `1.40×` | — | `2400 / 2600` |
+| **4** | **Sovereign Eclipse** | `16.5` | `1.92` | `155%` | `12 ticks` | `1.45×` | `+18% Speed / +8% Lifesteal` | `4096 / 4096` |
 
 ### Tier 4 Sovereign Eclipse Silver Sword Specials
 
 - **Frontal Right-Click Guard Block** (`enableTier4SwordBlock`, default `true`): Hold right-click to raise a cross-body parry guard (automatically yields when your offhand holds an actively usable item such as food, potions, shields, crossbows, or blocks).
   - Blocks **100%** of normal frontal melee, projectile, and explosive damage with knockback and parry sparks (piercing arrows pierce; axes disable guard for `5 s`, matching vanilla shields).
   - Blocks **55%** of attacker-caused frontal **Void** attacks (such as Beast Mode Void strikes or mirror Tier 4 Void), staggering guard for `1.5 s` on heavy hits (`≥ 10` raw damage).
-- **Eclipse Void Edge** (`enableTier4SwordVoidDamage`, default `true`): Melee strikes unleash a follow-up out-of-world **Eclipse Void** slash equal to **35%** of strike damage (**50%** against werewolves, paced at 10 ticks per target), allowing Hunters to counter **Lv.20 Beast Form's 100% physical immunity** and heavily armored foes.
+- **Eclipse Void Edge** (`enableTier4SwordVoidDamage`, default `true`): Melee strikes unleash a follow-up out-of-world **Eclipse Void** slash equal to **10%** of strike damage (**20%** against werewolves, paced at 10 ticks per target), allowing Hunters to counter **Lv.20 Beast Form's 100% physical immunity** and heavily armored foes.
 
 ### Silverhide Armor (Tiers 0–3)
 
@@ -101,36 +101,36 @@ Every tempering roll offers 3 random eligible affixes. Each affix pairs with a t
 
 | Gear Tier | Steps | Base Materials (+ Chosen Affix Catalyst) | XP / Roll (`hunter.forgeXp`) |
 |---:|---:|---|---:|
-| **Tier 0** | `1–5` | Silver Ingots `1+s`, Werewolf Pelts `max(1, (s+1)/2)`, Wolfsbane `1+s/2` | `2 Lv` |
-| **Tier 1** | `1–7` | Silver Ingots `2+s`, Werewolf Pelts `1+s/2`, Wolfsbane `2` (steps 1–3) or Wolf Fangs `1–2` (steps 4–7) | `4 Lv` |
-| **Tier 2** | `1–8` | Silver Ingots `3+s`, Wolf Fangs `1+s/3`, Diamonds `1–2` (steps 4–8), Moonbane Pearl `1` (steps 6–8) | `6 Lv` |
+| **Tier 0** | `1–5` | Silver Ingots `1+(s-1)/2`, Werewolf Pelts `max(1, (s+1)/2)`, Wolfsbane `2+s/2` | `1 Lv` |
+| **Tier 1** | `1–7` | Silver Ingots `1+(s+1)/2`, Werewolf Pelts `1+s/2`, Wolfsbane `1+(s+1)/2`, Wolf Fangs `1` (steps 4–5) / `2` (steps 6–7) | `2 Lv` |
+| **Tier 2** | `1–8` | Silver Ingots `2+s/2`, Wolfsbane `2+s/2` (steps 1–5), Wolf Fangs `1+s/3`, Diamonds `1` (steps 4–6) / `2` (steps 7–8), Moonbane Pearl `1` (steps 6–8) | `3 Lv` |
 
 ### Ascension Costs (Fully Repairs Piece & Upgrades Texture)
 
 | Ascension | Required Hunter Rank | Materials | XP (`hunter.forgeXp`) |
 |---|---|---|---:|
-| **Tier 0 → 1** | Tier 1 | 6 Silver Ingots, 4 Werewolf Pelts, 4 Wolfsbane | `10 Lv` |
-| **Tier 1 → 2** | Tier 2 | 10 Silver Ingots, 4 Wolf Fangs, 2 Diamonds, 1 Moonbane Pearl | `18 Lv` |
-| **Tier 2 → 3** | Tier 3 | 16 Silver Ingots, 6 Wolf Fangs, 4 Diamonds, 2 Moonbane Pearls, **2 Eclipse Silver Cores** | `28 Lv` |
+| **Tier 0 → 1** | Tier 1 | 4 Silver Ingots, 4 Werewolf Pelts, 6 Wolfsbane | `6 Lv` |
+| **Tier 1 → 2** | Tier 2 | 7 Silver Ingots, 6 Wolfsbane, 4 Wolf Fangs, 2 Diamonds, 1 Moonbane Pearl | `12 Lv` |
+| **Tier 2 → 3** | Tier 3 | 11 Silver Ingots, 6 Wolf Fangs, 4 Diamonds, 2 Moonbane Pearls, **2 Eclipse Silver Cores** | `18 Lv` |
 | **Tier 3 → 4** *(Weapons only)* | Tier 3 + **Anvil Alpha Trial Victory** | **4 Eclipse Silver Cores**, **1 Nether Star** | `30 Lv` |
 
 ### Rerolling & Mending
 
 - **Lunar Quench Dust Reroll**: Redraws the 3 pending affix choices on T0 / T1 / T2 gear for **1 / 2 / 3 Lunar Quench Dust** (no XP cost). Automatically hidden/disabled once `≤ 3` eligible affixes remain so dust is never wasted.
-- **Silver-Oath Repair Kit Mending**: Fully restores any damaged **Tier 1–4** Hunter piece on the Tempering Anvil without XP cost. Consumes `ceil(damageRatio × (tier + 1))` Repair Kits + `ceil(damageRatio × (2×tier + 1))` Silver Ingots (plus Wolf Fangs on heavy T2+ wear and Diamonds on heavy T3–T4 wear).
+- **Silver-Oath Repair Kit Mending**: Fully restores any damaged **Tier 1–4** Hunter piece on the Tempering Anvil without XP cost. Consumes `ceil(damageRatio × (tier + 1))` Repair Kits + `ceil(damageRatio × (tier + 1))` Silver Ingots (plus Wolf Fangs when `damageRatio > 35%` on T2+ and Diamonds when `damageRatio > 55%` on T3–T4).
 - **Wolf Fang Drops**: Dropped by Feral Werewolves (**50%**), Tribe Werewolves (**60%**), and Tribe Chiefs (**100%**, `1–2`), respecting `doMobLoot`; also bartered with Moonwardens (`3 Pelts → 1 Fang`).
 
 ---
 
 ## Promotion Trials (Hunting Contracts)
 
-Right-click a crafted **Hunting Contract** at night in the Overworld (non-Peaceful; all contracts share a configurable **1 Minecraft-day** cooldown). Staying outside the arena ward fails the contract.
+Place a crafted or purchased **Hunting Contract** onto a **Silver-Oath Tempering Anvil** (right-click the anvil with the scroll) at night in the Overworld (non-Peaceful; all contracts share a configurable **1 Minecraft-day** cooldown). Breaking the anchor anvil or leaving the arena ward fails the contract. See [Hunting Contract Trials & Village Wolf Sieges](HUNTER-TRIALS-SIEGE.md) for the step-by-step flow.
 
 | Contract | Prereqs | Waves & Wave 2 Boss (`Easy / Normal / Hard`, `0.8× / 1.0× / 1.25×`) | Boss Specials | First-Clear / Repeat Rewards |
 |---|---|---|---|---|
 | **Tier I Hunting Contract** (*Forest Purge*) | Tier 0 Hunter | W1: 4 Ferals → W2: 2 Ferals + **Sylvan Feral Alpha** (`96 / 120 / 150 HP`, `6.8 / 8.5 / 10.6 Atk`, `5 Armor`) | High speed pursuit | **Tier 1** + **Hawkeye** + 6 Silver, 4 Pelts, 2 Fangs *(repeat: 2 Silver, 1 Fang)* |
-| **Tier II Hunting Contract** (*Tribe Crackdown*) | Tier 1 + `≥ 1` Siege win | W1: 4 Tribe Wolves → W2: 2 Tribe Wolves + **Crimson-Claw Warlord** (`160 / 200 / 250 HP`, `9.2 / 11.5 / 14.4 Atk`, `9 Armor`, Strength I) | Periodic Howl Speed II surge (`14 s`) | **Tier 2** + **Silver Snare** + 10 Silver, 4 Fangs, 1 Moonbane Pearl *(repeat: 4 Silver, 2 Fangs)* |
-| **Tier III Hunting Contract** (*Moon Reckoning*) | Tier 2 + `≥ 3` Siege wins | W1: 5 Pack Wolves → W2: 2 Tribe Wolves + **Eclipse Pack Archon** (`204 / 255 / 319 HP`, `10.4 / 13.0 / 16.3 Atk`, `11 Armor`, Strength I + Speed I) | Blink ambush (`14 s`, `11 s` enraged); at `50% HP` triggers **Phase 2 Enrage** (Strength II, Speed II, Resistance I, +2 wolf adds) | **Tier 3** + **Moon Judgment** + **1–2 Eclipse Silver Cores** *(Tier 3 Hunters claim 1–2 Cores on every repeat clear; `65%` chance for 2nd on Full Moons!)* |
+| **Tier II Hunting Contract** (*Tribe Crackdown*) | Tier 1 + `≥ 1` Siege win | W1: 4 Tribe Wolves → W2: 2 Tribe Wolves + **Crimson-Claw Warlord** (`160 / 200 / 250 HP`, `9.2 / 11.5 / 14.4 Atk`, `9 Armor`, **20% natural DR**, Strength I) | Periodic Howl Speed II surge (`14 s`) | **Tier 2** + **Silver Snare** + 10 Silver, 4 Fangs, 1 Moonbane Pearl *(repeat: 4 Silver, 2 Fangs)* |
+| **Tier III Hunting Contract** (*Moon Reckoning*) | Tier 2 + `≥ 3` Siege wins | W1: 5 Pack Wolves → W2: 2 Tribe Wolves + **Eclipse Pack Archon** (`204 / 255 / 319 HP`, `10.4 / 13.0 / 16.3 Atk`, `11 Armor`, **30% natural DR**, Strength I + Speed I) | Blink ambush (`14 s`, `11 s` enraged); at `50% HP` triggers **Phase 2 Enrage** (Strength II, Speed II, Resistance I, +2 wolf adds) | **Tier 3** + **Moon Judgment** + **1–2 Eclipse Silver Cores** + 6 Fangs + 2 Moonbane Pearls *(Tier 3 repeat: 1–2 Cores + 3 Fangs; `40%` 2nd-core chance, `65%` on Full Moons)* |
 
 ---
 

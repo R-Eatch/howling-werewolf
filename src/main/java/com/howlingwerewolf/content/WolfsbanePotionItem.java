@@ -1,16 +1,11 @@
 package com.howlingwerewolf.content;
 
-import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.form.WerewolfFormService;
-import com.howlingwerewolf.hunter.HunterApi;
-import com.howlingwerewolf.hunter.HunterService;
+import com.howlingwerewolf.identity.IdentityTransitions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -54,27 +49,7 @@ public final class WolfsbanePotionItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity living) {
         if (!level.isClientSide && living instanceof ServerPlayer player) {
-            java.util.Optional<com.howlingwerewolf.capability.WerewolfData> optional = WerewolfApi.get(player);
-            if (!optional.isPresent()) {
-                player.sendSystemMessage(Component.translatable("message.howlingwerewolf.data_unavailable")
-                        .withStyle(ChatFormatting.RED));
-                return stack;
-            }
-            optional.ifPresent(data -> {
-                if (data.isWerewolf() || data.isInfected()) {
-                    WerewolfFormService.resetAll(player, data);
-                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.cured")
-                            .withStyle(ChatFormatting.GREEN));
-                } else if (!com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
-                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
-                            .withStyle(ChatFormatting.GRAY));
-                } else if (HunterApi.isHunter(player)) {
-                    HunterService.grantWolfsbaneRefresher(player);
-                } else if (!HunterService.awakenFromWolfsbane(player)) {
-                    player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.path_disabled")
-                            .withStyle(ChatFormatting.GRAY));
-                }
-            });
+            if (!IdentityTransitions.drink(player, IdentityTransitions.Potion.WOLFSBANE)) return stack;
         }
         return consumeAndReturnBottle(stack, living);
     }

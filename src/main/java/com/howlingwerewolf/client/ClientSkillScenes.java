@@ -5,6 +5,7 @@ import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.animation.ClawSlashTrail;
 import com.howlingwerewolf.client.animation.FormTransitionTiming;
+import com.howlingwerewolf.client.vfx.VfxTuning;
 import com.howlingwerewolf.network.SkillVisualPacket.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -38,6 +39,41 @@ final class ClientSkillScenes {
             case QUADRUPED -> ICE;
             case BEAST -> 0xFF5270;
         };
+    }
+
+    // A broken air front. The narrow ridgeline oscillates like a voice print, then settles into dust.
+    static void howlWaves(Layers layers, SeismicHowl howl, double age, boolean firstPerson) {
+        double t = age / VfxTuning.HOWL_WAVE_TICKS;
+        if (t >= 1.35) return;
+        double radius = VfxTuning.howlRadius(howl.radius(), age);
+        if (firstPerson && radius < 1.25) return;
+        double fade = 1 - Mth.clamp((t - 0.60) / 0.75, 0, 1);
+        double amplitude = switch (howl.form()) {
+            case BEAST -> 0.42;
+            case QUADRUPED -> 0.15;
+            default -> 0.26;
+        };
+        Vec3 origin = howl.feet().add(0, 0.055, 0);
+        int ink = formColor(howl.form()), edge = formLight(howl.form());
+        for (int i = 0; i < 12; i++) {
+            double start = TAU * i / 12 + 0.035 * Math.sin(i * 7.0);
+            double span = 0.32 + 0.14 * Math.pow(Math.sin(i * 1.9), 2);
+            Vec3 lastFoot = radial(origin, radius, start, 0), lastPeak = lastFoot;
+            for (int j = 1; j <= 9; j++) {
+                double angle = start + span * j / 9;
+                double taper = Math.sin(Math.PI * j / 9);
+                double voice = 0.55 + 0.25 * Math.sin(angle * 31 - age * 0.84)
+                        + 0.20 * Math.sin(angle * 73 + age * 0.29);
+                double height = taper * (0.06 + amplitude * voice * fade);
+                Vec3 foot = radial(origin, radius, angle, 0);
+                Vec3 peak = radial(origin, radius - height * 0.86, angle, height);
+                int base = tint(ink, fade * 0.28);
+                layers.aura().quad(lastFoot, foot, peak, lastPeak, base, base, tint(edge, 0), tint(edge, 0));
+                lastFoot = foot;
+                lastPeak = peak;
+            }
+            crescent(layers.aura(), origin, EAST, SOUTH, radius, 0.064, start, span, edge, fade * 0.47, 9);
+        }
     }
 
     static void moonblood(Layers layers, Vec3 feet, double age, boolean firstPerson) {

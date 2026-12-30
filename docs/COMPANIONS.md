@@ -1,6 +1,6 @@
 # Companion guide
 
-For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.8.0. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
+For Minecraft 1.21.1, NeoForge 21.1.248 and Java 21, Howling Werewolf 1.8.6. Client and server need the same version. [简体中文](COMPANIONS-zh.md)
 
 Related: [hunt and trade tables](COMPANION-TABLES.md)
 
@@ -8,9 +8,9 @@ Press **C** in game to open the companion window; its Guide tab covers the same 
 
 ## One-minute start
 
-1. Learn **Pack Oath** (one skill-tree point per rank).
+1. Learn **Pack Oath** (one talent point per rank).
 2. Build five altars: one in the center and one three blocks away to the north, south, east and west, all at one height. Put a Wolfsbane on each outer altar and a Moonbane Pearl in the center, then right-click the center with an empty hand.
-3. A Werewolf Brother arrives and stays ten minutes. Right-click to trade. Hold an Alpha Werewolf Badge and right-click to recruit, then confirm.
+3. A Werewolf Merchant arrives and stays ten minutes. Right-click to trade. Hold an Alpha Werewolf Badge and right-click to recruit, then confirm.
 4. Press **C** to give orders. Right-click a companion to open the window with it selected, or sneak-right-click to open its nine-slot inventory.
 
 ## Summoning the merchant
@@ -19,7 +19,7 @@ The merchant and the Alpha Trial share one altar layout, and the offerings decid
 
 | Rite | Center | Outer altars |
 |---|---|---|
-| Summon a Werewolf Brother | Moonbane Pearl | Wolfsbane |
+| Summon a Werewolf Merchant | Moonbane Pearl | Wolfsbane |
 | Alpha Trial | Alpha Werewolf Badge | Moonbane Pearl |
 
 Right-click the center altar with an empty hand to begin. Before it starts, sneak-right-click takes the offerings back. The rite lasts four seconds: the flowers' shadows drift to the center, the pearl rises and a ring of moonlight closes in.
@@ -32,7 +32,7 @@ In Enhanced, emerald and violet streams converge on the pearl for 80 ticks, then
 
 ## Trading and recruiting
 
-Each merchant draws eight of thirteen regular trades. In the Overworld, a summoned Werewolf Brother can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
+Each merchant draws eight of thirteen regular trades. In the Overworld, a summoned Werewolf Merchant can also sell both faction explorer maps, each with two uses per stock. Summoned merchants keep the same stock until they leave. [Trade table](COMPANION-TABLES.md#merchant-trades)
 
 Hold an Alpha Werewolf Badge and right-click the merchant, then confirm to spend one badge and recruit him. The prompt lasts ten seconds. On confirming, the server checks distance, health, skill, party size and the badge again, and takes the badge once everything passes. He then stays with you for good, named after his coat by default.
 
@@ -55,7 +55,7 @@ Companions start at tier 0. Tiers 1, 2 and 3 cost 2, 4 and 8 Moonbane Pearls, 14
 
 Regeneration starts five seconds after the last hit. An upgrade raises the health cap and leaves current health as it is.
 
-Companions out hunting or fallen still count toward the party limit. Respeccing or curing keeps every record and item: companions over the limit rest, and their active tier follows the skill rank until you relearn it, when purchased tiers return.
+Companions out hunting or fallen still count toward the party limit. Respeccing preserves the roster. Companions over the limit rest and their active tiers follow your skill rank. A cure ends hunts and sorting and removes the companions from the world. Their names, tiers and items are saved. Use Retrieve in the companion screen to reclaim items. Reawaken and relearn Pack Oath to use the companions again.
 
 ## Orders
 
@@ -142,7 +142,7 @@ Each companion then rests for two Minecraft days (48000 game ticks), early recal
 ## Looks and address
 
 - **Name**: up to 32 characters; leave it blank for the coat's name.
-- **Coat**: one click previews it on the Appearance tab, then apply. Classic has four, Modern has nine, and each model family remembers its own choice. The world setting `gameplay.npcModelSet` decides which model companions use.
+- **Coat**: one click previews it on the Appearance tab, then apply. Both families have nine coats. A merchant starts with a matching pair when recruited. Each family remembers later changes independently. The world setting `gameplay.npcModelSet` decides which model companions use.
 - **Address**: set how your companions address you on the Pack tab, up to 16 characters, for all of yours. Default restores “my Alpha” (“主人” in Chinese).
 
 ## Window and keys

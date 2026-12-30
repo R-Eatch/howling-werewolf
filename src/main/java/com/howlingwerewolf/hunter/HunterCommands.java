@@ -2,7 +2,6 @@
 package com.howlingwerewolf.hunter;
 
 import com.howlingwerewolf.HWConfig;
-import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.hunter.ability.HunterSkillRules;
@@ -25,20 +24,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** Dedicated admin and debugging command tree (/hunter ...) decoupled from /werewolf. */
-@EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
+/** Dedicated hunter admin and debugging sub-branch mounted under /howlingwerewolf hunter and /hw hunter. */
 public final class HunterCommands {
-    @SubscribeEvent
-    public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("hunter")
+    public static LiteralArgumentBuilder<CommandSourceStack> buildBranch() {
+        return Commands.literal("hunter")
                 .then(admin("join")
                         .executes(ctx -> join(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(ctx -> join(ctx, EntityArgument.getPlayer(ctx, "target")))))
+                .then(admin("leave")
+                        .executes(ctx -> leave(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(ctx -> leave(ctx, EntityArgument.getPlayer(ctx, "target")))))
                 .then(admin("settier")
                         .then(Commands.argument("tier", IntegerArgumentType.integer(0, HunterTier.MAX_TIER))
                                 .executes(ctx -> setTier(ctx, ctx.getSource().getPlayerOrException(),
@@ -143,7 +141,7 @@ public final class HunterCommands {
                         .executes(ctx -> status(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .requires(source -> source.hasPermission(2))
-                                .executes(ctx -> status(ctx, EntityArgument.getPlayer(ctx, "target"))))));
+                                .executes(ctx -> status(ctx, EntityArgument.getPlayer(ctx, "target")))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> admin(String name) {
@@ -178,7 +176,7 @@ public final class HunterCommands {
     }
 
     private static boolean compatibleTarget(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
-        if (!HunterService.hasWolfBlood(target)) return true;
+        if (com.howlingwerewolf.identity.IdentityTransitions.canJoinHunters(target)) return true;
         ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.command.wolf_target"));
         return false;
     }
@@ -188,6 +186,13 @@ public final class HunterCommands {
         HunterService.joinDirect(target);
         ctx.getSource().sendSuccess(() -> Component.literal("Hunter joined for " + target.getGameProfile().getName()), true);
         return 1;
+    }
+
+    private static int leave(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        boolean cleared = HunterService.breakOathFromAdmin(target);
+        ctx.getSource().sendSuccess(() -> Component.literal((cleared ? "Hunter cleared for " : "Not a Hunter: ")
+                + target.getGameProfile().getName()), true);
+        return cleared ? 1 : 0;
     }
 
     private static int rejectDemotion(CommandContext<CommandSourceStack> ctx) {
@@ -308,12 +313,29 @@ public final class HunterCommands {
 
     private static int startTrial(CommandContext<CommandSourceStack> ctx, ServerPlayer target, HunterTrialType trial) {
         if (!requirePathEnabled(ctx) || !compatibleTarget(ctx, target)) return 0;
-        boolean started = HunterTrialManager.tryStart(target, trial, true);
+        if (!HunterTrialManager.canStartHere(target, trial, true)) return 0;
+        BlockPos found = findNearbyAnvil(target);
+        BlockPos anvilPos = found != null ? found : target.blockPosition().relative(target.getDirection(), 2);
+        if (found == null) {
+            var level = target.serverLevel();
+            if (!level.isInWorldBounds(anvilPos) || !level.getWorldBorder().isWithinBounds(anvilPos)
+                    || !level.isEmptyBlock(anvilPos)
+                    || !level.setBlockAndUpdate(anvilPos, HunterBlocks.SILVER_FORGE_ANVIL.get().defaultBlockState())) {
+                ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.command.anvil_blocked"));
+                return 0;
+            }
+        }
+        if (!(target.serverLevel().getBlockEntity(anvilPos) instanceof SilverForgeBlockEntity anvil)) {
+            ctx.getSource().sendFailure(Component.literal("No Silver-Oath Tempering Anvil block entity found."));
+            return 0;
+        }
+        boolean started = HunterTrialManager.tryStart(target, anvil, trial, true);
         if (!started) {
             ctx.getSource().sendFailure(Component.literal("Could not start trial " + trial.id() + " for " + target.getGameProfile().getName()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("Started trial " + trial.id() + " for " + target.getGameProfile().getName()), true);
+        ctx.getSource().sendSuccess(() -> Component.literal("Started trial " + trial.id() + " at "
+                + anvilPos.toShortString() + " for " + target.getGameProfile().getName()), true);
         return 1;
     }
 
@@ -370,9 +392,10 @@ public final class HunterCommands {
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-8, -3, -8), origin.offset(8, 3, 8))) {
-            if (player.serverLevel().getBlockEntity(pos) instanceof SilverForgeBlockEntity) {
+            if (player.serverLevel().getBlockEntity(pos) instanceof SilverForgeBlockEntity candidate
+                    && !candidate.isTrialActive()) {
                 double d = pos.distSqr(origin);
-                if (d < bestDist) {
+                if (d <= 64.0D && d < bestDist) {
                     bestDist = d;
                     best = pos.immutable();
                 }
@@ -449,7 +472,7 @@ public final class HunterCommands {
         long trialRem = data.remainingContractCooldownDays(day, trialCdCfg);
         ctx.getSource().sendSuccess(() -> Component.literal(target.getGameProfile().getName()
                 + ": pathEnabled=" + data.hunterPathEnabled()
-                + ", hunter=" + data.hasHunterOath() + "(active=" + data.isHunter() + ")"
+                + ", hunter=" + data.hasHunterOath() + "(active=" + data.isHunter() + ", suspended=" + data.isSuspended() + ")"
                 + ", tier=" + data.getTierLevel() + "/" + data.maxHunterTier()
                 + (data.getRawTierLevel() != data.getTierLevel() ? "(saved=" + data.getRawTierLevel() + ")" : "")
                 + ", alphaDefeated=" + data.hasDefeatedHunterAlpha()

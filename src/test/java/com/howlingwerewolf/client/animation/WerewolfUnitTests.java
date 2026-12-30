@@ -65,6 +65,9 @@ final class WerewolfUnitTests {
         directedTransitions();
         presentationTiming();
         FormTransitionPoseTests.run();
+        FormTransitionPoseTests.cinematicTimeline();
+        com.howlingwerewolf.client.SolidMorphTests.run();
+        com.howlingwerewolf.entity.CoatTests.assets();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
         trialMusicSelection();
         trialMusicFades();
@@ -82,8 +85,14 @@ final class WerewolfUnitTests {
         animationResourcePaths();
         combatAnimationChoreography();
         noCooldownDebugMode();
+        seismicHowl();
         com.howlingwerewolf.hunter.HunterUnitTests.run();
-        System.out.println("31 werewolf + hunter unit checks passed");
+        com.howlingwerewolf.PresentationConfigTests.run();
+        com.howlingwerewolf.RefactorArchitectureTests.run();
+        com.howlingwerewolf.PresentationConfigTests.fittingRoom();
+        com.howlingwerewolf.PresentationConfigTests.badgeExperience();
+        com.howlingwerewolf.PresentationConfigTests.cues();
+        System.out.println("40 werewolf + hunter unit checks passed");
     }
 
     private static void combatAnimationChoreography() {
@@ -107,6 +116,11 @@ final class WerewolfUnitTests {
             throw new AssertionError("Attack clips must normalize to vanilla first-person swing progress");
         equal(com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_BURST_DURATION, WerewolfCombatMotion.SURGE.ticks,
                 "Moonblood Surge animation must match Enhanced burst duration");
+        equal(com.howlingwerewolf.client.vfx.VfxTuning.HOWL_DURATION, WerewolfCombatMotion.HOWL.ticks,
+                "Seismic Howl cast length");
+        var howlPeak = WerewolfCombatMotion.HOWL.sample(.14F);
+        if (howlPeak.look() >= -30 || howlPeak.jaw() < 35 || howlPeak.pitch() >= 0)
+            throw new AssertionError("Howl must lift the head and open the jaw");
         var surgePeak = WerewolfCombatMotion.SURGE.sample(0.72F);
         if (surgePeak.look() >= -25F || surgePeak.jaw() < 35F)
             throw new AssertionError("Moonblood Surge must hold an elevated howl pose through the climax");
@@ -152,6 +166,51 @@ final class WerewolfUnitTests {
                         || a.center().equals(b.center())) throw new AssertionError("Forepaw thrust alignment");
             } else if (a.tangent().z * b.tangent().z >= 0 || a.tangent().y >= 0 || b.tangent().y >= 0)
                 throw new AssertionError("Mirrored downward contact strokes");
+        }
+    }
+
+    private static void seismicHowl() {
+        var data = new com.howlingwerewolf.capability.WerewolfData();
+        var skill = com.howlingwerewolf.WerewolfAbility.SEISMIC_HOWL;
+        data.setWerewolf(true);
+        // Supply the synced cap in the standalone harness, where FML has not loaded the server config.
+        var snapshot = data.serializeNBT();
+        snapshot.putInt("NetworkMaxLevel", com.howlingwerewolf.capability.WerewolfData.DEFAULT_MAX_LEVEL);
+        data.deserializeNBT(snapshot);
+        data.setAvailableSkillPoints(2);
+        equal(false, data.unlockAbility(skill), "Howl requires three points");
+        data.setAvailableSkillPoints(3);
+        equal(true, data.unlockAbility(skill), "Howl unlock");
+        equal(0, data.getAvailableSkillPoints(), "Howl cost");
+        equal(false, data.unlockAbility(skill), "Howl cannot be learned twice");
+        data.setSeismicHowlCooldownEnd(600);
+        var tag = data.serializeNBT();
+        tag.putInt("NetworkMaxLevel", com.howlingwerewolf.capability.WerewolfData.DEFAULT_MAX_LEVEL);
+        var saved = new com.howlingwerewolf.capability.WerewolfData();
+        saved.deserializeNBT(tag);
+        equal(true, saved.hasAbility(skill), "Howl persists");
+        data.reset();
+        data.copyFrom(saved);
+        equal(600L, data.getSeismicHowlCooldownEnd(), "Howl cooldown persists across copies");
+        data.clearAbilityCooldowns();
+        equal(0L, data.getSeismicHowlCooldownEnd(), "Debug reset");
+        tag.remove("SeismicHowlCooldownEnd");
+        saved.deserializeNBT(tag);
+        equal(0L, saved.getSeismicHowlCooldownEnd(), "Older saves default to ready");
+        equal(400, com.howlingwerewolf.ability.SeismicHowlAbility.COOLDOWN, "Base howl cooldown");
+        double[] radii = {5.0, 6.0, 8.0};
+        double[] strengths = {0.85, 1.15, 1.55};
+        int index = 0;
+        for (var form : List.of(WerewolfForm.QUADRUPED, WerewolfForm.WEREWOLF, WerewolfForm.BEAST)) {
+            var pulse = com.howlingwerewolf.ability.SeismicHowlAbility.pulse(form);
+            equal(radii[index], pulse.radius(), "Howl radius " + form);
+            equal(strengths[index], pulse.strength(), "Howl strength " + form);
+            index++;
+        }
+        for (int i = 0; i < 9; i++) {
+            float angle = com.howlingwerewolf.client.wheel.SkillWheelMath.sectorCenterAngle(i, 9);
+            equal(i, com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(
+                    (float) Math.cos(angle) * 80, (float) Math.sin(angle) * 80, 12, 9), "Wheel sector");
         }
     }
 
@@ -249,7 +308,9 @@ final class WerewolfUnitTests {
 
     private static void trialMusicAssets() throws Exception {
         JsonObject bundled = json("sounds.json");
-        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise", "moonfall_dawn", "moonfall_dusk"),
+        equal(Set.of("moonblood_howl", "feral_howl", "moonfall", "moonrise", "moonfall_dawn", "moonfall_dusk",
+                "howl_quadruped", "howl_werewolf", "howl_beast", "wolf_in", "wolf_out",
+                "quad_in", "quad_out", "beast_in", "beast_out"),
                 bundled.keySet(), "Built-in sounds");
         for (String id : bundled.keySet()) {
             var event = bundled.getAsJsonObject(id);
@@ -540,6 +601,14 @@ final class WerewolfUnitTests {
                 throw new AssertionError("Both wrists shrank during the handoff at " + i);
         }
         close(0, start.bodyArmScale(false), "Hidden wolf arm");
+        for (boolean returning : new boolean[]{false, true}) {
+            var wrist = new FirstPersonTransformAnimator.Frame(returning ? WEREWOLF : HUMAN,
+                    returning ? HUMAN : WEREWOLF, .5F, 0, .5F);
+            close(1, wrist.band(2), "Cinematic wrist stays covered");
+            close(.5, wrist.band(1), "Cinematic leading edge");
+            close(0, wrist.band(0), "Cinematic shoulder stays bare");
+        }
+        close(0, frame(WEREWOLF, QUADRUPED, .45F).humanScale(false), "Wolf to quadruped never exposes a human arm");
         var middle = frame(HUMAN, WEREWOLF, 0.39F);
         equal(true, middle.band(0) > middle.band(1) && middle.band(1) > middle.band(2), "Creeping fur order");
         close(1, frame(HUMAN, WEREWOLF, 0.42F).bandBounce(0), "First fur band overshoot");
@@ -720,7 +789,8 @@ final class WerewolfUnitTests {
                             case HUMAN_TO_QUADRUPED, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> quad;
                             default -> null;
                         };
-                        var mode = !dynamic ? ClipMode.NONE : switch (route) {
+                        var mode = style == TransformAnimationStyle.CINEMATIC ? ClipMode.CINEMATIC
+                                : !dynamic ? ClipMode.NONE : switch (route) {
                             case HUMAN_TO_WEREWOLF, HUMAN_TO_BEAST, HUMAN_TO_QUADRUPED -> ClipMode.FULL;
                             case WEREWOLF_TO_HUMAN -> overlay ? ClipMode.REVERSE : ClipMode.NONE;
                             case WEREWOLF_TO_BEAST, QUADRUPED_TO_BEAST, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> ClipMode.MOTION;
@@ -735,6 +805,20 @@ final class WerewolfUnitTests {
                                 });
                         float expectedDuration = switch (mode) {
                             case NONE -> procedural;
+                            case CINEMATIC -> switch (route) {
+                                case HUMAN_TO_WEREWOLF -> 180;
+                                case HUMAN_TO_BEAST -> 194;
+                                case HUMAN_TO_QUADRUPED -> 128;
+                                case WEREWOLF_TO_HUMAN -> 116;
+                                case WEREWOLF_TO_BEAST -> 144;
+                                case WEREWOLF_TO_QUADRUPED -> 84;
+                                case BEAST_TO_HUMAN -> 134;
+                                case BEAST_TO_WEREWOLF -> 108;
+                                case BEAST_TO_QUADRUPED -> 104;
+                                case QUADRUPED_TO_HUMAN -> 108;
+                                case QUADRUPED_TO_WEREWOLF -> 100;
+                                case QUADRUPED_TO_BEAST -> 126;
+                            };
                             case REVERSE -> 37.5F;
                             case FULL -> switch (route.to()) {
                                 case WEREWOLF -> overlay ? 37.5F : 52.5F;
@@ -778,6 +862,10 @@ final class WerewolfUnitTests {
                         if (mode == ClipMode.MOTION) motionHandoff(plan, start, label);
                         var missing = ClientFormPresentation.plan(route, modelSet, overlay, style, (form, playerOverlay) -> null);
                         equal(null, missing.clip(), label + " missing clip");
+                        if (mode == ClipMode.CINEMATIC) {
+                            equal(plan, missing, label + " independent of the Dynamic resource pack");
+                            continue;
+                        }
                         equal(ClipMode.NONE, missing.mode(), label + " missing clip falls back to procedural");
                         close(0, missing.clipStart(), label + " fallback starts immediately");
                         close(procedural, missing.duration(), label + " fallback duration");

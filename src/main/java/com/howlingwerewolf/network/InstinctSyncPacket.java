@@ -36,8 +36,20 @@ public record InstinctSyncPacket(int playerId, double value, long end, long prot
         var stage = state.stageAt(now);
         var packet = new InstinctSyncPacket(player.getId(), state.valueAt(now), stage.timed() ? state.end() : 0,
                 state.protectionEndAt(now), stage == InstinctState.Stage.PRIMAL_FURY, howl);
-        if (howl || updateObservers) PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, packet);
-        else PacketDistributor.sendToPlayer(player, packet);
+        PacketDistributor.sendToPlayer(player, packet);
+        if (howl || updateObservers) {
+            PacketDistributor.sendToPlayersTrackingEntity(player, new InstinctSyncPacket(
+                    player.getId(), 0, packet.end(), 0, packet.fury(), howl));
+        }
+    }
+
+    /** Sends active Feral/Primal Fury visual state to a newly tracking observer without leaking private instinct values. */
+    public static void sendPublicTo(ServerPlayer observer, ServerPlayer target, InstinctState state) {
+        long now = target.level().getGameTime();
+        var stage = state.stageAt(now);
+        if (!stage.timed()) return;
+        PacketDistributor.sendToPlayer(observer, new InstinctSyncPacket(
+                target.getId(), 0, state.end(), 0, stage == InstinctState.Stage.PRIMAL_FURY, false));
     }
 
     public static void handle(InstinctSyncPacket packet, IPayloadContext context) {

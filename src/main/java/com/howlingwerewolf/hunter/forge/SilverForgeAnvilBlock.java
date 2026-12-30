@@ -2,9 +2,12 @@
 package com.howlingwerewolf.hunter.forge;
 
 import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.hunter.HunterTrialType;
 import com.howlingwerewolf.hunter.content.HunterBlockEntities;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager;
+import com.howlingwerewolf.hunter.trial.HunterContractItem;
+import com.howlingwerewolf.hunter.trial.HunterTrialManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -109,7 +112,8 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         boolean isCore = stack.is(HunterItems.ECLIPSE_SILVER_CORE.get());
         boolean isBadge = stack.is(ModItems.ALPHA_WEREWOLF_BADGE.get());
-        if (!isCore && !isBadge) {
+        boolean isContract = stack.getItem() instanceof HunterContractItem;
+        if (!isCore && !isBadge && !isContract) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide) {
@@ -124,6 +128,45 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
                     .withStyle(ChatFormatting.RED));
             return ItemInteractionResult.CONSUME;
         }
+        if (anvil.isTrialActive()) {
+            serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.alpha_trial.anvil_busy")
+                    .withStyle(ChatFormatting.RED));
+            return ItemInteractionResult.CONSUME;
+        }
+        ServerLevel server = serverPlayer.serverLevel();
+
+        if (isContract) {
+            if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()) {
+                serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.trials_disabled")
+                        .withStyle(ChatFormatting.RED));
+                return ItemInteractionResult.CONSUME;
+            }
+            HunterTrialType trial = ((HunterContractItem) stack.getItem()).trial();
+            if (anvil.hasAlphaOfferings()) {
+                serverPlayer.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.trial.anvil_has_offerings")
+                        .withStyle(ChatFormatting.RED), true);
+                return ItemInteractionResult.CONSUME;
+            }
+            if (anvil.hasPlacedContract()) {
+                if (anvil.getPlacedContract() == trial) {
+                    HunterTrialManager.tryStart(serverPlayer, anvil, trial, false);
+                } else {
+                    serverPlayer.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.trial.anvil_has_offerings")
+                            .withStyle(ChatFormatting.RED), true);
+                }
+                return ItemInteractionResult.CONSUME;
+            }
+            if (anvil.placeContract(trial)) {
+                if (!serverPlayer.getAbilities().instabuild) stack.shrink(1);
+                server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1.0F, 1.25F);
+                server.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.9F, 1.05F);
+                server.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D, pos.getY() + 1.18D,
+                        pos.getZ() + 0.5D, 14, 0.30D, 0.25D, 0.30D, 0.04D);
+                HunterTrialManager.tryStart(serverPlayer, anvil, trial, false);
+            }
+            return ItemInteractionResult.CONSUME;
+        }
+
         if (!com.howlingwerewolf.HWConfig.isHunterTrialsEnabled()
                 || !com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled()
                 || com.howlingwerewolf.HWConfig.maxHunterTier() < com.howlingwerewolf.hunter.HunterTier.MAX_TIER) {
@@ -131,12 +174,11 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
                     .withStyle(ChatFormatting.RED));
             return ItemInteractionResult.CONSUME;
         }
-        if (anvil.isTrialActive()) {
-            serverPlayer.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.alpha_trial.anvil_busy")
-                    .withStyle(ChatFormatting.RED));
+        if (anvil.hasPlacedContract()) {
+            serverPlayer.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.trial.anvil_has_offerings")
+                    .withStyle(ChatFormatting.RED), true);
             return ItemInteractionResult.CONSUME;
         }
-        ServerLevel server = serverPlayer.serverLevel();
         if (isCore) {
             if (anvil.addCore()) {
                 if (!serverPlayer.getAbilities().instabuild) stack.shrink(1);
@@ -206,6 +248,10 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
                                 .withStyle(ChatFormatting.GRAY), true);
                         return InteractionResult.CONSUME;
                     }
+                    if (anvil.hasPlacedContract()) {
+                        HunterTrialManager.tryStart(serverPlayer, anvil, anvil.getPlacedContract(), false);
+                        return InteractionResult.CONSUME;
+                    }
                     if (anvil.hasAllOfferings()) {
                         HunterAlphaTrialManager.tryStart(serverPlayer, anvil);
                         return InteractionResult.CONSUME;
@@ -232,8 +278,10 @@ public final class SilverForgeAnvilBlock extends Block implements EntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SilverForgeBlockEntity anvil) {
-            if (anvil.isTrialActive()) {
+            if (anvil.isAlphaTrialActive()) {
                 HunterAlphaTrialManager.fail(anvil, HunterAlphaTrialManager.FailureReason.ANVIL_BROKEN);
+            } else if (anvil.isContractTrialActive()) {
+                HunterTrialManager.failForAnvil(anvil, true);
             }
             // Forced trials do not consume pre-existing offerings.
             if (!movedByPiston) {

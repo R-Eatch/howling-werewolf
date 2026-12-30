@@ -50,6 +50,10 @@ public final class ClientSnareTarget {
     private static final BlockPos.MutableBlockPos SAMPLE_POS = new BlockPos.MutableBlockPos();
     private static boolean consumeHeldAttack;
 
+    public static boolean active() {
+        return caster != null;
+    }
+
     public static void toggle() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;

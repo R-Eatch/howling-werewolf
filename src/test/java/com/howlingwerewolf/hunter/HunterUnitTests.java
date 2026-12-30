@@ -5,6 +5,7 @@ import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.combat.AlphaIntimidationService;
 import com.howlingwerewolf.hunter.ability.HunterAbilityService;
 import com.howlingwerewolf.hunter.ability.HunterSkillRules;
+import com.howlingwerewolf.hunter.common.HunterCosts;
 import com.howlingwerewolf.hunter.gear.HunterAffix;
 import com.howlingwerewolf.hunter.gear.HunterCombatEvents;
 import com.howlingwerewolf.hunter.gear.HunterForgeRules;
@@ -29,6 +30,12 @@ public final class HunterUnitTests {
         v180RebalanceSkillsVoidAndGuard();
         v180ConfigDisableAndGatingRules();
         spawnPlacerSectorDistribution();
+        sharedPriceTables();
+        skillWheelGeometryMath();
+        unifiedCommandTreeRegistration();
+        configVersionMigration();
+        settlementLeaderWolfTierDialogues();
+        v184CombatAndContractTrialRules();
     }
 
     private static void xpScalingBaseline() {
@@ -179,16 +186,28 @@ public final class HunterUnitTests {
         HunterData d = new HunterData();
         d.awaken();
         d.setReputationLevel(1);
-        if (Math.abs(d.villagerDiscountRate() - 0.06F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.08F) > 1e-4) {
-            throw new AssertionError("Rank 1 permanent discounts must be 6% villager / 8% warden");
+        if (Math.abs(d.villagerDiscountRate() - 0.05F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.05F) > 1e-4) {
+            throw new AssertionError("Rank 1 permanent discounts must be 5% villager / 5% warden");
         }
         d.setReputationLevel(2);
-        if (Math.abs(d.villagerDiscountRate() - 0.18F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.24F) > 1e-4) {
-            throw new AssertionError("Rank 2 permanent discounts must be 18% villager / 24% warden");
+        if (Math.abs(d.villagerDiscountRate() - 0.10F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.12F) > 1e-4) {
+            throw new AssertionError("Rank 2 permanent discounts must be 10% villager / 12% warden");
         }
         d.setReputationLevel(3);
-        if (Math.abs(d.villagerDiscountRate() - 0.30F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.40F) > 1e-4) {
-            throw new AssertionError("Rank 3 permanent discounts must be 30% villager / 40% warden");
+        if (Math.abs(d.villagerDiscountRate() - 0.15F) > 1e-4 || Math.abs(d.wardenDiscountRate() - 0.20F) > 1e-4) {
+            throw new AssertionError("Rank 3 permanent discounts must be 15% villager / 20% warden");
+        }
+        // Verify snare parabolic throw flight ticks scale cleanly across short/mid/max distances.
+        var origin = new net.minecraft.world.phys.Vec3(0, 64, 0);
+        int shortT = com.howlingwerewolf.hunter.ability.SnareTargeting.flightTicks(origin, new net.minecraft.world.phys.Vec3(1, 64, 0));
+        int midT = com.howlingwerewolf.hunter.ability.SnareTargeting.flightTicks(origin, new net.minecraft.world.phys.Vec3(8, 64, 0));
+        int farT = com.howlingwerewolf.hunter.ability.SnareTargeting.flightTicks(origin, new net.minecraft.world.phys.Vec3(18, 64, 0));
+        if (shortT < 5 || !(shortT < midT && midT < farT) || farT > 15) {
+            throw new AssertionError("Snare flight ticks out of expected range: " + shortT + "/" + midT + "/" + farT);
+        }
+        var midArc = com.howlingwerewolf.hunter.ability.SnareTargeting.arcPoint(origin, new net.minecraft.world.phys.Vec3(10, 64, 0), 0.5D);
+        if (midArc.y <= 65.5D) {
+            throw new AssertionError("Snare parabolic arc must rise visibly above ground at midpoint: " + midArc.y);
         }
     }
 
@@ -239,12 +258,13 @@ public final class HunterUnitTests {
                 throw new AssertionError("Tier " + t + " natural DR expected " + expectedNatDr[t] + ", got " + gotNat);
             }
         }
-        // Tier 4 Sovereign Eclipse weapons must hit calibrated PvP/PvE endgame baseline.
+        // Tier 4 Sovereign Eclipse weapons must hit calibrated PvP/PvE endgame baseline (v1.8.4).
         if (HunterTier.SOVEREIGN_ECLIPSE.swordBaseDamage() < 16.5D
-                || HunterTier.SOVEREIGN_ECLIPSE.swordAttackSpeed() < 2.15D
+                || HunterTier.SOVEREIGN_ECLIPSE.swordAttackSpeed() < 1.85D
+                || HunterTier.SOVEREIGN_ECLIPSE.swordAttackSpeed() > 1.95D
                 || HunterTier.SOVEREIGN_ECLIPSE.weaponInnateHeldSpeed() < 0.18D
                 || HunterTier.SOVEREIGN_ECLIPSE.weaponInnateLifesteal() < 0.08D) {
-            throw new AssertionError("Tier 4 Sovereign Eclipse weapon stats fell below calibrated baseline");
+            throw new AssertionError("Tier 4 Sovereign Eclipse weapon stats fell outside calibrated v1.8.4 baseline");
         }
 
         // 2. Hunter Alpha Trial gating, crowned title, NBT persistence, and oath-break wipe.
@@ -281,15 +301,15 @@ public final class HunterUnitTests {
             throw new AssertionError("Fresh hunter must have 0 reputation and 0% discount");
         }
         hd.recordVillageSiegeVictory(); // 1 win -> Rank 1
-        if (hd.getReputationLevel() != 1 || Math.abs(hd.villagerDiscountRate() - 0.06F) > 1e-4F
-                || Math.abs(hd.wardenDiscountRate() - 0.08F) > 1e-4F) {
-            throw new AssertionError("1st siege win must unlock Rank 1 permanent discount (6% / 8%)");
+        if (hd.getReputationLevel() != 1 || Math.abs(hd.villagerDiscountRate() - 0.05F) > 1e-4F
+                || Math.abs(hd.wardenDiscountRate() - 0.05F) > 1e-4F) {
+            throw new AssertionError("1st siege win must unlock Rank 1 permanent discount (5% / 5%)");
         }
         hd.recordVillageSiegeVictory(); // 2 wins -> still Rank 1
         hd.recordVillageSiegeVictory(); // 3 wins -> Rank 2
-        if (hd.getReputationLevel() != 2 || Math.abs(hd.villagerDiscountRate() - 0.18F) > 1e-4F
-                || Math.abs(hd.wardenDiscountRate() - 0.24F) > 1e-4F) {
-            throw new AssertionError("3rd siege win must unlock Rank 2 permanent discount (18% / 24%)");
+        if (hd.getReputationLevel() != 2 || Math.abs(hd.villagerDiscountRate() - 0.10F) > 1e-4F
+                || Math.abs(hd.wardenDiscountRate() - 0.12F) > 1e-4F) {
+            throw new AssertionError("3rd siege win must unlock Rank 2 permanent discount (10% / 12%)");
         }
         hd.setVillageSiegeWins(1); // Demotion must be ignored
         hd.setReputationLevel(1);  // Demotion must be ignored
@@ -300,14 +320,14 @@ public final class HunterUnitTests {
         HunterData reloaded = new HunterData();
         reloaded.deserializeNBT(repTag);
         if (reloaded.getVillageSiegeWins() != 3 || reloaded.getReputationLevel() != 2
-                || Math.abs(reloaded.wardenDiscountRate() - 0.24F) > 1e-4F) {
+                || Math.abs(reloaded.wardenDiscountRate() - 0.12F) > 1e-4F) {
             throw new AssertionError("Permanent reputation and discounts must persist across NBT reload");
         }
         reloaded.recordVillageSiegeVictory(); // 4 wins -> still Rank 2
         reloaded.recordVillageSiegeVictory(); // 5 wins -> Rank 3 (MAX)
-        if (reloaded.getReputationLevel() != 3 || Math.abs(reloaded.villagerDiscountRate() - 0.30F) > 1e-4F
-                || Math.abs(reloaded.wardenDiscountRate() - 0.40F) > 1e-4F) {
-            throw new AssertionError("5th siege win must unlock Rank 3 permanent discount (30% / 40%)");
+        if (reloaded.getReputationLevel() != 3 || Math.abs(reloaded.villagerDiscountRate() - 0.15F) > 1e-4F
+                || Math.abs(reloaded.wardenDiscountRate() - 0.20F) > 1e-4F) {
+            throw new AssertionError("5th siege win must unlock Rank 3 permanent discount (15% / 20%)");
         }
 
         // 4. Verify Lunar Quench Dust reroll cost scaling (1 / 2 / 3 for T0..T2) & Repair Kit scaling (T1..T4).
@@ -583,7 +603,8 @@ public final class HunterUnitTests {
             HunterApi.clearClientSyncedToggles();
         }
         if (Math.abs(HunterAffix.ATTACK_DAMAGE.perRank() - 0.55D) > 1e-6D
-                || HunterTier.GRAND_INQUISITOR.ascendXpLevelCost() != 28
+                || HunterTier.GRAND_INQUISITOR.ascendXpLevelCost() != 18
+                || HunterTier.SOVEREIGN_ECLIPSE.ascendXpLevelCost() != 30
                 || Math.abs(HunterTier.GRAND_INQUISITOR.passiveHostileDamageBonus() - 0.15F) > 1e-5F) {
             throw new AssertionError("Clearing synced tuning must restore default values");
         }
@@ -610,6 +631,256 @@ public final class HunterUnitTests {
         double wrapped = HunterSpawnPlacer.sectorAngle(-1.0D, -1, 4);
         if (wrapped < 0.0D || wrapped >= Math.PI * 2.0D) {
             throw new AssertionError("Negative angle/index must normalize into [0, 2pi), got " + wrapped);
+        }
+    }
+
+    private static void sharedPriceTables() {
+        int[][] xp = {{5, 10}, {8, 12}, {12, 18}};
+        for (HunterSkill skill : HunterSkill.values()) {
+            for (int level = 1; level <= 2; level++) {
+                var price = HunterCosts.upgradeCost(skill, level);
+                if (price.xpLevels() != xp[skill.ordinal()][level - 1] || price.materials().isEmpty()
+                        || price.materials().size() > 5) {
+                    throw new AssertionError("Wrong upgrade quote for " + skill + " at " + level);
+                }
+            }
+            if (!HunterCosts.upgradeCost(skill, 3).materials().isEmpty()) {
+                throw new AssertionError("Max-level skill quoted a fourth rank");
+            }
+        }
+        int totalSilver = 0;
+        int totalWolfsbane = 0;
+        for (int tier = 0; tier <= 2; tier++) {
+            int maxStep = HunterTier.maxEnhanceForTier(tier);
+            for (int step = 1; step <= maxStep; step++) {
+                var mats = HunterCosts.enhancement(tier, step);
+                if (mats.size() > 4) {
+                    throw new AssertionError("Base enhancement ingredients must stay <= 4 for forge strip: T" + tier + " step " + step);
+                }
+                for (var ing : mats) {
+                    if (ing.material() == HunterCosts.Material.SILVER_INGOT) totalSilver += ing.count();
+                    if (ing.material() == HunterCosts.Material.WOLFSBANE) totalWolfsbane += ing.count();
+                }
+            }
+            for (var ing : HunterCosts.ascension(tier + 1)) {
+                if (ing.material() == HunterCosts.Material.SILVER_INGOT) totalSilver += ing.count();
+                if (ing.material() == HunterCosts.Material.WOLFSBANE) totalWolfsbane += ing.count();
+            }
+        }
+        if (totalSilver != 86 || totalWolfsbane != 67) {
+            throw new AssertionError("Expected T0->T3 totals 86 silver / 67 wolfsbane, got " + totalSilver + " / " + totalWolfsbane);
+        }
+        if (HunterCosts.enhancement(1, 3).get(2).material() != HunterCosts.Material.WOLFSBANE
+                || HunterCosts.enhancement(1, 4).get(3).material() != HunterCosts.Material.WOLF_FANG
+                || HunterCosts.enhancement(2, 7).get(2).count() != 2
+                || HunterCosts.ascension(4).get(0).count() != 4
+                || HunterCosts.repair(4, 0.81F).get(3).count() != 2) {
+            throw new AssertionError("Forge price boundary changed");
+        }
+    }
+
+    private static void skillWheelGeometryMath() {
+        // Deadzone returns -1 (cancel).
+        if (com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(10.0F, 10.0F, 25.0F, 8) != -1) {
+            throw new AssertionError("Cursor inside deadzone must return -1");
+        }
+        // 8-sector Werewolf wheel: 0=Top(-Y), 2=Right(+X), 4=Bottom(+Y), 6=Left(-X).
+        if (com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(0.0F, -60.0F, 25.0F, 8) != 0
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(60.0F, 0.0F, 25.0F, 8) != 2
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(0.0F, 60.0F, 25.0F, 8) != 4
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(-60.0F, 0.0F, 25.0F, 8) != 6) {
+            throw new AssertionError("8-sector cardinal angle mapping mismatch");
+        }
+        // 3-sector Hunter Astrolabe Triad: 0=Top(12:00), 1=Bottom-Right(4:00), 2=Bottom-Left(8:00).
+        if (com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(0.0F, -60.0F, 25.0F, 3) != 0
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(52.0F, 30.0F, 25.0F, 3) != 1
+                || com.howlingwerewolf.client.wheel.SkillWheelMath.pickSector(-52.0F, 30.0F, 25.0F, 3) != 2) {
+            throw new AssertionError("3-sector Hunter triad mapping mismatch");
+        }
+        // Shortest-arc angle lerp across the -PI/+PI seam must not spin the long way around.
+        float lerped = com.howlingwerewolf.client.wheel.SkillWheelMath.lerpAngle(3.05F, -3.05F, 0.5F);
+        if (Math.abs(Math.abs(lerped) - (float) Math.PI) > 0.05F) {
+            throw new AssertionError("lerpAngle did not take shortest arc across +/-PI seam: " + lerped);
+        }
+    }
+
+    private static void unifiedCommandTreeRegistration() {
+        var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+        com.howlingwerewolf.command.WerewolfCommands.register(dispatcher);
+        var root = dispatcher.getRoot();
+        if (root.getChild("werewolf") != null || root.getChild("hunter") != null) {
+            throw new AssertionError("Legacy /werewolf and /hunter root commands must not be registered");
+        }
+        for (String alias : new String[]{"howlingwerewolf", "hw"}) {
+            var top = root.getChild(alias);
+            if (top == null) {
+                throw new AssertionError("Missing unified root command: /" + alias);
+            }
+            var wolf = top.getChild("werewolf");
+            var hunter = top.getChild("hunter");
+            if (wolf == null || wolf.getChild("status") == null || wolf.getChild("nocooldown") == null) {
+                throw new AssertionError("Missing werewolf subcommands under /" + alias);
+            }
+            if (hunter == null || hunter.getChild("join") == null || hunter.getChild("leave") == null
+                    || hunter.getChild("status") == null || hunter.getChild("settier") == null) {
+                throw new AssertionError("Missing hunter subcommands under /" + alias);
+            }
+        }
+    }
+
+    private static void configVersionMigration() {
+        // 1. Legacy v0 defaults must migrate cleanly to v1.8.2 defaults.
+        int[] enh = {2, 4, 6};
+        int[] asc = {10, 18, 28, 30};
+        if (!com.howlingwerewolf.HWConfig.migrateForgeXpValues(0, enh, asc)
+                || enh[0] != 1 || enh[1] != 2 || enh[2] != 3
+                || asc[0] != 6 || asc[1] != 12 || asc[2] != 18 || asc[3] != 30) {
+            throw new AssertionError("Legacy v0 defaults failed to migrate cleanly");
+        }
+        // 2. Admin-customized values must be preserved while untouched defaults migrate.
+        int[] customEnh = {0, 4, 9};
+        int[] customAsc = {10, 25, 28, 40};
+        if (!com.howlingwerewolf.HWConfig.migrateForgeXpValues(0, customEnh, customAsc)
+                || customEnh[0] != 0 || customEnh[1] != 2 || customEnh[2] != 9
+                || customAsc[0] != 6 || customAsc[1] != 25 || customAsc[2] != 18 || customAsc[3] != 40) {
+            throw new AssertionError("Migration must preserve admin-customized values");
+        }
+        // 3. Already-migrated v2 configs must never be touched again even if an admin sets old numbers.
+        int[] v2Enh = {2, 4, 6};
+        int[] v2Asc = {10, 18, 28, 30};
+        if (com.howlingwerewolf.HWConfig.migrateForgeXpValues(com.howlingwerewolf.HWConfig.CURRENT_CONFIG_VERSION, v2Enh, v2Asc)
+                || v2Enh[0] != 2 || v2Asc[0] != 10) {
+            throw new AssertionError("Already-current configVersion must not re-run migration");
+        }
+    }
+
+    private static void settlementLeaderWolfTierDialogues() {
+        WerewolfData wolf = new WerewolfData();
+        // Infected human
+        wolf.setInfected(true);
+        if (!"infected".equals(com.howlingwerewolf.entity.SettlementDialogue.resolveGreetingContext(true, wolf, null, false))
+                || !"infected".equals(com.howlingwerewolf.entity.SettlementDialogue.resolveGreetingContext(false, wolf, null, false))) {
+            throw new AssertionError("Infected players must trigger infected greetings for both leaders");
+        }
+        // Awakened wolf stages: Omega -> Gamma -> Beta -> Prime -> Alpha (even in human disguise)
+        wolf.setInfected(false);
+        wolf.setWerewolf(true);
+        wolf.setForm(com.howlingwerewolf.WerewolfForm.HUMAN);
+        String[] stages = {"wolf_omega", "wolf_gamma", "wolf_beta", "wolf_prime"};
+        for (int stage = 0; stage <= 3; stage++) {
+            wolf.setTrialStage(stage);
+            String wCtx = com.howlingwerewolf.entity.SettlementDialogue.resolveGreetingContext(true, wolf, null, false);
+            String cCtx = com.howlingwerewolf.entity.SettlementDialogue.resolveGreetingContext(false, wolf, null, false);
+            if (!stages[stage].equals(wCtx) || !stages[stage].equals(cCtx)) {
+                throw new AssertionError("Stage " + stage + " dialogue mismatch: warden=" + wCtx + " chief=" + cCtx);
+            }
+        }
+        if (!"combat.spot_prime".equals(com.howlingwerewolf.entity.SettlementDialogue.resolveWardenCombatCategory(wolf))) {
+            throw new AssertionError("Prime werewolf must trigger combat.spot_prime");
+        }
+        // Non-Alpha quadruped retains quadruped greeting from Chief
+        wolf.setTrialStage(1);
+        wolf.setAbility(com.howlingwerewolf.WerewolfAbility.QUADRUPED_FORM, true);
+        wolf.setForm(com.howlingwerewolf.WerewolfForm.QUADRUPED);
+        if (!"quadruped".equals(com.howlingwerewolf.entity.SettlementDialogue.resolveGreetingContext(false, wolf, null, false))) {
+            throw new AssertionError("Non-Alpha quadruped should trigger chief quadruped greeting");
+        }
+        // Alpha (even in human disguise) triggers wolf_alpha for Warden, alpha for Chief, and spot_alpha in combat
+        wolf.setForm(com.howlingwerewolf.WerewolfForm.HUMAN);
+        wolf.setAlphaDefeated(true);
+        if (!"wolf_alpha".equals(com.howlingwerewolf.entity.SettlementDialogue.resolveGreetingContext(true, wolf, null, false))
+                || !"alpha".equals(com.howlingwerewolf.entity.SettlementDialogue.resolveGreetingContext(false, wolf, null, false))
+                || !"combat.spot_alpha".equals(com.howlingwerewolf.entity.SettlementDialogue.resolveWardenCombatCategory(wolf))) {
+            throw new AssertionError("Alpha werewolf dialogue routing mismatch");
+        }
+        // All 4 Alpha-defeated dialogue pools must have 5 variants.
+        if (com.howlingwerewolf.entity.SettlementDialogue.greetingAlternatives(true, "hunter_alpha") != 5
+                || com.howlingwerewolf.entity.SettlementDialogue.greetingAlternatives(false, "hunter_alpha") != 5
+                || com.howlingwerewolf.entity.SettlementDialogue.greetingAlternatives(false, "alpha") != 5
+                || com.howlingwerewolf.entity.SettlementDialogue.greetingAlternatives(true, "wolf_alpha") != 5) {
+            throw new AssertionError("All Alpha-victory dialogue pools must offer 5 variants");
+        }
+        // Alpha pack-summon dialogue must route Hunter vs Wolf trials to distinct keys.
+        if (!"message.howlingwerewolf.trial.alpha_says_summon".equals(com.howlingwerewolf.entity.SettlementDialogue.alphaSummonDialogueKey(false))
+                || !"message.howlingwerewolf.hunter.alpha_trial.alpha_says_summon".equals(com.howlingwerewolf.entity.SettlementDialogue.alphaSummonDialogueKey(true))) {
+            throw new AssertionError("Alpha summon dialogue key routing mismatch between wolf and hunter trials");
+        }
+    }
+
+    private static void v184CombatAndContractTrialRules() {
+        // 1. Tier 4 Eclipse Void ratios (20% vs Werewolves, 10% vs non-Werewolves).
+        if (Math.abs(HunterCombatEvents.TIER4_VOID_RATIO_WEREWOLF - 0.20F) > 1e-5F
+                || Math.abs(HunterCombatEvents.TIER4_VOID_RATIO_NORMAL - 0.10F) > 1e-5F) {
+            throw new AssertionError("v1.8.4 Tier 4 Eclipse Void ratios must be 0.20F (werewolf) / 0.10F (normal)");
+        }
+        // 2. Rebalanced crossbow damage multipliers (reload speeds untouched).
+        float[] expectedXbow = {1.00F, 1.10F, 1.22F, 1.35F, 1.55F};
+        int[] expectedCharge = {25, 22, 19, 16, 12};
+        for (int t = 0; t <= HunterTier.MAX_WEAPON_TIER; t++) {
+            HunterTier ht = HunterTier.byGearTier(t);
+            if (Math.abs(ht.crossbowDamageMultiplier() - expectedXbow[t]) > 1e-5F
+                    || ht.crossbowChargeTicks() != expectedCharge[t]) {
+                throw new AssertionError("Tier " + t + " crossbow scaling mismatch");
+            }
+        }
+        if (com.howlingwerewolf.hunter.trial.HunterTrialManager.ACTIVATION_TICKS != 60
+                || HunterTrialType.FOREST_PURGE.arenaRadius() != 18.0D
+                || HunterTrialType.TRIBE_CRACKDOWN.arenaRadius() != 20.0D
+                || HunterTrialType.MOON_RECKONING.arenaRadius() != 22.0D) {
+            throw new AssertionError("Contract activation and arena radius mismatch");
+        }
+        // 3. Tier II & III Contract Boss natural damage reduction (HP unchanged).
+        if (Math.abs(com.howlingwerewolf.hunter.trial.HunterTrialManager.contractBossNaturalDr(HunterTrialType.FOREST_PURGE) - 0.0F) > 1e-5F
+                || Math.abs(com.howlingwerewolf.hunter.trial.HunterTrialManager.contractBossNaturalDr(HunterTrialType.TRIBE_CRACKDOWN) - 0.20F) > 1e-5F
+                || Math.abs(com.howlingwerewolf.hunter.trial.HunterTrialManager.contractBossNaturalDr(HunterTrialType.MOON_RECKONING) - 0.30F) > 1e-5F) {
+            throw new AssertionError("Contract Trial Boss natural DR must be 0% / 20% / 30%");
+        }
+        // 4. Tribe Chief siege trade ban defaults to false (cold-truce trade open unless server enables lockout).
+        if (com.howlingwerewolf.HWConfig.isTribeChiefSiegeBanEnabled()
+                || com.howlingwerewolf.HWConfig.CURRENT_CONFIG_VERSION < 3) {
+            throw new AssertionError("enableTribeChiefSiegeBan must default to false with configVersion >= 3");
+        }
+        // 5. Summoned Werewolf Merchant dialogue must adapt address & tone by visitor identity (Werewolf / Hunter / Hunter Alpha / Human).
+        WerewolfData wolf = new WerewolfData();
+        HunterData hunter = new HunterData();
+        if (!"dialogue.howlingwerewolf.merchant.human.greeting.0".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("greeting", wolf, hunter, 0))
+                || !"dialogue.howlingwerewolf.merchant.human.stay_notice".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("stay_notice", wolf, hunter, 1))) {
+            throw new AssertionError("Ordinary humans must receive human-addressed merchant dialogue");
+        }
+        hunter.awaken();
+        if (!"dialogue.howlingwerewolf.merchant.hunter.greeting.1".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("greeting", wolf, hunter, 1))
+                || !"dialogue.howlingwerewolf.merchant.hunter.stay_notice".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("stay_notice", wolf, hunter, 0))) {
+            throw new AssertionError("Silver-Oath Hunters must receive hunter-addressed merchant dialogue");
+        }
+        hunter.setTier(3);
+        hunter.setHunterAlphaDefeated(true);
+        if (!"dialogue.howlingwerewolf.merchant.hunter_alpha.greeting.0".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("greeting", wolf, hunter, 0))
+                || !"dialogue.howlingwerewolf.merchant.hunter.farewell.1".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("farewell", wolf, hunter, 1))) {
+            throw new AssertionError("Grand Silver Inquisitor must receive hunter_alpha greeting and hunter farewell");
+        }
+        wolf.setWerewolf(true);
+        if (!"dialogue.howlingwerewolf.merchant.greeting.0".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("greeting", wolf, null, 0))
+                || !"dialogue.howlingwerewolf.merchant.stay_notice".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("stay_notice", wolf, null, 0))) {
+            throw new AssertionError("Non-Alpha werewolves must retain kin/brother merchant dialogue");
+        }
+        // Alpha Werewolf must receive wolf_alpha merchant dialogue regardless of current form (e.g. human disguise).
+        wolf.setForm(com.howlingwerewolf.WerewolfForm.HUMAN);
+        wolf.setAlphaDefeated(true);
+        if (!"dialogue.howlingwerewolf.merchant.wolf_alpha.greeting.1".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("greeting", wolf, null, 1))
+                || !"dialogue.howlingwerewolf.merchant.wolf_alpha.stay_notice".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("stay_notice", wolf, null, 0))
+                || !"dialogue.howlingwerewolf.merchant.wolf_alpha.farewell.0".equals(
+                com.howlingwerewolf.companion.CompanionDialogue.resolveMerchantKey("farewell", wolf, null, 0))) {
+            throw new AssertionError("Alpha werewolves must receive wolf_alpha merchant dialogue in any form");
         }
     }
 

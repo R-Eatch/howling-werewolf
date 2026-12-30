@@ -1,17 +1,22 @@
 package com.howlingwerewolf.entity;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.content.PeltArmor;
+import com.howlingwerewolf.hunter.HunterData;
+import com.howlingwerewolf.trial.WerewolfTitle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Server-side settlement speech. Contextual triggers share a cooldown, and only the closest visitor hears ambient lines. */
-final class SettlementDialogue {
+public final class SettlementDialogue {
     private final SettlementLeaderEntity leader;
     private final Map<UUID, Long> recentTrades = new HashMap<>();
     private long nextAmbient;
@@ -24,29 +29,58 @@ final class SettlementDialogue {
     void greet(ServerPlayer player) {
         if (!allowTradeSpeech(player, 60)) return;
         var data = WerewolfApi.get(player).orElseThrow();
-        var hunterData = com.howlingwerewolf.hunter.HunterApi.get(player).orElse(null);
-        String context;
-        int alternatives = 2;
-        if (leader.isWarden()) {
-            if (data.isInfected() || data.isWerewolf() && !data.isTransformed()) context = "infected";
-            else if (hunterData != null && hunterData.isHunter()) {
-                context = hunterData.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunterData.getTierLevel();
-            } else if (PeltArmor.wearingSet(player)) context = "hunter_gear";
-            else { context = "human"; alternatives = 3; }
-        } else {
-            if (hunterData != null && hunterData.isHunter()) {
-                context = hunterData.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunterData.getTierLevel();
-            } else {
-                context = switch (data.getForm()) {
-                    case BEAST -> "alpha";
-                    case QUADRUPED -> "quadruped";
-                    case WEREWOLF -> data.hasDefeatedAlpha() ? "alpha" : "werewolf";
-                    default -> "human";
-                };
-            }
-        }
+        String context = greeting(leader.isWarden(), Identity.of(player), data.isInfected(),
+                data.isQuadrupedMode(), PeltArmor.wearingSet(player));
+        int alternatives = greetingAlternatives(leader.isWarden(), context);
         say(player, "greet." + context + "." + leader.getRandom().nextInt(alternatives));
         say(player, "trade.open");
+    }
+
+    /** Number of localized greeting variants registered for each leader/context pair (5 for all Alpha-victory tiers). */
+    public static int greetingAlternatives(boolean isWarden, String context) {
+        return switch (context) {
+            case "alpha", "wolf_alpha", "hunter_alpha" -> 5;
+            case "human" -> isWarden ? 3 : 2;
+            default -> 2;
+        };
+    }
+
+    /** Resolves the greeting dialogue category for both Moonwardens and Tribe Chiefs across all Hunter & Werewolf ranks. */
+    public static String resolveGreetingContext(boolean isWarden, @Nullable WerewolfData wolf,
+                                                @Nullable HunterData hunter, boolean wearingHunterGear) {
+        return greeting(isWarden, Identity.from(wolf, hunter), wolf != null && wolf.isInfected(),
+                wolf != null && wolf.isQuadrupedMode(), wearingHunterGear);
+    }
+
+    private static String greeting(boolean warden, Identity target, boolean infected,
+                                   boolean quadruped, boolean wearingHunterGear) {
+        if (target.wolfBlood() && (warden || !target.hunter())) {
+            if (infected) return "infected";
+            var title = target.wolfRank();
+            if (!warden && title == WerewolfTitle.ALPHA) return "alpha";
+            if (!warden && quadruped) return "quadruped";
+            return title == null ? "wolf" : "wolf_" + title.name().toLowerCase(java.util.Locale.ROOT);
+        }
+        if (target.hunter()) {
+            if (target.crownedHunter()) return "hunter_alpha";
+            return target.hunterRank() == null ? "hunter" : "hunter_tier" + target.hunterRank().level();
+        }
+        return warden && wearingHunterGear ? "hunter_gear" : "human";
+    }
+
+    /** Resolves the Moonwarden's combat callout prefix when engaging a werewolf target. */
+    public static String resolveWardenCombatCategory(@Nullable WerewolfData wolf) {
+        if (wolf != null && wolf.isWerewolf()) {
+            if (wolf.hasDefeatedAlpha() || wolf.isBeastMode()) return "combat.spot_alpha";
+            if (wolf.getTitle() == WerewolfTitle.PRIME) return "combat.spot_prime";
+        }
+        return "combat.spot_werewolf";
+    }
+
+    public static String alphaSummonDialogueKey(boolean hunterTrial) {
+        return hunterTrial
+                ? "message.howlingwerewolf.hunter.alpha_trial.alpha_says_summon"
+                : "message.howlingwerewolf.trial.alpha_says_summon";
     }
 
     void refuseSiegeHunter(ServerPlayer player) {
@@ -68,8 +102,14 @@ final class SettlementDialogue {
         if (leader.level().getGameTime() < nextCombat) return;
         ServerPlayer player = target instanceof ServerPlayer recipient ? recipient : nearestPlayer(16);
         if (player == null) return;
-        String cue = leader.isWarden() ? "combat.spot_werewolf." + leader.getRandom().nextInt(2) : "combat.defend.0";
         if (leader.isWarden() && !HunterEntity.isWerewolfTarget(target)) return;
+        String cue;
+        if (leader.isWarden()) {
+            WerewolfData targetWolf = target instanceof ServerPlayer sp ? WerewolfApi.get(sp).orElse(null) : null;
+            cue = resolveWardenCombatCategory(targetWolf) + "." + leader.getRandom().nextInt(2);
+        } else {
+            cue = "combat.defend.0";
+        }
         nextCombat = leader.level().getGameTime() + 300;
         say(player, cue);
     }

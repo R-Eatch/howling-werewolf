@@ -12,7 +12,7 @@ public final class WerewolfSkinIds {
         if (value == null || value.isEmpty() || value.length() > MAX_ID_LENGTH) return null;
         if (value.indexOf(':') < 0) {
             // The 1.1.0 save format used bare built-in names.
-            for (WerewolfSkin skin : WerewolfSkin.values()) {
+            for (WerewolfSkin skin : WerewolfSkin.CATALOG) {
                 if (skin.getId().equals(value)) return HowlingWerewolf.MOD_ID + ":" + value;
             }
             return null;
@@ -23,7 +23,7 @@ public final class WerewolfSkinIds {
         if (HowlingWerewolf.MOD_ID.equals(id.getNamespace())) {
             ModernSkin modern = ModernSkin.bySkinId(value);
             if (modern != null) return modern.skinId();
-            for (WerewolfSkin skin : WerewolfSkin.values()) {
+            for (WerewolfSkin skin : WerewolfSkin.CATALOG) {
                 if (skin.getId().equals(id.getPath())) return id.toString();
             }
             return null;

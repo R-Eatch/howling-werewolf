@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.8.0（Minecraft 1.21.1 / NeoForge）。
+本页适用于月厄狼人 1.8.6（Minecraft 1.21.1 / NeoForge）。
 
 ## 文件位置
 
@@ -23,21 +23,23 @@
 | `enableCompanions` | `true` | true / false | 商人、招募和随从指令的总开关。关闭后已有随从会暂时收起，背包物品不会删除，狩猎和冷却暂停；重新开启后恢复。 |
 | `enableCompanionSorting` | `true` | true / false | 单独开关整理功能。关闭只停止整理，不删除已登记的容器，也不移动物品。 |
 | `companionSortingReach` | `32` | 3–64 | 随从走不到跟前时，仍可隔空整理的最远距离（格）。能走到时随从总会走过去；设为 3 表示走不到就跳过。 |
-| `npcModelSet` | `"modern"` | `modern` / `classic` | 野生狼人、刷怪蛋狼人、Alpha 及其召唤狼群使用的模型。`modern`：Alpha 与狼群用 Ashen 毛色，野生狼人随机一种毛色并保存；`classic`：全部用 Adrian。配置重载后已有实体随之更新；玩家自己选的皮肤不受影响。 |
+| `npcModelSet` | `"modern"` | `modern` / `classic` | 两套模型各有九种对应毛色。野生狼人、刷怪蛋狼人和 Alpha 随机并保存毛色，召唤的援军继承 Alpha 的毛色。同一部落的成员和酋长沿用部落毛色。重载配置只切换外观，不改变玩家皮肤。旧实体若仅保存 Modern 毛色，Classic 会使用对应配色。 |
 | `npcGlowingEyes` | `true` | true / false | 控制本客户端上的狼人 NPC 眼睛是否发光。 |
 | `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | 字符串列表 | 狼人可额外食用的物品 ID 或标签。支持 `*` 通配符，`#` 开头只匹配标签。 |
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | 未驯服的原版狼伤害人类玩家时的感染几率。 |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | 野生失控狼人、部落狼人或部落酋长伤害人类玩家时的感染几率。Alpha 召唤的狼人不会感染。 |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | 狼人经验的最终倍率，不影响管理员经验命令。 |
+| `alphaBadgeExperiencePerMinute` | `5` | 0–10000 | 每 1200 刻发放的徽章经验，乘以 `werewolfExperienceGainMultiplier`，不受狩猎的 0.7 系数或满月狩猎加成影响。多枚不叠加，小数结转。设为 0 只关闭徽章经验，保留复起。 |
 | `werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | 服务端空手爪击和有伤害的野性飞跃落地倍率。长爪和血腥撕咬从爪伤继承一次倍率。服务端重载后，下次攻击或属性刷新即生效。剑斧等武器和裂月百分比独立结算。 |
-| `maxWerewolfLevel` | `20` | 1–25 | 狼人等级上限。调低后，存档里超出上限的等级会在加载时降到上限。 |
+| `maxWerewolfLevel` | `20` | 1–25 | 狼人等级上限。调低后限制生效等级和等级提供的点数，保留存档等级。调高上限后恢复。 |
 | `beastModeVoidDamage` | `false` | true / false | 为 `true` 时，野兽形态的近战改用虚空伤害类型；为 `false` 时与普通狼人攻击相同。 |
 | `alphaTrialDamageFrequencyLimitTicks` | `10` | 0 起 | Alpha 试炼 Boss 两次受伤之间的最短间隔（游戏刻）。0 表示不额外限制。无来源且无视无敌时间的伤害、玩家野兽形态造成的虚空伤害不受此限。 |
 | `preserveAlphaBadgeOnRevival` | `false` | true / false | 为 `true` 时，Alpha 狼人徽章抵挡致命伤害后不被消耗，且不看伤害类型（包括 `/kill` 和虚空）；掉出世界被救下的玩家会回到最近的安全地面，其次是重生点（不消耗重生锚），再次是世界出生点。为 `false` 时消耗一枚，复活效果与不死图腾相同。 |
-| `showWerewolfEquipment` | `true` | true / false | 是否在普通狼人形态的模型上画出护甲和鞘翅。手持物品总会显示。设为 `false` 会在本机隐藏所有狼人的装备，优先于皮肤页的“装备：显示”。 |
+| `showWerewolfEquipment` | `true` | true / false | 是否在普通狼人形态的模型上画出护甲和鞘翅。手持物品总会显示。设为 `false` 会在本机隐藏所有狼人的装备，优先于“皮肤和动画”页的“装备：显示”。 |
 | `enableWerewolfAutoStep` | `true` | true / false | 自动跨越台阶：四足狼 1.0 格、狼人 1.5 格、野兽 2.0 格。`false` 恢复原版高度。 |
 | `preventWerewolfFullMoonSleep` | `false` | true / false | 为 `true` 时，拥有狼人血脉的玩家在主世界满月夜从黄昏到天亮无法入睡。 |
 | `enableAlphaIntimidation` | `true` | true / false | 允许变身后的 Alpha 狼人震慑普通敌对生物，使其主动逃离。 |
+| `alphaFearImmuneEntities` | `[]` | 实体类型 ID 列表 | 额外免受 Alpha 威慑的生物。示例为 `["minecraft:zombie", "minecraft:creeper"]`，也支持模组的完整实体 ID。名单中的生物不会被驱离，仍可锁定 Alpha。清空列表会保留内置豁免及 `#howlingwerewolf:alpha_fear_immune` 标签。此项不影响震岳狼嚎的击退。 |
 | `alphaIntimidationRadius` | `10.0` | 2.0–32.0 | 双足或四足形态 Alpha 狼人震慑普通敌对生物的生效半径（格）。 |
 | `beastAlphaIntimidationRadius` | `16.0` | 2.0–48.0 | 野兽形态 Alpha 狼人震慑普通敌对生物的生效半径（格）。 |
 
@@ -69,7 +71,7 @@
 | `enableInstinct` | `true` | true / false | 启用野性值。关闭后会清空野性值并解除失控。 |
 | `gainMultiplier` | `1.0` | 0–10 | 调整野性值增长。设为 `2.0` 会让增长翻倍，设为 `0` 会停止自然增长。 |
 
-可用实体类型标签 `#howlingwerewolf:feral_prey` 自定义失控猎物范围；具体机制可在游戏内按 **K** 打开「狼人特性」查看，管理员可用 `/werewolf setinstinct` 与 `/werewolf status` 调试。
+可用实体类型标签 `#howlingwerewolf:feral_prey` 自定义失控猎物范围；具体机制可在游戏内按 **K** 打开「狼人特性」查看，管理员可用 `/hw werewolf setinstinct` 与 `/hw werewolf status`（或 `/howlingwerewolf ...`）调试。
 
 ### 满月赐福（fullMoon）
 
@@ -101,7 +103,7 @@
 | `villageSiegeNaturalChance` | `0.03` | 0.0–1.0 | 猎人夜间驻留村庄时每 2 分钟自然触发狼群袭击的概率（满月夜为 1.5 倍）；设为 `0` 仅允许手动触发。 |
 | `villageSiegeCooldownDays` | `5` | 0–30 | 同一村庄两次自然触发袭击之间的最短间隔（MC 日）。 |
 | `villageSiegeManualCooldownDays` | `1` | 0–30 | 摇钟或向守月人协同手动开启守卫战后的个人冷却（MC 日）；`0` 为关闭冷却。 |
-| `enableTribeChiefSiegeBan` | `true` | true / false | 为 `true` 时，赢得过村庄守卫战的银誓猎人将被狼人部落酋长拒绝交易，直至破誓脱离猎人阵营。 |
+| `enableTribeChiefSiegeBan` | `false` | true / false | 旧配置升级到版本 3 时会重置为关闭，需要禁贸请在升级后重新开启。为 `true` 时，赢得过村庄守卫战的银誓猎人将被狼人部落酋长拒绝交易，直至破誓脱离猎人阵营。 |
 
 ### 猎人装备单条强化词条数值（`hunter.affixes`）
 
@@ -132,13 +134,15 @@
 
 | 键 | 默认值 | 范围 | 说明 |
 |---|---|---|---|
-| `tier0EnhanceXpLevels` | `2` | 0–100 | 0 阶装备每次淬炼强化消耗的经验等级。 |
-| `tier1EnhanceXpLevels` | `4` | 0–100 | 1 阶装备每次淬炼强化消耗的经验等级。 |
-| `tier2EnhanceXpLevels` | `6` | 0–100 | 2 阶装备每次淬炼强化消耗的经验等级。 |
-| `ascendToTier1XpLevels` | `10` | 0–100 | 装备从 0 阶进阶至 1 阶消耗的经验等级。 |
-| `ascendToTier2XpLevels` | `18` | 0–100 | 装备从 1 阶进阶至 2 阶消耗的经验等级。 |
-| `ascendToTier3XpLevels` | `28` | 0–100 | 装备从 2 阶进阶至 3 阶消耗的经验等级。 |
+| `tier0EnhanceXpLevels` | `1` | 0–100 | 0 阶装备每次淬炼强化消耗的经验等级。 |
+| `tier1EnhanceXpLevels` | `2` | 0–100 | 1 阶装备每次淬炼强化消耗的经验等级。 |
+| `tier2EnhanceXpLevels` | `3` | 0–100 | 2 阶装备每次淬炼强化消耗的经验等级。 |
+| `ascendToTier1XpLevels` | `6` | 0–100 | 装备从 0 阶进阶至 1 阶消耗的经验等级。 |
+| `ascendToTier2XpLevels` | `12` | 0–100 | 装备从 1 阶进阶至 2 阶消耗的经验等级。 |
+| `ascendToTier3XpLevels` | `18` | 0–100 | 装备从 2 阶进阶至 3 阶消耗的经验等级。 |
 | `ascendToTier4XpLevels` | `30` | 0–100 | 3 阶武器进阶至 4 阶（弑月终阶）消耗的经验等级。 |
+
+> `howlingwerewolf-common.toml` 顶层会自动维护 `configVersion` 版本号：升级时保留自定义经验消耗。旧配置中的酋长禁贸开关会在迁移到版本 3 时关闭一次。
 
 ### 猎人升阶被动数值（`hunter.passives`）
 
@@ -157,6 +161,9 @@
 |---|---|---|
 | `progressionNightfall` | `false` | 设为 `true` 时，K 进阶界面与猎人界面使用深色「夜幕」画布。默认使用白色「月白」。点击界面右上角的月牙切换会自动保存。 |
 | `hunterHudOverlay` | `true` | 在屏幕左下角显示生效中的猎人主动战技计时 HUD（猎手鹰眼 / 净月审判）。 |
+| `skillWheelMode` | `"hold"` | 技能轮盘（默认 `Left Alt`）触发方式：`"hold"` 按住呼出并甩鼠标松手释放，或 `"toggle"` 单击开关。 |
+| `skillWheelKeepMoving` | `true` | 打开技能轮盘期间是否保持 `WASD` 与跳跃移动输入。 |
+| `skillWheelSound` | `true` | 技能轮盘切换扇区、确认与取消时播放轻柔交互音效。 |
 
 ## 客户端音频（audio）
 
@@ -165,6 +172,7 @@
 | 键 | 默认值 | 说明 |
 |---|---|---|
 | `instinctAudio` | `true` | 播放野性值相关的低吼、喘息、心跳和失控狼嚎。 |
+| `transformSoundStyle` | `"moonlit"` | `"moonlit"` 使用内置的「月辉」六种变身音效，`"classic"` 使用原版狼声与劫掠兽的组合。每位玩家单独选择，无需资源包。此项不改变震岳狼嚎的三种声线。 |
 | `moonfallAudio` | `true` | 播放噬昼仪式的内置声景与狼嚎，音量跟随方块滑块。 |
 | `playTrialMusic` | `true` | 在 Alpha 试炼和三界试炼期间播放背景音乐。保存为 `false` 后，当前曲目会淡出。重新开启后，正在进行的试炼会恢复音乐。音量由 Minecraft 的主音量和音乐滑块控制。 |
 
@@ -196,13 +204,18 @@
 
 ## 技能特效（effects）
 
+从 **狼人进阶 → 皮肤和动画 → 变身与特效** 可调整以下选项及变身音效。左侧选择风格，右侧用箭头切换方向，拖动模型旋转，滚轮缩放，拖动进度条或点 1× 切到半速。电影般的动画在时间轴上标出落地、换形和起身三个时刻。这里仅预览模型动作，世界粒子、音效与实际运镜在变身时播放。点「保存设置」写入本机配置，返回则放弃更改。不会改变已穿戴的皮肤或向服务器发送设置。
+
+新配置默认启用第三人称和「电影般的」。旧配置中已有的 `"dynamic"`、`"classic"` 和关闭自动切镜的选择会保留。想体验新版时，在此页选「电影般的」和「切到第三人称」。
+
 在本地 `config/howlingwerewolf-client.toml` 的 `[effects]` 节里设置风格。两个风格都保留四种阵营色隔墙轮廓、飞跃落点瞄准盘、施法音效以及变身时的眼高缓动。
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
 | `combatAnimationStyle` | `"enhanced"` | 同时控制狼人动作（第三人称空手挥爪连段与主动技能动作）以及银誓猎人动作（第一/第三人称银剑三段连斩、4 阶格挡架势、猎弩后坐力与技能施法；检测到史诗战斗 / Better Combat 等模组时会自动让渡挥剑动作）。仅接受小写 `"enhanced"` 或 `"classic"`；填 `"classic"` 恢复原有动作。 |
 | `visualStyle` | `"enhanced"` | 仅接受小写 `"enhanced"` 或 `"classic"`。增强风格使用立体技能、仪式和结界、变身弹性缩放、狂化血瞳及气味兽迹。经典风格采用原版风格粒子、双层风息环和试炼红石尘边界。 |
-| `transformAnimationStyle` | `"dynamic"` | 仅接受小写 `"dynamic"` 或 `"classic"`。动态模式使用现代模型关键帧变身、玩家叠层倒放退毛收爪、野兽与四足切换的旋转演出，以及第一人称手臂的狼毛与利爪过渡（从 `assets/howlingwerewolf/werewolf_animations/dynamic/` 载入，支持资源包覆盖并按 **F3+T** 重载）。经典模式使用第三人称程序化过渡与第一人称手臂即时切换。 |
+| `cinematicTransformations` | `true` | 自动切到第三人称，适用于三个系列。仅自己的变身会切换镜头。结束时恢复原视角，按切换视角键（默认 F5）会提前结束整段变身动画。关闭后保持当前视角。选择电影般的或动态动画时，第一人称下的空主手会随变身长出或收回毛发与利爪。 |
+| `transformAnimationStyle` | `"cinematic"` | `"cinematic"` 为 12 个方向提供独立节奏和运镜，支持经典、现代及玩家叠层。人变狼人 9 秒，狼人变野兽 7.2 秒。使用经典特效或关闭屏幕特效时采用固定机位。`"dynamic"` 使用现代模型关键帧和第一人称狼毛利爪过渡。资源包可覆盖 `assets/howlingwerewolf/werewolf_animations/dynamic/`，按 **F3+T** 重载。无匹配片段时回退到经典动作。`"classic"` 使用短过渡。 |
 | `skillScreenEffects` | `true` | 同时控制噬昼的地形光照、折射与视野变化。仅在增强风格下启用心跳与虚脱暗角、嗅觉方位弧光、FOV 脉冲、镜头微震及第三人称动态拉远。经典风格自动使用朴素镜头。 |
 | `instinctVisuals` | `true` | 显示野性值爪印计时、屏幕泛红和阶段提醒。 |
 

@@ -1,5 +1,8 @@
 package com.howlingwerewolf.ability;
 
+import com.howlingwerewolf.identity.SkillEffects;
+import java.util.Map;
+import java.util.WeakHashMap;
 import com.howlingwerewolf.form.InstinctRules;
 import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.FullMoonService;
@@ -8,9 +11,6 @@ import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
-import com.howlingwerewolf.entity.SettlementLeaderEntity;
-import com.howlingwerewolf.entity.TribeWerewolfEntity;
-import com.howlingwerewolf.entity.WerewolfCompanionEntity;
 import com.howlingwerewolf.event.WerewolfGuide;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.network.SkillVisualPacket;
@@ -27,7 +27,6 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,12 +42,31 @@ public final class PounceAbility {
     public record Flight(ServerLevel level, WerewolfForm form, Vec3 target, long startedAt,
                          boolean launched, boolean airborne, double startY) {}
 
+    /** Transient live-entity flight state; never serialized, copied on death, or tied to a loader attachment. */
+    private static final Map<ServerPlayer, Flight> ACTIVE_FLIGHTS = new WeakHashMap<>();
+
+    private static Flight flight(ServerPlayer player) {
+        return ACTIVE_FLIGHTS.get(player);
+    }
+
+    private static void setFlight(ServerPlayer player, Flight flight) {
+        ACTIVE_FLIGHTS.put(player, flight);
+    }
+
+    public static void cancel(ServerPlayer player) {
+        if (ACTIVE_FLIGHTS.remove(player) != null) ModNetwork.showPounce(player, Motion.CLEAR);
+    }
+
+    public static void clearTransientTracking(ServerPlayer player) {
+        ACTIVE_FLIGHTS.remove(player);
+    }
+
     public static void start(ServerPlayer player, Vec3 target) {
         WerewolfData data = WerewolfApi.get(player).orElseThrow();
         if (!data.hasAbility(WerewolfAbility.POUNCE) || !data.isTransformed() || !player.onGround() || invalid(player)) return;
         if (InstinctService.rejectSkill(player, data)) return;
         long now = player.level().getGameTime();
-        if (data.getPounceFlight() != null || (!data.isNoCooldown() && now < data.getPounceCooldownEnd())) {
+        if (flight(player) != null || (!data.isNoCooldown() && now < data.getPounceCooldownEnd())) {
             long seconds = Math.max(1, (data.getPounceCooldownEnd() - now + 19) / 20);
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_cooldown", seconds), true);
             return;
@@ -57,12 +75,12 @@ public final class PounceAbility {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.pounce_invalid"), true);
             return;
         }
-        data.setPounceFlight(new Flight(player.serverLevel(), data.getForm(), target, now, false, false, player.getY()));
+        setFlight(player, new Flight(player.serverLevel(), data.getForm(), target, now, false, false, player.getY()));
         ModNetwork.showPounce(player, Motion.WINDUP);
     }
 
     public static void tick(ServerPlayer player, WerewolfData data) {
-        Flight flight = data.getPounceFlight();
+        Flight flight = flight(player);
         if (flight == null) return;
         long now = player.level().getGameTime();
         if ((!flight.launched() && InstinctRules.blocksSkills(player, data))
@@ -78,13 +96,13 @@ public final class PounceAbility {
         }
         if (!player.onGround()) {
             if (!flight.airborne() && player.getY() > flight.startY() + 0.125) {
-                data.setPounceFlight(new Flight(flight.level(), flight.form(), flight.target(),
+                setFlight(player, new Flight(flight.level(), flight.form(), flight.target(),
                         flight.startedAt(), true, true, flight.startY()));
             }
         } else if (flight.airborne()) {
             end(player, data, Motion.LAND);
             impact(player, data, flight);
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100));
+            SkillEffects.add(player, SkillEffects.Path.WOLF, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100));
         } else if (now - flight.startedAt() > WINDUP + 6) end(player, data, Motion.CLEAR);
     }
 
@@ -100,7 +118,7 @@ public final class PounceAbility {
         player.setIgnoreFallDamageFromCurrentImpulse(true);
         player.setOnGround(false);
         player.hasImpulse = true;
-        data.setPounceFlight(new Flight(flight.level(), flight.form(), flight.target(), now, true, false, player.getY()));
+        setFlight(player, new Flight(flight.level(), flight.form(), flight.target(), now, true, false, player.getY()));
         data.setPounceCooldownEnd(now + FullMoonService.cooldown(player, data, COOLDOWN));
         WerewolfGuide.firstActiveSkill(player);
         ModNetwork.sync(player, data);
@@ -120,7 +138,7 @@ public final class PounceAbility {
                 * HWConfig.WEREWOLF_CLAW_DAMAGE_MULTIPLIER.get().floatValue();
         var damage = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(IMPACT), player);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 1.25, radius),
-                target -> eligible(player, target))) {
+                target -> AreaSkillTargets.eligible(player, target))) {
             Vec3 horizontal = target.position().subtract(player.position()).multiply(1, 0, 1);
             if (horizontal.lengthSqr() > radius * radius || !player.hasLineOfSight(target)) continue;
             if (wolf) {
@@ -134,22 +152,13 @@ public final class PounceAbility {
                 SoundSource.PLAYERS, beast ? 0.48F : 0.68F, beast ? 0.62F : 0.93F);
     }
 
-    private static boolean eligible(ServerPlayer player, LivingEntity target) {
-        return target != player && target.isAlive() && !target.isSpectator() && !player.isAlliedTo(target)
-                && !(target instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other)))
-                && !(target instanceof OwnableEntity ownable && player.getUUID().equals(ownable.getOwnerUUID()))
-                && !(target instanceof WerewolfCompanionEntity companion && companion.isRecruited())
-                && !(target instanceof TribeWerewolfEntity resident && resident.getTarget() != player)
-                && !(target instanceof SettlementLeaderEntity leader && !leader.isWarden() && leader.getTarget() != player);
-    }
-
     public static boolean invalid(Player player) {
         return !player.isAlive() || player.isSpectator() || player.isPassenger() || player.isInWaterOrBubble()
                 || player.isInLava() || player.isFallFlying() || player.getAbilities().flying || player.isUsingItem();
     }
 
     private static void end(ServerPlayer player, WerewolfData data, Motion motion) {
-        data.setPounceFlight(null);
+        ACTIVE_FLIGHTS.remove(player);
         if (motion == Motion.LAND) player.setDeltaMovement(Vec3.ZERO);
         ModNetwork.showPounce(player, motion);
     }

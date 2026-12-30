@@ -1,9 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.companion;
 
+import com.howlingwerewolf.identity.Identity;
+import com.howlingwerewolf.trial.WerewolfTitle;
+import com.howlingwerewolf.capability.WerewolfData;
+import com.howlingwerewolf.hunter.HunterData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Set;
@@ -47,12 +52,34 @@ public final class CompanionDialogue {
         player.sendSystemMessage(Component.literal("<" + record.name() + "> ")
                 .append(Component.translatable(key(occasion, player.getRandom()), address)));
     }
-    public static void sendMerchant(ServerPlayer player, Component name, String occasion, RandomSource random) {
+    public static String resolveMerchantKey(String occasion, @Nullable WerewolfData wolf,
+                                            @Nullable HunterData hunter, int variantIndex) {
+        return merchantKey(occasion, Identity.from(wolf, hunter), variantIndex);
+    }
+
+    private static String merchantKey(String occasion, Identity visitor, int variantIndex) {
         boolean variant = switch (occasion) {
             case "greeting", "traded", "idle", "farewell" -> true;
             default -> false;
         };
-        String key = "dialogue.howlingwerewolf.merchant." + occasion + (variant ? "." + random.nextInt(2) : "");
+        String suffix = variant ? "." + variantIndex : "";
+        if (visitor.wolfBlood()) {
+            if (visitor.wolfRank() == WerewolfTitle.ALPHA) {
+                return "dialogue.howlingwerewolf.merchant.wolf_alpha." + occasion + suffix;
+            }
+            return "dialogue.howlingwerewolf.merchant." + occasion + suffix;
+        }
+        if (visitor.hunter()) {
+            if (visitor.crownedHunter() && "greeting".equals(occasion)) {
+                return "dialogue.howlingwerewolf.merchant.hunter_alpha.greeting" + suffix;
+            }
+            return "dialogue.howlingwerewolf.merchant.hunter." + occasion + suffix;
+        }
+        return "dialogue.howlingwerewolf.merchant.human." + occasion + suffix;
+    }
+
+    public static void sendMerchant(ServerPlayer player, Component name, String occasion, RandomSource random) {
+        String key = merchantKey(occasion, Identity.of(player), random.nextInt(2));
         player.sendSystemMessage(Component.literal("<").append(name).append("> ").append(Component.translatable(key)));
     }
     private CompanionDialogue() {}

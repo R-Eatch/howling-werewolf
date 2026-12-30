@@ -15,6 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import org.lwjgl.glfw.GLFW;
 
@@ -51,11 +52,17 @@ public final class ClientModEvents {
     public static final KeyMapping SCENT_TRACKING = new KeyMapping(
             "key.howlingwerewolf.scent_tracking", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X,
             "key.categories.howlingwerewolf");
+    public static final KeyMapping SEISMIC_HOWL = new KeyMapping(
+            "key.howlingwerewolf.seismic_howl", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y,
+            "key.categories.howlingwerewolf");
     public static final KeyMapping MOONBLOOD_SURGE = new KeyMapping(
             "key.howlingwerewolf.moonblood_surge", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R,
             "key.categories.howlingwerewolf");
     public static final KeyMapping OPEN_COMPANIONS = new KeyMapping(
             "key.howlingwerewolf.open_companions", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C,
+            "key.categories.howlingwerewolf");
+    public static final KeyMapping OPEN_SKILL_WHEEL = new KeyMapping(
+            "key.howlingwerewolf.skill_wheel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT,
             "key.categories.howlingwerewolf");
 
     @SubscribeEvent
@@ -84,7 +91,17 @@ public final class ClientModEvents {
         event.register(POUNCE);
         event.register(SCENT_TRACKING);
         event.register(MOONBLOOD_SURGE);
+        event.register(SEISMIC_HOWL);
         event.register(OPEN_COMPANIONS);
+        event.register(OPEN_SKILL_WHEEL);
+    }
+
+    @SubscribeEvent
+    public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(
+                ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "skill_wheel"),
+                (graphics, deltaTracker) -> com.howlingwerewolf.client.wheel.ClientSkillWheel.render(
+                        graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
     }
 
     @SubscribeEvent

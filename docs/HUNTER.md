@@ -1,8 +1,8 @@
 # Silver-Oath Hunter Path
 
-[简体中文](HUNTER-zh.md) · [Gear, Forging & Trials Reference](HUNTER-GEAR-TRIALS.md) · [Back to README](../README.md)
+[简体中文](HUNTER-zh.md) · [Hunting Contracts & Village Sieges](HUNTER-TRIALS-SIEGE.md) · [Gear, Forging & Trials Reference](HUNTER-GEAR-TRIALS.md) · [Back to README](../README.md)
 
-This guide covers the **Silver-Oath Hunter** faction path introduced in Howling Werewolf **v1.8.0**. The Hunter path is fully decoupled from the Werewolf bloodline, with its own handbook (`Y`), tactical skills (`U` / `I` / `O`), Tempering Anvil progression, Village Wolf Sieges, Hunting Contract trials, and Tempering Anvil Alpha Trial.
+This guide covers the **Silver-Oath Hunter** faction path introduced in Howling Werewolf **v1.8.0**. The Hunter path is a standalone progression parallel to the Werewolf bloodline, with its own handbook (`Y`), tactical skills (`U` / `I` / `O`), Tempering Anvil progression, Village Wolf Sieges, Hunting Contract trials, and Tempering Anvil Alpha Trial.
 
 For full gear base stats, all 18 tempering affixes, anvil recipes/costs, and trial boss tables, see [Hunter Gear, Forging & Trials](HUNTER-GEAR-TRIALS.md). For server switches and tuning keys, see the [Configuration Guide](CONFIG.md).
 
@@ -77,12 +77,12 @@ The Hunter's signature counter against maxed Werewolves and Beast Form: immediat
 
 | Skill | Upgrade | Materials | Vanilla XP |
 |---|---|---|---:|
-| **Hawkeye** | Lv.1 → Lv.2 | 8 Silver Ingots, 4 Wolf Fangs, 8 Amethyst Shards, 8 Glowstone Dust | `8 Lv` |
-| **Hawkeye** | Lv.2 → Lv.3 | 14 Silver Ingots, 8 Wolf Fangs, 2 Diamonds, 1 Moonbane Pearl, 1 Spyglass | `15 Lv` |
-| **Silver Snare** | Lv.1 → Lv.2 | 10 Silver Ingots, 8 Wolfsbane, 6 Wolf Fangs, 8 Chains | `12 Lv` |
-| **Silver Snare** | Lv.2 → Lv.3 | 16 Silver Ingots, 8 Wolf Fangs, 4 Lunar Quench Dust, 2 Moonbane Pearls, 2 Diamonds | `18 Lv` |
-| **Moon Judgment** | Lv.1 → Lv.2 | 16 Silver Ingots, 8 Wolf Fangs, 2 Moonbane Pearls, 1 Eclipse Silver Core, 4 Diamonds | `20 Lv` |
-| **Moon Judgment** | Lv.2 → Lv.3 | 24 Silver Ingots, 12 Wolf Fangs, 3 Eclipse Silver Cores, 6 Diamonds, 8 Glistering Melon Slices | `28 Lv` |
+| **Hawkeye** | Lv.1 → Lv.2 | 5 Silver Ingots, 6 Wolfsbane, 4 Wolf Fangs, 8 Amethyst Shards, 8 Glowstone Dust | `5 Lv` |
+| **Hawkeye** | Lv.2 → Lv.3 | 9 Silver Ingots, 8 Wolf Fangs, 2 Diamonds, 1 Moonbane Pearl, 1 Spyglass | `10 Lv` |
+| **Silver Snare** | Lv.1 → Lv.2 | 6 Silver Ingots, 12 Wolfsbane, 6 Wolf Fangs, 8 Chains | `8 Lv` |
+| **Silver Snare** | Lv.2 → Lv.3 | 10 Silver Ingots, 14 Wolfsbane, 8 Wolf Fangs, 4 Lunar Quench Dust, 2 Moonbane Pearls | `12 Lv` |
+| **Moon Judgment** | Lv.1 → Lv.2 | 10 Silver Ingots, 8 Wolf Fangs, 2 Moonbane Pearls, 1 Eclipse Silver Core, 4 Diamonds | `12 Lv` |
+| **Moon Judgment** | Lv.2 → Lv.3 | 15 Silver Ingots, 12 Wolf Fangs, 3 Eclipse Silver Cores, 6 Diamonds, 8 Glistering Melon Slices | `18 Lv` |
 
 ---
 
@@ -103,13 +103,15 @@ Hunters defend inhabited Overworld villages against nocturnal werewolf raids to 
 
 | Reputation Rank | Cumulative Siege Wins | Permanent Villager Discount | Permanent Moonwarden Discount | Moonwarden Emerald Stock Unlocked |
 |---:|---:|---:|---:|---|
-| **Rank 1** | `1` win | `-6%` | `-8%` | Silver-Oath Tempering Anvil, Lunar Quench Dust, Silver-Oath Repair Kit |
-| **Rank 2** | `3` wins | `-18%` | `-24%` | Tier I & Tier II Hunting Contracts |
-| **Rank 3** | `5` wins | `-30%` | `-40%` | Wolf Fangs & Tier III Hunting Contracts (Emeralds + Moonbane Pearl); maximum Reputation (`3` golden stars) |
+| **Rank 1** | `1` win | `-5%` | `-5%` | Silver-Oath Tempering Anvil, Lunar Quench Dust, Silver-Oath Repair Kit |
+| **Rank 2** | `3` wins | `-10%` | `-12%` | Tier I & Tier II Hunting Contracts |
+| **Rank 3** | `5` wins | `-15%` | `-20%` | Wolf Fangs & Tier III Hunting Contracts (Emeralds + Moonbane Pearl); maximum Reputation (`3` golden stars) |
 
 - **Permanent discounts while sworn**: Reputation trade discounts remain permanently active for as long as you keep your Silver Oath (no per-trade charge consumption). Fixed field barters at the Moonwarden (`3 Pelts → 1 Wolf Fang`, `2 Wolf Fangs → 3 Pelts`) are available to all Hunters at fixed rates.
 - **Siege victory rewards**: Wolf Fangs, Lunar Quench Dust, and Silver-Oath Repair Kits. **Tier 3 Hunters** also claim **1–2 guaranteed Eclipse Silver Cores** (`35%` for 2nd, `60%` on Full Moons) directly from the Siege Packleader!
-- **Werewolf Tribe Chief Ban**: Once you win a Village Wolf Siege, **Werewolf Tribe Chiefs refuse to trade** with you while you remain a Hunter (configurable via `enableTribeChiefSiegeBan`). Breaking your Hunter oath restores Chief trade access.
+- **Werewolf Tribe Chief Trading**: By default (`enableTribeChiefSiegeBan = false`), winning Village Wolf Sieges does **not** block trading with Werewolf Tribe Chiefs; Chiefs refuse trade only when a server explicitly sets `[hunter].enableTribeChiefSiegeBan = true`.
+
+For step-by-step contract ignition and full Village Wolf Siege triggers, waves, and settlement rewards, see [Hunting Contract Trials & Village Wolf Sieges](HUNTER-TRIALS-SIEGE.md).
 
 ---
 
@@ -126,12 +128,14 @@ All Hunter bindings live in their own Controls category (**Howling Werewolf — 
 
 ### Quick Test Commands (Cheats / OP Level 2)
 
-- `/hunter join` — Awaken immediately as Tier 0 Hunter *(clears werewolf progress)*
-- `/hunter settier 3` — Set Hunter tier (`0–3`)
-- `/hunter setskill all 3` — Set all active skills to Lv.3
-- `/hunter givegear 4 0` — Give Tier 4 weapons & maxed Tier 3 Silverhide Armor
-- `/hunter givemats` — Give a full forging & trial testing bundle
-- `/hunter startalpha` — Start a debug Tempering Anvil Alpha Trial
-- `/hunter status` — Inspect full Hunter progression, timers, and active config gates
+Since v1.8.1, all commands use `/howlingwerewolf` or its short alias `/hw`:
+
+- `/hw hunter join @s` — Awaken immediately as Tier 0 Hunter *(clears werewolf progress)*
+- `/hw hunter settier @s 3` — Set Hunter tier (`0–3`)
+- `/hw hunter setskill @s all 3` — Set all active skills to Lv.3
+- `/hw hunter givegear @s 4 0` — Give Tier 4 weapons & maxed Tier 3 Silverhide Armor
+- `/hw hunter givemats @s` — Give a full forging & trial testing bundle
+- `/hw hunter startalpha @s` — Start a debug Tempering Anvil Alpha Trial
+- `/hw hunter status @s` — Inspect full Hunter progression, timers, and active config gates
 
 See the complete command list in [Administrator Commands](ADMIN_COMMANDS.md), and continue to [Hunter Gear, Forging & Trials](HUNTER-GEAR-TRIALS.md) for full weapon, armor, affix, and boss numbers.

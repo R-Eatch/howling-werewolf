@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter;
 
+import com.howlingwerewolf.hunter.common.HunterProgression;
+
 /**
- * Progression tiers for the Silver-Oath Hunter path (Hunter ranks 0..3; Weapons ascend to Tier 4 after
+ * Gear tiers and legacy player lookup for the Silver-Oath Hunter path (Hunter ranks 0..3; Weapons ascend to Tier 4 after
  * conquering the Tempering Anvil Alpha Trial, while Silverhide Armor caps at Tier 3).
  *
  * Enhancement steps per gear tier:
@@ -13,16 +15,16 @@ package com.howlingwerewolf.hunter;
  * - Tier 4: 0 rolls (Weapons only; stats rival maxed Beast Form)
  */
 public enum HunterTier {
-    INITIATE(0, "initiate", 0, 5, 1.0F, 6.0D, 1.60D, 1.30F, 1.00F, 25, 1.30F, 0.00D, 0.00D, 15, 0.0F, 0.015F, 250, 465, 2, 0),
-    SILVER_HUNTER(1, "silver_hunter", 1, 7, 2.0F, 8.0D, 1.65D, 1.33F, 1.15F, 22, 1.33F, 0.00D, 0.00D, 17, 3.0F, 0.020F, 650, 900, 4, 10),
-    MOONSLAYER(2, "moonslayer", 2, 8, 3.8F, 10.0D, 1.72D, 1.36F, 1.35F, 19, 1.36F, 0.00D, 0.00D, 19, 7.0F, 0.025F, 1350, 1600, 6, 18),
-    GRAND_INQUISITOR(3, "grand_inquisitor", 3, 0, 6.5F, 12.5D, 1.82D, 1.40F, 1.60F, 16, 1.40F, 0.00D, 0.00D, 20, 12.0F, 0.030F, 2400, 2600, 0, 28),
-    SOVEREIGN_ECLIPSE(4, "sovereign_eclipse", 4, 0, 6.5F, 16.5D, 2.18D, 1.45F, 2.15F, 12, 1.45F, 0.18D, 0.08D, 20, 12.0F, 0.030F, 4096, 4096, 0, 30);
+    INITIATE(0, "initiate", 0, 5, 1.0F, 6.0D, 1.60D, 1.30F, 1.00F, 25, 1.30F, 0.00D, 0.00D, 15, 0.0F, 0.015F, 250, 465, 1, 0),
+    SILVER_HUNTER(1, "silver_hunter", 1, 7, 2.0F, 8.0D, 1.65D, 1.33F, 1.10F, 22, 1.33F, 0.00D, 0.00D, 17, 3.0F, 0.020F, 650, 900, 2, 6),
+    MOONSLAYER(2, "moonslayer", 2, 8, 3.8F, 10.0D, 1.72D, 1.36F, 1.22F, 19, 1.36F, 0.00D, 0.00D, 19, 7.0F, 0.025F, 1350, 1600, 3, 12),
+    GRAND_INQUISITOR(3, "grand_inquisitor", 3, 0, 6.5F, 12.5D, 1.82D, 1.40F, 1.35F, 16, 1.40F, 0.00D, 0.00D, 20, 12.0F, 0.030F, 2400, 2600, 0, 18),
+    SOVEREIGN_ECLIPSE(4, "sovereign_eclipse", 4, 0, 6.5F, 16.5D, 1.92D, 1.45F, 1.55F, 12, 1.45F, 0.18D, 0.08D, 20, 12.0F, 0.030F, 4096, 4096, 0, 30);
 
     /** Maximum Hunter rank tier and Silverhide armor tier. */
-    public static final int MAX_TIER = 3;
+    public static final int MAX_TIER = HunterProgression.MAX_TIER;
     /** Maximum Weapon ascension tier (unlocked by defeating the Hunter Alpha Trial on the Tempering Anvil). */
-    public static final int MAX_WEAPON_TIER = 4;
+    public static final int MAX_WEAPON_TIER = HunterProgression.MAX_WEAPON_TIER;
     /** Legacy constant retained for maximum enhancement count across any single tier (Tier 2 = 8). */
     public static final int MAX_ENHANCE_PER_TIER = 8;
 
@@ -115,12 +117,12 @@ public enum HunterTier {
 
     /** Passive damage bonus granted to all hostile mobs while wielding silver weapons (default 0% / +5% / +10% / +15%). */
     public float passiveHostileDamageBonus() {
-        return HunterApi.tierHostileDamageBonus(Math.min(MAX_TIER, level));
+        return HunterRank.byLevel(level).passiveHostileDamageBonus();
     }
 
     /** Werewolf-style innate natural damage reduction (default 0% / 2% / 4% / 6%). */
     public double naturalDamageReduction() {
-        return HunterApi.tierNaturalDamageReduction(Math.min(MAX_TIER, level));
+        return HunterRank.byLevel(level).naturalDamageReduction();
     }
 
     public String translationKey() {
@@ -129,10 +131,7 @@ public enum HunterTier {
 
     /** Returns the player's authoritative Hunter rank title key, crowning Tier 3 Alpha slayers as Grand Inquisitor. */
     public static String playerTitleKey(int tierLevel, boolean alphaDefeated) {
-        if (tierLevel >= MAX_TIER && alphaDefeated) {
-            return "hunter.howlingwerewolf.tier.grand_inquisitor_alpha";
-        }
-        return byLevel(tierLevel).translationKey();
+        return HunterRank.byLevel(tierLevel).titleKey(alphaDefeated);
     }
 
     public boolean hasNext() {

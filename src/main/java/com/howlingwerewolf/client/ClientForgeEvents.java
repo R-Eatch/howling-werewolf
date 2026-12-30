@@ -59,6 +59,7 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void movementInput(MovementInputUpdateEvent event) {
         ClientFeralMovement.move(Minecraft.getInstance(), event.getInput());
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.modifyMovement(event.getInput());
     }
 
     @SubscribeEvent
@@ -76,16 +77,21 @@ public final class ClientForgeEvents {
         ClientInstinct.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
+            ClientPerception.clear();
+            com.howlingwerewolf.content.AlphaWerewolfBadgeItem.setClientXpRate("");
             lastClientDimension = null;
             dimensionResyncTicks = -1;
             secondDimensionResyncTicks = -1;
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.onLogout();
             com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.onLogout();
             return;
         }
+        com.howlingwerewolf.client.wheel.ClientSkillWheel.tick(minecraft);
 
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
+            ClientPerception.clear();
             ClientPacketHandlers.clearPendingSyncs();
             com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.clearPendingSyncs();
             // Server-side dimension events may sync before the client has finished swapping its
@@ -129,6 +135,9 @@ public final class ClientForgeEvents {
         while (ClientModEvents.SCENT_TRACKING.consumeClick()) {
             ClientScentTracking.onKeyPressed();
         }
+        while (ClientModEvents.SEISMIC_HOWL.consumeClick()) {
+            PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.SEISMIC_HOWL));
+        }
         while (ClientModEvents.MOONBLOOD_SURGE.consumeClick()) {
             PacketDistributor.sendToServer(new UseAbilityPacket(WerewolfAbility.MOONBLOOD_SURGE));
         }
@@ -162,6 +171,24 @@ public final class ClientForgeEvents {
         ClientInstinct.draw(event.getGuiGraphics(), partialTick);
     }
 
+    @SubscribeEvent
+    public static void onWheelMouseScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if (com.howlingwerewolf.client.wheel.ClientSkillWheel.onMouseScroll(event.getScrollDeltaY())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScreenOpening(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
+        if (!com.howlingwerewolf.client.wheel.ClientSkillWheel.isOpen()) return;
+        if (event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.cancel();
+            event.setCanceled(true);
+        } else {
+            com.howlingwerewolf.client.wheel.ClientSkillWheel.closeImmediate();
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void skillFov(ViewportEvent.ComputeFov event) {
         ClientSkillScreenEffects.fov(event);
@@ -175,6 +202,10 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void skillCameraDistance(CalculateDetachedCameraDistanceEvent event) {
         ClientFormPresentation.cameraDistance(event);
+    }
+
+    public static void triggerBloodyBite() {
+        useBloodyBite();
     }
 
     static void useBloodyBite() {
@@ -257,6 +288,7 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void suppressDuplicateName(RenderNameTagEvent event) {
+        ClientPerception.decorate(event);
         if (event.getEntity() instanceof AbstractClientPlayer player
                 && (!FormTransitionRender.drawsName(event.getEntityRenderer(), player)
                 || WerewolfSkinRenderContext.isPreview(player) && WerewolfSkinRenderContext.usesModernPlayerModel(player))) {
@@ -282,7 +314,7 @@ public final class ClientForgeEvents {
         if (player == null || !renderedStack.isEmpty() || player.isInvisible() || player.isScoping()) return null;
         WerewolfData data = WerewolfApi.get(player).orElse(null);
         if (data == null) return null;
-        var frame = FirstPersonTransformAnimator.frame(player, partialTick);
+        var frame = ClientFormPresentation.handFrame(player, partialTick);
         if (frame == null && (!data.isTransformed() || WerewolfSkinRenderContext.usesModernPlayerModel(player))) return null;
         return new MainHandPresentation(data, frame);
     }
@@ -330,7 +362,7 @@ public final class ClientForgeEvents {
         boolean oldOverlay = frame.switching() && usesPlayerOverlay(data, frame.from());
         float human = Math.max(frame.humanScale(overlay), oldOverlay ? frame.oldArmScale() : 0);
         ModelPart anchor = FirstPersonTransformAnimator.drawSurface(event, frame, data.getModelSet(),
-                data.getSkinId(), human);
+                data.getSkinId(), human, overlay);
         if (frame.switching()) drawTransformArm(event, data, anchor, frame.from(), frame.oldArmScale(), -frame.flex());
         drawTransformArm(event, data, anchor, armForm, frame.bodyArmScale(overlay), frame.flex());
     }

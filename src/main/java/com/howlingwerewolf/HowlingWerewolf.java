@@ -100,12 +100,23 @@ public final class HowlingWerewolf {
         modBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(ModEntityEvents::filterPotentialSpawns);
         NeoForge.EVENT_BUS.addListener(HowlingWerewolf::registerBrewingRecipes);
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading event) -> {
+            if (event.getConfig().getSpec() != HWConfig.SPEC) return;
+            HWConfig.migrateIfNeeded();
+            HWConfig.refreshFearImmunity();
+            com.howlingwerewolf.hunter.network.HunterNetwork.invalidateTuning();
+            HWConfig.warnProgressionLimits();
+        });
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) -> {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
+            HWConfig.migrateIfNeeded();
+            HWConfig.refreshFearImmunity();
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server == null) return;
             // File watchers may reload off-thread. Refresh the clients watching each player, too.
             server.execute(() -> {
+                com.howlingwerewolf.hunter.network.HunterNetwork.invalidateTuning();
+                HWConfig.warnProgressionLimits();
                 if (!HWConfig.isHunterSkillsEnabled()) {
                     com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
                 }

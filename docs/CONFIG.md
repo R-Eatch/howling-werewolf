@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.8.0 for Minecraft 1.21.1 / NeoForge.
+This guide covers Howling Werewolf 1.8.6 for Minecraft 1.21.1 / NeoForge.
 
 ## Where the files are
 
@@ -23,21 +23,23 @@ All worlds share the global configuration files.
 | `enableCompanions` | `true` | true / false | Master switch for merchants, recruitment and companion orders. When off, existing companions are put away without deleting their belongings, and hunts and cooldowns pause; everything resumes when it is turned back on. |
 | `enableCompanionSorting` | `true` | true / false | Switches sorting on its own. Turning it off only stops sorting; registered containers are kept and no items are moved. |
 | `companionSortingReach` | `32` | 3–64 | How far, in blocks, a companion can still sort a container it cannot walk up to. It always walks over when there is a way; 3 means it skips anything it cannot reach on foot. |
-| `npcModelSet` | `"modern"` | `modern` / `classic` | Model set for wild werewolves, spawn-egg werewolves, the Alpha and its summoned pack. `modern`: the Alpha and pack use the Ashen coat, and wild werewolves keep a random coat; `classic`: all of them use Adrian. Existing entities update after the config reloads; players' own skins are not affected. |
+| `npcModelSet` | `"modern"` | `modern` / `classic` | Each family offers nine matching coats. Wild, spawn-egg and Alpha werewolves keep a random coat. Reinforcements inherit their Alpha’s coat. Tribe members and their chief share a settlement coat. Reloading switches models without rerolling or changing player skins. Older entities with only a Modern coat now show its Classic counterpart. |
 | `npcGlowingEyes` | `true` | true / false | Controls glowing eyes on werewolf NPCs on this client. |
 | `additionalWerewolfMeatEntries` | `["*meat*", "#c:foods/raw_fish", "#c:foods/cooked_fish"]` | List of strings | Extra item IDs or tags that count as meat. Supports `*` wildcards. A leading `#` matches tags only. |
 | `wolfInfectionChance` | `0.10` | 0.0–1.0 | Chance that damage from an untamed vanilla wolf infects a human player. |
 | `feralWerewolfInfectionChance` | `0.20` | 0.0–1.0 | Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Werewolves summoned by the Alpha never infect. |
 | `werewolfExperienceGainMultiplier` | `1.0` | 0.0–100.0 | Final multiplier on werewolf experience. Administrator XP commands are not affected. |
+| `alphaBadgeExperiencePerMinute` | `5` | 0–10000 | XP per 1,200 ticks with an active Alpha Badge. Only `werewolfExperienceGainMultiplier` applies. Hunting’s 0.7 scale and full-moon bonus do not apply. Fractions carry over. Badges do not stack. Set to 0 to disable passive XP while keeping revival. |
 | `werewolfClawDamageMultiplier` | `1.0` | 0.1–10.0 | Server multiplier for empty-hand claws and damaging Feral Leap landings. Long Claws and Bloody Bite inherit it once. The next attack or attribute refresh uses the reloaded value. Held weapons and Moonrend’s percentage are calculated separately. |
-| `maxWerewolfLevel` | `20` | 1–25 | Maximum werewolf level. If you lower it, saved levels above the new limit are brought down to it on load. |
+| `maxWerewolfLevel` | `20` | 1–25 | Maximum werewolf level. Lowering the cap limits effective level and earned points. The saved level returns when the cap is raised. |
 | `beastModeVoidDamage` | `false` | true / false | When `true`, Beast Form melee uses the out-of-world damage type; when `false`, it uses the same type as normal werewolf attacks. |
 | `alphaTrialDamageFrequencyLimitTicks` | `10` | 0 and up | Minimum gap, in ticks, between two hits that damage the Alpha Trial boss. 0 removes the extra limit. Attackerless damage that bypasses invulnerability, and the player's Beast Form void damage, are not limited. |
 | `preserveAlphaBadgeOnRevival` | `false` | true / false | When `true`, the Alpha Werewolf Badge is kept after it prevents a fatal hit, whatever the damage, `/kill` and the void included; a player saved from falling out of the world is returned to the last safe ground, else the respawn point (a respawn anchor is not drained), else the world spawn. When `false`, one badge is used up and the revival works like a Totem of Undying. |
-| `showWerewolfEquipment` | `true` | true / false | Draws worn armor and elytra on the normal werewolf model. Held items are always shown. `false` hides every werewolf's equipment on this machine and overrides "Equipment: shown" on the skin page. |
+| `showWerewolfEquipment` | `true` | true / false | Draws worn armor and elytra on the normal werewolf model. Held items are always shown. `false` hides every werewolf's equipment on this machine and overrides "Equipment: shown" on the Skins & Animations page. |
 | `enableWerewolfAutoStep` | `true` | true / false | Steps up automatically: 1.0 block as a Quadruped Wolf, 1.5 as a Werewolf and 2.0 as a Beast. `false` restores normal stepping. |
 | `preventWerewolfFullMoonSleep` | `false` | true / false | When `true`, a player with werewolf blood cannot sleep in the Overworld from dusk to dawn on a full-moon night. |
 | `enableAlphaIntimidation` | `true` | true / false | Allows transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. |
+| `alphaFearImmuneEntities` | `[]` | Entity type IDs | Extra mobs immune to Alpha intimidation, e.g. `["minecraft:zombie", "minecraft:creeper"]`. Full modded IDs also work. These mobs can still target an Alpha. Clearing the list keeps built-in exemptions and `#howlingwerewolf:alpha_fear_immune`. Seismic Howl knockback is unaffected. |
 | `alphaIntimidationRadius` | `10.0` | 2.0–32.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. |
 | `beastAlphaIntimidationRadius` | `16.0` | 2.0–48.0 | Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in Beast Form. |
 
@@ -69,7 +71,7 @@ All worlds share the global configuration files.
 | `enableInstinct` | `true` | true / false | Enables Instinct. Turning it off clears Instinct and ends any active frenzy. |
 | `gainMultiplier` | `1.0` | 0–10 | Scales Instinct gains. Set it to `2.0` to double gains or `0` to stop natural gains. |
 
-Use the entity type tag `#howlingwerewolf:feral_prey` to customize Feral prey. Press **K** → **Werewolf Traits** for in-game mechanics, or use `/werewolf setinstinct` and `/werewolf status` for testing.
+Use the entity type tag `#howlingwerewolf:feral_prey` to customize Feral prey. Press **K** → **Werewolf Traits** for in-game mechanics, or use `/hw werewolf setinstinct` and `/hw werewolf status` (also available under `/howlingwerewolf`) for testing.
 
 ### Full Moon's Might (fullMoon)
 
@@ -101,7 +103,7 @@ All settings in `[hunter]` are server-controlled and synchronized automatically 
 | `villageSiegeNaturalChance` | `0.03` | 0.0–1.0 | Chance per night check (every 2 minutes) for a wolf siege to begin naturally while a Hunter stays inside a village (1.5x on full moons). `0` keeps sieges manual-only. |
 | `villageSiegeCooldownDays` | `5` | 0–30 | Minimum Minecraft days between natural wolf sieges in the same village. |
 | `villageSiegeManualCooldownDays` | `1` | 0–30 | Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell or Moonwarden coordination. `0` disables the cooldown. |
-| `enableTribeChiefSiegeBan` | `true` | true / false | When `true`, Werewolf Tribe Chiefs refuse trade with Silver-Oath Hunters who have won a Village Wolf Siege until they break their Hunter oath. |
+| `enableTribeChiefSiegeBan` | `false` | true / false | Upgrading to config version 3 resets this flag to false. Re-enable after migration if needed. When `true`, Werewolf Tribe Chiefs refuse trade with Silver-Oath Hunters who have won a Village Wolf Siege until they break their Hunter oath. |
 
 ### Hunter gear affixes (`hunter.affixes`)
 
@@ -132,13 +134,15 @@ Per-rank value granted by each selectable tempering affix. All 18 affixes sync t
 
 | Key | Default | Range | What it does |
 |---|---|---|---|
-| `tier0EnhanceXpLevels` | `2` | 0–100 | Vanilla XP levels consumed per Tier 0 tempering roll. |
-| `tier1EnhanceXpLevels` | `4` | 0–100 | Vanilla XP levels consumed per Tier 1 tempering roll. |
-| `tier2EnhanceXpLevels` | `6` | 0–100 | Vanilla XP levels consumed per Tier 2 tempering roll. |
-| `ascendToTier1XpLevels` | `10` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 0 to Tier 1. |
-| `ascendToTier2XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 1 to Tier 2. |
-| `ascendToTier3XpLevels` | `28` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
+| `tier0EnhanceXpLevels` | `1` | 0–100 | Vanilla XP levels consumed per Tier 0 tempering roll. |
+| `tier1EnhanceXpLevels` | `2` | 0–100 | Vanilla XP levels consumed per Tier 1 tempering roll. |
+| `tier2EnhanceXpLevels` | `3` | 0–100 | Vanilla XP levels consumed per Tier 2 tempering roll. |
+| `ascendToTier1XpLevels` | `6` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 0 to Tier 1. |
+| `ascendToTier2XpLevels` | `12` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 1 to Tier 2. |
+| `ascendToTier3XpLevels` | `18` | 0–100 | Vanilla XP levels consumed to ascend gear from Tier 2 to Tier 3. |
 | `ascendToTier4XpLevels` | `30` | 0–100 | Vanilla XP levels consumed to ascend Tier 3 weapons to Tier 4 (Sovereign Eclipse). |
+
+> `howlingwerewolf-common.toml` also tracks a top-level `configVersion` field automatically: custom XP costs are preserved. Migrating to version 3 turns off the Chief trade ban once.
 
 ### Hunter tier passives (`hunter.passives`)
 
@@ -157,6 +161,9 @@ Per-rank value granted by each selectable tempering affix. All 18 affixes sync t
 |---|---|---|
 | `progressionNightfall` | `false` | Shows the K progression screen and Hunter screens on the dark Nightfall canvas; `false` uses the white Moonlight one. Switching with the crescent in the screen's top-right corner saves it automatically. |
 | `hunterHudOverlay` | `true` | Shows the active Silver-Oath Hunter skill timer HUD (Hawkeye / Moon Judgment) in the bottom-left corner. |
+| `skillWheelMode` | `"hold"` | Skill Wheel (default `Left Alt`) activation mode: `"hold"` (hold to open, flick mouse, release to cast) or `"toggle"` (tap to open, click or tap again to cast). |
+| `skillWheelKeepMoving` | `true` | Allows `WASD` movement and jumping while the Skill Wheel HUD overlay is open. |
+| `skillWheelSound` | `true` | Plays subtle acoustic feedback when hovering sectors, confirming, or canceling on the Skill Wheel. |
 
 ## Client audio (audio)
 
@@ -165,6 +172,7 @@ Edit the `[audio]` section of your local `config/howlingwerewolf-client.toml`.
 | Key | Default | What it does |
 |---|---|---|
 | `instinctAudio` | `true` | Plays Instinct growls, breathing, heartbeat and the Feral howl. |
+| `transformSoundStyle` | `"moonlit"` | `"moonlit"` uses six bundled transformation sounds. `"classic"` restores the original wolf and ravager mixes. Each player can choose independently without a resource pack. The three Seismic Howl voices stay the same. |
 | `moonfallAudio` | `true` | Play the built-in Moonfall score and howl at the Blocks volume. |
 | `playTrialMusic` | `true` | Plays background music during the Alpha Trial and Realm Trials. Saving `false` fades out the current track. Turning it back on resumes music in an ongoing trial. Music follows Minecraft's Master and Music volume sliders. |
 
@@ -196,13 +204,18 @@ To point an event to a different file, define its key in `assets/howlingwerewolf
 
 ## Skill effects (effects)
 
+Open **Werewolf Progression → Skins & Animations → Motion & Effects** to adjust the settings below and transformation sounds. Pick a style, switch directions with the arrows, drag to rotate, scroll to zoom and scrub the timeline or click 1× for half speed. Cinematic marks contact, form exchange and release on the timeline. The preview shows body motion only. World particles, sound and camera movement play during actual shifts. Save settings writes local preferences. Back discards edits. These controls leave the equipped skin untouched and send no settings to the server.
+
+New configurations use Cinematic and automatic third person. Existing `"dynamic"`, `"classic"` and disabled camera preferences persist. To try the new defaults, select Cinematic and Third person here.
+
 Choose a style in the `[effects]` section of your local `config/howlingwerewolf-client.toml`. Both styles retain the four colored Scent Tracking outlines through walls, the leap targeting marker, casting sounds and smooth camera eye-height changes during transformation.
 
 | Key | Default | What it does |
 |---|---|---|
 | `combatAnimationStyle` | `"enhanced"` | Controls both Werewolf animations (enhanced third-person unarmed claw combos and active-ability poses) and Silver-Oath Hunter animations (first/third-person 3-hit Silver Sword combos, Tier 4 guard stance, crossbow recoil, and skill casts; yields automatically to Epic Fight / Better Combat). Accepts lowercase `"enhanced"` or `"classic"`. |
 | `visualStyle` | `"enhanced"` | Accepts the lowercase values `"enhanced"` and `"classic"`. Enhanced uses 3D skills, rituals and wards, spring scaling on transformation, crimson eyes during the surge and scent footprints. Classic uses vanilla-style particles, the two-layer scent wave and a redstone-dust trial boundary. |
-| `transformAnimationStyle` | `"dynamic"` | Accepts the lowercase values `"dynamic"` and `"classic"`. Dynamic uses keyframed Modern entrances, Player Overlay reversal, rotation flourishes on Beast and Quadruped switches, and animated first-person fur/claw transitions (loaded from `assets/howlingwerewolf/werewolf_animations/dynamic/`, reloadable with **F3+T**). Classic uses procedural third-person transitions and instant first-person arm changes. |
+| `cinematicTransformations` | `true` | Switch to third person during your own shifts with any of the three animation styles. The original view returns at the end. Press the perspective key (default F5) to end the entire transformation animation early. When disabled, you keep your current view. In first person, Cinematic and Dynamic animate the fur and claws on your empty main hand. |
+| `transformAnimationStyle` | `"cinematic"` | `"cinematic"` covers 12 directed changes on Classic, Modern and Player Overlay. Human to Werewolf takes 9 seconds and Werewolf to Beast 7.2 seconds. Classic visuals or disabled screen effects use a fixed angle. `"dynamic"` uses Modern keyframes and first-person fur and claw transitions. Resource packs can replace `assets/howlingwerewolf/werewolf_animations/dynamic/` and reload with **F3+T**. Missing clips fall back to Classic. `"classic"` gives short procedural transitions. |
 | `skillScreenEffects` | `true` | Also controls Moonfall terrain lighting, refraction and FOV changes. In Enhanced, enables heartbeat and crash vignettes, the scent direction arc, FOV pulses, camera shake and dynamic third-person pullback. Classic always uses the basic camera. |
 | `instinctVisuals` | `true` | Shows the Instinct claw timer, red screen edges and stage warnings. |
 

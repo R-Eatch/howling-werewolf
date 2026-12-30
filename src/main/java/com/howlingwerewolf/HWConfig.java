@@ -1,15 +1,22 @@
 package com.howlingwerewolf;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class HWConfig {
+    public static final int CURRENT_CONFIG_VERSION = 3;
     private static final int HUNTER_BASE_WEIGHT = 25;
     private static final int FERAL_WEREWOLF_BASE_WEIGHT = 200;
     public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.IntValue CONFIG_VERSION;
     public static final ModConfigSpec.DoubleValue WOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue FERAL_WEREWOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER;
+    public static final ModConfigSpec.IntValue ALPHA_BADGE_EXPERIENCE_PER_MINUTE;
     public static final ModConfigSpec.DoubleValue WEREWOLF_CLAW_DAMAGE_MULTIPLIER;
     public static final ModConfigSpec.IntValue MAX_WEREWOLF_LEVEL;
     public static final ModConfigSpec.BooleanValue GENERATE_HUNTER_WATCHTOWERS;
@@ -38,6 +45,8 @@ public final class HWConfig {
     public static final ModConfigSpec.DoubleValue GAIN;
     public static final ModConfigSpec.BooleanValue ENABLE_FULL_MOON_BUFF;
     public static final ModConfigSpec.BooleanValue ENABLE_ALPHA_INTIMIDATION;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ALPHA_FEAR_IMMUNE_ENTITIES;
+    private static volatile Set<ResourceLocation> alphaFearImmune = Set.of();
     public static final ModConfigSpec.DoubleValue ALPHA_INTIMIDATION_RADIUS;
     public static final ModConfigSpec.DoubleValue BEAST_ALPHA_INTIMIDATION_RADIUS;
     public static final ModConfigSpec.BooleanValue DISABLE_HUNTER_PATH;
@@ -74,6 +83,10 @@ public final class HWConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        CONFIG_VERSION = builder.comment(
+                        "Internal config schema version used to migrate unchanged defaults across mod updates without overwriting custom edits.",
+                        "Managed automatically by Howling Werewolf; do not lower manually.")
+                .defineInRange("configVersion", 0, 0, Integer.MAX_VALUE);
         builder.push("gameplay");
         ENABLE_MOONFALL = builder.comment("Allow the experimental Moonfall ritual to advance the Overworld clock to the next full moon, even with daylight cycle paused.")
                 .define("enableMoonfall", true);
@@ -91,13 +104,13 @@ public final class HWConfig {
                 .defineInRange("companionSortingReach", 32, 3, 64);
         NPC_MODEL_SET = builder.comment(
                         "Model set for wild werewolves, spawn-egg werewolves, the Alpha and its summoned pack: modern or classic. Default is modern.",
-                        "Modern uses Ashen for the Alpha/pack and a saved random coat for wild werewolves. Classic uses Adrian for all of them.",
+                        "Both families have nine paired coats. Wild werewolves and Alphas roll a saved coat. The pack inherits the Alpha's coat, and tribe members share their settlement coat.",
                         "The server (including the integrated single-player server) controls this setting. Existing entities update after the config reloads; player skin choices are independent.")
                 .define("npcModelSet", "modern", value -> value instanceof String name
                         && (name.equals("classic") || name.equals("modern")));
         NPC_GLOWING_EYES = builder.comment(
                         "Render emissive glowing eyes on NPC werewolves (wild Feral Werewolves, Tribe Werewolves, Tribe Chiefs, Alpha, minions, and companions). Default is true.",
-                        "Player glowing eyes are controlled individually in the Skins screen.")
+                        "Player glowing eyes are controlled individually on the Skins & Animations screen.")
                 .define("npcGlowingEyes", true);
         ADDITIONAL_WEREWOLF_MEAT_ENTRIES = builder.comment(
                         "Additional item tag or item ID patterns treated as meat for transformed werewolves without Hard Life (applies only to edible food items; the #howlingwerewolf:werewolf_meat tag always remains active).",
@@ -113,13 +126,17 @@ public final class HWConfig {
                         "Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Alpha-summoned werewolves do not use this chance. Default is 20%.")
                 .defineInRange("feralWerewolfInfectionChance", 0.20D, 0.0D, 1.0D);
         WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER = builder.comment(
-                        "Final multiplier applied to normal werewolf experience gains (base XP pace is scaled by 0.7x since v1.8.0; 1.0 represents the current standard rate). Does not affect administrator XP commands. Default is 1.0.")
+                        "Multiplier for hunting and Alpha Badge XP. Only hunting has the additional 0.7x base scale. Does not affect administrator XP commands. Default is 1.0.")
                 .defineInRange("werewolfExperienceGainMultiplier", 1.0D, 0.0D, 100.0D);
+        ALPHA_BADGE_EXPERIENCE_PER_MINUTE = builder.comment(
+                        "Werewolf XP per 1200 ticks with at least one active Alpha Badge. Default is 5. Set to 0 to disable passive XP.",
+                        "Scaled only by werewolfExperienceGainMultiplier. Does not affect revival.")
+                .defineInRange("alphaBadgeExperiencePerMinute", 5, 0, 10000);
         WEREWOLF_CLAW_DAMAGE_MULTIPLIER = builder.comment(
                         "Multiplies empty-hand werewolf claw damage and damaging Feral Leap landings. Long Claws and Bloody Bite inherit the adjusted claw damage. Held weapons and Moon Rend's percentage are independent.")
                 .defineInRange("werewolfClawDamageMultiplier", 1.0D, 0.1D, 10.0D);
         MAX_WEREWOLF_LEVEL = builder.comment(
-                        "Maximum werewolf progression level. Existing data above a lowered limit is clamped when loaded. Default is 20; maximum is 25.")
+                        "Maximum werewolf progression level. Higher saved levels are preserved while the effective level is capped. Default is 20; maximum is 25.")
                 .defineInRange("maxWerewolfLevel", 20, 1, 25);
         BEAST_VOID_DAMAGE = builder.comment(
                         "Use out-of-world damage for Beast Mode melee attacks. When false, Beast Mode uses the same damage type as normal werewolf attacks. Default is false.")
@@ -142,6 +159,11 @@ public final class HWConfig {
         ENABLE_ALPHA_INTIMIDATION = builder.comment(
                         "Allow transformed Alpha Werewolves to intimidate ordinary hostile mobs into fleeing. Controlled strictly via config. Default is true.")
                 .define("enableAlphaIntimidation", true);
+        ALPHA_FEAR_IMMUNE_ENTITIES = builder.comment(
+                        "Additional entity type IDs immune to Alpha intimidation, e.g. [\"minecraft:zombie\", \"minecraft:creeper\"].",
+                        "These mobs may still target the Alpha. An empty list keeps only built-in and data pack exemptions.")
+                .defineListAllowEmpty("alphaFearImmuneEntities", List.<String>of(),
+                        () -> "minecraft:zombie", HWConfig::validFearImmuneId);
         ALPHA_INTIMIDATION_RADIUS = builder.comment(
                         "Radius in blocks within which ordinary hostile mobs flee from a transformed Alpha Werewolf in standard or quadruped form. Default is 10.0.")
                 .defineInRange("alphaIntimidationRadius", 10.0D, 2.0D, 32.0D);
@@ -240,8 +262,8 @@ public final class HWConfig {
                         "Cooldown in Minecraft days after manually starting a Village Wolf Siege via bell (pelt/silver) or Moonwarden coordination. Does not affect natural sieges. Set to 0 to disable. Default is 1.")
                 .defineInRange("villageSiegeManualCooldownDays", 1, 0, 30);
         ENABLE_TRIBE_CHIEF_SIEGE_BAN = builder.comment(
-                        "When true, Werewolf Tribe Chiefs refuse to trade with Silver-Oath Hunters who have won at least one Village Wolf Siege until they break their Hunter oath. Default is true.")
-                .define("enableTribeChiefSiegeBan", true);
+                        "When true, Werewolf Tribe Chiefs refuse to trade with Silver-Oath Hunters who have won at least one Village Wolf Siege until they break their Hunter oath. Default is false (cold-truce trade remains open unless a server opts into strict faction lockout).")
+                .define("enableTribeChiefSiegeBan", false);
 
         builder.push("affixes");
         var affixMap = new java.util.EnumMap<com.howlingwerewolf.hunter.gear.HunterAffix, ModConfigSpec.DoubleValue>(
@@ -286,18 +308,18 @@ public final class HWConfig {
         builder.pop();
 
         builder.push("forgeXp");
-        HUNTER_T0_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 0 Hunter gear. Default is 2.")
-                .defineInRange("tier0EnhanceXpLevels", 2, 0, 100);
-        HUNTER_T1_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 1 Hunter gear. Default is 4.")
-                .defineInRange("tier1EnhanceXpLevels", 4, 0, 100);
-        HUNTER_T2_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 2 Hunter gear. Default is 6.")
-                .defineInRange("tier2EnhanceXpLevels", 6, 0, 100);
-        HUNTER_ASCEND_T1_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 0 to Tier 1. Default is 10.")
-                .defineInRange("ascendToTier1XpLevels", 10, 0, 100);
-        HUNTER_ASCEND_T2_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 1 to Tier 2. Default is 18.")
-                .defineInRange("ascendToTier2XpLevels", 18, 0, 100);
-        HUNTER_ASCEND_T3_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 2 to Tier 3. Default is 28.")
-                .defineInRange("ascendToTier3XpLevels", 28, 0, 100);
+        HUNTER_T0_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 0 Hunter gear. Default is 1.")
+                .defineInRange("tier0EnhanceXpLevels", 1, 0, 100);
+        HUNTER_T1_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 1 Hunter gear. Default is 2.")
+                .defineInRange("tier1EnhanceXpLevels", 2, 0, 100);
+        HUNTER_T2_ENHANCE_XP_LEVELS = builder.comment("Vanilla XP levels consumed per tempering upgrade on Tier 2 Hunter gear. Default is 3.")
+                .defineInRange("tier2EnhanceXpLevels", 3, 0, 100);
+        HUNTER_ASCEND_T1_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 0 to Tier 1. Default is 6.")
+                .defineInRange("ascendToTier1XpLevels", 6, 0, 100);
+        HUNTER_ASCEND_T2_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 1 to Tier 2. Default is 12.")
+                .defineInRange("ascendToTier2XpLevels", 12, 0, 100);
+        HUNTER_ASCEND_T3_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Hunter gear from Tier 2 to Tier 3. Default is 18.")
+                .defineInRange("ascendToTier3XpLevels", 18, 0, 100);
         HUNTER_ASCEND_T4_XP_LEVELS = builder.comment("Vanilla XP levels consumed to ascend Tier 3 Hunter weapons to Tier 4 (Sovereign Eclipse). Default is 30.")
                 .defineInRange("ascendToTier4XpLevels", 30, 0, 100);
         builder.pop();
@@ -319,6 +341,39 @@ public final class HWConfig {
 
         builder.pop();
         SPEC = builder.build();
+    }
+
+    public static BigDecimal alphaBadgeXpRate() {
+        return BigDecimal.valueOf(ALPHA_BADGE_EXPERIENCE_PER_MINUTE.get())
+                .multiply(BigDecimal.valueOf(WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get()));
+    }
+
+    static boolean validFearImmuneId(Object value) {
+        if (!(value instanceof String id)) return false;
+        int separator = id.indexOf(':');
+        return separator > 0 && separator < id.length() - 1 && ResourceLocation.tryParse(id) != null;
+    }
+
+    // Config reloads may run on a file watcher. Publish one immutable lookup for both AI hooks.
+    static void refreshFearImmunity() {
+        alphaFearImmune = ALPHA_FEAR_IMMUNE_ENTITIES.get().stream()
+                .filter(HWConfig::validFearImmuneId).map(ResourceLocation::parse).collect(Collectors.toUnmodifiableSet());
+    }
+
+    public static boolean isAlphaFearImmune(ResourceLocation type) {
+        return alphaFearImmune.contains(type);
+    }
+
+    static void warnProgressionLimits() {
+        if (MAX_WEREWOLF_LEVEL.get() < com.howlingwerewolf.trial.AlphaTrialManager.MIN_LEVEL) {
+            HowlingWerewolf.LOGGER.warn("maxWerewolfLevel limits access to higher stage trials and Alpha. Saved levels are preserved.");
+        }
+        if (!isHunterPathEnabled()) return;
+        if (maxHunterTier() > 0 && !isHunterTrialsEnabled()) {
+            HowlingWerewolf.LOGGER.warn("Hunter trials are disabled. New hunters cannot earn promotions.");
+        } else if (maxHunterTier() >= 2 && !isVillageWolfSiegeEnabled()) {
+            HowlingWerewolf.LOGGER.warn("Village sieges are disabled. T2/T3 contracts still require previous siege victories.");
+        }
     }
 
     public static boolean isHunterPathEnabled() {
@@ -370,7 +425,7 @@ public final class HWConfig {
     }
 
     public static boolean isTribeChiefSiegeBanEnabled() {
-        return isHunterPathEnabled() && (!SPEC.isLoaded() || ENABLE_TRIBE_CHIEF_SIEGE_BAN.get());
+        return isHunterPathEnabled() && SPEC.isLoaded() && ENABLE_TRIBE_CHIEF_SIEGE_BAN.get();
     }
 
     public static double hunterAffixPerRank(com.howlingwerewolf.hunter.gear.HunterAffix affix) {
@@ -381,7 +436,7 @@ public final class HWConfig {
     }
 
     public static int hunterEnhanceXpLevels(int gearTier) {
-        if (!SPEC.isLoaded()) return switch (gearTier) { case 0 -> 2; case 1 -> 4; case 2 -> 6; default -> 0; };
+        if (!SPEC.isLoaded()) return switch (gearTier) { case 0 -> 1; case 1 -> 2; case 2 -> 3; default -> 0; };
         return switch (gearTier) {
             case 0 -> HUNTER_T0_ENHANCE_XP_LEVELS.get();
             case 1 -> HUNTER_T1_ENHANCE_XP_LEVELS.get();
@@ -391,7 +446,7 @@ public final class HWConfig {
     }
 
     public static int hunterAscendXpLevels(int targetTier) {
-        if (!SPEC.isLoaded()) return switch (targetTier) { case 1 -> 10; case 2 -> 18; case 3 -> 28; case 4 -> 30; default -> 0; };
+        if (!SPEC.isLoaded()) return switch (targetTier) { case 1 -> 6; case 2 -> 12; case 3 -> 18; case 4 -> 30; default -> 0; };
         return switch (targetTier) {
             case 1 -> HUNTER_ASCEND_T1_XP_LEVELS.get();
             case 2 -> HUNTER_ASCEND_T2_XP_LEVELS.get();
@@ -399,6 +454,58 @@ public final class HWConfig {
             case 4 -> HUNTER_ASCEND_T4_XP_LEVELS.get();
             default -> 0;
         };
+    }
+
+    /**
+     * Migrates untouched legacy defaults when loading an older howlingwerewolf-common.toml, preserving any
+     * value manually customized by the player or server administrator.
+     */
+    public static boolean migrateIfNeeded() {
+        if (!SPEC.isLoaded()) return false;
+        int currentVersion = CONFIG_VERSION.get();
+        if (currentVersion >= CURRENT_CONFIG_VERSION) return false;
+
+        int[] enhance = new int[]{
+                HUNTER_T0_ENHANCE_XP_LEVELS.get(),
+                HUNTER_T1_ENHANCE_XP_LEVELS.get(),
+                HUNTER_T2_ENHANCE_XP_LEVELS.get()
+        };
+        int[] ascend = new int[]{
+                HUNTER_ASCEND_T1_XP_LEVELS.get(),
+                HUNTER_ASCEND_T2_XP_LEVELS.get(),
+                HUNTER_ASCEND_T3_XP_LEVELS.get(),
+                HUNTER_ASCEND_T4_XP_LEVELS.get()
+        };
+        if (migrateForgeXpValues(currentVersion, enhance, ascend)) {
+            HUNTER_T0_ENHANCE_XP_LEVELS.set(enhance[0]);
+            HUNTER_T1_ENHANCE_XP_LEVELS.set(enhance[1]);
+            HUNTER_T2_ENHANCE_XP_LEVELS.set(enhance[2]);
+            HUNTER_ASCEND_T1_XP_LEVELS.set(ascend[0]);
+            HUNTER_ASCEND_T2_XP_LEVELS.set(ascend[1]);
+            HUNTER_ASCEND_T3_XP_LEVELS.set(ascend[2]);
+            HUNTER_ASCEND_T4_XP_LEVELS.set(ascend[3]);
+        }
+        if (currentVersion < 3 && ENABLE_TRIBE_CHIEF_SIEGE_BAN.get()) {
+            ENABLE_TRIBE_CHIEF_SIEGE_BAN.set(false);
+        }
+        CONFIG_VERSION.set(CURRENT_CONFIG_VERSION);
+        SPEC.save();
+        return true;
+    }
+
+    /** Pure migration helper for unit testing and cross-platform parity: replaces only unchanged v1.8.0/1.8.1 defaults. */
+    public static boolean migrateForgeXpValues(int fromVersion, int[] enhanceXp, int[] ascendXp) {
+        if (fromVersion >= CURRENT_CONFIG_VERSION) return false;
+        boolean changed = false;
+        if (fromVersion < 2) {
+            if (enhanceXp[0] == 2) { enhanceXp[0] = 1; changed = true; }
+            if (enhanceXp[1] == 4) { enhanceXp[1] = 2; changed = true; }
+            if (enhanceXp[2] == 6) { enhanceXp[2] = 3; changed = true; }
+            if (ascendXp[0] == 10) { ascendXp[0] = 6; changed = true; }
+            if (ascendXp[1] == 18) { ascendXp[1] = 12; changed = true; }
+            if (ascendXp[2] == 28) { ascendXp[2] = 18; changed = true; }
+        }
+        return changed;
     }
 
     public static float hunterTierHostileDamageBonus(int hunterTier) {

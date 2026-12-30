@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter;
 
+import com.howlingwerewolf.identity.IdentityTransitions;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.hunter.network.HunterNetwork;
@@ -19,7 +20,7 @@ public final class HunterService {
     public static boolean awakenFromWolfsbane(ServerPlayer player) {
         HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
         if (!data.hunterPathEnabled()) return false;
-        if (data.hasHunterOath()) return false;
+        if (data.hasHunterOath() || !IdentityTransitions.canJoinHunters(player)) return false;
         data.awaken();
         // Brief non-lethal Wolfsbane tempering sensation before silver immunity takes hold (no Poison effect).
         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 20 * 5, 0, false, false, true));
@@ -37,13 +38,13 @@ public final class HunterService {
     }
 
     public static boolean hasWolfBlood(ServerPlayer player) {
-        return WerewolfApi.get(player).map(w -> w.isWerewolf() || w.isInfected()).orElse(false);
+        return com.howlingwerewolf.identity.Identity.of(player).wolfBlood();
     }
 
-    /** Only an explicit /hunter join may discard werewolf progression. */
+    /** Only an explicit /howlingwerewolf hunter join (or /hw hunter join) may discard werewolf progression. */
     public static void joinDirect(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(w -> {
-            if (w.isWerewolf() || w.isInfected()) {
+            if (w.hasWolfBlood()) {
                 WerewolfFormService.resetAll(player, w);
             }
         });
@@ -52,6 +53,7 @@ public final class HunterService {
 
     public static HunterData ensureHunter(ServerPlayer player) {
         HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
+        if (!IdentityTransitions.canJoinHunters(player) || !data.hunterPathEnabled()) return data;
         if (!data.hasHunterOath()) {
             data.awaken();
         }
@@ -60,22 +62,31 @@ public final class HunterService {
     }
 
     /**
-     * Permanently breaks the Silver-Oath Hunter vow. Clears all hunter tier, trial, and reputation
-     * progress without retaining historical ranks.
+     * Permanently breaks the Silver-Oath Hunter vow via Werewolf Potion. Clears all hunter tier, trial,
+     * skill, and reputation progress without retaining historical ranks.
      */
     public static void breakOathFromPotion(ServerPlayer player) {
-        HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
-        if (!data.hasHunterOath()) return;
-        data.clearAllOnOathBreak();
-        com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
-        com.howlingwerewolf.hunter.trial.HunterTrialManager.cancelFor(player);
-        com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager.cancelFor(player);
-        com.howlingwerewolf.hunter.siege.VillageSiegeManager.cancelFor(player);
-        com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCaster(player.getUUID());
-        HunterNetwork.sync(player, data);
+        if (!clearOathAndActiveState(player)) return;
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.85F, 0.75F);
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.oath_broken")
                 .withStyle(ChatFormatting.RED));
+    }
+
+    /**
+     * Admin-only (/howlingwerewolf hunter leave / /hw hunter leave) oath clearing. Uses the exact same full runtime cleanup as potion oath-breaking
+     * and succeeds even while {@code disableHunterPath = true}.
+     */
+    public static boolean breakOathFromAdmin(ServerPlayer player) {
+        return clearOathAndActiveState(player);
+    }
+
+    private static boolean clearOathAndActiveState(ServerPlayer player) {
+        HunterData data = player.getData(com.howlingwerewolf.capability.ModAttachments.HUNTER);
+        if (!data.hasHunterOath()) return false;
+        data.clearAllOnOathBreak();
+        IdentityTransitions.afterOathBreak(player);
+        HunterNetwork.sync(player, data);
+        return true;
     }
 
     public static void grantWolfsbaneRefresher(ServerPlayer player) {

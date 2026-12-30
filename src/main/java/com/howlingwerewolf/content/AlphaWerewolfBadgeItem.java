@@ -2,23 +2,40 @@ package com.howlingwerewolf.content;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
 
 public final class AlphaWerewolfBadgeItem extends Item {
+    // Display only. The server always computes awards from its own common config.
+    private static volatile String clientXpRate = "";
+
+    public static void setClientXpRate(String rate) {
+        clientXpRate = rate;
+    }
+
+    public static MutableComponent experienceTooltip() {
+        String rate = clientXpRate;
+        String key = "item.howlingwerewolf.alpha_werewolf_badge.desc2";
+        if (rate.isEmpty()) return Component.translatable(key + ".default");
+        if ("0".equals(rate)) return Component.translatable(key + ".disabled");
+        return Component.translatable(key, rate);
+    }
+
     public AlphaWerewolfBadgeItem() {
-        super(new Properties().stacksTo(1).fireResistant());
+        super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.howlingwerewolf.alpha_werewolf_badge.desc")
-                .withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("item.howlingwerewolf.alpha_werewolf_badge.desc2")
-                .withStyle(ChatFormatting.DARK_PURPLE));
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(experienceTooltip()
+                .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.howlingwerewolf.alpha_werewolf_badge.desc3")
                 .withStyle(ChatFormatting.GRAY));
     }

@@ -1,24 +1,34 @@
-# Levels, skill tree and skills: the numbers
+# Levels, talents and skills: the numbers
 
 [简体中文](PROGRESSION-zh.md) · [Back to README](../README.md)
 
-These values apply to Howling Werewolf 1.8.0 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it. The `K` progression screen shows your level, ranks and skill bonuses.
+These values apply to Howling Werewolf 1.8.6 across all five maintained editions (`main` uses the NeoForge 1.21.1 source baseline). The default maximum level is 20 and can be raised to 25 in the [configuration](CONFIG.md); levels 21–25 exist only after raising it. The `K` progression screen shows your level, ranks and skill bonuses.
 
 ## Experience sources
 
 | Source | Experience |
 |---|---|
 | Killing a mob while transformed | Target's maximum health × 50%, rounded up, at least 1; 60% with Hunting Mastery rank 1 and 75% with rank 2. Players and armor stands give none. |
-| Alpha Werewolf Badge in the hotbar (or Curios Charm / Trinkets Necklace slot) | 10 per minute, also in human form. |
+| Alpha Werewolf Badge in the hotbar (or Curios Charm / Trinkets Necklace slot) | 5 per minute by default (configurable via `gameplay.alphaBadgeExperiencePerMinute`, `0` disables), also in human form; scaled only by `werewolfExperienceGainMultiplier`. |
 
-Since v1.8.0, base werewolf experience gain is scaled by `0.7×` (preserving fractional remainders) and then multiplied by the `werewolfExperienceGainMultiplier` setting (`1.0` by default). Administrator XP commands ignore the multiplier. No experience builds up once you reach the level cap.
+Hunting experience is scaled by `0.7×` (preserving fractional remainders) and then multiplied by `werewolfExperienceGainMultiplier` (`1.0` by default). Administrator XP commands ignore the multiplier. No experience builds up once you reach the level cap.
+
+**Example: killing a single Zombie (`maxHealth = 20`)** on a normal night with default `werewolfExperienceGainMultiplier = 1.0`:
+
+| Hunting Mastery rank | Base value (`ceil(20 × ratio)`) | Effective XP after `0.7×` | Fractional remainder behavior |
+|---|---:|---:|---|
+| Rank `0` (`50%`) | `10` | **`7`** | No remainder |
+| Rank `1` (`60%`) | `12` | **`8.4`** | Grants `8` XP immediately and stores `0.4` (5 kills = `42` XP total) |
+| Rank `2` (`75%`) | `15` | **`10.5`** | 1st kill grants `10` XP (`0.5` stored); 2nd kill grants `11` XP (`21` XP total) |
+
+*(On an Overworld full-moon night with Full Moon's Might enabled, these values are further multiplied by `1.5` → `10.5` / `12.6` / `15.75` XP.)*
 
 ## Levels
 
 - Going from level L to L+1 takes `25 × (2L + 1)` experience.
-- Level 1 gives 2 Skill Points and 5 Skill-tree Points; each further level adds 1 Skill Point and 2 Skill-tree Points.
+- Level 1 gives 2 Skill Points and 5 Talent Points; each further level adds 1 Skill Point and 2 Talent Points.
 
-| Level | Total XP | To next level | Skill Points (total) | Skill-tree Points (total) |
+| Level | Total XP | To next level | Skill Points (total) | Talent Points (total) |
 |---|---:|---:|---:|---:|
 | 1 | 0 | 75 | 2 | 5 |
 | 2 | 75 | 125 | 3 | 7 |
@@ -46,13 +56,13 @@ Since v1.8.0, base werewolf experience gain is scaled by `0.7×` (preserving fra
 | 24 | 14375 | 1225 | 25 | 51 |
 | 25 | 15600 | 1275 | 26 | 53 |
 
-The "To next level" column no longer applies once you are at the current level cap. Clearing the three realm trials for the first time grants an extra `+6` Skill Points and `+4` Skill-tree Points (`+1/+1`, `+2/+1`, `+3/+2`), bringing a level-20 werewolf to `27/30` Skill Points and `47/50` Skill-tree Points. Each repeat Alpha Trial victory on Hard gives 1 extra Skill Point and 1 extra Skill-tree Point (3 Hard clears max out everything at level 20).
+The "To next level" column no longer applies once you are at the current level cap. Clearing the three realm trials for the first time grants an extra `+6` Skill Points and `+4` Talent Points (`+1/+1`, `+2/+1`, `+3/+2`), bringing a level-20 werewolf to `27/33` Skill Points and `47/50` Talent Points. Each repeat Alpha Trial victory on Hard gives 1 extra Skill Point and 1 extra Talent Point (3 Hard clears max out all talents at level 20; 6 max out all 14 skills as well).
 
-## Skill tree
+## Talents
 
-The skill tree has 14 entries and takes 50 points to max out; level 20 gives 43 by default. Unless noted otherwise, the effects apply only while transformed.
+There are 14 talents and 50 Talent Points are required to max them all; level 20 gives 43 by default. Unless noted otherwise, the effects apply only while transformed.
 
-| Skill | Max rank | Per rank |
+| Talent | Max rank | Per rank |
 |---|---:|---|
 | Claw Damage | 6 | Claw damage +30% (multiplies base claw damage; 2.8× at max rank). |
 | Moonrend Claws | 3 | Claw attacks deal extra damage equal to 0.6% of the target's maximum health (1.8% at max rank). |
@@ -69,11 +79,13 @@ The skill tree has 14 entries and takes 50 points to max out; level 20 gives 43 
 | Hunting Mastery | 2 | Kill experience rises from 50% of the target's maximum health to 60% / 75%. |
 | Pack Oath | 3 | Unlocks recruitment; a companion's highest tier equals your Pack Oath rank. Before the Alpha Trial you can keep 1 companion; afterwards you get as many as your rank (up to 3). Companion stats are in the [companion guide](COMPANIONS.md). |
 
-**Extra damage taken while transformed**: fire damage ×1.5; hits from an enemy holding a silver weapon ×1.5, plus Weakness II for 5 seconds.
+**Extra damage taken while transformed**: fire damage ×1.5; hits from an enemy holding a silver weapon ×1.3 by default (configurable via `hunter.silverWeaponWerewolfMultiplier`), plus Weakness II for 5 seconds.
+
+**Natural Defense & Max-Level Beast Immunity**: Natural damage reduction is `(level × 2% + Natural Defense × 8%)`, multiplied by `×1.25` in Beast Form and capped at `90%` outside Beast Form (or `99%` in Beast Form when not yet max-immune). Reaching **both** `level >= maxLevel` (default `20`) **and** `Natural Defense = 5` in Beast Form grants **100% immunity**, canceling incoming non-Void damage (including `/kill`). **Out-of-world Void (`FELL_OUT_OF_WORLD`)** and **Tier 4 Hunter Silver Sword Eclipse Void strikes** pass through at **50% natural DR** (and Silver hits still apply Weakness II unless cleared by `Resistance ≥ 1`).
 
 ## Skills
 
-Skills are unlocked with Skill Points, once each; unlocking all of them takes 30 points. Beast Form costs no points and is unlocked by the first Alpha Trial victory.
+Skills are unlocked with Skill Points, once each; unlocking all 14 skills takes 33 points. Beast Form costs no points and is unlocked by the first Alpha Trial victory.
 
 | Skill | Cost | Key | Numbers |
 |---|---:|---|---|
@@ -90,11 +102,12 @@ Skills are unlocked with Skill Points, once each; unlocking all of them takes 30
 | Bloody Bite | 3 | B | Bites the aimed target for 1.8× your current claw damage and applies Weakness II, Slowness III, Hunger I and Poison I for 15 seconds each; 60-second cooldown. |
 | Feral Leap | 3 | Z | Press `Z` to aim a landing marker, left-click to leap, or right-click to cancel. Max horizontal range: 25 / 30 / 27 blocks (biped / quadruped / Beast). Grants Speed I for 5 s on landing. Biped (3-block radius, base damage 7) and Beast (4-block radius, base damage 10, plus knockback) deal area damage scaled by Claw Damage; Quadruped applies Slowness. Shared 15-second cooldown. |
 | Scent Tracking | 2 | X / Shift+X | While transformed, sweep an outward scent wave that reveals creatures with sudden particle bursts and glowing outlines: **Wild Winds** senses disposition within 32 blocks, while **Marked Quarry** remembers a watched creature's scent and tracks its kind within 64 blocks. Quadruped Wolf gains +25% range (40 / 80 blocks); Overworld full-moon nights add +20% and rain reduces range by 25%. Shift+X shifts focus. Lasts 12 seconds with a 40-second cooldown. |
+| Seismic Howl | 3 | Y (transformed) | Releases a radial shockwave howl that knocks back eligible line-of-sight targets (respecting PvP rules and knockback resistance): radius `6 / 5 / 8` blocks and strength `1.15 / 0.85 / 1.55` for Werewolf / Quadruped / Beast. 20-second cooldown. |
 
 ## Reset
 
 - Requires level 6 or higher and costs 5 levels.
-- Clears every skill-tree rank and skill, and points are handed out again for the new level.
+- Clears every talent rank and unlocked skill, and points are handed out again for the new level.
 - Realm trial progress, title, and extra points from realm trials or Hard Alpha Trial victories are cleared too (prior Alpha defeat / Beast Form unlock is preserved).
 - Companions and their belongings are kept.
 

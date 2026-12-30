@@ -100,15 +100,17 @@ public final class InstinctService {
     public static void setForTesting(ServerPlayer player, WerewolfData data, double amount) {
         InstinctState state = data.instinct();
         long now = player.level().getGameTime();
-        boolean alreadyFeral = state.feralAt(now);
+        Stage previous = state.stageAt(now);
         state.setForTesting(amount, now, data.isBeastMode());
+        Stage current = state.stageAt(now);
         WerewolfPersistence.save(player, data);
-        sync(player, data, !alreadyFeral && state.feralAt(now), alreadyFeral);
+        sync(player, data, previous != Stage.FERAL && current == Stage.FERAL, previous.timed() || current.timed());
     }
 
     // Natural changes cannot restart an active timer.
     private static void changed(ServerPlayer player, WerewolfData data) {
-        sync(player, data, data.instinct().feralAt(player.level().getGameTime()), false);
+        Stage stage = data.instinct().stageAt(player.level().getGameTime());
+        sync(player, data, stage == Stage.FERAL, stage.timed());
     }
 
     private static void sync(ServerPlayer player, WerewolfData data, boolean howl, boolean updateObservers) {
@@ -120,7 +122,7 @@ public final class InstinctService {
 
     private static void haste(ServerPlayer player, InstinctState state) {
         int ticks = (int) Math.min(22, state.end() - player.level().getGameTime());
-        if (ticks > 0) player.addEffect(new MobEffectInstance(
+        if (ticks > 0) com.howlingwerewolf.identity.SkillEffects.add(player, com.howlingwerewolf.identity.SkillEffects.Path.WOLF, new MobEffectInstance(
                 MobEffects.DIG_SPEED, ticks, 2, true, false, false));
     }
 

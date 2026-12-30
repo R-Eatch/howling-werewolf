@@ -56,7 +56,11 @@ final class HunterCodexBook {
             new ItemEntry("eclipse_silver_core", HunterItems.ECLIPSE_SILVER_CORE::get, H + "codex.item.eclipse_silver_core"),
             new ItemEntry("silver_sword", ModItems.SILVER_SWORD::get, H + "codex.item.silver_sword"),
             new ItemEntry("hunter_crossbow", ModItems.HUNTER_CROSSBOW::get, H + "codex.item.hunter_crossbow"),
+            new ItemEntry("silverhide", ModItems.SILVERHIDE::get, H + "codex.item.silverhide"),
+            new ItemEntry("silverhide_helmet", ModItems.SILVERHIDE_HELMET::get, H + "codex.item.silverhide_helmet"),
             new ItemEntry("silverhide_chestplate", ModItems.SILVERHIDE_CHESTPLATE::get, H + "codex.item.silverhide_chestplate"),
+            new ItemEntry("silverhide_leggings", ModItems.SILVERHIDE_LEGGINGS::get, H + "codex.item.silverhide_leggings"),
+            new ItemEntry("silverhide_boots", ModItems.SILVERHIDE_BOOTS::get, H + "codex.item.silverhide_boots"),
             new ItemEntry("wolfsbane_potion", ModItems.WOLFSBANE_POTION::get, H + "codex.awakening.step1")
     );
 

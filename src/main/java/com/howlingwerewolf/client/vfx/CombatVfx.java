@@ -23,6 +23,15 @@ import static com.howlingwerewolf.client.vfx.VfxMath.*;
 public final class CombatVfx {
     public static final int CLAW_TICKS = VfxTuning.CLAW_TICKS;
 
+    /** A short refraction at the pressure front. No emissive shell or scene lights. */
+    public static void seismicHowl(SeismicHowl howl, double age, boolean firstPerson) {
+        double t = age / VfxTuning.HOWL_WAVE_TICKS;
+        if (t >= 1 || !HWClientConfig.skillScreenEffects()) return;
+        double radius = VfxTuning.howlRadius(howl.radius(), age);
+        SkillPostFrame.addShockwave(howl.feet().add(0, 0.24, 0), radius,
+                (firstPerson ? 0.075 : 0.16) * (1 - t), 0.038, 0.28, 0);
+    }
+
     public static void moonbloodBurst(Matrix4f vp, Vec3 cam, Layers layers, Vec3 feet, double age, boolean firstPerson) {
         double duration = VfxTuning.MOONBLOOD_BURST_DURATION;
         double shatterTick = VfxTuning.MOONBLOOD_SHATTER_TICK;
