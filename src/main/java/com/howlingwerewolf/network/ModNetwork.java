@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "46";
+    private static final String PROTOCOL = "48";
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(HowlingWerewolf.MOD_ID, "main"))
             .networkProtocolVersion(() -> PROTOCOL)
@@ -36,6 +36,9 @@ public final class ModNetwork {
     public static void register() {
         if (registered) return;
         registered = true;
+        CHANNEL.messageBuilder(PerceptionPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PerceptionPacket::encode).decoder(PerceptionPacket::decode)
+                .consumerMainThread(PerceptionPacket::handle).add();
         CHANNEL.messageBuilder(SyncWerewolfDataPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SyncWerewolfDataPacket::encode).decoder(SyncWerewolfDataPacket::decode)
                 .consumerMainThread(SyncWerewolfDataPacket::handle).add();
@@ -112,20 +115,48 @@ public final class ModNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), createSyncPacket(player.getId(), data));
     }
 
-    public static void sync(ServerPlayer player, WerewolfData data) {
-        WerewolfPersistence.save(player, data);
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                createSyncPacket(player.getId(), data));
+    private static final java.util.Map<ServerPlayer, CompoundTag> LAST_APPEARANCE = new java.util.WeakHashMap<>();
+
+    public static SyncWerewolfDataPacket publicPacket(int entityId, WerewolfData data) {
+        return new SyncWerewolfDataPacket(entityId, data.presentation());
     }
 
-    /** Initial tracking needs the same authoritative level limit as ordinary sync. */
+    public static void sync(ServerPlayer player, WerewolfData data) {
+        CompoundTag snapshot = data.serializeNBT();
+        WerewolfPersistence.writeSnapshot(player, snapshot);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), personalPacket(player.getId(), data, snapshot));
+        var visible = publicPacket(player.getId(), data);
+        if (!visible.data().equals(LAST_APPEARANCE.put(player, visible.data()))) {
+            CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), visible);
+        }
+    }
+
+    /** Pure packet-payload builder isolated from SimpleChannel static init for offline unit tests. */
+    public static final class Snapshots {
+        public static SyncWerewolfDataPacket createSyncPacket(int entityId, WerewolfData data) {
+            return personalPacket(entityId, data, data.serializeNBT());
+        }
+
+        public static SyncWerewolfDataPacket personalPacket(int entityId, WerewolfData data, CompoundTag syncData) {
+            if (data.isSuspended()) syncData.putBoolean("NetworkConflict", true);
+            syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
+            syncData.putString("NetworkBadgeXpRate", com.howlingwerewolf.HWConfig.alphaBadgeXpRate()
+                    .stripTrailingZeros().toPlainString());
+            syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
+            syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
+            syncData.putBoolean("NetworkMoonfall", data.moonfallEnabled());
+            return new SyncWerewolfDataPacket(entityId, syncData);
+        }
+
+        private Snapshots() {}
+    }
+
     public static SyncWerewolfDataPacket createSyncPacket(int entityId, WerewolfData data) {
-        CompoundTag syncData = data.serializeNBT();
-        syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
-        syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
-        syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
-        syncData.putBoolean("NetworkMoonfall", data.moonfallEnabled());
-        return new SyncWerewolfDataPacket(entityId, syncData);
+        return Snapshots.createSyncPacket(entityId, data);
+    }
+
+    private static SyncWerewolfDataPacket personalPacket(int entityId, WerewolfData data, CompoundTag syncData) {
+        return Snapshots.personalPacket(entityId, data, syncData);
     }
 
     public static void showBadgeActivation(ServerPlayer player) {

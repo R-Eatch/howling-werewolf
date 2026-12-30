@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.gear;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.combat.WerewolfDamageEvents;
 import com.howlingwerewolf.content.HunterCrossbowItem;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.content.SilverSwordItem;
-import com.howlingwerewolf.entity.SettlementCombat;
 import com.howlingwerewolf.entity.SettlementLeaderEntity;
 import com.howlingwerewolf.entity.TribeWerewolfEntity;
 import com.howlingwerewolf.entity.WerewolfEntity;
@@ -260,7 +260,7 @@ public final class HunterCombatEvents {
         HunterData hunter = HunterApi.get(attacker).orElse(null);
 
         // Enforce tier requirement on weapons of tier >= 1.
-        if (gear.tier() > 0 && (hunter == null || !hunter.canUseEquipmentTier(gear.tier()))) {
+        if (gear.tier() > 0 && !HunterApi.canUseEquipmentTier(attacker, gear.tier())) {
             event.setAmount(Math.min(event.getAmount(), 2.0F));
             HunterEquipmentEvents.notifyTierBlocked(attacker, gear.tier());
             return;
@@ -268,7 +268,7 @@ public final class HunterCombatEvents {
 
         float dmg = event.getAmount();
         HunterTier gearTier = gear.hunterTier();
-        boolean isWerewolfTarget = SettlementCombat.isWerewolf(target);
+        boolean isWerewolfTarget = Identity.exposedWolf(target);
         float cfgSwordBase = HWConfig.silverWeaponWerewolfMultiplier();
         float wolfScale = cfgSwordBase / 1.3F;
 
@@ -312,7 +312,7 @@ public final class HunterCombatEvents {
 
         // Passive Silver-Oath tier bonus against all hostile mobs (0% / +5% / +10% / +15%).
         if (hunter != null && hunter.isHunter() && (target instanceof Enemy || isWerewolfTarget)) {
-            dmg *= (1.0F + hunter.getTier().passiveHostileDamageBonus());
+            dmg *= (1.0F + hunter.rank().passiveHostileDamageBonus());
         }
 
         event.setAmount(dmg);
@@ -396,13 +396,12 @@ public final class HunterCombatEvents {
         float cap = Mth.clamp(HWConfig.hunterArmorWerewolfDrCap(), 0.0F, 0.80F);
         if (cap <= 0.0F) return 0.0F;
         boolean pathEnabled = HWConfig.isHunterPathEnabled();
-        HunterData hunter = HunterApi.get(victim).orElse(null);
         float raw = 0.0F;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = victim.getItemBySlot(slot);
             if (HunterGearKind.of(piece) != HunterGearKind.ARMOR) continue;
             HunterGearData data = HunterForgeRules.getData(piece);
-            if (data.tier() > 0 && (hunter == null || !hunter.canUseEquipmentTier(data.tier()))) continue;
+            if (data.tier() > 0 && !HunterApi.canUseEquipmentTier(victim, data.tier())) continue;
             if (pathEnabled) {
                 raw += data.hunterTier().armorWerewolfDrPerPiece();
                 raw += (float) data.stat(HunterAffix.WEREWOLF_DR);

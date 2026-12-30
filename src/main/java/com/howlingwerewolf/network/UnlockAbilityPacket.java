@@ -16,7 +16,7 @@ public record UnlockAbilityPacket(WerewolfAbility ability) {
     }
     public static void handle(UnlockAbilityPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfApi.get(sender).ifPresent(data -> {
+        if (sender != null && com.howlingwerewolf.ability.SkillUse.canAct(sender) && com.howlingwerewolf.ability.SkillUse.canAct(sender)) WerewolfApi.get(sender).ifPresent(data -> {
             if (data.unlockAbility(packet.ability)) {
                 WerewolfGuide.firstPoint(sender);
                 ModNetwork.sync(sender, data);

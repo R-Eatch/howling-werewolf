@@ -1,7 +1,6 @@
 package com.howlingwerewolf.entity;
 
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
@@ -127,19 +126,14 @@ public final class HunterEntity extends PathfinderMob {
             }
         });
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10,
-                true, false, HunterEntity::isWerewolfTarget));
+                true, false, target -> com.howlingwerewolf.identity.Relations.hunterTarget(this, target)));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
                 target -> isTrialHunter() ? target instanceof Zombie : isVillageThreat(target)));
         targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers(HunterEntity.class));
     }
 
     static boolean isWerewolfTarget(@Nullable LivingEntity entity) {
-        return entity instanceof WerewolfEntity
-                || entity instanceof AlphaWerewolfEntity
-                || entity instanceof AlphaMinionEntity
-                || entity instanceof TribeWerewolfEntity
-                || entity instanceof SettlementLeaderEntity leader && !leader.isWarden()
-                || isWerewolfPlayer(entity);
+        return com.howlingwerewolf.identity.Relations.visibleThreat(entity);
     }
 
     static boolean isVillageThreat(LivingEntity entity) {
@@ -157,7 +151,7 @@ public final class HunterEntity extends PathfinderMob {
 
     private static boolean isWerewolfPlayer(@Nullable LivingEntity entity) {
         return entity instanceof Player player && !player.isCreative() && !player.isSpectator()
-                && WerewolfApi.get(player).map(data -> data.isTransformed()).orElse(false);
+                && com.howlingwerewolf.identity.Identity.of(player).transformed();
     }
 
     @Override

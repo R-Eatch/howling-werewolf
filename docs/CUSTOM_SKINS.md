@@ -1,13 +1,17 @@
 # Make your own werewolf skin
 
-For **Howling Werewolf 1.8.4 · Minecraft 1.20.1 Forge**. No extra mod is required. [简体中文](CUSTOM_SKINS-zh.md)
+For **Howling Werewolf 1.8.6 · Minecraft 1.21.1 NeoForge**. No extra mod is required. [简体中文](CUSTOM_SKINS-zh.md)
+
+## Built-in coat pairs
+
+Switching model families keeps the built-in color pairing. Classic retains its existing IDs. Adrian pairs with Rusty, Onyx with Black and Ivory with Snowy. The other six share their names across both models (Ashen, Chestnut, Pale, Spotted, Stripped and Woods). Each model has its own UV layout, so use its matching template.
 
 ## Start in the game
 
-1. Open the werewolf menu (default **K**) → **Skins**, choose **Classic / Modern** in the upper-right corner, then select **Create Template**. A new resource-pack folder opens with the selected set's three textures, Blockbench painting templates and this guide. Classic uses Adrian; Modern uses the selected built-in coat, or Ashen when exporting from a custom coat. Repeated exports create separate folders and never overwrite your artwork.
+1. Open the werewolf menu (default **K**) → **Skins & Animations**, choose **Classic / Modern** in the upper-right corner, then select **Create Template**. A new resource-pack folder opens with the selected set's three textures, Blockbench painting templates and this guide. Both models export the selected built-in coat. For a custom skin, Classic uses Adrian and Modern uses Ashen. Repeated exports create separate folders and never overwrite your artwork.
 2. Open a `.bbmodel` from `blockbench` in [Blockbench](https://www.blockbench.net/), switch to **Paint**, and draw the coat, markings and eyes. Keep the geometry, UV layout and transparent areas. You can start with just one form.
 3. **Export PNG** from the texture panel and replace the matching file below. **Saving the `.bbmodel` alone does not update the game texture.** Unpainted forms keep the supplied coat.
-4. Return to **Skins → Resource Packs**, enable the new **My Wolf** pack, and select Done. Select the same Classic / Modern set and use the skin page arrows to find **My Wolf**, preview all three forms and select **Apply**.
+4. Return to **Skins & Animations → Resource Packs**, enable the new **My Wolf** pack, and select Done. Select the same Classic / Modern set and use the skin page arrows to find **My Wolf**, preview all three forms and select **Apply**.
 5. After editing an enabled pack, press **F3 + T** to reload textures and skin entries. No restart is needed.
 
 | Painting template | PNG path inside the resource pack | Base size |
@@ -20,17 +24,17 @@ The table above lists **Classic** sizes. **Modern** uses a **128 × 128** UV bas
 
 In-game exports replace `mywolf` with a unique `wolfskin_…` namespace to keep creations separate. Use the paths in your actual folder. Edit `name`, `description` and `author` in `assets/<your namespace>/werewolf_skins/custom.json`. The `"model": "classic"` or `"model": "modern"` field selects the model set; omitting it defaults to Classic. Edit `description` in `pack.mcmeta` to change the pack's description; its title in the resource-pack list comes from the folder or ZIP filename.
 
-Modern also offers a **Full Model / Player Overlay** switch beside the model set in the Skins screen. Both biped styles use the selected coat’s Werewolf texture. Player Overlay uses your Minecraft skin and animations for the body and the selected coat for its ears, claws, and tail.
+Modern also offers a **Full Model / Player Overlay** switch beside the model set in the Skins & Animations screen. Both biped styles use the selected coat’s Werewolf texture. Player Overlay uses your Minecraft skin and animations for the body and the selected coat for its ears, claws, and tail.
 
 ### Glowing eyes (`*_eye.png`)
 
-Full models support emissive glowing eyes (toggled in **Skins → Glowing Eyes**, enabled by default). In-game template exports also generate `werewolf_eye.png`, `quadruped_werewolf_eye.png`, and `beast_eye.png` with transparent backgrounds and only the eye pixels filled. Repaint any `*_eye.png` (or add a matching `*_eye.png` next to any built-in or custom skin texture, or declare an optional `"eyes"` block in `custom.json`) to customize the glowing eye color; if no `*_eye.png` is supplied, the mod extracts the eye pixels from the base texture automatically.
+Full models support emissive glowing eyes (toggled in **Skins & Animations → Glowing Eyes**, enabled by default). In-game template exports also generate `werewolf_eye.png`, `quadruped_werewolf_eye.png`, and `beast_eye.png` with transparent backgrounds and only the eye pixels filled. Repaint any `*_eye.png` (or add a matching `*_eye.png` next to any built-in or custom skin texture, or declare an optional `"eyes"` block in `custom.json`) to customize the glowing eye color; if no `*_eye.png` is supplied, the mod extracts the eye pixels from the base texture automatically.
 
 With enhanced skill visuals enabled, Moonblood Surge temporarily tints the glowing eye layer crimson. The eye texture still defines its shape, and the glowing eyes setting controls whether the layer is visible. [Configuration guide](CONFIG.md)
 
 ## Sharing and troubleshooting
 
-- Zip the pack with `pack.mcmeta` and `assets` directly at the ZIP root. Friends put it in `resourcepacks` and enable it with version 1.8.4 of this mod. A server can also distribute it through Minecraft's standard server resource-pack feature.
+- Zip the pack with `pack.mcmeta` and `assets` directly at the ZIP root. Friends put it in `resourcepacks` and enable it with version 1.8.6 of this mod. A server can also distribute it through Minecraft's standard server resource-pack feature.
 - Multiplayer synchronizes the model set and skin ID; it does not upload artwork. A viewer missing the pack sees Adrian for Classic or Ashen for Modern. Your selected ID remains saved and works again when the pack is enabled. Keep the namespace folder and JSON filename stable after sharing: together they define the skin ID.
 - Regular 64 × 64 human player skins cannot be used directly. Supply all three PNGs at the base sizes above or an exact **2×, 3× or 4×** scale, with each file at most **1 MiB**.
 - Skin JSON is limited to 16 KiB: name and author at most 48 characters each, description at most 160. The `howlingwerewolf` namespace is reserved. Invalid entries are skipped; see `logs/latest.log` for the reason.

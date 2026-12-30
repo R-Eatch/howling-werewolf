@@ -186,8 +186,7 @@ public final class ClawCombatEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void preventMaxRankFallImpact(LivingFallEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && WerewolfApi.get(player)
-                .map(data -> data.getPounceFlight() != null && data.getPounceFlight().launched()).orElse(false)) {
+        if (event.getEntity() instanceof ServerPlayer player && com.howlingwerewolf.ability.PounceAbility.inFlight(player)) {
             event.setCanceled(true);
             return;
         }

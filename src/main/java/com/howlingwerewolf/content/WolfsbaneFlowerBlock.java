@@ -1,6 +1,5 @@
 package com.howlingwerewolf.content;
 
-import com.howlingwerewolf.capability.WerewolfApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -23,15 +22,13 @@ public final class WolfsbaneFlowerBlock extends FlowerBlock {
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!level.isClientSide && entity instanceof Player player && player.tickCount % 20 == 0) {
-            WerewolfApi.get(player).ifPresent(data -> {
-                if (!data.isWerewolf()) return;
-                boolean transformed = data.isTransformed();
-                player.hurt(level.damageSources().magic(), transformed ? 1.0F : 0.5F);
+            if (com.howlingwerewolf.identity.Identity.of(player).transformed()) {
+                player.hurt(level.damageSources().magic(), 1.0F);
                 player.addEffect(new MobEffectInstance(MobEffects.POISON,
-                        transformed ? 80 : 50, 0, false, true, true));
+                        80, 0, false, true, true));
                 player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN,
-                        transformed ? 100 : 60, 0, false, true, true));
-            });
+                        100, 0, false, true, true));
+            }
         }
         super.entityInside(state, level, pos, entity);
     }

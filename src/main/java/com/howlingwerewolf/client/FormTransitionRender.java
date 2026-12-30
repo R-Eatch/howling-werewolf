@@ -51,7 +51,7 @@ public final class FormTransitionRender {
 
     private record Scope(AbstractClientPlayer player, PlayerRenderer vanilla, Frame frame,
                          @Nullable EntityRenderer<?> custom, boolean outgoing, List<Runnable> restores,
-                         ArmHandoff arms) {
+                         ArmHandoff arms, @Nullable CinematicMesh.Exchange exchange) {
 
         void restorePoses() {
             for (int i = restores.size() - 1; i >= 0; i--) restores.get(i).run();
@@ -66,8 +66,11 @@ public final class FormTransitionRender {
             render.run();
             return;
         }
-        Scope scope = frame == null ? null : new Scope(player, vanilla, frame, null, false, new ArrayList<>(), new ArmHandoff());
+        var exchange = frame != null && frame.morphing() ? new CinematicMesh.Exchange() : null;
+        Scope scope = frame == null ? null : new Scope(player, vanilla, frame, null, false, new ArrayList<>(),
+                new ArmHandoff(), exchange);
         withScope(scope, previous, render);
+        if (exchange != null) exchange.finish(frame);
     }
 
     static void withCustomPass(AbstractClientPlayer player, EntityRenderer<?> renderer, boolean outgoing, Runnable render) {
@@ -76,7 +79,7 @@ public final class FormTransitionRender {
             render.run();
             return;
         }
-        withScope(new Scope(player, scope.vanilla(), scope.frame(), renderer, outgoing, new ArrayList<>(), scope.arms()), scope, render);
+        withScope(new Scope(player, scope.vanilla(), scope.frame(), renderer, outgoing, new ArrayList<>(), scope.arms(), scope.exchange()), scope, render);
     }
 
     private static void withScope(@Nullable Scope scope, @Nullable Scope previous, Runnable render) {
@@ -120,9 +123,11 @@ public final class FormTransitionRender {
     }
 
     public static boolean drawsLayer(Object renderer, Entity entity, RenderLayer<?, ?> layer) {
-        if (layer instanceof ModernPlayerOverlayLayer) return true;
         Pass pass = pass(renderer, entity);
         if (pass == null) return true;
+        // The old eyes, armour and held items follow only one skeleton and would float off the blended body.
+        if (pass.frame().blendingSkeletons()) return false;
+        if (layer instanceof ModernPlayerOverlayLayer) return true;
         if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof WerewolfHeldItemLayer<?>) return pass.ownsHands();
         return layer instanceof WerewolfEyeGlowLayer<?, ?> ? pass.ownsHead() : pass.ownsLayers();
     }
@@ -140,6 +145,15 @@ public final class FormTransitionRender {
         Pass pass = pass(renderer, entity);
         if (pass == null) return;
         Frame frame = pass.frame();
+        var movie = frame.plan().cinematic();
+        if (movie != null) {
+            var restore = FormTransitionPose.cinematic(model, movie, frame.age());
+            if (restore != null) CURRENT.get().restores().add(restore);
+            var motion = movie.motion(frame.age());
+            float match = movie.match(frame.age(), height(frame, frame.from()), height(frame, frame.to()), pass.outgoing());
+            scaleAtFeet(pose, match * (1 + motion.bulk()), match * (1 + motion.lift()));
+            return;
+        }
         if (!pass.outgoing() && frame.authoredBody() && model instanceof ModernPlayerModel<?> modern) {
             if (frame.clipStarted()) {
                 applyClip(frame, modern, CURRENT.get().restores());
@@ -277,6 +291,7 @@ public final class FormTransitionRender {
     private static float height(Frame frame, WerewolfForm form) {
         if (frame.vanilla(form)) return 1.875F;
         if (frame.modern()) return ModernPlayerModel.height(form);
+        if (form == WerewolfForm.QUADRUPED) return 0.85F;
         return form == WerewolfForm.BEAST ? 2.64F : 2.10F;
     }
 
@@ -292,6 +307,25 @@ public final class FormTransitionRender {
                                    float red, float green, float blue, float alpha) {
         Pass pass = pass(renderer, entity);
         if (pass == null || pass.frame().sharedBody()) return false;
+        if (pass.frame().plan().cinematic() != null) {
+            int color = (Mth.clamp(Math.round(alpha * 255.0F), 0, 255) << 24)
+                    | (Mth.clamp(Math.round(red * 255.0F), 0, 255) << 16)
+                    | (Mth.clamp(Math.round(green * 255.0F), 0, 255) << 8)
+                    | Mth.clamp(Math.round(blue * 255.0F), 0, 255);
+            var exchange = CURRENT.get().exchange();
+            if (exchange == null) {
+                if (!pass.frame().drawsCustom(pass.outgoing())) return true;
+                var frame = pass.frame();
+                if (frame.age() < 1 || frame.age() >= frame.plan().duration() - 1)
+                    return false;
+                var body = new CinematicMesh.Body(model, pose, renderer.getTextureLocation(entity), light, overlay, color);
+                body.flex(buffers.getBuffer(RenderType.entityCutoutNoCull(body.texture)), frame.plan().cinematic(), frame.age());
+                return true;
+            }
+            exchange.capture(pass.outgoing(), new CinematicMesh.Body(model, pose, renderer.getTextureLocation(entity),
+                    light, overlay, color), buffers);
+            return true;
+        }
         if (!pass.outgoing() && pass.frame().authoredBody()) return !pass.frame().clipStarted();
 
         boolean visible = false, fading = false;
@@ -359,7 +393,15 @@ public final class FormTransitionRender {
         }
     }
 
-    private static Part region(String bone, Part parent) {
+    static @Nullable ModelPart root(EntityModel<?> model) {
+        if (model instanceof ModernPlayerModel<?> modern) return modern.rig.root();
+        if (model instanceof WerewolfPlayerModel<?> wolf) return wolf.root();
+        if (model instanceof BeastPlayerModel<?> beast) return beast.root();
+        if (model instanceof QuadrupedWerewolfModel<?> quadruped) return quadruped.root();
+        return null;
+    }
+
+    static Part region(String bone, Part parent) {
         return switch (bone) {
             case "head" -> Part.HEAD;
             case "rightArm", "right_arm", "right_upper_arm", "front_RightLeg", "right_front_leg" -> Part.RIGHT_ARM;
@@ -374,7 +416,7 @@ public final class FormTransitionRender {
     static float overlayOpacity(AbstractClientPlayer player, Part part) {
         Frame frame = frame(player);
         if (frame == null) return WerewolfSkinRenderContext.usesModernPlayerModel(player) ? 1 : 0;
-        if (frame.overlay(frame.to())) return frame.sharedBody() ? 1 : 1 - frame.outgoing(part);
+        if (frame.overlay(frame.to())) return frame.sharedBody() && frame.plan().cinematic() == null ? 1 : 1 - frame.outgoing(part);
         return frame.overlay(frame.from()) ? (frame.authoredOverlay() ? 1 : frame.outgoing(part)) : 0;
     }
 

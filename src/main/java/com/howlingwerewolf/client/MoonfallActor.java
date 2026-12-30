@@ -3,7 +3,6 @@ package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfForm;
-import com.howlingwerewolf.client.animation.FirstPersonTransformAnimator;
 import com.howlingwerewolf.moonfall.client.ClientMoonfall;
 import com.howlingwerewolf.moonfall.client.MoonfallPose;
 import com.mojang.math.Axis;
@@ -114,7 +113,7 @@ public final class MoonfallActor {
         if (player == null || player != mc.getCameraEntity()) return;
         var g = gesture(player);
         if (g == null || WerewolfSkinRenderContext.getForm(player) == WerewolfForm.QUADRUPED
-                || FirstPersonTransformAnimator.frame(player, event.getPartialTick()) != null
+                || ClientFormPresentation.handFrame(player, event.getPartialTick()) != null
                 || !(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
         event.setCanceled(true);
         hand(event, renderer, player, g, HumanoidArm.RIGHT);

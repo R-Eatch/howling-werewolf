@@ -13,6 +13,10 @@ import java.util.Objects;
 public final class WerewolfSkinRenderContext {
     private static final ThreadLocal<Preview> PREVIEW = new ThreadLocal<>();
 
+    static ClientFormPresentation.Frame previewFrame(AbstractClientPlayer player) {
+        return isPreview(player) ? PREVIEW.get().frame() : null;
+    }
+
     public static void withPreview(AbstractClientPlayer player, WerewolfForm form,
                                    WerewolfSkin skin, Runnable render) {
         withPreview(player, form, "howlingwerewolf:" + skin.getId(), render);
@@ -35,9 +39,15 @@ public final class WerewolfSkinRenderContext {
 
     public static void withPreview(AbstractClientPlayer player, WerewolfForm form, WerewolfModelSet modelSet,
                                    String skinId, boolean modernPlayerModel, boolean glowingEyes, Runnable render) {
+        withPreview(player, form, modelSet, skinId, modernPlayerModel, glowingEyes, null, render);
+    }
+
+    static void withPreview(AbstractClientPlayer player, WerewolfForm form, WerewolfModelSet modelSet,
+                            String skinId, boolean modernPlayerModel, boolean glowingEyes,
+                            ClientFormPresentation.Frame frame, Runnable render) {
         Preview previous = PREVIEW.get();
         PREVIEW.set(new Preview(Objects.requireNonNull(player), Objects.requireNonNull(form),
-                Objects.requireNonNull(modelSet), Objects.requireNonNull(skinId), modernPlayerModel, glowingEyes));
+                Objects.requireNonNull(modelSet), Objects.requireNonNull(skinId), modernPlayerModel, glowingEyes, frame));
         try {
             render.run();
         } finally {
@@ -57,7 +67,7 @@ public final class WerewolfSkinRenderContext {
     }
 
     public static WerewolfSkin getSkin(AbstractClientPlayer player) {
-        return WerewolfSkin.byId(getSkinId(player));
+        return WerewolfSkin.classicFor(getSkinId(player));
     }
 
     public static String getSkinId(AbstractClientPlayer player) {
@@ -89,7 +99,7 @@ public final class WerewolfSkinRenderContext {
     }
 
     private record Preview(AbstractClientPlayer player, WerewolfForm form, WerewolfModelSet modelSet,
-                           String skinId, boolean modernPlayerModel, boolean glowingEyes) {}
+                           String skinId, boolean modernPlayerModel, boolean glowingEyes, ClientFormPresentation.Frame frame) {}
 
     private WerewolfSkinRenderContext() {}
 }

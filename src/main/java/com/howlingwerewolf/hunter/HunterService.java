@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter;
 
+import com.howlingwerewolf.identity.IdentityTransitions;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.form.WerewolfFormService;
 import com.howlingwerewolf.hunter.network.HunterNetwork;
@@ -19,7 +20,7 @@ public final class HunterService {
     public static boolean awakenFromWolfsbane(ServerPlayer player) {
         HunterData data = HunterApi.get(player).orElse(null);
         if (data == null || !data.hunterPathEnabled()) return false;
-        if (data.hasHunterOath()) return false;
+        if (data.hasHunterOath() || !IdentityTransitions.canJoinHunters(player)) return false;
         data.awaken();
         // Brief non-lethal Wolfsbane tempering sensation before silver immunity takes hold (no Poison effect).
         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 20 * 5, 0, false, false, true));
@@ -37,13 +38,13 @@ public final class HunterService {
     }
 
     public static boolean hasWolfBlood(ServerPlayer player) {
-        return WerewolfApi.get(player).map(w -> w.isWerewolf() || w.isInfected()).orElse(false);
+        return com.howlingwerewolf.identity.Identity.of(player).wolfBlood();
     }
 
     /** Only an explicit /howlingwerewolf hunter join (or /hw hunter join) may discard werewolf progression. */
     public static void joinDirect(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(w -> {
-            if (w.isWerewolf() || w.isInfected()) {
+            if (w.hasWolfBlood()) {
                 WerewolfFormService.resetAll(player, w);
             }
         });
@@ -53,6 +54,7 @@ public final class HunterService {
     public static HunterData ensureHunter(ServerPlayer player) {
         HunterData data = HunterApi.get(player).orElse(null);
         if (data == null) return new HunterData();
+        if (!IdentityTransitions.canJoinHunters(player) || !data.hunterPathEnabled()) return data;
         if (!data.hasHunterOath()) {
             data.awaken();
         }
@@ -80,12 +82,7 @@ public final class HunterService {
         HunterData data = HunterApi.get(player).orElse(null);
         if (data == null || !data.hasHunterOath()) return false;
         data.clearAllOnOathBreak();
-        com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
-        com.howlingwerewolf.hunter.trial.HunterTrialManager.cancelFor(player);
-        com.howlingwerewolf.hunter.trial.HunterAlphaTrialManager.cancelFor(player);
-        com.howlingwerewolf.hunter.siege.VillageSiegeManager.cancelFor(player);
-        com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCaster(player.getUUID());
-        com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
+        IdentityTransitions.afterOathBreak(player);
         HunterNetwork.sync(player, data);
         return true;
     }

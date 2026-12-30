@@ -20,7 +20,7 @@ public final class NpcAppearanceData {
     public static void define(SynchedEntityData builder, Keys keys) {
         builder.define(keys.modern(), true);
         builder.define(keys.coat(), 0);
-        if (keys.classicCoat() != null) builder.define(keys.classicCoat(), WerewolfSkin.ADRIAN.getId());
+        if (keys.classicCoat() != null) builder.define(keys.classicCoat(), WerewolfSkin.ASHEN.getId());
     }
 
     public static void initialize(net.minecraft.world.entity.LivingEntity entity, Keys keys, boolean randomCoat) {
@@ -43,7 +43,11 @@ public final class NpcAppearanceData {
         return data.get(keys.modern()) ? WerewolfModelSet.MODERN : WerewolfModelSet.CLASSIC;
     }
 
-    public static void setCoat(SynchedEntityData data, Keys keys, ModernSkin coat) { data.set(keys.coat(), coat.ordinal()); }
+    /** One draw drives the two model families, including Alpha reinforcements. */
+    public static void setCoat(SynchedEntityData data, Keys keys, ModernSkin coat) {
+        data.set(keys.coat(), coat.ordinal());
+        if (keys.classicCoat() != null) setClassicCoat(data, keys, WerewolfSkin.fromModern(coat));
+    }
 
     public static ModernSkin coat(SynchedEntityData data, Keys keys) {
         int value = data.get(keys.coat());
@@ -51,7 +55,7 @@ public final class NpcAppearanceData {
     }
 
     public static WerewolfSkin classicCoat(SynchedEntityData data, Keys keys) {
-        return keys.classicCoat() == null ? WerewolfSkin.ADRIAN : WerewolfSkin.byId(data.get(keys.classicCoat()));
+        return keys.classicCoat() == null ? WerewolfSkin.fromModern(coat(data, keys)) : WerewolfSkin.byId(data.get(keys.classicCoat()));
     }
 
     public static void setClassicCoat(SynchedEntityData data, Keys keys, WerewolfSkin coat) {
@@ -60,19 +64,30 @@ public final class NpcAppearanceData {
 
     public static void save(net.minecraft.world.entity.LivingEntity entity, Keys keys, CompoundTag output) {
         output.putString("ModernCoat", coat(entity.getEntityData(), keys).id());
-        WerewolfSkin classic = classicCoat(entity.getEntityData(), keys);
-        if (classic != WerewolfSkin.ADRIAN) output.putString("ClassicCoat", classic.getId());
+        if (keys.classicCoat() != null) output.putString("ClassicCoat", classicCoat(entity.getEntityData(), keys).getId());
     }
 
     public static void load(net.minecraft.world.entity.LivingEntity entity, Keys keys, CompoundTag input, boolean fixedAshen) {
         if (entity.level().isClientSide()) return;
-        String saved = input.getString("ModernCoat");
-        if (fixedAshen || !saved.isEmpty()) {
-            setCoat(entity.getEntityData(), keys, fixedAshen ? ModernSkin.ASHEN : ModernSkin.byId(saved));
-        }
-        setClassicCoat(entity.getEntityData(), keys, WerewolfSkin.byId(input.getString("ClassicCoat")));
+        var pair = savedCoats(input, fixedAshen, coat(entity.getEntityData(), keys));
+        setCoat(entity.getEntityData(), keys, pair.modern());
+        setClassicCoat(entity.getEntityData(), keys, pair.classic());
         // The saved coat survives Classic/Modern switches; the current server config owns the family.
         refresh(entity, keys);
+    }
+
+    record Coats(ModernSkin modern, WerewolfSkin classic) {}
+
+    // Older wild entities stored only ModernCoat. Recover its paired color without rerolling.
+    // If both keys were explicit (e.g. trial bosses), keep both.
+    static Coats savedCoats(CompoundTag input, boolean fixedAshen, ModernSkin initial) {
+        String modern = input.getString("ModernCoat");
+        String classic = input.getString("ClassicCoat");
+        ModernSkin coat = initial;
+        if (fixedAshen) coat = ModernSkin.ASHEN;
+        else if (!modern.isEmpty()) coat = ModernSkin.byId(modern);
+        else if (!classic.isEmpty()) coat = WerewolfSkin.byId(classic).modern();
+        return new Coats(coat, classic.isEmpty() ? WerewolfSkin.fromModern(coat) : WerewolfSkin.byId(classic));
     }
 
     private NpcAppearanceData() {}

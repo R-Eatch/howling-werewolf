@@ -43,36 +43,30 @@ public final class HunterLifecycleEvents {
         Player replacement = event.getEntity();
 
         HunterPersistence.copyPersistentRoot(original, replacement);
-        CompoundTag snapshot = HunterPersistence.readSnapshot(original);
 
         original.reviveCaps();
-        CompoundTag liveSnapshot = HunterApi.get(original)
-                .map(HunterData::serializeNBT)
-                .orElse(null);
-        if (liveSnapshot != null) {
-            snapshot = liveSnapshot;
+        CompoundTag snapshot;
+        try {
+            snapshot = HunterApi.get(original)
+                    .filter(HunterData::hasStoredOath)
+                    .map(HunterData::serializeNBT)
+                    .orElseGet(() -> HunterPersistence.readSnapshot(original));
+        } finally {
+            original.invalidateCaps();
         }
-
-        final CompoundTag finalSnapshot = snapshot;
         HunterApi.get(replacement).ifPresent(newData -> {
-            if (finalSnapshot != null) {
-                newData.deserializeNBT(finalSnapshot);
-            } else {
-                HunterPersistence.load(replacement, newData);
-            }
+            if (snapshot != null) newData.deserializeNBT(snapshot);
             if (event.isWasDeath()) {
                 newData.clearActiveSkillBuffs();
             }
             HunterPersistence.save(replacement, newData);
         });
-        original.invalidateCaps();
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             HunterApi.get(player).ifPresent(data -> {
-                HunterPersistence.recoverIfFresh(player, data);
                 HunterAdvancements.backfill(player, data);
                 HunterNetwork.sync(player, data);
             });
@@ -83,8 +77,11 @@ public final class HunterLifecycleEvents {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             HunterApi.get(player).ifPresent(data -> {
-                HunterPersistence.recoverIfFresh(player, data);
-                data.clearActiveSkillBuffs();
+                if (!event.isEndConquered()) {
+                    data.clearActiveSkillBuffs();
+                    com.howlingwerewolf.trial.PlayerActivities.endHunterActivities(player);
+                    com.howlingwerewolf.hunter.ability.HunterAbilityService.endCasts(player);
+                }
                 HunterNetwork.sync(player, data);
             });
         }
@@ -93,10 +90,7 @@ public final class HunterLifecycleEvents {
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            HunterApi.get(player).ifPresent(data -> {
-                HunterPersistence.recoverIfFresh(player, data);
-                HunterNetwork.sync(player, data);
-            });
+            HunterApi.get(player).ifPresent(data -> HunterNetwork.sync(player, data));
         }
     }
 
@@ -119,7 +113,7 @@ public final class HunterLifecycleEvents {
         if (event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof ServerPlayer target) {
             HunterApi.get(target).ifPresent(data -> ModNetwork.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> observer),
-                    HunterNetwork.createSyncPacket(target.getId(), data)));
+                    HunterNetwork.publicPacket(target.getId(), data)));
         }
     }
 

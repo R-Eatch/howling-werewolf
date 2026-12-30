@@ -9,6 +9,8 @@ import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.capability.WerewolfProvider;
 import com.howlingwerewolf.capability.WerewolfPersistence;
+import com.howlingwerewolf.hunter.HunterApi;
+import com.howlingwerewolf.hunter.HunterPersistence;
 import com.howlingwerewolf.network.ModNetwork;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -85,7 +88,9 @@ public final class WerewolfCapabilityEvents {
 
             if (event.isWasDeath()) {
                 if (original instanceof ServerPlayer originalPlayer) {
+                    com.howlingwerewolf.ability.PounceAbility.clearTransientTracking(originalPlayer);
                     ClawCombatEvents.clearTransientTracking(originalPlayer);
+                    com.howlingwerewolf.trial.AlphaTrialManager.cancelForDeath(originalPlayer);
                 }
                 if (replacement instanceof ServerPlayer player) WolfSpiritAbility.removeSpiritWolves(player, newData);
                 WerewolfFormService.prepareAfterDeath(replacement, newData);
@@ -96,7 +101,7 @@ public final class WerewolfCapabilityEvents {
         original.invalidateCaps();
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         restoreAndSync(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -105,12 +110,12 @@ public final class WerewolfCapabilityEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void playerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         restoreAndSync(event.getEntity());
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         restoreAndSync(event.getEntity());
     }
@@ -130,6 +135,8 @@ public final class WerewolfCapabilityEvents {
                 WolfSpiritAbility.removeSpiritWolves(player, data);
                 WerewolfPersistence.save(player, data);
             });
+            WerewolfFormService.clearTransientTracking(player);
+            com.howlingwerewolf.ability.PounceAbility.clearTransientTracking(player);
             WerewolfSurvivalRules.clearTransientTracking(player);
             ClawCombatEvents.clearTransientTracking(player);
         }
@@ -138,15 +145,20 @@ public final class WerewolfCapabilityEvents {
     @SubscribeEvent
     public static void startTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof ServerPlayer target) {
-            WerewolfApi.get(target).ifPresent(data -> ModNetwork.CHANNEL.send(
-                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> observer),
-                    ModNetwork.createSyncPacket(target.getId(), data)));
+            WerewolfApi.get(target).ifPresent(data -> {
+                ModNetwork.CHANNEL.send(
+                        net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> observer),
+                        ModNetwork.publicPacket(target.getId(), data));
+                com.howlingwerewolf.network.InstinctSyncPacket.sendPublicTo(observer, target, data.instinct());
+            });
         }
     }
 
     private static void restoreAndSync(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
 
+        // Restore both paths before conflict detection and the normal-priority hunter sync.
+        HunterApi.get(serverPlayer).ifPresent(data -> HunterPersistence.recoverIfFresh(serverPlayer, data));
         net.minecraftforge.common.util.LazyOptional<WerewolfData> optional = WerewolfApi.get(serverPlayer);
         if (!optional.isPresent()) {
             HowlingWerewolf.LOGGER.error(

@@ -55,7 +55,7 @@ final class HunterModelResources extends SimplePreparableReloadListener<HunterMo
     }
 
     private static ResourceLocation id(String name) {
-        return ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "models/entity/" + name + ".bbmodel");
+        return new ResourceLocation(HowlingWerewolf.MOD_ID, "models/entity/" + name + ".bbmodel");
     }
 
     private static BlockbenchModel loadAvailable(ResourceManager manager, ResourceLocation id) {

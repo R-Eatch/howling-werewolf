@@ -729,6 +729,7 @@ public final class ClientHunterAlphaVisuals {
             }
         }
 
+        // Expand the victory wave from the actual trial barrier.
         if (age < 38.0D) {
             double wf = fade(age, 38.0D);
             double wRad = 1.4D + (radius - 0.5D) * ease(age / 30.0D);

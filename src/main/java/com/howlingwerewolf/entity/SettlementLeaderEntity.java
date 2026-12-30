@@ -79,7 +79,7 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         super(type, level);
         xpReward = isWarden() ? 16 : 10;
         setPersistenceRequired();
-        NpcAppearanceData.initialize(this, APPEARANCE, false);
+        NpcAppearanceData.initialize(this, APPEARANCE, !isWarden());
         setCustomName(Component.translatable(type.getDescriptionId()));
         setCustomNameVisible(true);
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
@@ -163,11 +163,11 @@ public final class SettlementLeaderEntity extends AbstractVillager implements We
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         if (isWarden()) {
-            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, HunterEntity::isWerewolfTarget));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, target -> com.howlingwerewolf.identity.Relations.hunterTarget(this, target)));
             targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, HunterEntity::isVillageThreat));
         } else {
             targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10,
-                    true, false, SettlementCombat::isHunter));
+                    true, false, target -> com.howlingwerewolf.identity.Relations.tribeTarget(this, target)));
         }
     }
 

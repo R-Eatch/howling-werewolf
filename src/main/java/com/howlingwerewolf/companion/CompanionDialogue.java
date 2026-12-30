@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.companion;
 
-import com.howlingwerewolf.capability.WerewolfApi;
+import com.howlingwerewolf.identity.Identity;
+import com.howlingwerewolf.trial.WerewolfTitle;
 import com.howlingwerewolf.capability.WerewolfData;
-import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,19 +54,23 @@ public final class CompanionDialogue {
     }
     public static String resolveMerchantKey(String occasion, @Nullable WerewolfData wolf,
                                             @Nullable HunterData hunter, int variantIndex) {
+        return merchantKey(occasion, Identity.from(wolf, hunter), variantIndex);
+    }
+
+    private static String merchantKey(String occasion, Identity visitor, int variantIndex) {
         boolean variant = switch (occasion) {
             case "greeting", "traded", "idle", "farewell" -> true;
             default -> false;
         };
         String suffix = variant ? "." + variantIndex : "";
-        if (wolf != null && wolf.isWerewolf()) {
-            if (wolf.hasDefeatedAlpha()) {
+        if (visitor.wolfBlood()) {
+            if (visitor.wolfRank() == WerewolfTitle.ALPHA) {
                 return "dialogue.howlingwerewolf.merchant.wolf_alpha." + occasion + suffix;
             }
             return "dialogue.howlingwerewolf.merchant." + occasion + suffix;
         }
-        if (hunter != null && hunter.isHunter()) {
-            if (hunter.hasDefeatedHunterAlpha() && "greeting".equals(occasion)) {
+        if (visitor.hunter()) {
+            if (visitor.crownedHunter() && "greeting".equals(occasion)) {
                 return "dialogue.howlingwerewolf.merchant.hunter_alpha.greeting" + suffix;
             }
             return "dialogue.howlingwerewolf.merchant.hunter." + occasion + suffix;
@@ -75,9 +79,7 @@ public final class CompanionDialogue {
     }
 
     public static void sendMerchant(ServerPlayer player, Component name, String occasion, RandomSource random) {
-        WerewolfData wolf = WerewolfApi.get(player).orElse(null);
-        HunterData hunter = HunterApi.get(player).orElse(null);
-        String key = resolveMerchantKey(occasion, wolf, hunter, random.nextInt(2));
+        String key = merchantKey(occasion, Identity.of(player), random.nextInt(2));
         player.sendSystemMessage(Component.literal("<").append(name).append("> ").append(Component.translatable(key)));
     }
     private CompanionDialogue() {}

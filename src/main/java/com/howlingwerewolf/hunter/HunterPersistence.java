@@ -46,16 +46,13 @@ public final class HunterPersistence {
     }
 
     public static boolean recoverIfFresh(Player player, HunterData data) {
-        if (data.hasHunterOath()) {
-            save(player, data);
-            return false;
-        }
-        CompoundTag snapshot = readSnapshot(player);
-        if (snapshot == null) return false;
-        HunterData persisted = new HunterData();
-        persisted.deserializeNBT(snapshot);
-        if (!persisted.hasHunterOath()) return false;
-        data.copyFrom(persisted);
+        if (data.hasStoredOath()) return false;
+        return recoverSnapshot(data, readSnapshot(player));
+    }
+
+    static boolean recoverSnapshot(HunterData data, CompoundTag snapshot) {
+        if (data.hasStoredOath() || snapshot == null || !snapshot.getBoolean("Hunter")) return false;
+        data.deserializeNBT(snapshot);
         return true;
     }
 

@@ -124,7 +124,7 @@ public final class HunterAlphaTrialManager {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.disabled");
             return false;
         }
-        if (!HunterApi.canParticipate(player) || HunterService.hasWolfBlood(player)) {
+        if (!HunterApi.canParticipate(player) || !com.howlingwerewolf.identity.IdentityTransitions.canJoinHunters(player)) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.not_hunter");
             return false;
         }
@@ -136,7 +136,7 @@ public final class HunterAlphaTrialManager {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.overworld_only");
             return false;
         }
-        if (hasActiveTrial(player.getUUID()) || HunterTrialManager.hasActiveTrial(player.getUUID())) {
+        if (com.howlingwerewolf.trial.PlayerActivities.busy(player)) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.already_active");
             return false;
         }
@@ -148,7 +148,8 @@ public final class HunterAlphaTrialManager {
         ServerLevel level = player.serverLevel();
         BlockPos center = anvil.getBlockPos();
         if (anvil.getLevel() != level || level.getBlockEntity(center) != anvil) return false;
-        HunterData data = HunterApi.get(player).orElseThrow();
+        HunterData data = HunterApi.get(player).orElse(null);
+        if (data == null) return false;
         if (!adminForced && !data.isHunter()) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.not_hunter");
             return false;
@@ -334,7 +335,8 @@ public final class HunterAlphaTrialManager {
             return;
         }
 
-        HunterData data = HunterApi.get(owner).orElseThrow();
+        HunterData data = HunterApi.get(owner).orElse(null);
+        if (data == null) return;
         boolean firstClear = !data.hasDefeatedHunterAlpha();
         data.setHunterAlphaDefeated(true);
         HunterAdvancements.alphaDefeated(owner);

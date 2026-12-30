@@ -1,5 +1,6 @@
 package com.howlingwerewolf.entity;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.content.PeltArmor;
@@ -29,8 +30,8 @@ public final class SettlementDialogue {
         if (!allowTradeSpeech(player, 60)) return;
         var data = WerewolfApi.get(player).orElse(null);
         if (data == null) return;
-        var hunterData = com.howlingwerewolf.hunter.HunterApi.get(player).orElse(null);
-        String context = resolveGreetingContext(leader.isWarden(), data, hunterData, PeltArmor.wearingSet(player));
+        String context = greeting(leader.isWarden(), Identity.of(player), data.isInfected(),
+                data.isQuadrupedMode(), PeltArmor.wearingSet(player));
         int alternatives = greetingAlternatives(leader.isWarden(), context);
         say(player, "greet." + context + "." + leader.getRandom().nextInt(alternatives));
         say(player, "trade.open");
@@ -48,37 +49,24 @@ public final class SettlementDialogue {
     /** Resolves the greeting dialogue category for both Moonwardens and Tribe Chiefs across all Hunter & Werewolf ranks. */
     public static String resolveGreetingContext(boolean isWarden, @Nullable WerewolfData wolf,
                                                 @Nullable HunterData hunter, boolean wearingHunterGear) {
-        if (isWarden) {
-            if (wolf != null && wolf.isWerewolf()) {
-                return "wolf_" + wolfTitleId(wolf);
-            }
-            if (wolf != null && wolf.isInfected()) {
-                return "infected";
-            }
-            if (hunter != null && hunter.isHunter()) {
-                return hunter.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunter.getTierLevel();
-            }
-            if (wearingHunterGear) {
-                return "hunter_gear";
-            }
-            return "human";
+        return greeting(isWarden, Identity.from(wolf, hunter), wolf != null && wolf.isInfected(),
+                wolf != null && wolf.isQuadrupedMode(), wearingHunterGear);
+    }
+
+    private static String greeting(boolean warden, Identity target, boolean infected,
+                                   boolean quadruped, boolean wearingHunterGear) {
+        if (target.wolfBlood() && (warden || !target.hunter())) {
+            if (infected) return "infected";
+            var title = target.wolfRank();
+            if (!warden && title == WerewolfTitle.ALPHA) return "alpha";
+            if (!warden && quadruped) return "quadruped";
+            return title == null ? "wolf" : "wolf_" + title.name().toLowerCase(java.util.Locale.ROOT);
         }
-        if (hunter != null && hunter.isHunter()) {
-            return hunter.hasDefeatedHunterAlpha() ? "hunter_alpha" : "hunter_tier" + hunter.getTierLevel();
+        if (target.hunter()) {
+            if (target.crownedHunter()) return "hunter_alpha";
+            return target.hunterRank() == null ? "hunter" : "hunter_tier" + target.hunterRank().level();
         }
-        if (wolf != null && wolf.isWerewolf()) {
-            if (wolf.hasDefeatedAlpha() || wolf.isBeastMode()) {
-                return "alpha";
-            }
-            if (wolf.isQuadrupedMode()) {
-                return "quadruped";
-            }
-            return "wolf_" + wolfTitleId(wolf);
-        }
-        if (wolf != null && wolf.isInfected()) {
-            return "infected";
-        }
-        return "human";
+        return warden && wearingHunterGear ? "hunter_gear" : "human";
     }
 
     /** Resolves the Moonwarden's combat callout prefix when engaging a werewolf target. */
@@ -88,16 +76,6 @@ public final class SettlementDialogue {
             if (wolf.getTitle() == WerewolfTitle.PRIME) return "combat.spot_prime";
         }
         return "combat.spot_werewolf";
-    }
-
-    private static String wolfTitleId(WerewolfData wolf) {
-        return switch (wolf.getTitle()) {
-            case ALPHA -> "alpha";
-            case PRIME -> "prime";
-            case BETA -> "beta";
-            case GAMMA -> "gamma";
-            case OMEGA -> "omega";
-        };
     }
 
     public static String alphaSummonDialogueKey(boolean hunterTrial) {

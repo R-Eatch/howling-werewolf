@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public final class HunterCaptainRenderer extends HumanoidMobRenderer<SettlementLeaderEntity, HunterModel<SettlementLeaderEntity>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("howlingwerewolf", "textures/entity/hunter_captain.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation("howlingwerewolf", "textures/entity/hunter_captain.png");
     private int modelRevision;
 
     public HunterCaptainRenderer(EntityRendererProvider.Context context) {

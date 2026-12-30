@@ -5,7 +5,6 @@ import com.howlingwerewolf.client.CompanionUi.Look;
 import com.howlingwerewolf.client.CompanionUi.UiButton;
 import com.howlingwerewolf.companion.CompanionMode;
 import com.howlingwerewolf.companion.CompanionRules;
-import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.network.CompanionActionPacket;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,7 +12,6 @@ import com.howlingwerewolf.client.MoonInput.KeyEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -173,6 +171,7 @@ public final class CompanionScreen extends CompanionFrameScreen {
     }
     private boolean canUse(CompanionActionPacket.Action action, CompoundTag record) {
         CompanionMode current = mode(record);
+        if (snapshot.getBoolean("Sheltered")) return action == CompanionActionPacket.Action.INVENTORY;
         boolean enabled = record.getBoolean("Enabled");
         return switch (action) {
             case FOLLOW -> current.hasEntity() && current != CompanionMode.FOLLOW && enabled;
@@ -195,10 +194,10 @@ public final class CompanionScreen extends CompanionFrameScreen {
         address.setTextColor(MoonUi.theme().ink());
         saveAddress.active = system && actionDelay == 0 && !address.getValue().equals(snapshot.getString("Address"));
         resetAddress.active = system && actionDelay == 0 && (!address.getValue().isEmpty() || !snapshot.getString("Address").isEmpty());
-        appearance.active = system && record != null && mode(record).hasEntity();
+        appearance.active = system && !snapshot.getBoolean("Sheltered") && record != null && mode(record).hasEntity();
         appearance.visible = record != null && mode(record) != CompanionMode.DEAD;
         ownerDamage.visible = record != null;
-        ownerDamage.active = system && record != null && actionDelay == 0;
+        ownerDamage.active = system && !snapshot.getBoolean("Sheltered") && record != null && actionDelay == 0;
         ownerDamage.selected(record != null && record.getBoolean("IgnoreOwnerDamage"));
         dismiss.visible = record != null;
         dismiss.active = system && record != null && actionDelay == 0;
@@ -211,12 +210,14 @@ public final class CompanionScreen extends CompanionFrameScreen {
         }
         commands.forEach((action, button) -> {
             if (action == CompanionActionPacket.Action.UPGRADE) button.setMessage(deedLabel(action));
+            if (action == CompanionActionPacket.Action.INVENTORY) button.setMessage(snapshot.getBoolean("Sheltered")
+                    ? Component.translatable(KEY + "withdraw") : deedLabel(action));
             button.visible = record != null;
             button.active = system && record != null && actionDelay == 0 && canUse(action, record);
             if (record != null && ordinalOrder(action) >= 0) button.selected(modeFor(action) == mode(record));
         });
         if (record != null) {
-            boolean dead = mode(record) == CompanionMode.DEAD;
+            boolean dead = mode(record) == CompanionMode.DEAD && !snapshot.getBoolean("Sheltered");
             commands.get(CompanionActionPacket.Action.REVIVE).visible = dead;
             for (var action : DEEDS) commands.get(action).visible = !dead;
         }
@@ -266,7 +267,7 @@ public final class CompanionScreen extends CompanionFrameScreen {
         int tier = record.getInt("Tier");
         return switch (action) {
             case RECALL -> Component.translatable(KEY + "recall_hint");
-            case INVENTORY -> Component.translatable(KEY + "inventory_hint");
+            case INVENTORY -> Component.translatable(KEY + (snapshot.getBoolean("Sheltered") ? "withdraw_hint" : "inventory_hint"));
             case UPGRADE -> Component.translatable(KEY + "upgrade_hint", CompanionRules.upgradeCost(tier), Math.min(tier + 1, CompanionRules.MAX_TIER));
             case REVIVE -> Component.translatable(KEY + "revive_hint");
             default -> null;

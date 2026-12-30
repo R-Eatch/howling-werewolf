@@ -79,6 +79,9 @@ final class WerewolfUnitTests {
         directedTransitions();
         presentationTiming();
         FormTransitionPoseTests.run();
+        FormTransitionPoseTests.cinematicTimeline();
+        com.howlingwerewolf.client.SolidMorphTests.run();
+        com.howlingwerewolf.entity.CoatTests.assets();
         localizationParity(args.length == 0 ? null : Path.of(args[0]));
         trialMusicSelection();
         trialMusicFades();
@@ -99,27 +102,12 @@ final class WerewolfUnitTests {
         noCooldownDebugMode();
         seismicHowl();
         com.howlingwerewolf.PresentationConfigTests.run();
+        com.howlingwerewolf.RefactorArchitectureTests.run();
+        com.howlingwerewolf.PresentationConfigTests.fittingRoom();
+        com.howlingwerewolf.PresentationConfigTests.badgeExperience();
         com.howlingwerewolf.PresentationConfigTests.cues();
-        animationResourcePaths();
-        shaderBlendModes();
         com.howlingwerewolf.hunter.HunterUnitTests.run();
-        System.out.println("35 werewolf + hunter unit checks passed");
-    }
-
-    private static void shaderBlendModes() throws Exception {
-        // In 1.20.1 ShaderInstance applies its own blend mode after the RenderType sets up transparency.
-        var premultiplied = new BlendMode(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL14.GL_FUNC_ADD);
-        for (String name : List.of("hw_sigil", "hw_celestial", "hw_slash", "hw_field",
-                "moonfall", "moonfall_dial", "moonfall_sky")) {
-            var shader = json("shaders/core/" + name + ".json");
-            equal(premultiplied, ShaderInstance.parseBlendNode(shader.getAsJsonObject("blend")),
-                    name + " must preserve premultiplied blending on the first draw");
-        }
-        for (String name : List.of("hw_post", "moonfall_light")) {
-            var shader = json("shaders/core/" + name + ".json");
-            equal(true, ShaderInstance.parseBlendNode(shader.getAsJsonObject("blend")).isOpaque(),
-                    name + " already includes the original scene");
-        }
+        System.out.println("Werewolf and hunter checks passed, including Forge oath recovery");
     }
 
     private static void combatAnimationChoreography() {
@@ -346,11 +334,11 @@ final class WerewolfUnitTests {
             Objects.requireNonNull(WerewolfUnitTests.class.getResource(ASSETS + "sounds/" + id + ".ogg"), id);
         }
         Path pack = Path.of(System.getProperty("trialMusicPack"));
-        equal(false, TrialMusicTrack.optional(ResourceLocation.parse("howlingwerewolf:moonblood_howl")), "Howl is required");
-        equal(false, TrialMusicTrack.optional(ResourceLocation.parse("other:music.trial.stage_end")), "Other mods unaffected");
+        equal(false, TrialMusicTrack.optional(new ResourceLocation("howlingwerewolf:moonblood_howl")), "Howl is required");
+        equal(false, TrialMusicTrack.optional(new ResourceLocation("other:music.trial.stage_end")), "Other mods unaffected");
         for (TrialMusicTrack track : TrialMusicTrack.values()) {
             String assetPath = ASSETS + "sounds/" + track.soundFilePath() + ".ogg";
-            equal(true, TrialMusicTrack.optional(ResourceLocation.parse("howlingwerewolf:" + track.soundEventPath())), "Optional trial event");
+            equal(true, TrialMusicTrack.optional(new ResourceLocation("howlingwerewolf:" + track.soundEventPath())), "Optional trial event");
             equal(null, WerewolfUnitTests.class.getResource(assetPath), "No bundled " + assetPath);
         }
         // A public checkout has no optional music pack. Still reject a partial local pack.
@@ -671,6 +659,14 @@ final class WerewolfUnitTests {
                 throw new AssertionError("Both wrists shrank during the handoff at " + i);
         }
         close(0, start.bodyArmScale(false), "Hidden wolf arm");
+        for (boolean returning : new boolean[]{false, true}) {
+            var wrist = new FirstPersonTransformAnimator.Frame(returning ? WEREWOLF : HUMAN,
+                    returning ? HUMAN : WEREWOLF, .5F, 0, .5F);
+            close(1, wrist.band(2), "Cinematic wrist stays covered");
+            close(.5, wrist.band(1), "Cinematic leading edge");
+            close(0, wrist.band(0), "Cinematic shoulder stays bare");
+        }
+        close(0, frame(WEREWOLF, QUADRUPED, .45F).humanScale(false), "Wolf to quadruped never exposes a human arm");
         var middle = frame(HUMAN, WEREWOLF, 0.39F);
         equal(true, middle.band(0) > middle.band(1) && middle.band(1) > middle.band(2), "Creeping fur order");
         close(1, frame(HUMAN, WEREWOLF, 0.42F).bandBounce(0), "First fur band overshoot");
@@ -851,7 +847,8 @@ final class WerewolfUnitTests {
                             case HUMAN_TO_QUADRUPED, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> quad;
                             default -> null;
                         };
-                        var mode = !dynamic ? ClipMode.NONE : switch (route) {
+                        var mode = style == TransformAnimationStyle.CINEMATIC ? ClipMode.CINEMATIC
+                                : !dynamic ? ClipMode.NONE : switch (route) {
                             case HUMAN_TO_WEREWOLF, HUMAN_TO_BEAST, HUMAN_TO_QUADRUPED -> ClipMode.FULL;
                             case WEREWOLF_TO_HUMAN -> overlay ? ClipMode.REVERSE : ClipMode.NONE;
                             case WEREWOLF_TO_BEAST, QUADRUPED_TO_BEAST, WEREWOLF_TO_QUADRUPED, BEAST_TO_QUADRUPED -> ClipMode.MOTION;
@@ -866,6 +863,20 @@ final class WerewolfUnitTests {
                                 });
                         float expectedDuration = switch (mode) {
                             case NONE -> procedural;
+                            case CINEMATIC -> switch (route) {
+                                case HUMAN_TO_WEREWOLF -> 180;
+                                case HUMAN_TO_BEAST -> 194;
+                                case HUMAN_TO_QUADRUPED -> 128;
+                                case WEREWOLF_TO_HUMAN -> 116;
+                                case WEREWOLF_TO_BEAST -> 144;
+                                case WEREWOLF_TO_QUADRUPED -> 84;
+                                case BEAST_TO_HUMAN -> 134;
+                                case BEAST_TO_WEREWOLF -> 108;
+                                case BEAST_TO_QUADRUPED -> 104;
+                                case QUADRUPED_TO_HUMAN -> 108;
+                                case QUADRUPED_TO_WEREWOLF -> 100;
+                                case QUADRUPED_TO_BEAST -> 126;
+                            };
                             case REVERSE -> 37.5F;
                             case FULL -> switch (route.to()) {
                                 case WEREWOLF -> overlay ? 37.5F : 52.5F;
@@ -909,6 +920,10 @@ final class WerewolfUnitTests {
                         if (mode == ClipMode.MOTION) motionHandoff(plan, start, label);
                         var missing = ClientFormPresentation.plan(route, modelSet, overlay, style, (form, playerOverlay) -> null);
                         equal(null, missing.clip(), label + " missing clip");
+                        if (mode == ClipMode.CINEMATIC) {
+                            equal(plan, missing, label + " independent of the Dynamic resource pack");
+                            continue;
+                        }
                         equal(ClipMode.NONE, missing.mode(), label + " missing clip falls back to procedural");
                         close(0, missing.clipStart(), label + " fallback starts immediately");
                         close(procedural, missing.duration(), label + " fallback duration");

@@ -36,7 +36,7 @@ import java.util.Optional;
 
 public final class WerewolfTribe extends Structure {
     public static final TagKey<Structure> TAG = TagKey.create(Registries.STRUCTURE,
-            ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
+            new ResourceLocation(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
     public static final Codec<WerewolfTribe> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             settingsCodec(instance), StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(tribe -> tribe.startPool)
     ).apply(instance, WerewolfTribe::new));

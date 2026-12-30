@@ -1,6 +1,6 @@
 # Companion hunt and trade tables
 
-For Howling Werewolf 1.6.0 on Minecraft 1.20.1 / Forge. The hunt table comes from the JSON built into the mod and can be overridden by a data pack. Merchant trades are defined in code. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
+For Howling Werewolf 1.8.6 on Minecraft 1.20.1 / Forge. The hunt table comes from the JSON built into the mod and can be overridden by a data pack. Merchant trades are defined in code. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
 
 ## Hunt weights and counts
 
@@ -74,11 +74,11 @@ The regular pool holds **13 trades**. All three traders draw at least one offer 
 
 | Trader | Offers | Supplies | Pelts | Pearls | Potions |
 |---|---:|---:|---:|---:|---:|
-| Summoned Werewolf Brother | 8 | 12 | 8 | 4 | 3 |
+| Summoned Werewolf Merchant | 8 | 12 | 8 | 4 | 3 |
 | Silver-Oath Moonwarden | 5 | 4 | 3 | 2 | 1 |
 | Tribe chief | 6 | 5 | 4 | 2 | 1 |
 
-The Moonwarden uses a moderate 2:1 weight preference for silver-ingot and silver-for-pelt offers and can only roll the Wolfsbane Potion (never the Werewolf Potion). The Tribe Chief uses a moderate 2:1 weight preference for Wolfsbane and Moonbane Pearl offers and can only roll the Werewolf Potion (never the Wolfsbane Potion). The summoned Werewolf Brother draws uniformly from all 13 offers. Both settlement leaders can restock when near their work spot during working hours, up to twice per game day. The summoned Werewolf Brother stays ten minutes at 20 TPS and leaves when his chunk unloads. Trading does not pause his timer.
+The Moonwarden uses a moderate 2:1 weight preference for silver-ingot and silver-for-pelt offers and can only roll the Wolfsbane Potion (never the Werewolf Potion). The Tribe Chief uses a moderate 2:1 weight preference for Wolfsbane and Moonbane Pearl offers and can only roll the Werewolf Potion (never the Wolfsbane Potion). The summoned Werewolf Merchant draws uniformly from all 13 offers. Both settlement leaders can restock when near their work spot during working hours, up to twice per game day. The summoned Werewolf Merchant stays ten minutes at 20 TPS and leaves when his chunk unloads. Trading does not pause his timer.
 
 | You give | You get | Category |
 |---|---|---|
@@ -102,9 +102,9 @@ The Moonwarden uses a moderate 2:1 weight preference for silver-ingot and silver
 |---|---|
 | Tribe chief | Hunter Watchtower Explorer Map |
 | Silver-Oath Moonwarden | Werewolf Tribe Explorer Map |
-| Summoned Werewolf Brother | Both maps |
+| Summoned Werewolf Merchant | Both maps |
 
-Each map costs **14 Emeralds and 1 Compass** and can be purchased twice per stock. Explorer maps have their own offer slots. A settlement leader restocks the same map under the regular work rules. The Werewolf Brother sells two copies of each available map for the duration of his visit.
+Each map costs **14 Emeralds and 1 Compass** and can be purchased twice per stock. Explorer maps have their own offer slots. A settlement leader restocks the same map under the regular work rules. The Werewolf Merchant sells two copies of each available map for the duration of his visit.
 
 Maps are offered in the Overworld when the destination's generation switch is enabled and a target can be found. On the first opening of the trade list, the search follows vanilla explorer-map rules to prefer an unreferenced structure, then falls back to the nearest available structure within range. The green map with a taiga village marker leads to a tribe. The red map with a mansion marker leads to a watchtower.
 

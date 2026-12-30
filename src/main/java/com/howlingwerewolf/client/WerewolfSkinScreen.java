@@ -1,6 +1,7 @@
 package com.howlingwerewolf.client;
 
 import com.howlingwerewolf.WerewolfForm;
+import com.howlingwerewolf.ModernSkin;
 import com.howlingwerewolf.WerewolfSkin;
 import com.howlingwerewolf.WerewolfSkinIds;
 import com.howlingwerewolf.WerewolfModelSet;
@@ -140,6 +141,9 @@ public final class WerewolfSkinScreen extends MoonInput.Page {
                 Component.translatable("screen.howlingwerewolf.skins.reset_view"), false, this::resetView));
         int actionY = tall - 24;
         addRenderableWidget(new MoonUi.Pill(MARGIN, actionY, 64, 18, Component.translatable("gui.back"), false, this::onClose));
+        addRenderableWidget(new MoonUi.Pill(MARGIN + 70, actionY, 106, 18,
+                Component.translatable("screen.howlingwerewolf.skins.motion.title"), false,
+                () -> minecraft.setScreen(new TransformationScreen(this, modelSet, selectedSkin, modernPlayerModel, glowingEyes))));
         addRenderableWidget(new MoonUi.Pill(wide - MARGIN - 110 - 4 - 122 - 4 - 92, actionY, 92, 18, Component.translatable("screen.howlingwerewolf.skins.packs"), false, this::openPacks));
         addRenderableWidget(new MoonUi.Pill(wide - MARGIN - 110 - 4 - 122, actionY, 122, 18, Component.translatable("screen.howlingwerewolf.skins.template"), false, this::createTemplate));
         applyButton = addRenderableWidget(new MoonUi.Pill(wide - MARGIN - 110, actionY, 110, 18, Component.translatable("screen.howlingwerewolf.skins.apply"), true, this::applySkin));
@@ -517,7 +521,11 @@ public final class WerewolfSkinScreen extends MoonInput.Page {
         if (pendingSkin != null) return;
         rememberedSkins.put(modelSet, selectedSkin);
         modelSet = modelSet == WerewolfModelSet.CLASSIC ? WerewolfModelSet.MODERN : WerewolfModelSet.CLASSIC;
-        selectedSkin = rememberedSkins.getOrDefault(modelSet, modelSet.defaultSkinId());
+        String paired = WerewolfSkin.counterpart(selectedSkin);
+        String previous = rememberedSkins.get(modelSet);
+        // Keep a previously selected custom skin. Built-in colors travel between model families.
+        selectedSkin = previous != null && WerewolfSkin.counterpart(previous) == null ? previous
+                : paired != null ? paired : rememberedSkins.getOrDefault(modelSet, modelSet.defaultSkinId());
         skinPage = 0;
         var skins = WerewolfSkinCatalog.entries(modelSet);
         for (int index = 0; index < skins.size(); index++) if (skins.get(index).id().equals(selectedSkin)) skinPage = index / 4;
@@ -586,12 +594,9 @@ public final class WerewolfSkinScreen extends MoonInput.Page {
                 graphics.text(font, line, getX() + 10, y, theme.sub(), false);
                 y += 10;
             }
-            int color = !skin.builtin() ? 0xFF917EB3 : skin.modelSet() == WerewolfModelSet.MODERN ? 0xFF728998 : switch (WerewolfSkin.byId(skin.id())) {
-                case ADRIAN -> 0xFF967055;
-                case ASHEN -> 0xFF9A9EA1;
-                case ONYX -> 0xFF4B4C51;
-                case IVORY -> 0xFFEEEFE5;
-            };
+            int color = !skin.builtin() ? 0xFF917EB3 : skin.modelSet() == WerewolfModelSet.MODERN
+                    ? WerewolfSkin.fromModern(ModernSkin.bySkinId(skin.id())).swatch()
+                    : WerewolfSkin.byId(skin.id()).swatch();
             graphics.fill(getX() + 10, getY() + 42, getX() + width - 10, getY() + 45, color);
         }
     }

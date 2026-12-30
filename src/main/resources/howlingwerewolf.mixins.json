@@ -7,6 +7,7 @@
   "mixins": [
     "CompanionBedUseMixin",
     "CrossbowArrowMixin",
+    "SkillEffectMixin",
     "LocateWatchtowerMixin",
     "TrialMobSunlightMixin",
     "TrialMagmaCubeSplitMixin",

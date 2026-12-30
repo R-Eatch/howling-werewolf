@@ -526,6 +526,7 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
         scroll = Mth.lerp(frameBlend, scroll, scrollGoal);
         MoonUi.Theme theme = MoonUi.theme();
         WerewolfData data = getData();
+        boolean hoverThemeToggle = false;
         graphics.pose().pushMatrix();
         try {
             graphics.pose().scale(uiScale, uiScale);
@@ -537,15 +538,19 @@ public final class WerewolfProgressionScreen extends MoonInput.Page {
             else drawArticle(graphics, theme);
             drawBands(graphics, data, logicalX, logicalY);
             super.extractRenderState(graphics, Math.round(logicalX), Math.round(logicalY), partialTick);
-            if (!hoveredStack.isEmpty()) graphics.setTooltipForNextFrame(font, List.of(hoveredStack.getHoverName().getVisualOrderText()),
-                    Math.round(logicalX), Math.round(logicalY));
             for (var child : children()) {
                 if (child instanceof MoonUi.ThemeToggle button && button.isHovered()) {
-                    graphics.setTooltipForNextFrame(font, font.split(Component.translatable(KEY + "theme"), 160), mouseX, mouseY);
+                    hoverThemeToggle = true;
+                    break;
                 }
             }
         } finally {
             graphics.pose().popMatrix();
+        }
+        if (!hoveredStack.isEmpty()) {
+            graphics.setTooltipForNextFrame(font, List.of(hoveredStack.getHoverName().getVisualOrderText()), mouseX, mouseY);
+        } else if (hoverThemeToggle) {
+            graphics.setTooltipForNextFrame(font, font.split(Component.translatable(KEY + "theme"), 160), mouseX, mouseY);
         }
     }
 

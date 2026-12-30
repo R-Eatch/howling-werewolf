@@ -13,7 +13,7 @@ public record SetClawSlotPacket(int slot) {
     public static SetClawSlotPacket decode(FriendlyByteBuf buf) { return new SetClawSlotPacket(buf.readByte()); }
     public static void handle(SetClawSlotPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null && packet.slot >= 0 && packet.slot < 9) WerewolfApi.get(sender).ifPresent(data -> {
+        if (sender != null && com.howlingwerewolf.ability.SkillUse.canAct(sender) && packet.slot >= 0 && packet.slot < 9) WerewolfApi.get(sender).ifPresent(data -> {
             if (data.hasAbility(WerewolfAbility.EMPTY_CLAW_SLOT)) {
                 data.setClawHotbarSlot(packet.slot);
                 ModNetwork.sync(sender, data);

@@ -4,8 +4,8 @@ package com.howlingwerewolf.hunter.ability;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterSkill;
-import com.howlingwerewolf.hunter.gear.HunterForgeRules;
-import com.howlingwerewolf.hunter.gear.HunterForgeRules.ForgeCost;
+import com.howlingwerewolf.hunter.common.HunterPayment;
+import com.howlingwerewolf.hunter.common.HunterPayment.Cost;
 import com.howlingwerewolf.hunter.network.HunterNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,13 +48,12 @@ public final class HunterSkillUpgrade {
                     Component.translatable(skill.translationKey())).withStyle(ChatFormatting.GOLD), true);
             return false;
         }
-        ForgeCost cost = HunterForgeRules.skillUpgradeCost(skill, current);
-        if (!HunterForgeRules.canAfford(player, cost)) {
+        Cost cost = HunterPayment.skillUpgradeCost(skill, current);
+        if (!HunterPayment.pay(player, cost)) {
             player.displayClientMessage(Component.translatable("message.howlingwerewolf.hunter.skill_upgrade_insufficient")
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        HunterForgeRules.consumeCost(player, cost);
         int nextLevel = data.upgradeSkillLevel(skill);
         HunterNetwork.sync(player, data);
         HunterNetwork.sendCue(player, HunterNetwork.Cue.SKILL_UPGRADE);

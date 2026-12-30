@@ -61,7 +61,11 @@
       "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/client/Camera;m_90566_(D)D",
       "eyeHeight": "f_90562_:F",
       "tick()V": "Lnet/minecraft/client/Camera;m_90565_()V",
-      "entity": "f_90551_:Lnet/minecraft/world/entity/Entity;"
+      "entity": "f_90551_:Lnet/minecraft/world/entity/Entity;",
+      "setPosition": "m_90581_(Lnet/minecraft/world/phys/Vec3;)V",
+      "setRotation": "m_90572_(FF)V",
+      "move": "m_90568_(DDD)V",
+      "getMaxZoom": "m_90566_(D)D"
     },
     "com/howlingwerewolf/mixin/CrossbowArrowMixin": {
       "getArrow": "Lnet/minecraft/world/item/CrossbowItem;m_40914_(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;"
@@ -85,6 +89,13 @@
     },
     "com/howlingwerewolf/mixin/client/ParticleAlphaMixin": {
       "setAlpha": "m_107271_(F)V"
+    },
+    "com/howlingwerewolf/mixin/SkillEffectMixin": {
+      "hiddenEffect": "f_19510_:Lnet/minecraft/world/effect/MobEffectInstance;",
+      "setDetailsFrom(Lnet/minecraft/world/effect/MobEffectInstance;)V": "Lnet/minecraft/world/effect/MobEffectInstance;m_19548_(Lnet/minecraft/world/effect/MobEffectInstance;)V",
+      "update(Lnet/minecraft/world/effect/MobEffectInstance;)Z": "Lnet/minecraft/world/effect/MobEffectInstance;m_19558_(Lnet/minecraft/world/effect/MobEffectInstance;)Z",
+      "writeDetailsTo(Lnet/minecraft/nbt/CompoundTag;)V": "Lnet/minecraft/world/effect/MobEffectInstance;m_19567_(Lnet/minecraft/nbt/CompoundTag;)V",
+      "loadSpecifiedEffect(Lnet/minecraft/world/effect/MobEffect;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/effect/MobEffectInstance;": "Lnet/minecraft/world/effect/MobEffectInstance;m_19545_(Lnet/minecraft/world/effect/MobEffect;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/effect/MobEffectInstance;"
     }
   },
   "data": {
@@ -150,7 +161,11 @@
         "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/client/Camera;m_90566_(D)D",
         "eyeHeight": "f_90562_:F",
         "tick()V": "Lnet/minecraft/client/Camera;m_90565_()V",
-        "entity": "f_90551_:Lnet/minecraft/world/entity/Entity;"
+        "entity": "f_90551_:Lnet/minecraft/world/entity/Entity;",
+        "setPosition": "m_90581_(Lnet/minecraft/world/phys/Vec3;)V",
+        "setRotation": "m_90572_(FF)V",
+        "move": "m_90568_(DDD)V",
+        "getMaxZoom": "m_90566_(D)D"
       },
       "com/howlingwerewolf/mixin/CrossbowArrowMixin": {
         "getArrow": "Lnet/minecraft/world/item/CrossbowItem;m_40914_(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;"
@@ -174,6 +189,13 @@
       },
       "com/howlingwerewolf/mixin/client/ParticleAlphaMixin": {
         "setAlpha": "m_107271_(F)V"
+      },
+      "com/howlingwerewolf/mixin/SkillEffectMixin": {
+        "hiddenEffect": "f_19510_:Lnet/minecraft/world/effect/MobEffectInstance;",
+        "setDetailsFrom(Lnet/minecraft/world/effect/MobEffectInstance;)V": "Lnet/minecraft/world/effect/MobEffectInstance;m_19548_(Lnet/minecraft/world/effect/MobEffectInstance;)V",
+        "update(Lnet/minecraft/world/effect/MobEffectInstance;)Z": "Lnet/minecraft/world/effect/MobEffectInstance;m_19558_(Lnet/minecraft/world/effect/MobEffectInstance;)Z",
+        "writeDetailsTo(Lnet/minecraft/nbt/CompoundTag;)V": "Lnet/minecraft/world/effect/MobEffectInstance;m_19567_(Lnet/minecraft/nbt/CompoundTag;)V",
+        "loadSpecifiedEffect(Lnet/minecraft/world/effect/MobEffect;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/effect/MobEffectInstance;": "Lnet/minecraft/world/effect/MobEffectInstance;m_19545_(Lnet/minecraft/world/effect/MobEffect;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/effect/MobEffectInstance;"
       }
     }
   }

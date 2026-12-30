@@ -6,42 +6,20 @@ This is the source of Howling Werewolf for **Minecraft 1.20.1**, branch `1.20.1-
 
 | | |
 |---|---|
-| Mod version | **1.8.4** |
+| Mod version | **1.8.6** |
 | Minecraft Java Edition | 1.20.1 |
-| Forge | 47.4.16 or later |
+| Forge | 47.4.16 or a later 47.x release |
 | Java | 17 |
 
-Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.4-forge.jar`. Install the same version on the server and on every client (network protocol 46).
+Build with `./gradlew build`. The JAR is `build/libs/howlingwerewolf-1.8.6-forge.jar`. Install the same version on the server and on every client (network protocol 48).
 
-## v1.8.4
+## v1.8.6 · Hunter's Oath & Transformation Animation Update
 
-- Rebalanced Hunter endgame weapons: lowered Tier 4 Sovereign Eclipse bonus Void damage to `+20%` vs Werewolves / `+10%` vs non-Werewolves (with Alpha Werewolf's 70% damage reduction and 10-tick frequency limit applying to Tier 4 Eclipse Void), tuned Tier 4 Silver Sword attack speed to `1.92`, and scaled Silver-Oath Crossbow damage multipliers to `1.00× / 1.10× / 1.22× / 1.35× / 1.55×` (keeping reload speeds unchanged).
-- Anchored Hunting Contract promotion trials (Tier I–III) to the **Silver-Oath Tempering Anvil**: place a Hunting Contract onto a Tempering Anvil at night to ignite a 3-second ward ritual around the anvil; destroying the anvil terminates the trial immediately. Added innate natural damage reduction to Tier II (`20%`) and Tier III (`30%`) Contract Bosses without inflating HP, split the Hunter Alpha Trial pack-summon dialogue so Alpha no longer addresses Hunters as "usurpers", and changed `enableTribeChiefSiegeBan` default to `false` (configVersion `3`) so Hunters can experience all Tribe Chief tier/Alpha dialogues under cold-truce trade unless a server opts into strict siege trade lockout.
-- Updated the summoned Werewolf Merchant (`MerchantRole.BROTHER`) to adapt dialogue address and tone across Werewolves (kin, plus dedicated Alpha Werewolf lines regardless of current form), Silver-Oath Hunters (wary truce, plus Grand Silver Inquisitor greeting), and ordinary Humans (traveler), and expanded its trade draw to 12 slots (+ up to 2 explorer maps) covering Wolf Fangs, Silverhide, Lunar Quench Dust, Silver Repair Kits, and wilderness catalysts/rations with non-arbitrageable rates.
-
-## v1.8.3
-
-- Unlock Seismic Howl for 3 skill points in the K menu. While transformed, press Y or use the nine-sector Left Alt wheel to repel nearby players and creatures. Wolf, werewolf and beast forms have distinct voices, ranges and knockback strengths.
-- Choose Moonlit (default) or Classic transformation sounds in the client config. Both are built in. Updated the Silver-Oath forge textures and both altar inventory models.
-- Enhanced Seismic Howl adds form-specific lunar sigils and expanding sound waves. Enhanced combat animations include a new howl pose.
-- Servers can add entity IDs to `alphaFearImmuneEntities` to exempt them from Alpha intimidation. Updated the badge tooltip and name colors for the badge, forge and common supplies.
-- Removed the Tier 3 Silverhide full-moon Speed/Strength buff (keeping permanent Weakness & Poison immunity), added a parabolic throw flight delay (`5–15` ticks with luminous orb & comet trail) before Silver Snare deploys on the ground, tightened overly long Hunter guide/skill texts and English UI bounds, lowered permanent reputation trade discounts to `-5% / -10% / -15%` (Villagers) and `-5% / -12% / -20%` (Moonwardens, Emerald-only with `floor` rounding to eliminate barter loops), and added tiered werewolf dialogues for both Moonwardens (human-disguise greetings & high-tier combat callouts) and Tribe Chiefs with 5 variants each for every Alpha-defeated tier.
-
-## v1.8.2
-
-- Rebalanced Silver-Oath Hunter tempering, ascension, repair, and skill-upgrade progression costs (protocol `44`): reduced Silver Ingot consumption (~42% lower full-set total) while raising Wolfsbane usage across Tier 0–2 tempering, Tier 0→2 ascensions, and skill upgrades (~3× total), cut default forge/ascension/skill XP level costs by ~41% (`tier0/1/2EnhanceXpLevels = 1 / 2 / 3`, `ascendToTier1..4XpLevels = 6 / 12 / 18 / 30`, skill upgrades `5 / 10`, `8 / 12`, `12 / 18`), and added automatic `configVersion` migration so untouched legacy defaults upgrade cleanly without overwriting custom edits.
-
-## v1.8.1
-
-- Added a unified faction-aware Skill Wheel HUD overlay (default key `Left Alt`, network protocol `44`, keeping all existing hotkeys plus `K` / `C` menus intact): **8-sector Lunar Eclipse Compass** for Werewolves (live moon phase core, 64-tick lunar ring, clickable Night Vision badge) and **3-sector Silver Astrolabe Triad** for Silver-Oath Hunters (counter-rotating astrolabe layers, inscribed silver triangle, Lv.1–3 skill pips, active/cooldown sweep arcs), preserving `WASD` movement in combat with configurable `hold` / `toggle` modes.
-- Unified all admin/debug commands under `/howlingwerewolf` and its short alias `/hw` (`/howlingwerewolf werewolf ...`, `/howlingwerewolf hunter ...`, `/hw werewolf ...`, `/hw hunter ...`), removing the legacy `/werewolf` and `/hunter` top-level roots to prevent collisions with other mods.
-- Restored the OP level 2 admin command `/howlingwerewolf hunter leave [target]` (`/hw hunter leave [target]`) with full active trial, village siege, snare, and Moonwarden trade cleanup.
-
-## v1.8.0
-
-- Silver-Oath Hunters can earn ranks through hunting contracts, defend villages, and temper equipment at the Silver-Oath Tempering Anvil. Defeat the anvil Alpha to unlock Tier 4 weapons.
-- Before ignition, sneak-use the anvil with an empty hand to retrieve offerings or use it normally with an empty hand to retry. Starting the trial consumes 4 Eclipse Silver Cores and 1 Alpha Werewolf Badge regardless of outcome.
-- Each forge action applies to the displayed offer only. Duplicate requests cannot charge for the next offer. Update the client and server together.
+1. **Brand-new Hunter path**: Ordinary humans who drink a Wolfsbane Potion swear the **Silver-Oath Hunter** path (with permanent bite immunity), featuring Tiers 0–3 plus Tier 4 Sovereign Eclipse weapons, 20-roll Tempering Anvil forging/rerolling/repairs, three upgradeable tactical skills (Hawkeye, Silver Snare, Moon Judgment), anvil-anchored Tier I–III Hunting Contracts and the Hunter Alpha Trial, Village Wolf Sieges with three-rank permanent reputation discounts, and two-way potion conversion with the werewolf bloodline.
+2. **Cinematic werewolf transformations**: **Cinematic** shifts smoothly reshape between real form skeletons with dedicated camera choreography, first-person fur and claw transitions, an optional **Keep view** mode, a half-speed preview under **Werewolf Progression → Skins & Animations → Motion & Effects**, and built-in **Moonlit** transformation sounds.
+3. **New skill and unified Skill Wheel**: Added **Seismic Howl** (3 skill points, default `Y`, with distinct range and knockback across Quadruped, Werewolf, and Beast forms) and a faction-aware **Skill Wheel** (`Left Alt`, supporting `hold` / `toggle` without interrupting movement) switching between the Werewolf Lunar Wheel and Hunter Silver Astrolabe.
+4. **Nine Classic coats**: Added Chestnut, Pale, Spotted, Stripped, and Woods across all three forms for Classic, matching Modern's nine built-in coats across model switches, wild werewolves, Alpha packs, tribes, and merchants.
+5. **Fixes and balance adjustments**: Scaled werewolf kill XP by 0.7× (effectively ~0.35× the target's max HP—about 3.5 XP for a 10 HP mob and 7 XP for a 20 HP Zombie); unified admin commands under `/howlingwerewolf` (`/hw`); updated network protocol to `48`; tuned silver multipliers, Hunter forging costs, and endgame weapons; expanded summoned Werewolf Merchant trades to 12 slots with faction-aware dialogue; added configurable Alpha Badge passive XP; and resolved cross-platform rendering/persistence bugs plus 21 in-game localization fixes.
 
 ## v1.7.0.1 · Forge rendering hotfix
 
@@ -86,9 +64,10 @@ JEI integration is optional at runtime. Offline builds can pass a local Forge 1.
 
 ## v1.6.3
 
-- The three realm trials unlock at levels 5, 10, and 15. A sky orb summons 4–7 foes per wave at 10, 30, and 60 seconds, with the Timbergray Stalker, Blazefang Ravager, or Silver-Oath Moonwarden Captain in the third wave. Nether and End foes have increased health, and Hunters can reinforce End waves. Companions can join. First clears award +1/+1, +2/+1, and +3/+2 Skill Points and Skill-tree Points; cleared realm trials can be replayed with no extra point rewards.
+- The three realm trials unlock at levels 5, 10, and 15. A sky orb summons 4–7 foes per wave at 10, 30, and 60 seconds, with the Timbergray Stalker, Blazefang Ravager, or Silver-Oath Moonwarden Captain in the third wave. Nether and End foes have increased health, and Hunters can reinforce End waves. Companions can join. First clears award +1/+1, +2/+1, and +3/+2 Skill Points and Talent Points; cleared realm trials can be replayed with no extra point rewards.
 - The K progression screen shows your title, and its interactive guide shows the trial order and altar offerings. Enhanced visuals give the Alpha Trial its own larger sky orb. The Alpha Trial requires level 15 and all three realm clears. Players with a previous Alpha victory keep the Alpha title and can replay the Alpha Trial at level 15.
-- All four Modern models use keyframed transformations. Resource-pack overrides reload with **F3+T**. Set `effects.transformAnimationStyle` to `"classic"` for third-person elastic scaling and instant first-person arm changes. Dynamic first-person transitions animate the growth and retraction of fur and claws.
+- Open **Werewolf Progression → Skins & Animations → Motion & Effects** to choose Cinematic, Dynamic or Classic. Preview all 12 directions, pause, replay, rotate the model or scrub the timeline. Saving local settings leaves your pending skin selection alone.
+- New configurations use Cinematic and automatic third person. Press the perspective key (default F5) to leave early or choose Keep view to disable automatic switching. Existing preferences are preserved.
 - Each realm trial has an advancement. The Last Alpha requires defeating Alpha and reaching werewolf level 20.
 
 ## v1.6.0

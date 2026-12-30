@@ -41,7 +41,7 @@ final class ClientSkillScreenEffects {
     private static double viewFov = 70.0;
     private static Flash transform;
     private static Flash spirit;
-    private static Flash howlFlash;
+    private static Flash howlImpulse;
     private static Flash landing;
     private static Flash trial;
 
@@ -50,7 +50,7 @@ final class ClientSkillScreenEffects {
         double fadeAt(double now) { return fade(age(now), duration); }
     }
 
-    static void reset() { transform = spirit = howlFlash = landing = trial = null; }
+    static void reset() { transform = spirit = howlImpulse = landing = trial = null; }
 
     static void accept(Effect effect, long now, boolean local, Player viewer) {
         if (local && effect instanceof Transform change) {
@@ -62,7 +62,7 @@ final class ClientSkillScreenEffects {
             spirit = new Flash(now, 0x9BD9FF, 0.34, 0.20, 10);
         } else if (local && effect instanceof SeismicHowl howl) {
             boolean beast = howl.form() == WerewolfForm.BEAST;
-            howlFlash = new Flash(now, formLight(howl.form()), beast ? 0.13 : 0.09, beast ? 1.0 : 0.58, 10);
+            howlImpulse = new Flash(now, formLight(howl.form()), 0, beast ? 0.34 : 0.19, 7);
         } else if (local && effect instanceof PounceImpact impact) {
             boolean beast = impact.form() == WerewolfForm.BEAST;
             landing = new Flash(now, formLight(impact.form()), beast ? 0.18 : 0.10, beast ? 1.45 : 0.65, 9);
@@ -96,7 +96,8 @@ final class ClientSkillScreenEffects {
         Minecraft mc = Minecraft.getInstance();
         if (active(mc) && event.getCamera().getEntity() == mc.player && !mc.player.isScoping()) {
             double now = mc.level.getGameTime() + event.getPartialTick();
-            double scale = 0;
+            var shot = ClientFormPresentation.cameraShot(mc.player, (float) event.getPartialTick());
+            double scale = shot == null ? 0 : shot.lens();
             if (mc.options.getCameraType().isFirstPerson()) {
                 double burst = ClientSkillVisuals.burstAge(now);
                 double bite = ClientSkillVisuals.biteAge(now);
@@ -108,7 +109,7 @@ final class ClientSkillScreenEffects {
                 if (crash < 13) scale -= 0.043 * fade(crash, 13);
                 if (ClientPouncePose.inFlight(mc.player)) scale += 0.040 * fadeAtLanding(now);
                 if (spirit != null) scale += 0.039 * spirit.fadeAt(now);
-                if (howlFlash != null) scale -= 0.035 * howlFlash.fadeAt(now);
+                if (howlImpulse != null) scale -= 0.012 * howlImpulse.fadeAt(now);
                 if (landing != null) scale -= 0.038 * landing.fadeAt(now);
             }
             if (transform != null) {
@@ -134,7 +135,7 @@ final class ClientSkillScreenEffects {
         if (!active(mc) || event.getCamera().getEntity() != mc.player) return;
         double now = mc.level.getGameTime() + event.getPartialTick();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
-        double shake = response(transform, now) + response(landing, now) + response(howlFlash, now)
+        double shake = response(transform, now) + response(landing, now) + response(howlImpulse, now)
                 + response(trial, now);
         double lift = transform == null ? 0 : -0.72 * transform.fadeAt(now);
         if (firstPerson) {
@@ -144,8 +145,10 @@ final class ClientSkillScreenEffects {
             double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
             if (burstClimax >= 0 && burstClimax < 8) shake += 0.75 * fade(burstClimax, 8) * Math.sin((burstClimax + 0.20) * 1.75);
         }
+        var shot = ClientFormPresentation.cameraShot(mc.player, (float) event.getPartialTick());
+        float cinematicRoll = shot != null ? shot.roll() : 0.0F;
         event.setPitch(event.getPitch() + (float) (lift + Mth.clamp(shake, -2.5, 2.5)));
-        event.setRoll(event.getRoll() + (float) (Mth.clamp(shake, -2.5, 2.5) * 0.31));
+        event.setRoll(event.getRoll() + cinematicRoll + (float) (Mth.clamp(shake, -2.5, 2.5) * 0.31));
     }
 
     private static double response(Flash flash, double now) {
@@ -202,7 +205,6 @@ final class ClientSkillScreenEffects {
         }
         feedFlash(transform, now);
         feedFlash(spirit, now);
-        feedFlash(howlFlash, now);
         feedFlash(landing, now);
         feedFlash(trial, now);
     }
@@ -247,7 +249,7 @@ final class ClientSkillScreenEffects {
         double burstClimax = burst - com.howlingwerewolf.client.vfx.VfxTuning.MOONBLOOD_SHATTER_TICK;
         if (!surge && !exhausted && !(firstPerson && (crash < 16 || burst < 18 || (burstClimax >= 0 && burstClimax < 14) || bite < 6)) && !wind
                 && scent == null && !visible(transform, now) && !visible(spirit, now)
-                && !visible(howlFlash, now) && !visible(landing, now) && !visible(trial, now)) return;
+                && !visible(landing, now) && !visible(trial, now)) return;
 
         gui.flush();
         var buffers = mc.renderBuffers().bufferSource();
@@ -289,7 +291,6 @@ final class ClientSkillScreenEffects {
         if (wind) windLines(mesh, width, height, now, formLight(ClientFormPresentation.form(mc.player)));
         drawFlash(mesh, width, height, transform, now);
         drawFlash(mesh, width, height, spirit, now);
-        drawFlash(mesh, width, height, howlFlash, now);
         drawFlash(mesh, width, height, landing, now);
         drawFlash(mesh, width, height, trial, now);
         // The 1.20.1 NO_DEPTH_TEST shard leaves depth testing as it was after gui.flush().

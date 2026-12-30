@@ -40,7 +40,7 @@ public final class FeralAttack {
     // Forge 1.20.1 initializes the game registries on first access to Registries.ENTITY_TYPE.
     private static final class Tags {
         static final TagKey<EntityType<?>> PREY = TagKey.create(Registries.ENTITY_TYPE,
-                ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "feral_prey"));
+                new ResourceLocation(HowlingWerewolf.MOD_ID, "feral_prey"));
     }
 
     private static final ThreadLocal<ServerPlayer> AUTO_ATTACK = new ThreadLocal<>();

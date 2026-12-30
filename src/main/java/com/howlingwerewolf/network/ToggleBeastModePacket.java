@@ -12,7 +12,7 @@ public final class ToggleBeastModePacket {
     public static ToggleBeastModePacket decode(FriendlyByteBuf buf) { return new ToggleBeastModePacket(); }
     public static void handle(ToggleBeastModePacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfFormService.toggleBeastMode(sender);
+        if (sender != null && com.howlingwerewolf.ability.SkillUse.canAct(sender) && com.howlingwerewolf.ability.SkillUse.canAct(sender)) WerewolfFormService.toggleBeastMode(sender);
         context.get().setPacketHandled(true);
     }
 }

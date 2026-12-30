@@ -10,7 +10,6 @@ import com.howlingwerewolf.ability.PounceAbility;
 import com.howlingwerewolf.ability.SeismicHowlAbility;
 import com.howlingwerewolf.ability.WolfSpiritAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
-import com.howlingwerewolf.capability.WerewolfData;
 import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.WerewolfAttributeModifiers;
 import com.howlingwerewolf.form.WerewolfFormService;
@@ -40,10 +39,14 @@ public final class WerewolfGameplayEvents {
         });
         if (!(event.player instanceof ServerPlayer player)) return;
         WerewolfApi.get(player).ifPresent(data -> {
+            if (!player.isAlive() || data.isSuspended()) return;
+            if (player.tickCount % 5 == 0) com.howlingwerewolf.network.PerceptionPacket.update(player, data);
+            if (!data.hasWolfBlood()) return;
+            boolean wasTransformed = data.isTransformed();
             WerewolfFormService.processAwakeningAndMoon(player, data);
             MoonbloodSurgeAbility.tick(player, data);
             InstinctService.tick(player, data);
-            WerewolfAttributeModifiers.refresh(player, data);
+            if (wasTransformed || data.isTransformed()) WerewolfAttributeModifiers.refresh(player, data);
             WerewolfFormService.processFormRules(player, data);
             PounceAbility.tick(player, data);
             WerewolfSurvivalRules.processTotemExperience(player, data);
@@ -59,10 +62,15 @@ public final class WerewolfGameplayEvents {
     }
 
     public static void useAbility(ServerPlayer player, WerewolfAbility ability, int targetId) {
-        if (ability == WerewolfAbility.SUMMON_WOLF_SPIRIT) WolfSpiritAbility.cast(player);
-        else if (ability == WerewolfAbility.BLOODY_BITE) BloodyBiteAbility.cast(player, targetId);
-        else if (ability == WerewolfAbility.MOONBLOOD_SURGE) MoonbloodSurgeAbility.cast(player);
-        else if (ability == WerewolfAbility.SEISMIC_HOWL) SeismicHowlAbility.cast(player);
+        if (!com.howlingwerewolf.ability.SkillUse.canAct(player) || targetId < -1
+                || ability != WerewolfAbility.BLOODY_BITE && targetId != -1) return;
+        switch (ability) {
+            case SUMMON_WOLF_SPIRIT -> WolfSpiritAbility.cast(player);
+            case BLOODY_BITE -> BloodyBiteAbility.cast(player, targetId);
+            case MOONBLOOD_SURGE -> MoonbloodSurgeAbility.cast(player);
+            case SEISMIC_HOWL -> SeismicHowlAbility.cast(player);
+            default -> { } // Passives and aimed skills cannot be invoked through this action.
+        }
     }
 
     private WerewolfGameplayEvents() {}

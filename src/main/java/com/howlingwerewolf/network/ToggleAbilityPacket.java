@@ -15,7 +15,7 @@ public record ToggleAbilityPacket(WerewolfAbility ability) {
     public static ToggleAbilityPacket decode(FriendlyByteBuf buf) { return new ToggleAbilityPacket(buf.readEnum(WerewolfAbility.class)); }
     public static void handle(ToggleAbilityPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfApi.get(sender).ifPresent(data -> {
+        if (sender != null && com.howlingwerewolf.ability.SkillUse.canAct(sender) && com.howlingwerewolf.ability.SkillUse.canAct(sender)) WerewolfApi.get(sender).ifPresent(data -> {
             if (data.toggleAbility(packet.ability)) ModNetwork.sync(sender, data);
         });
         context.get().setPacketHandled(true);

@@ -16,7 +16,7 @@ public final class ToggleQuadrupedModePacket {
     public static void handle(ToggleQuadrupedModePacket packet,
                               Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfFormService.toggleQuadrupedMode(sender);
+        if (sender != null && com.howlingwerewolf.ability.SkillUse.canAct(sender) && com.howlingwerewolf.ability.SkillUse.canAct(sender)) WerewolfFormService.toggleQuadrupedMode(sender);
         context.get().setPacketHandled(true);
     }
 }

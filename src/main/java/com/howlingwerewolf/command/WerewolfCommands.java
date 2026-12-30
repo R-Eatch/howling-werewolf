@@ -131,7 +131,7 @@ public final class WerewolfCommands {
     }
 
     private static boolean blocksBloodline(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
-        if (!com.howlingwerewolf.hunter.HunterApi.hasOath(player)) return false;
+        if (com.howlingwerewolf.identity.IdentityTransitions.canGainWolfBlood(player)) return false;
         ctx.getSource().sendFailure(Component.translatable("message.howlingwerewolf.hunter.oath_required_potion"));
         return true;
     }
@@ -282,6 +282,7 @@ public final class WerewolfCommands {
                     "Werewolf " + player.getGameProfile().getName() + ": werewolf=" + data.isWerewolf()
                             + ", infected=" + data.isInfected() + ", form=" + data.getForm().id()
                             + ", alphaDefeated=" + data.hasDefeatedAlpha() + ", level=" + data.getLevel()
+                            + ", storedLevel=" + data.getRawLevel() + ", suspended=" + data.isSuspended()
                             + ", trialStage=" + data.getTrialStage() + ", title=" + data.getTitle()
                             + ", xp=" + data.getExperience() + "/" + WerewolfData.experienceForNextLevel(data.getLevel())
                             + ", skillPoints=" + data.getAvailableSkillPoints() + ", treePoints=" + data.getAvailableTreePoints()
@@ -295,7 +296,7 @@ public final class WerewolfCommands {
 
     private static int editProgression(CommandContext<CommandSourceStack> ctx, ServerPlayer player, boolean grantBloodline,
                                        java.util.function.Consumer<WerewolfData> edit, String result) {
-        if (grantBloodline && blocksBloodline(ctx, player)) return 0;
+        if (blocksBloodline(ctx, player)) return 0;
         return mutate(ctx, player, data -> {
             WerewolfFormService.editProgression(player, data, grantBloodline, edit);
             com.howlingwerewolf.event.WerewolfGuide.checkLastAlpha(player, data);

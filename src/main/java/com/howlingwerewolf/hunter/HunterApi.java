@@ -109,7 +109,7 @@ public final class HunterApi {
     }
 
     public static boolean canParticipate(Player player) {
-        return player != null && player.isAlive() && !player.isSpectator();
+        return com.howlingwerewolf.ability.SkillUse.canAct(player);
     }
 
     /** A frozen oath still prevents infection and conversion by commands. */
@@ -131,7 +131,12 @@ public final class HunterApi {
 
     public static boolean canUseEquipmentTier(Player player, int equipmentTier) {
         if (equipmentTier <= 0) return true;
-        return get(player).map(data -> data.canUseEquipmentTier(equipmentTier)).orElse(false);
+        HunterData data = get(player).orElse(null);
+        if (data == null || data.isSuspended() || equipmentTier > HunterTier.MAX_WEAPON_TIER) return false;
+        if (data.canUseEquipmentTier(equipmentTier)) return true;
+        if (!data.hunterPathEnabled() || Math.min(equipmentTier, HunterTier.MAX_TIER) > data.maxHunterTier()
+                || equipmentTier == HunterTier.MAX_WEAPON_TIER && !data.tier4WeaponsEnabled()) return false;
+        return com.howlingwerewolf.identity.Identity.grantsEquipment(player, equipmentTier);
     }
 
     private HunterApi() {}

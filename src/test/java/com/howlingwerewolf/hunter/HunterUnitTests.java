@@ -100,6 +100,21 @@ public final class HunterUnitTests {
         }
         // Breaking oath via Werewolf Potion must wipe all tier, trial, and reputation progress.
         loaded.clearAllOnOathBreak();
+        HunterData human = new HunterData();
+        human.deserializeNBT(loaded.serializeNBT());
+        HunterData copy = new HunterData();
+        copy.copyFrom(human);
+        if (HunterPersistence.recoverSnapshot(loaded, saved)
+                || HunterPersistence.recoverSnapshot(human, saved)
+                || HunterPersistence.recoverSnapshot(copy, saved)) {
+            throw new AssertionError("A stale mirror must never restore a broken oath, even after load or copy");
+        }
+        HunterData missing = new HunterData();
+        missing.deserializeNBT(new CompoundTag());
+        if (!HunterPersistence.recoverSnapshot(missing, saved) || missing.getRawTierLevel() != 1
+                || missing.getVillageSiegeWins() != 3 || HunterPersistence.recoverSnapshot(missing, saved)) {
+            throw new AssertionError("A missing oath must recover its progression exactly once");
+        }
         if (loaded.isHunter() || loaded.getTierLevel() != 0 || loaded.getClearedTrialsMask() != 0
                 || loaded.getVillageSiegeWins() != 0 || loaded.getReputationLevel() != 0) {
             throw new AssertionError("Oath break must wipe all Hunter progress without retention");

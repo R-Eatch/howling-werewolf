@@ -13,7 +13,7 @@ public final class TransformRequestPacket {
 
     public static void handle(TransformRequestPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) {
+        if (sender != null && com.howlingwerewolf.ability.SkillUse.canAct(sender) && com.howlingwerewolf.ability.SkillUse.canAct(sender)) {
             WerewolfFormService.requestTransform(sender);
         }
         context.get().setPacketHandled(true);

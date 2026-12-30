@@ -1,6 +1,5 @@
 package com.howlingwerewolf.ability;
 
-import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
@@ -42,16 +41,15 @@ public final class BloodyBiteAbility {
 
     public static void cast(ServerPlayer player, int targetId) {
         WerewolfApi.get(player).ifPresent(data -> {
-            if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.BLOODY_BITE)) return;
-            if (InstinctService.rejectSkill(player, data)) return;
+            if (!SkillUse.mayCast(player, data, WerewolfAbility.BLOODY_BITE)) return;
             if (!player.getMainHandItem().isEmpty()) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.bloody_bite_requires_claws")
                         .withStyle(ChatFormatting.GRAY));
                 return;
             }
             long gameTime = player.serverLevel().getGameTime();
-            if (!data.isNoCooldown() && gameTime < data.getBloodyBiteCooldownEnd()) {
-                long seconds = (data.getBloodyBiteCooldownEnd() - gameTime + 19L) / 20L;
+            long seconds = SkillUse.remainingSeconds(data.getBloodyBiteCooldownEnd(), gameTime, data.isNoCooldown());
+            if (seconds > 0) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.bloody_bite_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY));
                 return;

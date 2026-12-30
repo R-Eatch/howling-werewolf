@@ -48,7 +48,7 @@ public final class WerewolfEyeTextures {
 
     private record EyeSpec(int refW, int refH, int[][] rects) {}
 
-    // Pixel-exact iris rectangles measured directly against all 12 Classic & 27 Modern built-in textures.
+    // Pixel-exact iris rectangles measured directly against all 27 Classic & 27 Modern built-in textures.
     private static final EyeSpec CLASSIC_WEREWOLF = new EyeSpec(128, 128, new int[][]{
             {8, 9, 10, 10}, {12, 9, 14, 10}
     });

@@ -5,6 +5,11 @@ import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.hunter.HunterTier;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import com.howlingwerewolf.content.HunterCrossbowItem;
 import org.jetbrains.annotations.Nullable;
 
 /** Classifies the supported Hunter gear items (sword, crossbow, and the four-piece Silverhide armor set). */

@@ -31,7 +31,7 @@ public final class SettlementPositions {
     private static final int HUNTER_EXCLUSION = 48;
     private static final int MAX_TRIBE_RADIUS = 72 + 20;
     private static final ResourceKey<StructureSet> TRIBES = ResourceKey.create(Registries.STRUCTURE_SET,
-            ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
+            new ResourceLocation(HowlingWerewolf.MOD_ID, "werewolf_tribes"));
     private static final String SCHEDULE_PREFIX = HowlingWerewolf.MOD_ID + ":schedule/";
 
     @Nullable

@@ -17,6 +17,7 @@ public final class HWClientConfig {
     private static final ForgeConfigSpec.ConfigValue<String> VISUAL_STYLE;
     private static final ForgeConfigSpec.ConfigValue<String> TRANSFORM_ANIMATION_STYLE;
     private static final ForgeConfigSpec.ConfigValue<String> COMBAT_ANIMATION_STYLE;
+    private static final ForgeConfigSpec.BooleanValue CINEMATIC_TRANSFORMATIONS;
     private static final ForgeConfigSpec.BooleanValue SKILL_SCREEN_EFFECTS;
     private static final ForgeConfigSpec.ConfigValue<String> TRANSFORM_SOUND_STYLE;
     private static final ForgeConfigSpec.BooleanValue MOONFALL_AUDIO;
@@ -45,9 +46,12 @@ public final class HWClientConfig {
         VISUAL_STYLE = builder.comment("Skill and ritual presentation: enhanced or classic. Default is enhanced.")
                 .define("visualStyle", ClientEffectStyle.ENHANCED.id(),
                         value -> value instanceof String name && ClientEffectStyle.isValid(name));
+        CINEMATIC_TRANSFORMATIONS = builder.comment(
+                        "Automatically switch to third person for your selected transformation style. Use the perspective key to leave early.")
+                .define("cinematicTransformations", true);
         TRANSFORM_ANIMATION_STYLE = builder.comment(
-                        "Transformation animation style: dynamic (Modern human entrances, overlay reversal, and rotation flourishes on Beast and Quadruped form switches) or classic (procedural transitions and instant first-person arm changes). Default is dynamic.")
-                .define("transformAnimationStyle", TransformAnimationStyle.DYNAMIC.id(),
+                        "Transformation animation series: cinematic (default, choreographed full-body changes), dynamic (Modern keyframes) or classic (short procedural transitions).")
+                .define("transformAnimationStyle", TransformAnimationStyle.CINEMATIC.id(),
                         value -> value instanceof String name && TransformAnimationStyle.isValid(name));
         SKILL_SCREEN_EFFECTS = builder.comment("In enhanced style, show screen-edge effects, FOV pulses, camera motion and third-person framing. Form eye-height easing is always active.")
                 .define("skillScreenEffects", true);
@@ -80,8 +84,12 @@ public final class HWClientConfig {
     public static ClientEffectStyle visualStyle() {
         return SPEC.isLoaded() ? ClientEffectStyle.byId(VISUAL_STYLE.get()) : ClientEffectStyle.ENHANCED;
     }
+    public static boolean cinematicTransformations() {
+        return !SPEC.isLoaded() || CINEMATIC_TRANSFORMATIONS.get();
+    }
+
     public static TransformAnimationStyle transformAnimationStyle() {
-        return SPEC.isLoaded() ? TransformAnimationStyle.byId(TRANSFORM_ANIMATION_STYLE.get()) : TransformAnimationStyle.DYNAMIC;
+        return SPEC.isLoaded() ? TransformAnimationStyle.byId(TRANSFORM_ANIMATION_STYLE.get()) : TransformAnimationStyle.CINEMATIC;
     }
     public static CombatAnimationStyle combatAnimationStyle() {
         return SPEC.isLoaded() ? CombatAnimationStyle.byId(COMBAT_ANIMATION_STYLE.get()) : CombatAnimationStyle.ENHANCED;
@@ -98,6 +106,38 @@ public final class HWClientConfig {
         if (!SPEC.isLoaded()) return;
         NIGHTFALL.set(value);
         NIGHTFALL.save();
+    }
+
+    /** The fitting room changes only the local spec, independently of the skin request. */
+    public record Presentation(TransformAnimationStyle animation, boolean camera, ClientEffectStyle effects,
+                               boolean screen, CombatAnimationStyle combat, boolean classicSound) {
+        public static Presentation current() {
+            return new Presentation(transformAnimationStyle(), cinematicTransformations(), visualStyle(),
+                    skillScreenEffects(), combatAnimationStyle(), classicTransformSounds());
+        }
+
+        public boolean save() {
+            if (!SPEC.isLoaded()) return false;
+            Presentation previous = current();
+            try {
+                apply();
+                SPEC.save();
+                return true;
+            } catch (RuntimeException error) {
+                previous.apply();
+                HowlingWerewolf.LOGGER.warn("Failed to save presentation preferences", error);
+                return false;
+            }
+        }
+
+        void apply() {
+            TRANSFORM_ANIMATION_STYLE.set(animation.id());
+            CINEMATIC_TRANSFORMATIONS.set(camera);
+            VISUAL_STYLE.set(effects.id());
+            SKILL_SCREEN_EFFECTS.set(screen);
+            COMBAT_ANIMATION_STYLE.set(combat.id());
+            TRANSFORM_SOUND_STYLE.set(classicSound ? "classic" : "moonlit");
+        }
     }
 
     private HWClientConfig() {}

@@ -163,6 +163,15 @@ public final class InstinctState {
         protectedUntil = Math.max(0, protection);
     }
 
+    /** Observer-only visual state: exposes active Feral/Primal Fury timers without private meter or grace data. */
+    public void applyPublicSnapshot(long until, boolean primal) {
+        quarryId = -1;
+        end = Math.max(0L, until);
+        value = end > 0L ? 100.0D : 0.0D;
+        fury = end > 0L && primal;
+        protectedUntil = 0L;
+    }
+
     public void load(CompoundTag tag) {
         applySnapshot(tag.getDouble("Value"), tag.getLong("End"), tag.getLong("ProtectionEnd"), tag.getBoolean("PrimalFury"));
         nextHit = Math.max(0, tag.getLong("NextHit"));

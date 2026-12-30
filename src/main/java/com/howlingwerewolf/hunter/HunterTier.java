@@ -8,7 +8,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterials;
 
 /**
- * Progression tiers for the Silver-Oath Hunter path (Hunter ranks 0..3; Weapons ascend to Tier 4 after
+ * Gear tiers and legacy player lookup for the Silver-Oath Hunter path (Hunter ranks 0..3; Weapons ascend to Tier 4 after
  * conquering the Tempering Anvil Alpha Trial, while Silverhide Armor caps at Tier 3).
  */
 public enum HunterTier {
@@ -114,12 +114,12 @@ public enum HunterTier {
 
     /** Passive damage bonus granted to all hostile mobs while wielding silver weapons (default 0% / +5% / +10% / +15%). */
     public float passiveHostileDamageBonus() {
-        return HunterApi.tierHostileDamageBonus(Math.min(MAX_TIER, level));
+        return HunterRank.byLevel(level).passiveHostileDamageBonus();
     }
 
     /** Werewolf-style innate natural damage reduction (default 0% / 2% / 4% / 6%). */
     public double naturalDamageReduction() {
-        return HunterApi.tierNaturalDamageReduction(Math.min(MAX_TIER, level));
+        return HunterRank.byLevel(level).naturalDamageReduction();
     }
 
     public String translationKey() {
@@ -128,10 +128,7 @@ public enum HunterTier {
 
     /** Returns the player's authoritative Hunter rank title key, crowning Tier 3 Alpha slayers as Grand Inquisitor. */
     public static String playerTitleKey(int tierLevel, boolean alphaDefeated) {
-        if (tierLevel >= MAX_TIER && alphaDefeated) {
-            return "hunter.howlingwerewolf.tier.grand_inquisitor_alpha";
-        }
-        return byLevel(tierLevel).translationKey();
+        return HunterRank.byLevel(tierLevel).titleKey(alphaDefeated);
     }
 
     public boolean hasNext() {

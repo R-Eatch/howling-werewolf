@@ -14,7 +14,7 @@ public record ResetProgressionPacket() {
 
     public static void handle(ResetProgressionPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender != null) WerewolfApi.get(sender).ifPresent(data -> WerewolfFormService.resetProgression(sender, data));
+        if (sender != null && com.howlingwerewolf.ability.SkillUse.canAct(sender) && com.howlingwerewolf.ability.SkillUse.canAct(sender)) WerewolfApi.get(sender).ifPresent(data -> WerewolfFormService.resetProgression(sender, data));
         context.get().setPacketHandled(true);
     }
 }
