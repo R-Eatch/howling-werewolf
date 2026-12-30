@@ -2,7 +2,7 @@
 
 [English](CONFIG.md) · [返回 README](../README-zh.md)
 
-本页适用于月厄狼人 1.8.5（Minecraft 1.21.1 / NeoForge）。
+本页适用于月厄狼人 1.8.6（Minecraft 1.21.1 / NeoForge）。
 
 ## 文件位置
 

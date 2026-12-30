@@ -59,7 +59,20 @@ public final class WerewolfDamageEvents {
         return container != null && Boolean.TRUE.equals(CANCELED_BY_BEAST_IMMUNITY.get(container));
     }
 
+    public static boolean isMaxBeastImmune(WerewolfData data) {
+        return data.isWerewolf() && data.isTransformed() && data.isBeastMode()
+                && data.getLevel() >= WerewolfData.getMaxLevel()
+                && data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) >= WerewolfTreeSkill.DEFENSE.maxRank();
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void handleIncomingDamage(LivingIncomingDamageEvent event) {
+        beastVoidMeleeDamage(event);
+        if (event.isCanceled()) return;
+        formMeleeDamage(event);
+        livingHurt(event);
+    }
+
     public static void beastVoidMeleeDamage(LivingIncomingDamageEvent event) {
         DamageSource original = event.getSource();
         LivingEntity target = event.getEntity();
@@ -121,7 +134,6 @@ public final class WerewolfDamageEvents {
         return beast != null && beast.converted() == source;
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void formMeleeDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         LivingEntity target = event.getEntity();
@@ -141,7 +153,6 @@ public final class WerewolfDamageEvents {
         });
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void livingHurt(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
         WerewolfApi.get(victim).ifPresent(data -> {
@@ -159,8 +170,7 @@ public final class WerewolfDamageEvents {
             }
             if (!data.isWerewolf() || !data.isTransformed()) return;
             DamageSource source = event.getSource();
-            boolean killImmune = source.is(DamageTypes.GENERIC_KILL)
-                    && data.isBeastMode() && data.getLevel() >= WerewolfData.getMaxLevel();
+            boolean killImmune = source.is(DamageTypes.GENERIC_KILL) && isMaxBeastImmune(data);
             boolean fallImmune = source.is(DamageTypes.FALL)
                     && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) >= 2;
             boolean natImmune = naturalReduction(victim, data, source) >= 1.0D;
@@ -205,13 +215,18 @@ public final class WerewolfDamageEvents {
 
     private static double naturalReduction(ServerPlayer victim, WerewolfData data, DamageSource source) {
         if (source.is(DamageTypes.GENERIC_KILL)) return 0.0D;
-        double rawReduction = data.getLevel() * 0.02D + data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) * 0.08D;
-        int armorPieces = data.getForm() == WerewolfForm.WEREWOLF && data.hasAbility(WerewolfAbility.ARMORED_INSTINCT)
-                ? WerewolfAttributeModifiers.countArmorBearingPieces(victim) : 0;
-        double armorSuppression = Math.max(0.0D, 1.0D - armorPieces * 0.25D);
-        double cap = data.isBeastMode() ? 1.0D : 0.90D;
-        double formMultiplier = data.isBeastMode() ? BEAST_DEFENSE_MULTIPLIER : 1.0D;
-        double reduction = Math.min(cap, rawReduction * armorSuppression * formMultiplier);
+        double reduction;
+        if (isMaxBeastImmune(data)) {
+            reduction = 1.0D;
+        } else {
+            double rawReduction = data.getLevel() * 0.02D + data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) * 0.08D;
+            int armorPieces = data.getForm() == WerewolfForm.WEREWOLF && data.hasAbility(WerewolfAbility.ARMORED_INSTINCT)
+                    ? WerewolfAttributeModifiers.countArmorBearingPieces(victim) : 0;
+            double armorSuppression = Math.max(0.0D, 1.0D - armorPieces * 0.25D);
+            double cap = data.isBeastMode() ? 0.99D : 0.90D;
+            double formMultiplier = data.isBeastMode() ? BEAST_DEFENSE_MULTIPLIER : 1.0D;
+            reduction = Math.min(cap, rawReduction * armorSuppression * formMultiplier);
+        }
         return source.is(DamageTypes.FELL_OUT_OF_WORLD) ? reduction * 0.5D : reduction;
     }
 
@@ -235,7 +250,9 @@ public final class WerewolfDamageEvents {
                 }
             }
             if (nativeWolf) {
-                if (!source.is(DamageTypes.GENERIC_KILL)) {
+                if (source.is(DamageTypes.GENERIC_KILL)) {
+                    if (isMaxBeastImmune(data)) damage = 0.0F;
+                } else {
                     double reduction = naturalReduction(player, data, source);
                     if (reduction < 1.0D) {
                         reduction = com.howlingwerewolf.hunter.ability.HunterAbilityService

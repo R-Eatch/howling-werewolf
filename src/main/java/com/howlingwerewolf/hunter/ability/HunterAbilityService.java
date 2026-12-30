@@ -185,6 +185,7 @@ public final class HunterAbilityService {
         }
 
         MoonJudgmentAbility.tick();
+        HawkeyeAbility.clear();
         SilverSnareAbility.tick(event);
     }
 

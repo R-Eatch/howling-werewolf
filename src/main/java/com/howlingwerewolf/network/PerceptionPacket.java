@@ -16,18 +16,19 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
-/** Short lived, observer-specific results. Never grants damage or AI targeting permission. */
-public record PerceptionPacket(long expires, int[] wolves, int[] hunters, int[] aggressors) implements CustomPacketPayload {
+/** Short lived, observer-specific results using a relative TTL so client/server clock skew never flickers. */
+public record PerceptionPacket(int ttlTicks, int[] wolves, int[] hunters, int[] aggressors) implements CustomPacketPayload {
+    public static final int DEFAULT_TTL_TICKS = 15;
     public static final Type<PerceptionPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, "perception"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PerceptionPacket> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
-                buf.writeVarLong(p.expires);
+                buf.writeVarInt(p.ttlTicks);
                 buf.writeVarIntArray(p.wolves);
                 buf.writeVarIntArray(p.hunters);
                 buf.writeVarIntArray(p.aggressors);
             },
-            buf -> new PerceptionPacket(buf.readVarLong(), buf.readVarIntArray(), buf.readVarIntArray(), buf.readVarIntArray()));
+            buf -> new PerceptionPacket(buf.readVarInt(), buf.readVarIntArray(), buf.readVarIntArray(), buf.readVarIntArray()));
 
     @Override public Type<PerceptionPacket> type() { return TYPE; }
 
@@ -61,7 +62,7 @@ public record PerceptionPacket(long expires, int[] wolves, int[] hunters, int[] 
                 aggressive.add(mob.getId());
             }
         }
-        PacketDistributor.sendToPlayer(viewer, new PerceptionPacket(now + 10, wolves.toIntArray(),
+        PacketDistributor.sendToPlayer(viewer, new PerceptionPacket(DEFAULT_TTL_TICKS, wolves.toIntArray(),
                 hunters.toIntArray(), aggressive.toIntArray()));
     }
 }

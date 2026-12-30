@@ -2,7 +2,7 @@
 
 [简体中文](ADMIN_COMMANDS-zh.md)
 
-This guide applies to Howling Werewolf `1.8.5` for Minecraft 1.21.1 / NeoForge 21.1.248. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 48). Commands that change a player’s form also trigger the corresponding client animation.
+This guide applies to Howling Werewolf `1.8.6` for Minecraft 1.21.1 / NeoForge 21.1.248. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 48). Commands that change a player’s form also trigger the corresponding client animation.
 
 HW pauses both native progressions if their coexistence is unconfirmed. Back up the save before resolving the conflict. An admin can use `/hw hunter leave <target>` to discard Hunter progress or `/hw werewolf cure <target>` to discard Werewolf progress.
 

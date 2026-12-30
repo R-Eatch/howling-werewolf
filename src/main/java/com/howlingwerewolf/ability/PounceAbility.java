@@ -1,7 +1,8 @@
 package com.howlingwerewolf.ability;
 
-import com.howlingwerewolf.capability.ModAttachments;
 import com.howlingwerewolf.identity.SkillEffects;
+import java.util.Map;
+import java.util.WeakHashMap;
 import com.howlingwerewolf.form.InstinctRules;
 import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.FullMoonService;
@@ -41,16 +42,23 @@ public final class PounceAbility {
     public record Flight(ServerLevel level, WerewolfForm form, Vec3 target, long startedAt,
                          boolean launched, boolean airborne, double startY) {}
 
+    /** Transient live-entity flight state; never serialized, copied on death, or tied to a loader attachment. */
+    private static final Map<ServerPlayer, Flight> ACTIVE_FLIGHTS = new WeakHashMap<>();
+
     private static Flight flight(ServerPlayer player) {
-        return player.hasData(ModAttachments.FLIGHT) ? player.getData(ModAttachments.FLIGHT).orElse(null) : null;
+        return ACTIVE_FLIGHTS.get(player);
     }
 
     private static void setFlight(ServerPlayer player, Flight flight) {
-        player.setData(ModAttachments.FLIGHT, java.util.Optional.of(flight));
+        ACTIVE_FLIGHTS.put(player, flight);
     }
 
     public static void cancel(ServerPlayer player) {
-        if (player.removeData(ModAttachments.FLIGHT) != null) ModNetwork.showPounce(player, Motion.CLEAR);
+        if (ACTIVE_FLIGHTS.remove(player) != null) ModNetwork.showPounce(player, Motion.CLEAR);
+    }
+
+    public static void clearTransientTracking(ServerPlayer player) {
+        ACTIVE_FLIGHTS.remove(player);
     }
 
     public static void start(ServerPlayer player, Vec3 target) {
@@ -150,7 +158,7 @@ public final class PounceAbility {
     }
 
     private static void end(ServerPlayer player, WerewolfData data, Motion motion) {
-        player.removeData(ModAttachments.FLIGHT);
+        ACTIVE_FLIGHTS.remove(player);
         if (motion == Motion.LAND) player.setDeltaMovement(Vec3.ZERO);
         ModNetwork.showPounce(player, motion);
     }

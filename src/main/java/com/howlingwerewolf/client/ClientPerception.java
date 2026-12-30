@@ -30,7 +30,9 @@ public final class ClientPerception {
 
     public static void accept(PerceptionPacket packet) {
         clear();
-        expires = packet.expires();
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        expires = level.getGameTime() + Math.max(0, packet.ttlTicks());
         for (int id : packet.wolves()) WOLVES.add(id);
         for (int id : packet.hunters()) HUNTERS.add(id);
         for (int id : packet.aggressors()) AGGRESSORS.add(id);

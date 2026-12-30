@@ -88,6 +88,7 @@ final class WerewolfUnitTests {
         seismicHowl();
         com.howlingwerewolf.hunter.HunterUnitTests.run();
         com.howlingwerewolf.PresentationConfigTests.run();
+        com.howlingwerewolf.RefactorArchitectureTests.run();
         com.howlingwerewolf.PresentationConfigTests.fittingRoom();
         com.howlingwerewolf.PresentationConfigTests.badgeExperience();
         com.howlingwerewolf.PresentationConfigTests.cues();

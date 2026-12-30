@@ -420,6 +420,10 @@ public final class WerewolfFormService {
         });
     }
 
+    public static void clearTransientTracking(ServerPlayer player) {
+        if (player != null) AUTOMATIC_NIGHT_VISION.remove(player.getUUID());
+    }
+
     static void clearAutomaticNightVision(ServerPlayer player) {
         if (!AUTOMATIC_NIGHT_VISION.remove(player.getUUID())) return;
         MobEffectInstance effect = player.getEffect(MobEffects.NIGHT_VISION);

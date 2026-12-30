@@ -43,6 +43,15 @@ public record InstinctSyncPacket(int playerId, double value, long end, long prot
         }
     }
 
+    /** Sends active Feral/Primal Fury visual state to a newly tracking observer without leaking private instinct values. */
+    public static void sendPublicTo(ServerPlayer observer, ServerPlayer target, InstinctState state) {
+        long now = target.level().getGameTime();
+        var stage = state.stageAt(now);
+        if (!stage.timed()) return;
+        PacketDistributor.sendToPlayer(observer, new InstinctSyncPacket(
+                target.getId(), 0, state.end(), 0, stage == InstinctState.Stage.PRIMAL_FURY, false));
+    }
+
     public static void handle(InstinctSyncPacket packet, IPayloadContext context) {
         ClientPacketHandlers.applyInstinct(packet);
     }

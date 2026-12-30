@@ -46,10 +46,13 @@ public final class ClientPacketHandlers {
     public static void applyInstinct(InstinctSyncPacket packet) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
-        Entity entity = packet.playerId() == mc.player.getId() ? mc.player : mc.level.getEntity(packet.playerId());
+        boolean self = packet.playerId() == mc.player.getId();
+        Entity entity = self ? mc.player : mc.level.getEntity(packet.playerId());
         if (!(entity instanceof Player player)) return;
-        WerewolfApi.get(player).ifPresent(data -> data.instinct().applySnapshot(
-                packet.value(), packet.end(), packet.protection(), packet.fury()));
+        WerewolfApi.get(player).ifPresent(data -> {
+            if (self) data.instinct().applySnapshot(packet.value(), packet.end(), packet.protection(), packet.fury());
+            else data.instinct().applyPublicSnapshot(packet.end(), packet.fury());
+        });
         if (packet.howl() && HWClientConfig.instinctAudio()) {
             mc.level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(),
                     ModSounds.FERAL_HOWL.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);

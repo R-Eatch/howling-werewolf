@@ -357,6 +357,7 @@ public final class AlphaTrialManager {
         if (reason == FailureReason.SPAWN_REJECTED) {
             Block.popResource(level, altar.getBlockPos().above(), new ItemStack(ModItems.MOONBANE_PEARL.get(), 4));
         }
+        // Identity loss (e.g. curing mid-trial) forfeits the consolation badge to prevent cure-farming.
         if (reason != FailureReason.IDENTITY_LOST) {
             Block.popResource(level, altar.getBlockPos().above(), new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()));
         }

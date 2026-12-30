@@ -299,13 +299,43 @@ public final class HunterCombatEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void captureCanceledBeastVoidStrike(LivingIncomingDamageEvent event) {
         if (!event.isCanceled()) return;
-        Float voidSlice = PENDING_SOURCE_VOID.remove(event.getSource());
-        if (voidSlice == null || voidSlice <= 0.05F) return;
+        DamageSource source = event.getSource();
+        Float voidSlice = PENDING_SOURCE_VOID.remove(source);
         if (!WerewolfDamageEvents.wasCanceledByBeastImmunity(event.getContainer())) return;
-        if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)) return;
+        if (!(source.getEntity() instanceof ServerPlayer attacker)) return;
         if (!(event.getEntity() instanceof ServerPlayer beastVictim) || !beastVictim.isAlive() || beastVictim == attacker) return;
         if (beastVictim.invulnerableTime > 10) return;
-        recordVoidStrikeTick(attacker.getUUID(), beastVictim.getUUID(), attacker.getServer().getTickCount());
+        long now = attacker.getServer().getTickCount();
+        if (voidSlice == null) {
+            if (HunterAbilityService.isApplyingJudgmentBurst() || isApplyingEclipseVoid()) return;
+            if (!HWConfig.isHunterPathEnabled() || !isTier4VoidDamageEnabled()) return;
+            if (!source.is(DamageTypes.PLAYER_ATTACK) || HunterCrossbowItem.firedArrow(source)) return;
+            ItemStack weapon = attacker.getMainHandItem();
+            if (HunterGearKind.of(weapon) != HunterGearKind.SWORD) return;
+            HunterGearData gear = HunterForgeRules.getData(weapon);
+            if (gear.tier() < HunterTier.MAX_WEAPON_TIER) return;
+            if (!HunterApi.canUseEquipmentTier(attacker, gear.tier())) return;
+            Long last = LAST_VOID_STRIKE_TICK.getOrDefault(attacker.getUUID(), Map.of()).get(beastVictim.getUUID());
+            if (last != null && now >= last && now - last < 10L) return;
+            float dmg = event.getAmount();
+            if (dmg <= 0.05F) return;
+            float totalWolfMult = Math.max(1.0F, (gear.hunterTier().swordWerewolfMultiplier()
+                    + (float) gear.stat(HunterAffix.SWORD_WEREWOLF_DMG))
+                    * (HWConfig.silverWeaponWerewolfMultiplier() / 1.3F));
+            dmg *= totalWolfMult;
+            double critChance = gear.stat(HunterAffix.SWORD_CRIT);
+            if (critChance > 0.0D && attacker.getRandom().nextDouble() < critChance) {
+                dmg *= (1.15F + (float) (gear.rank(HunterAffix.SWORD_CRIT) * 0.05D));
+                spawnSilverCrit(attacker.serverLevel(), beastVictim);
+            }
+            HunterData hunter = HunterApi.get(attacker).orElse(null);
+            if (hunter != null && hunter.isHunter()) {
+                dmg *= (1.0F + hunter.rank().passiveHostileDamageBonus());
+            }
+            voidSlice = dmg * TIER4_VOID_RATIO_WEREWOLF;
+        }
+        if (voidSlice <= 0.05F) return;
+        recordVoidStrikeTick(attacker.getUUID(), beastVictim.getUUID(), now);
         PENDING_VOID_STRIKES.add(new PendingVoidStrike(
                 beastVictim.serverLevel(), attacker.getUUID(), beastVictim.getUUID(), voidSlice, true));
     }

@@ -45,6 +45,7 @@ public final class WerewolfCapabilityEvents {
 
         if (event.isWasDeath()) {
             if (original instanceof ServerPlayer player) {
+                com.howlingwerewolf.ability.PounceAbility.clearTransientTracking(player);
                 ClawCombatEvents.clearTransientTracking(player);
                 com.howlingwerewolf.trial.AlphaTrialManager.cancelForDeath(player);
             }
@@ -88,6 +89,8 @@ public final class WerewolfCapabilityEvents {
                 WolfSpiritAbility.removeSpiritWolves(player, data);
                 WerewolfPersistence.save(player, data);
             });
+            WerewolfFormService.clearTransientTracking(player);
+            com.howlingwerewolf.ability.PounceAbility.clearTransientTracking(player);
             WerewolfSurvivalRules.clearTransientTracking(player);
             ClawCombatEvents.clearTransientTracking(player);
         }
@@ -96,8 +99,10 @@ public final class WerewolfCapabilityEvents {
     @SubscribeEvent
     public static void startTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof ServerPlayer target) {
-            WerewolfApi.get(target).ifPresent(data -> PacketDistributor.sendToPlayer(observer,
-                    ModNetwork.publicPacket(target.getId(), data)));
+            WerewolfApi.get(target).ifPresent(data -> {
+                PacketDistributor.sendToPlayer(observer, ModNetwork.publicPacket(target.getId(), data));
+                com.howlingwerewolf.network.InstinctSyncPacket.sendPublicTo(observer, target, data.instinct());
+            });
         }
     }
 

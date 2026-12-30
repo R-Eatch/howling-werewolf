@@ -41,6 +41,10 @@ public final class HunterNetwork {
     }
 
     public static SyncHunterDataPacket createSyncPacket(int entityId, HunterData data) {
+        return createSyncPacket(entityId, data, currentTuning());
+    }
+
+    private static SyncHunterDataPacket createSyncPacket(int entityId, HunterData data, CompoundTag currentTuning) {
         CompoundTag tag = data.serializeNBT();
         if (data.isSuspended()) tag.putBoolean("NetworkConflict", true);
         tag.putBoolean("NetworkHunterEnabled", data.hunterPathEnabled());
@@ -52,14 +56,22 @@ public final class HunterNetwork {
         tag.putBoolean("NetworkTier4VoidEnabled", data.tier4SwordVoidEnabled());
         tag.putBoolean("NetworkTier4BlockEnabled", data.tier4SwordBlockEnabled());
         tag.putInt("NetworkMaxTier", data.maxHunterTier());
-        if (tuning == null) tuning = buildTuningTag();
-        tag.put("NetworkTuning", tuning);
+        tag.put("NetworkTuning", currentTuning.copy());
         return new SyncHunterDataPacket(entityId, tag);
     }
 
     private static final java.util.Map<ServerPlayer, CompoundTag> SENT_TUNING = new java.util.WeakHashMap<>();
-    private static CompoundTag tuning;
+    private static volatile CompoundTag tuning;
     public static void invalidateTuning() { tuning = null; }
+
+    private static CompoundTag currentTuning() {
+        CompoundTag current = tuning;
+        if (current == null) {
+            current = buildTuningTag();
+            tuning = current;
+        }
+        return current;
+    }
 
     private static CompoundTag buildTuningTag() {
         CompoundTag t = new CompoundTag();
@@ -105,9 +117,10 @@ public final class HunterNetwork {
     }
 
     public static void sync(ServerPlayer player, HunterData data) {
-        var personal = createSyncPacket(player.getId(), data);
+        CompoundTag current = currentTuning();
+        var personal = createSyncPacket(player.getId(), data, current);
         // Login, respawn, rule reload and explicit requests carry the complete tuning.
-        if (SENT_TUNING.put(player, tuning) == tuning) personal.data().remove("NetworkTuning");
+        if (SENT_TUNING.put(player, current) == current) personal.data().remove("NetworkTuning");
         PacketDistributor.sendToPlayer(player, personal);
         var view = publicPacket(player.getId(), data);
         long end = view.data().getLong("Aura");

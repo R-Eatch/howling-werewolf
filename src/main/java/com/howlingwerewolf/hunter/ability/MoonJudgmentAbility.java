@@ -167,7 +167,6 @@ final class MoonJudgmentAbility {
                 }
             }
         }
-        HawkeyeAbility.clear();
 
         // 2. Expire and render visible orbiting Silver Etch marks (10s lifetime, shared across Hunters).
         if (!SILVER_ETCH_STACKS.isEmpty()) {
