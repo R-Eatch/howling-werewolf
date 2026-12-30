@@ -35,9 +35,19 @@ public record InstinctSyncPacket(int playerId, double value, long end, long prot
                 state.protectionEndAt(now), stage == InstinctState.Stage.PRIMAL_FURY, howl);
         ModNetwork.sendToPlayer(player, packet);
         if (howl || updateObservers) {
+            var visible = new InstinctSyncPacket(player.getId(), 0, packet.end(), 0, packet.fury(), howl);
             for (var observer : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player)) {
-                ModNetwork.sendToPlayer(observer, packet);
+                ModNetwork.sendToPlayer(observer, visible);
             }
         }
+    }
+
+    /** Sends active Feral/Primal Fury visual state to a newly tracking observer without leaking private instinct values. */
+    public static void sendPublicTo(ServerPlayer observer, ServerPlayer target, InstinctState state) {
+        long now = target.level().getGameTime();
+        var stage = state.stageAt(now);
+        if (!stage.timed()) return;
+        ModNetwork.sendToPlayer(observer, new InstinctSyncPacket(
+                target.getId(), 0, state.end(), 0, stage == InstinctState.Stage.PRIMAL_FURY, false));
     }
 }

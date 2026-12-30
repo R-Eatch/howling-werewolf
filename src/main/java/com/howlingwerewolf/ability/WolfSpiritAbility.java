@@ -1,6 +1,5 @@
 package com.howlingwerewolf.ability;
 
-import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.form.FullMoonService;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -31,12 +30,11 @@ public final class WolfSpiritAbility {
 
     public static void cast(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
-            if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.SUMMON_WOLF_SPIRIT)) return;
-            if (InstinctService.rejectSkill(player, data)) return;
+            if (!SkillUse.mayCast(player, data, WerewolfAbility.SUMMON_WOLF_SPIRIT)) return;
             MinecraftServer server = player.level().getServer();
             long gameTime = server.overworld().getGameTime();
-            if (!data.isNoCooldown() && gameTime < data.getWolfSpiritCooldownEnd()) {
-                long seconds = (data.getWolfSpiritCooldownEnd() - gameTime + 19L) / 20L;
+            long seconds = SkillUse.remainingSeconds(data.getWolfSpiritCooldownEnd(), gameTime, data.isNoCooldown());
+            if (seconds > 0) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.spirit_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY));
                 return;

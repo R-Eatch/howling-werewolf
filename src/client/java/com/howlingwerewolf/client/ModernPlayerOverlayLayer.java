@@ -37,6 +37,16 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
         if (parts == null) return;
         var model = getParentModel();
         var frame = FormTransitionRender.frame(player);
+        if (frame != null && frame.plan().cinematic() != null) {
+            parts.resetPose();
+            var out = coatBuffer(player, buffers);
+            int lightOverlay = LivingEntityRenderer.getOverlayCoords(player, 0);
+            grow(model.head, parts.head(), pose, out, light, lightOverlay, head);
+            grow(model.body, parts.tail(), pose, out, light, lightOverlay, tail);
+            grow(model.rightArm, parts.rightArm(), pose, out, light, lightOverlay, right);
+            grow(model.leftArm, parts.leftArm(), pose, out, light, lightOverlay, left);
+            return;
+        }
         boolean translucent = isPartial(head) || isPartial(tail) || isPartial(right) || isPartial(left);
         VertexConsumer coat = translucent ? buffers.getBuffer(RenderType.entityTranslucent(WerewolfSkinCatalog.texture(
                 WerewolfSkinRenderContext.getSkinId(player), WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF)))
@@ -85,6 +95,19 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AbstractClientPl
     }
 
     private static boolean isPartial(float opacity) { return opacity > 0 && opacity < 1; }
+
+    private static void grow(ModelPart parent, ModelPart part, PoseStack pose, VertexConsumer buffer,
+                             int light, int overlay, float amount) {
+        if (amount <= 0.001F) return;
+        pose.pushPose();
+        try {
+            parent.translateAndRotate(pose);
+            pose.scale(amount, amount, amount);
+            BlockbenchModel.render(part, pose, buffer, light, overlay, -1);
+        } finally {
+            pose.popPose();
+        }
+    }
 
     private static void draw(ModelPart parent, ModelPart part, PoseStack pose, VertexConsumer coat,
                              int light, int overlay, float opacity) {

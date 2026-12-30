@@ -18,6 +18,7 @@
     "NaturalSpawnerMixin",
     "EnchantmentHelperMixin",
     "MobMixin",
+    "SkillEffectMixin",
     "LocateWatchtowerMixin",
     "TrialMobSunlightMixin",
     "TrialMobDimensionMixin",

@@ -2,7 +2,7 @@
 package com.howlingwerewolf.client.animation;
 
 public enum TransformAnimationStyle {
-    DYNAMIC("dynamic"), CLASSIC("classic");
+    DYNAMIC("dynamic"), CLASSIC("classic"), CINEMATIC("cinematic");
 
     private final String id;
 
@@ -11,10 +11,11 @@ public enum TransformAnimationStyle {
     public String id() { return id; }
 
     public static boolean isValid(String name) {
-        return DYNAMIC.id.equals(name) || CLASSIC.id.equals(name);
+        return DYNAMIC.id.equals(name) || CLASSIC.id.equals(name) || CINEMATIC.id.equals(name);
     }
 
     public static TransformAnimationStyle byId(String name) {
-        return CLASSIC.id.equals(name) ? CLASSIC : DYNAMIC;
+        if (CLASSIC.id.equals(name)) return CLASSIC;
+        return DYNAMIC.id.equals(name) ? DYNAMIC : CINEMATIC;
     }
 }

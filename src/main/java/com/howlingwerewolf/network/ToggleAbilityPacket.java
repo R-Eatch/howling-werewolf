@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.ability.SkillUse;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -25,8 +26,10 @@ public record ToggleAbilityPacket(WerewolfAbility ability) implements CustomPack
     }
 
     public static void handle(ToggleAbilityPacket packet, ServerPlayNetworking.Context context) {
-        ServerPlayer sender = context.player(); WerewolfApi.get(sender).ifPresent(data -> {
-            if (data.toggleAbility(packet.ability())) ModNetwork.sync(sender, data);
+        ServerPlayer sender = context.player();
+        if (!SkillUse.canAct(sender)) return;
+        WerewolfApi.get(sender).ifPresent(data -> {
+            if (data.isWerewolf() && data.toggleAbility(packet.ability())) ModNetwork.sync(sender, data);
         });
     }
 }

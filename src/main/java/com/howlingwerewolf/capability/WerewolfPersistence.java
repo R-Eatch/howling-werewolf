@@ -57,13 +57,11 @@ public final class WerewolfPersistence {
     }
 
     /**
-     * Recover only when the freshly attached data is still at its default state.
+     * Only a missing, untouched identity may use the old mirror. An explicitly saved human
+     * (including a cure) wins over a stale wolf, even if every other field is at its default.
      */
     public static boolean recoverIfFresh(Player player, WerewolfData data) {
-        if (!data.isDefaultState()) {
-            save(player, data);
-            return false;
-        }
+        if (data.hasStoredIdentity() || !data.isDefaultState()) return false;
         CompoundTag snapshot = readSnapshot(player);
         if (snapshot == null) return false;
         WerewolfData persisted = new WerewolfData();

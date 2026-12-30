@@ -1,6 +1,6 @@
 package com.howlingwerewolf.ability;
 
-import com.howlingwerewolf.form.InstinctService;
+import com.howlingwerewolf.identity.SkillEffects;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfTreeSkill;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -37,11 +37,10 @@ public final class MoonbloodSurgeAbility {
 
     public static void cast(ServerPlayer player) {
         WerewolfApi.get(player).ifPresent(data -> {
-            if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.MOONBLOOD_SURGE)) return;
-            if (InstinctService.rejectSkill(player, data)) return;
+            if (!SkillUse.mayCast(player, data, WerewolfAbility.MOONBLOOD_SURGE)) return;
             long gameTime = player.serverLevel().getGameTime();
-            if (!data.isNoCooldown() && gameTime < data.getMoonbloodSurgeCooldownEnd()) {
-                long seconds = (data.getMoonbloodSurgeCooldownEnd() - gameTime + 19L) / 20L;
+            long seconds = SkillUse.remainingSeconds(data.getMoonbloodSurgeCooldownEnd(), gameTime, data.isNoCooldown());
+            if (seconds > 0) {
                 player.sendSystemMessage(Component.translatable(
                                 "message.howlingwerewolf.moonblood_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY));
@@ -99,7 +98,7 @@ public final class MoonbloodSurgeAbility {
     }
 
     private static void addRemainingEffect(LivingEntity target, net.minecraft.core.Holder<MobEffect> effect, int duration, int amplifier) {
-        if (duration > 0) target.addEffect(new MobEffectInstance(effect, duration, amplifier));
+        if (duration > 0) SkillEffects.add(target, SkillEffects.Path.WOLF, new MobEffectInstance(effect, duration, amplifier));
     }
 
     /** The crash after a surge; the caster's Resistance rank still clears the penalties it resists. */

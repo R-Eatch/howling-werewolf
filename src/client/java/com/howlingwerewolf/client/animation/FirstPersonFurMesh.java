@@ -47,6 +47,9 @@ final class FirstPersonFurMesh {
     private final ModelPart[] tufts = new ModelPart[TUFT_COUNT];
     private final ModelPart[] claws = new ModelPart[CLAW_COUNT];
 
+    // Cover the outer sleeve, which extends a quarter pixel beyond the player's hand.
+    private static float bandLength(int index) { return index == BAND_COUNT - 1 ? 4.32F : 4; }
+
     private FirstPersonFurMesh(Shape shape) {
         Atlas atlas = Atlas.forShape(shape);
         var mesh = new MeshDefinition();
@@ -57,7 +60,7 @@ final class FirstPersonFurMesh {
         for (int index = 0; index < BAND_COUNT; index++) {
             float inflation = 0.35F + 0.15F * index;
             root.addOrReplaceChild("band" + index, CubeListBuilder.create().texOffs(atlas.coatU(), atlas.coatV() + 3 * index)
-                            .addBox(-width / 2, 0, -2, width, 4, 4, new CubeDeformation(inflation, 0, inflation)),
+                            .addBox(-width / 2, 0, -2, width, bandLength(index), 4, new CubeDeformation(inflation, 0, inflation)),
                     PartPose.offset(center, -2 + 4 * index, 0));
         }
         for (int index = 0; index < TUFT_COUNT; index++) {
@@ -95,12 +98,23 @@ final class FirstPersonFurMesh {
         float fur = frame.furHandoff();
         for (int i = 0; i < mesh.bands.length; i++) {
             float growth = frame.band(i);
-            float volume = Mth.lerp(growth, 0.86F, 1) + 0.04F * frame.bandBounce(i);
-            drawPart(mesh.bands[i], pose, coat, light, volume * fur, growth * fur, volume * fur, 0);
+            if (growth <= 0) continue;
+            float volume = (frame.followsCoat() ? 1 : Mth.lerp(growth, 0.86F, 1)) + 0.04F * frame.bandBounce(i);
+            // Keep the distal end fixed while the covered part extends toward the shoulder.
+            pose.pushPose();
+            try {
+                if (frame.followsCoat()) pose.translate(0, (1 - growth) * bandLength(i) / 16, 0);
+                drawPart(mesh.bands[i], pose, coat, light, volume * fur, growth * fur, volume * fur, 0);
+            } finally {
+                pose.popPose();
+            }
         }
         for (int i = 0; i < mesh.tufts.length; i++) {
             int band = i * BAND_COUNT / TUFT_COUNT;
-            float volume = (frame.band(band) + 0.15F * frame.bandBounce(band)) * fur;
+            float along = (1.85F + 1.58F * i) / 12;
+            float bristle = frame.followsCoat() ? FirstPersonTransformAnimator.smooth(1 - along, 1.12F - along, frame.coat())
+                    : frame.band(band) + 0.15F * frame.bandBounce(band);
+            float volume = bristle * fur;
             drawPart(mesh.tufts[i], pose, coat, light, volume, volume, volume, 0);
         }
         float length = frame.clawLength();
@@ -116,6 +130,7 @@ final class FirstPersonFurMesh {
         part.yScale = y;
         part.zScale = z;
         part.xRot += pitch;
-        if (FirstPersonTransformAnimator.validScale(part)) part.render(pose, coat, light, OverlayTexture.NO_OVERLAY);
+        if (FirstPersonTransformAnimator.validScale(part)) part.render(pose, coat, light,
+                OverlayTexture.NO_OVERLAY);
     }
 }

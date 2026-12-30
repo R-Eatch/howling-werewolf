@@ -114,8 +114,12 @@ public final class CompanionRecord {
     }
 
     public CompanionRecord(UUID owner, String skin, ResourceLocation dimension, BlockPos position) {
-        this(UUID.randomUUID(), owner, "howlingwerewolf:" + WerewolfSkin.byId(skin).getId(),
-                ModernSkin.bySkinId(skin) == null ? ModernSkin.ASHEN.skinId() : skin, "", 0, CompanionMode.FOLLOW,
+        this(owner, WerewolfSkin.classicFor(skin), dimension, position);
+    }
+
+    // Only initialize a pair on recruitment. Loaded records keep both owner-selected coats.
+    private CompanionRecord(UUID owner, WerewolfSkin skin, ResourceLocation dimension, BlockPos position) {
+        this(UUID.randomUUID(), owner, skin.skinId(), skin.modern().skinId(), "", 0, CompanionMode.FOLLOW,
                 (float) CompanionRules.maxHealth(0), 0, 0, 0, 0, dimension, position,
                 java.util.Collections.nCopies(CompanionRules.INVENTORY_SIZE, ItemStack.EMPTY),
                 new Extra(CompanionSortSettings.EMPTY, false, Moonblood.NONE));

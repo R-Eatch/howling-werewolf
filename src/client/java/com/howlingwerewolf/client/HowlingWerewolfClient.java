@@ -80,6 +80,8 @@ public final class HowlingWerewolfClient implements ClientModInitializer {
                 context.client().execute(() -> ClientPacketHandlers.companionView(packet)));
         ClientPlayNetworking.registerGlobalReceiver(BadgeActivationPacket.TYPE, (packet, context) ->
                 context.client().execute(ClientPacketHandlers::showBadgeActivation));
+        ClientPlayNetworking.registerGlobalReceiver(com.howlingwerewolf.network.PerceptionPacket.TYPE, (packet, context) ->
+                context.client().execute(() -> ClientPerception.accept(packet)));
         ClientPlayNetworking.registerGlobalReceiver(SkillVisualPacket.TYPE, (packet, context) ->
                 context.client().execute(() -> ClientPacketHandlers.skillVisual(packet)));
     }

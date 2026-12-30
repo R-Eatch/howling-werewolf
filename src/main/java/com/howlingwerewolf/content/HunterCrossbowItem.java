@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.content;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.HowlingWerewolf;
-import com.howlingwerewolf.entity.SettlementCombat;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.gear.HunterEquipmentEvents;
 import com.howlingwerewolf.hunter.gear.HunterForgeRules;
@@ -125,11 +125,11 @@ public final class HunterCrossbowItem extends CrossbowItem {
     }
 
     public static float damage(LivingEntity target, DamageSource source, float amount) {
-        return firedArrow(source) && SettlementCombat.isWerewolf(target) ? amount * werewolfDamageMultiplier() : amount;
+        return firedArrow(source) && Identity.exposedWolf(target) ? amount * werewolfDamageMultiplier() : amount;
     }
 
     public static void onDamage(LivingEntity target, DamageSource source) {
-        if (!target.isAlive() || !firedArrow(source) || !SettlementCombat.isWerewolf(target)) return;
+        if (!target.isAlive() || !firedArrow(source) || !Identity.exposedWolf(target)) return;
         long now = target.level().getGameTime();
         if (now < NEXT_WEAKNESS.getOrDefault(target, 0L)) return;
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAKNESS_TICKS), source.getEntity());

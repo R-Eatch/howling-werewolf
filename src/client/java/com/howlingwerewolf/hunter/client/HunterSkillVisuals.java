@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.client;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.client.ClientEffectStyle;
 import com.howlingwerewolf.client.ClientSkillGeometry;
 import com.howlingwerewolf.client.ClientSkillGeometry.Layers;
 import com.howlingwerewolf.client.ClientSkillGeometry.Mesh;
-import com.howlingwerewolf.entity.SettlementCombat;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.network.HunterSkillVisualPacket;
@@ -87,6 +87,10 @@ public final class HunterSkillVisuals {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         syncLevel(mc.level);
+        if (packet.kind() == Kind.CLEAR_SNARES) {
+            ACTIVE.removeIf(fx -> fx.packet.casterId() == packet.casterId() && fx.packet.kind() == Kind.SILVER_SNARE_ZONE);
+            return;
+        }
         if (isAlphaTrialKind(packet.kind())) {
             ClientHunterAlphaVisuals.receiveCue(packet);
             if (ClientEffectStyle.current().usesScreenEffects()
@@ -177,7 +181,7 @@ public final class HunterSkillVisuals {
                 .map(d -> d.isHawkeyeActive(mc.level.getGameTime())).orElse(false);
         boolean anyJudgmentAura = false;
         for (Player p : mc.level.players()) {
-            if (p.isAlive() && HunterApi.get(p).map(d -> d.isJudgmentActive(mc.level.getGameTime())).orElse(false)) {
+            if (p.isAlive() && HunterApi.get(p).map(d -> d.showJudgment(mc.level.getGameTime())).orElse(false)) {
                 anyJudgmentAura = true;
                 break;
             }
@@ -210,7 +214,7 @@ public final class HunterSkillVisuals {
                 AABB scan = mc.player.getBoundingBox().inflate(32.0D);
                 for (LivingEntity foe : mc.level.getEntitiesOfClass(LivingEntity.class, scan,
                         e -> e != mc.player && e.isAlive() && !e.isInvisible()
-                                && (e instanceof Enemy || SettlementCombat.isWerewolf(e)))) {
+                                && (e instanceof Enemy || Identity.exposedWolf(e) || com.howlingwerewolf.client.ClientPerception.wolf(e)))) {
                     Vec3 center = foe.getPosition(partialTick).add(0, foe.getBbHeight() * 0.56D, 0);
                     double r = Math.max(0.45D, foe.getBbWidth() * 0.62D);
                     double spin = now * 0.14D + foe.getId();
@@ -226,7 +230,7 @@ public final class HunterSkillVisuals {
                 for (Player p : mc.level.players()) {
                     if (!p.isAlive() || p.isInvisible()) continue;
                     if (!camera.isDetached() && camera.getEntity() == p) continue;
-                    boolean active = HunterApi.get(p).map(d -> d.isJudgmentActive(mc.level.getGameTime())).orElse(false);
+                    boolean active = HunterApi.get(p).map(d -> d.showJudgment(mc.level.getGameTime())).orElse(false);
                     if (!active) continue;
                     Vec3 pos = p.getPosition(partialTick);
                     double spin = now * 0.11D + p.getId();

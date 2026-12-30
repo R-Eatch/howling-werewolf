@@ -36,10 +36,10 @@ final class MoonfallRenderer {
                 RenderSystem.disableBlend();
                 RenderSystem.defaultBlendFunc();
             });
-    private static final Pass SKY = new Pass("moonfall_sky", true, false);
-    private static final Pass DIAL = new Pass("moonfall_dial", false, false);
-    private static final Pass MOON = new Pass("moonfall", false, false);
-    private static final Pass LIGHTING = new Pass("moonfall_light", true, true);
+    private static final Pass SKY = new Pass("moonfall_sky", false);
+    private static final Pass DIAL = new Pass("moonfall_dial", false);
+    private static final Pass MOON = new Pass("moonfall", false);
+    private static final Pass LIGHTING = new Pass("moonfall_light", true);
     private static final MultiBufferSource.BufferSource QUADS = MultiBufferSource.immediate(new ByteBufferBuilder(1024));
     private static TextureTarget scene;
 
@@ -52,13 +52,14 @@ final class MoonfallRenderer {
         private final RenderType layer;
         private ShaderInstance shader;
 
-        Pass(String name, boolean fullscreen, boolean composite) {
+        Pass(String name, boolean composite) {
             this.name = name;
             var builder = RenderType.CompositeState.builder()
                     .setShaderState(new RenderType.ShaderStateShard(() -> shader))
                     .setTransparencyState(composite ? RenderType.NO_TRANSPARENCY : LIGHT)
                     .setCullState(RenderType.NO_CULL)
-                    .setDepthTestState(fullscreen ? RenderType.NO_DEPTH_TEST : RenderType.LEQUAL_DEPTH_TEST)
+                    // BEFORE_ENTITIES already has terrain depth. Only the relighting composite covers it.
+                    .setDepthTestState(composite ? RenderType.NO_DEPTH_TEST : RenderType.LEQUAL_DEPTH_TEST)
                     .setWriteMaskState(RenderType.COLOR_WRITE);
             if (name.equals("moonfall")) {
                 builder.setTextureState(new RenderType.TextureStateShard(asset("textures/effect/moonfall.png"), true, false));

@@ -2,7 +2,9 @@
 
 [简体中文](ADMIN_COMMANDS-zh.md)
 
-This guide applies to Howling Werewolf `1.8.4` for Minecraft 1.21.1 / Fabric Loader 0.16.14 / Fabric API 0.116.4+1.21.1. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 46). Commands that change a player’s form also trigger the corresponding client animation.
+This guide applies to Howling Werewolf `1.8.6` for Minecraft 1.21.1 / Fabric Loader 0.16.14 / Fabric API 0.116.4+1.21.1. These commands are intended for development, acceptance testing, server administration, and save diagnostics. Use the same version on the server and client (protocol 48). Commands that change a player’s form also trigger the corresponding client animation.
+
+HW pauses both native progressions if their coexistence is unconfirmed. Back up the save before resolving the conflict. An admin can use `/hw hunter leave <target>` to discard Hunter progress or `/hw werewolf cure <target>` to discard Werewolf progress.
 
 ## Requirements
 
@@ -53,20 +55,20 @@ Every `/hw werewolf ...` command below also works with `/howlingwerewolf werewol
 | `/hw werewolf setlevel <target> <level>` | Sets werewolf level and resets experience within that level. Syntax accepts 1–25, but the value cannot exceed the configured server maximum. |
 | `/hw werewolf addxp <target> <amount>` | Adds 1–100000 raw werewolf experience and can trigger level-ups. The normal experience multiplier is not applied. |
 | `/hw werewolf setskillpoints <target> <amount>` | Sets currently available ability points to 0–100; it does not add a delta. |
-| `/hw werewolf settreepoints <target> <amount>` | Sets currently available skill-tree points to 0–100; it does not add a delta. |
-| `/hw werewolf settree <target> <skill> <rank>` | Sets a skill-tree rank without spending points. Rank `0` clears it, and the value cannot exceed that skill's maximum. |
+| `/hw werewolf settreepoints <target> <amount>` | Sets currently available talent points to 0–100; it does not add a delta. |
+| `/hw werewolf settree <target> <skill> <rank>` | Sets a talent rank without spending points. Rank `0` clears it, and the value cannot exceed that talent's maximum. |
 | `/hw werewolf setability <target> <ability> <unlocked>` | Unlocks or removes an ability without spending points. Removing Quadruped form exits that form. |
 | `/hw werewolf settrial <target> <stage>` | Sets realm trial progress from 0 to 3 and updates the title. Grants no points or advancements. |
 | `/hw werewolf unlockalpha <target> [state]` | Unlocks Alpha in one command, for testing. Omitted or `true` makes the target a werewolf with Beast form and the Alpha companion slots permanently unlocked; `false` removes the unlock and leaves Beast form. Gives no badge or trial rewards. |
-| `/hw werewolf resettree <target>` | Clears all skill-tree ranks while retaining identity, level, and abilities. |
-| `/hw werewolf resetabilities <target>` | Clears all abilities while retaining identity, level, and the skill tree. |
+| `/hw werewolf resettree <target>` | Clears all talent ranks while retaining identity, level, and abilities. |
+| `/hw werewolf resetabilities <target>` | Clears all abilities while retaining identity, level, and talents. |
 | `/hw werewolf reset <target>` | Restores all werewolf data to new-player defaults. |
 | `/hw werewolf forcemoon <target> <state>` | `true` forces and locks Werewolf form; `false` only removes the lock and neither returns to human form nor grants the bloodline to an ordinary human. |
 | `/hw werewolf setinstinct <target> <value>` | Set Instinct to 0–100, including fractions. Clears the current duration, protection and combat timers. The target must be a living, non-spectating werewolf and must be transformed to set 100. |
 | `/hw werewolf nocooldown [target] [state]` | Debug no-cooldown mode (CD = 0). Toggles for the executing player when omitted, toggles for `<target>`, or sets `true`/`false` explicitly. Enabling immediately clears all active ability cooldowns and sets future active ability cooldowns to 0 for debugging. |
 | `/hw werewolf status [target]` | Shows identity, infection, form, Alpha state, realm trial stage, title, level, experience, available points, no-cooldown flag, dimension and persistent-mirror state. Output is always in English. Werewolves also see Instinct, stage, time remaining, current gain and the duration for their form. The console must specify a target. |
 
-## Skill-tree IDs and maximum ranks
+## Talent IDs and maximum ranks
 
 | ID | Maximum rank | ID | Maximum rank |
 |---|---:|---|---:|

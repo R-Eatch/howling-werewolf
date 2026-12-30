@@ -6,7 +6,8 @@ uniform mat4 Transform;
 out vec3 direction;
 
 void main() {
-    gl_Position = vec4(Position, 1.0);
+    // Far plane with LEQUAL and color-only writes: only untouched sky pixels pass.
+    gl_Position = vec4(Position.xy, 1.0, 1.0);
     // A point on the near plane includes the walk bob translation. The homogeneous
     // difference cancels it exactly, keeping roll, yaw, FOV and off-axis projections.
     vec4 nearPoint = Transform * vec4(UV0, -1.0, 1.0);

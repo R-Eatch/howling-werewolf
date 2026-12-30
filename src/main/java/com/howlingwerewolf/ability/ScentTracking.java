@@ -37,7 +37,6 @@ import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.monster.piglin.PiglinArmPose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -171,6 +170,7 @@ public final class ScentTracking {
     }
 
     public static int dispositionColor(Player observer, LivingEntity living) {
+        if (living instanceof Mob aggressor && aggressor.getTarget() == observer) return COLOR_HOSTILE;
         if (living instanceof WerewolfCompanionEntity || living instanceof TribeWerewolfEntity) {
             return COLOR_FRIENDLY;
         }
@@ -179,9 +179,6 @@ public final class ScentTracking {
         }
         if (living instanceof HunterEntity || living instanceof WerewolfEntity
                 || living instanceof AlphaWerewolfEntity || living instanceof AlphaMinionEntity) {
-            return COLOR_HOSTILE;
-        }
-        if (living instanceof Mob mob && mob.getTarget() == observer) {
             return COLOR_HOSTILE;
         }
         if (living instanceof Piglin piglin) {
@@ -228,8 +225,7 @@ public final class ScentTracking {
 
     public static void triggerOrRecord(ServerPlayer player, int targetEntityId) {
         WerewolfApi.get(player).ifPresent(data -> {
-            if (!data.isTransformed() || !data.hasAbility(WerewolfAbility.SCENT_TRACKING)) return;
-            if (InstinctService.rejectSkill(player, data)) return;
+            if (!SkillUse.mayCast(player, data, WerewolfAbility.SCENT_TRACKING)) return;
             long gameTime = player.serverLevel().getGameTime();
             Mode mode = data.getScentMode();
             Component trackedName = null;
@@ -264,8 +260,8 @@ public final class ScentTracking {
                 }
             }
 
-            if (!data.isNoCooldown() && gameTime < data.getScentTrackingCooldownEnd()) {
-                long seconds = (data.getScentTrackingCooldownEnd() - gameTime + 19L) / 20L;
+            long seconds = SkillUse.remainingSeconds(data.getScentTrackingCooldownEnd(), gameTime, data.isNoCooldown());
+            if (seconds > 0) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.scent_cooldown", seconds)
                         .withStyle(ChatFormatting.GRAY), true);
                 return;

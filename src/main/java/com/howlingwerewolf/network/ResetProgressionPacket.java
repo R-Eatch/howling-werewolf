@@ -1,5 +1,6 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.ability.SkillUse;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.form.WerewolfFormService;
@@ -22,7 +23,8 @@ public record ResetProgressionPacket() implements CustomPacketPayload {
     }
 
     public static void handle(ResetProgressionPacket packet, ServerPlayNetworking.Context context) {
-        ServerPlayer sender = context.player();
-        WerewolfApi.get(sender).ifPresent(data -> WerewolfFormService.resetProgression(sender, data));
+        if (context.player() instanceof ServerPlayer sender && SkillUse.canAct(sender)) {
+            WerewolfApi.get(sender).ifPresent(data -> WerewolfFormService.resetProgression(sender, data));
+        }
     }
 }

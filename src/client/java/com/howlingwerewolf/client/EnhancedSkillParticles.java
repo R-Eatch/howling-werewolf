@@ -31,8 +31,7 @@ final class EnhancedSkillParticles {
     static int present(ClientLevel level, Effect effect) {
         return switch (effect) {
             case SeismicHowl howl -> {
-                fogRing(level, howl.feet(), 20, 0.85, formColor(howl.form()), 0.76F, 0.28, 0.08);
-                debris(level, howl.feet(), 14, 1.25, 0.16);
+                debris(level, howl.feet(), 8, 0.8, 0.12);
                 yield com.howlingwerewolf.client.vfx.VfxTuning.HOWL_DURATION;
             }
             case MoonbloodBurst burst -> {
@@ -98,12 +97,14 @@ final class EnhancedSkillParticles {
 
     static void continueCue(ClientLevel level, SkillVisualPacket packet, long age, boolean localFirstPerson) {
         switch (packet.effect()) {
-            case SeismicHowl howl when age == 5 || age == 15 || age == 25 -> {
-                var motes = dust(formLight(howl.form()), formColor(howl.form()), 0.69F);
-                for (int i = 0; i < 16; i++) {
-                    double angle = TAU * i / 16 + age * 0.28;
-                    Vec3 drift = radial(Vec3.ZERO, 0.26, angle, 0.045);
-                    emit(level, motes, radial(howl.feet(), 1.35, angle, 0.2 + level.random.nextDouble() * 0.24), drift);
+            case SeismicHowl howl when age == 3 || age == 7 || age == 12 -> {
+                double radius = com.howlingwerewolf.client.vfx.VfxTuning.howlRadius(howl.radius(), age);
+                for (int i = 0; i < 6; i++) {
+                    double angle = TAU * i / 6 + age * 0.41;
+                    Vec3 point = radial(howl.feet(), radius, angle, 0);
+                    debris(level, point, 1, 0.18, 0.08);
+                    mist(level, point.add(0, 0.1, 0), radial(Vec3.ZERO, 0.12, angle, 0.018),
+                            0xB4BBC3, 0.42F, 0.24F, 7);
                 }
             }
             case BloodyBite bite when age == 3 -> bite(level, bite);

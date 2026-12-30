@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.gear;
 
+import com.howlingwerewolf.hunter.HunterRank;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
@@ -133,20 +134,20 @@ public final class HunterEquipmentEvents {
     public static void onEquipmentChange(LivingEntity entity, EquipmentSlot slot) {
         if (!(entity instanceof ServerPlayer player)) return;
         if (slot.isArmor()) {
-            ejectUnqualifiedArmorSlot(player, slot, HunterApi.get(player).orElse(null));
+            ejectUnqualifiedArmorSlot(player, slot);
         } else if (slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND) {
-            syncHeldWeaponModifiers(player, HunterApi.get(player).orElse(null));
+            syncHeldWeaponModifiers(player);
         }
     }
 
     public static void enforceArmorTierAndSetBonus(ServerPlayer player) {
-        HunterData hunter = HunterApi.get(player).orElse(null);
-        syncHeldWeaponModifiers(player, hunter);
+        syncHeldWeaponModifiers(player);
         if (player.tickCount % 5 != 0) return;
+        HunterData hunter = HunterApi.get(player).orElse(null);
 
         int tier3Pieces = 0;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
-            if (ejectUnqualifiedArmorSlot(player, slot, hunter)) continue;
+            if (ejectUnqualifiedArmorSlot(player, slot)) continue;
             ItemStack piece = player.getItemBySlot(slot);
             if (HunterGearKind.of(piece) == HunterGearKind.ARMOR && HunterForgeRules.getTier(piece) >= HunterTier.MAX_TIER) {
                 tier3Pieces++;
@@ -160,11 +161,11 @@ public final class HunterEquipmentEvents {
         }
     }
 
-    private static boolean ejectUnqualifiedArmorSlot(ServerPlayer player, EquipmentSlot slot, HunterData hunter) {
+    private static boolean ejectUnqualifiedArmorSlot(ServerPlayer player, EquipmentSlot slot) {
         ItemStack piece = player.getItemBySlot(slot);
         if (HunterGearKind.of(piece) != HunterGearKind.ARMOR) return false;
         int reqTier = HunterForgeRules.getTier(piece);
-        if (reqTier <= 0 || (hunter != null && hunter.canUseEquipmentTier(reqTier))) return false;
+        if (HunterApi.canUseEquipmentTier(player, reqTier)) return false;
         if (!player.getAbilities().instabuild) {
             ItemStack removed = piece.copy();
             player.setItemSlot(slot, ItemStack.EMPTY);
@@ -187,6 +188,7 @@ public final class HunterEquipmentEvents {
         removeModifier(player.getAttribute(Attributes.ATTACK_SPEED), HELD_ATK_SPEED_MOD);
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             stripSlotArmorModifiers(player, slot);
+            ejectUnqualifiedArmorSlot(player, slot);
         }
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = player.getItemBySlot(slot);
@@ -202,7 +204,7 @@ public final class HunterEquipmentEvents {
                 }
             });
         }
-        syncHeldWeaponModifiers(player, HunterApi.get(player).orElse(null));
+        syncHeldWeaponModifiers(player);
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
         }
@@ -230,7 +232,7 @@ public final class HunterEquipmentEvents {
         }
     }
 
-    private static void syncHeldWeaponModifiers(ServerPlayer player, HunterData hunter) {
+    private static void syncHeldWeaponModifiers(ServerPlayer player) {
         ItemStack main = player.getMainHandItem();
         HunterGearKind kind = HunterGearKind.of(main);
         double desiredSpeed = 0.0D;
@@ -240,7 +242,7 @@ public final class HunterEquipmentEvents {
         if ((kind == HunterGearKind.SWORD || kind == HunterGearKind.CROSSBOW)
                 && com.howlingwerewolf.HWConfig.isHunterPathEnabled()) {
             HunterGearData data = HunterForgeRules.getData(main);
-            boolean allowed = data.tier() == 0 || (hunter != null && hunter.canUseEquipmentTier(data.tier()));
+            boolean allowed = HunterApi.canUseEquipmentTier(player, data.tier());
             if (allowed) {
                 if (kind == HunterGearKind.SWORD) {
                     desiredSpeed = data.hunterTier().weaponInnateHeldSpeed() + data.stat(HunterAffix.SWORD_HELD_SPEED);
@@ -306,14 +308,12 @@ public final class HunterEquipmentEvents {
             return;
         }
         player.sendSystemMessage(Component.translatable("message.howlingwerewolf.hunter.gear_tier_required",
-                requiredTier, Component.translatable(HunterTier.byLevel(requiredTier).translationKey()))
+                requiredTier, Component.translatable(HunterRank.byLevel(requiredTier).translationKey()))
                 .withStyle(ChatFormatting.RED));
     }
 
     public static boolean isOverworldFullMoonNight(Level level) {
-        if (level.dimension() != Level.OVERWORLD) return false;
-        long timeOfDay = level.getDayTime() % 24000L;
-        return level.getMoonPhase() == 0 && timeOfDay >= 13000L && timeOfDay < 23000L;
+        return com.howlingwerewolf.form.FullMoonService.fullMoonNight(level);
     }
 
     public static boolean wearsFullTier3Set(Player player) {

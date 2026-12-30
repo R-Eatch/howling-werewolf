@@ -7,23 +7,18 @@ import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfSkin;
-import com.howlingwerewolf.WerewolfSkinIds;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.WerewolfTreeSkill;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.EnumSet;
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 public final class WerewolfData {
     public static final int CURRENT_DATA_VERSION = 2;
+    static final int BADGE_XP_INTERVAL_TICKS = 20 * 60;
     public static final double BASE_EXPERIENCE_SCALE = 0.7D;
     public static final int DEFAULT_MAX_LEVEL = 20;
     public static final int MAX_LEVEL_LIMIT = 25;
@@ -35,127 +30,97 @@ public final class WerewolfData {
     private boolean infected;
     private boolean moonForced;
     private WerewolfForm form = WerewolfForm.HUMAN;
-    private String skinId = WerewolfModelSet.MODERN.defaultSkinId();
-    private WerewolfModelSet modelSet = WerewolfModelSet.MODERN;
-    private boolean modernPlayerModel;
-    private boolean glowingEyes = true;
-    private boolean alphaDefeated;
-    private int trialStage;
+    private final WolfAppearance appearance = new WolfAppearance();
+    private WolfProgression growth = new WolfProgression();
+    private WolfAbilityState effects = new WolfAbilityState();
+    private transient boolean suspended;
+    private transient boolean loadedIdentity;
     private boolean nightVisionEnabled = true;
-    private int level = 1;
-    private int experience;
-    private double experienceGainRemainder;
-    private int bonusSkillPoints;
-    private int bonusTreePoints;
     private int clawHotbarSlot = 1;
     private long awakeningDayTime = -1L;
-    private long wolfSpiritCooldownEnd;
-    private long wolfSpiritExpireTime;
-    private long bloodyBiteCooldownEnd;
-    private long pounceCooldownEnd;
-    private long seismicHowlCooldownEnd;
-    private com.howlingwerewolf.ability.PounceAbility.Flight pounceFlight;
-    private long scentTrackingCooldownEnd;
-    private long scentTrackingExpireTime;
-    private com.howlingwerewolf.ability.ScentTracking.Mode scentMode =
-            com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES;
-    private String scentTrackedEntityId = "";
-    private long moonbloodSurgeCooldownEnd;
-    private long moonbloodCrashTime;
-    private long moonbloodCrashVisualEnd;
-    private int totemExperienceTicks;
     /** Server maximum carried only by S2C snapshots; zero means use this side's loaded config. */
     private int syncedMaxLevel;
 
     // Client-side only. Never write server settings to a save or to the client's common config.
-    private Boolean syncedInstinct, syncedMoonBlessing, syncedMoonfall;
+    private record ClientRules(boolean instinct, boolean moonBlessing, boolean moonfall) {}
+    private transient ClientRules clientRules;
 
     public void setSyncedRules(boolean instinct, boolean moonBlessing, boolean moonfall) {
-        syncedInstinct = instinct;
-        syncedMoonBlessing = moonBlessing;
-        syncedMoonfall = moonfall;
+        clientRules = new ClientRules(instinct, moonBlessing, moonfall);
     }
 
     public boolean instinctEnabled() {
-        return syncedInstinct != null ? syncedInstinct : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_INSTINCT.get();
+        return clientRules != null ? clientRules.instinct() : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_INSTINCT.get();
     }
 
     public boolean moonfallEnabled() {
-        return syncedMoonfall != null ? syncedMoonfall : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_MOONFALL.get();
+        return clientRules != null ? clientRules.moonfall() : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_MOONFALL.get();
     }
 
     public boolean moonBlessingEnabled() {
-        return syncedMoonBlessing != null ? syncedMoonBlessing : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_FULL_MOON_BUFF.get();
+        return clientRules != null ? clientRules.moonBlessing() : HWConfig.SPEC.isLoaded() && HWConfig.ENABLE_FULL_MOON_BUFF.get();
     }
-    private final EnumMap<WerewolfTreeSkill, Integer> treeSkills = new EnumMap<>(WerewolfTreeSkill.class);
-    private final EnumSet<WerewolfAbility> abilities = EnumSet.noneOf(WerewolfAbility.class);
-    /** Learned switchable abilities the player has turned off; everything else stays on. */
-    private final EnumSet<WerewolfAbility> disabledAbilities = EnumSet.noneOf(WerewolfAbility.class);
-    private boolean equipmentShown = true;
     private boolean noCooldown;
-    private boolean spiritRegistryInitialized;
-    private final List<UUID> spiritWolfIds = new ArrayList<>();
 
     public InstinctState instinct() { return instinct; }
-    public boolean isWerewolf() { return werewolf; }
-    public boolean isTransformed() { return form != WerewolfForm.HUMAN; }
-    public boolean isInfected() { return infected; }
-    public boolean isMoonForced() { return moonForced; }
-    public WerewolfForm getForm() { return form; }
-    public WerewolfSkin getSkin() { return WerewolfSkin.byId(skinId); }
-    public String getSkinId() { return skinId; }
-    public WerewolfModelSet getModelSet() { return modelSet; }
-    public boolean prefersModernPlayerModel() { return modernPlayerModel; }
-    public void setModernPlayerModel(boolean value) { modernPlayerModel = value; }
+    public boolean hasWolfBlood() { return werewolf || infected; }
+    public boolean hasStoredIdentity() { return loadedIdentity; }
+    public void suspendForConflict(boolean value) { suspended = value; }
+    public boolean isSuspended() { return suspended; }
+    public boolean isWerewolf() { return werewolf && !suspended; }
+    public boolean isTransformed() { return getForm() != WerewolfForm.HUMAN; }
+    public boolean isInfected() { return infected && !suspended; }
+    public boolean isMoonForced() { return moonForced && !suspended; }
+    public WerewolfForm getForm() { return suspended ? WerewolfForm.HUMAN : form; }
+    public WerewolfSkin getSkin() { return WerewolfSkin.classicFor(appearance.skinId); }
+    public String getSkinId() { return appearance.skinId; }
+    public WerewolfModelSet getModelSet() { return appearance.modelSet; }
+    public boolean prefersModernPlayerModel() { return appearance.modernPlayerModel; }
+    public void setModernPlayerModel(boolean value) { appearance.modernPlayerModel = value; }
     /** Whether emissive eyes render on the transformed werewolf model; defaults to true. */
-    public boolean glowsEyes() { return glowingEyes; }
-    public void setGlowingEyes(boolean value) { glowingEyes = value; }
+    public boolean glowsEyes() { return appearance.glowingEyes; }
+    public void setGlowingEyes(boolean value) { appearance.glowingEyes = value; }
     /** Whether worn armour and elytra show on the transformed werewolf model; a cosmetic preference like the coat. */
-    public boolean showsEquipment() { return equipmentShown; }
-    public void setEquipmentShown(boolean value) { equipmentShown = value; }
+    public boolean showsEquipment() { return appearance.equipmentShown; }
+    public void setEquipmentShown(boolean value) { appearance.equipmentShown = value; }
     /** Debug mode toggled by /howlingwerewolf werewolf nocooldown (or /hw werewolf nocooldown): active abilities incur zero cooldown. */
     public boolean isNoCooldown() { return noCooldown; }
     public void setNoCooldown(boolean value) { noCooldown = value; }
     public void clearAbilityCooldowns() {
-        wolfSpiritCooldownEnd = 0L;
-        bloodyBiteCooldownEnd = 0L;
-        pounceCooldownEnd = 0L;
-        seismicHowlCooldownEnd = 0L;
-        scentTrackingCooldownEnd = 0L;
-        moonbloodSurgeCooldownEnd = 0L;
+        effects.clearCooldowns();
     }
-    public boolean isBeastMode() { return form == WerewolfForm.BEAST; }
-    public boolean isQuadrupedMode() { return form == WerewolfForm.QUADRUPED; }
-    public boolean hasDefeatedAlpha() { return alphaDefeated; }
-    public int getTrialStage() { return trialStage; }
-    public void setTrialStage(int stage) { trialStage = Math.clamp(stage, 0, StageTrialType.MAX_STAGE); }
-    public boolean hasClearedTrial(StageTrialType stage) { return trialStage >= stage.stageNumber(); }
-    public boolean hasClearedAllStageTrials() { return trialStage >= StageTrialType.MAX_STAGE; }
-    public WerewolfTitle getTitle() { return WerewolfTitle.resolve(trialStage, alphaDefeated); }
+    public boolean isBeastMode() { return getForm() == WerewolfForm.BEAST; }
+    public boolean isQuadrupedMode() { return getForm() == WerewolfForm.QUADRUPED; }
+    public boolean hasDefeatedAlpha() { return growth.alphaDefeated; }
+    public int getTrialStage() { return growth.trialStage; }
+    public void setTrialStage(int stage) { growth.trialStage = Math.clamp(stage, 0, StageTrialType.MAX_STAGE); }
+    public boolean hasClearedTrial(StageTrialType stage) { return growth.trialStage >= stage.stageNumber(); }
+    public boolean hasClearedAllStageTrials() { return growth.trialStage >= StageTrialType.MAX_STAGE; }
+    public WerewolfTitle getTitle() { return WerewolfTitle.resolve(growth.trialStage, growth.alphaDefeated); }
     public boolean isNightVisionEnabled() { return nightVisionEnabled; }
-    public int getLevel() { return level; }
-    public int getExperience() { return experience; }
-    public double getExperienceGainRemainder() { return experienceGainRemainder; }
+    public int getLevel() { return Math.min(growth.level, getEffectiveMaxLevel()); }
+    public int getRawLevel() { return growth.level; }
+    public int getExperience() { return growth.experience; }
+    public double getExperienceGainRemainder() { return growth.experienceGainRemainder; }
     public int getClawHotbarSlot() { return clawHotbarSlot; }
     public long getAwakeningDayTime() { return awakeningDayTime; }
-    public long getWolfSpiritCooldownEnd() { return wolfSpiritCooldownEnd; }
-    public long getWolfSpiritExpireTime() { return wolfSpiritExpireTime; }
-    public long getBloodyBiteCooldownEnd() { return bloodyBiteCooldownEnd; }
-    public long getPounceCooldownEnd() { return pounceCooldownEnd; }
-    public long getSeismicHowlCooldownEnd() { return seismicHowlCooldownEnd; }
-    public com.howlingwerewolf.ability.PounceAbility.Flight getPounceFlight() { return pounceFlight; }
-    public long getScentTrackingCooldownEnd() { return scentTrackingCooldownEnd; }
-    public long getScentTrackingExpireTime() { return scentTrackingExpireTime; }
-    public com.howlingwerewolf.ability.ScentTracking.Mode getScentMode() { return scentMode; }
-    public String getScentTrackedEntityId() { return scentTrackedEntityId; }
-    public long getMoonbloodSurgeCooldownEnd() { return moonbloodSurgeCooldownEnd; }
-    public long getMoonbloodCrashTime() { return moonbloodCrashTime; }
-    public long getMoonbloodCrashVisualEnd() { return moonbloodCrashVisualEnd; }
-    public int getTotemExperienceTicks() { return totemExperienceTicks; }
-    public boolean isSpiritRegistryInitialized() { return spiritRegistryInitialized; }
-    public void markSpiritRegistryInitialized() { spiritRegistryInitialized = true; }
-    public List<UUID> getSpiritWolfIds() { return spiritWolfIds; }
-    public static int getMaxLevel() { return HWConfig.MAX_WEREWOLF_LEVEL.get(); }
+    public long getWolfSpiritCooldownEnd() { return effects.wolfSpiritCooldownEnd; }
+    public long getWolfSpiritExpireTime() { return effects.wolfSpiritExpireTime; }
+    public long getBloodyBiteCooldownEnd() { return effects.bloodyBiteCooldownEnd; }
+    public long getPounceCooldownEnd() { return effects.pounceCooldownEnd; }
+    public long getSeismicHowlCooldownEnd() { return effects.seismicHowlCooldownEnd; }
+    public long getScentTrackingCooldownEnd() { return effects.scentTrackingCooldownEnd; }
+    public long getScentTrackingExpireTime() { return effects.scentTrackingExpireTime; }
+    public com.howlingwerewolf.ability.ScentTracking.Mode getScentMode() { return effects.scentMode; }
+    public String getScentTrackedEntityId() { return effects.scentTrackedEntityId; }
+    public long getMoonbloodSurgeCooldownEnd() { return effects.moonbloodSurgeCooldownEnd; }
+    public long getMoonbloodCrashTime() { return effects.moonbloodCrashTime; }
+    public long getMoonbloodCrashVisualEnd() { return effects.moonbloodCrashVisualEnd; }
+    public int getTotemExperienceTicks() { return growth.totemExperienceTicks; }
+    public boolean isSpiritRegistryInitialized() { return effects.spiritRegistryInitialized; }
+    public void markSpiritRegistryInitialized() { effects.spiritRegistryInitialized = true; }
+    public List<UUID> getSpiritWolfIds() { return effects.spiritWolfIds; }
+    public static int getMaxLevel() { return HWConfig.SPEC.isLoaded() ? HWConfig.MAX_WEREWOLF_LEVEL.get() : DEFAULT_MAX_LEVEL; }
     public int getEffectiveMaxLevel() { return syncedMaxLevel > 0 ? syncedMaxLevel : getMaxLevel(); }
 
     public double clawDamageMultiplier() {
@@ -166,12 +131,12 @@ public final class WerewolfData {
         werewolf = value;
         if (!value) {
             form = WerewolfForm.HUMAN;
-            scentTrackingExpireTime = 0L;
+            effects.scentTrackingExpireTime = 0L;
             instinct.clear();
         }
     }
     public void setTransformed(boolean value) {
-        if (!value || !werewolf) { form = WerewolfForm.HUMAN; scentTrackingExpireTime = 0L; }
+        if (!value || !werewolf) { form = WerewolfForm.HUMAN; effects.scentTrackingExpireTime = 0L; }
         else if (form == WerewolfForm.HUMAN) form = WerewolfForm.WEREWOLF;
     }
     public void setInfected(boolean value) { infected = value; }
@@ -179,17 +144,16 @@ public final class WerewolfData {
     public void setSkin(WerewolfSkin value) { setSkinId(value == null ? null : value.getId()); }
     public void setSkinId(String value) { setAppearance(WerewolfModelSet.CLASSIC, value); }
     public void setAppearance(WerewolfModelSet set, String value) {
-        modelSet = set == null ? WerewolfModelSet.CLASSIC : set;
-        skinId = WerewolfSkinIds.normalize(value, modelSet);
+        appearance.set(set, value);
     }
     public void setForm(WerewolfForm value) {
         WerewolfForm requested = value == null ? WerewolfForm.HUMAN : value;
         if (!werewolf || requested == WerewolfForm.HUMAN) {
             form = WerewolfForm.HUMAN;
-            scentTrackingExpireTime = 0L;
+            effects.scentTrackingExpireTime = 0L;
         } else if (requested == WerewolfForm.QUADRUPED && !hasAbility(WerewolfAbility.QUADRUPED_FORM)) {
             form = WerewolfForm.WEREWOLF;
-        } else if (requested == WerewolfForm.BEAST && !alphaDefeated) {
+        } else if (requested == WerewolfForm.BEAST && !growth.alphaDefeated) {
             form = WerewolfForm.WEREWOLF;
         } else {
             form = requested;
@@ -204,64 +168,61 @@ public final class WerewolfData {
         else if (form == WerewolfForm.QUADRUPED) form = WerewolfForm.WEREWOLF;
     }
     public void setAlphaDefeated(boolean value) {
-        alphaDefeated = value;
+        growth.alphaDefeated = value;
         if (!value && form == WerewolfForm.BEAST) form = WerewolfForm.WEREWOLF;
     }
     public void setNightVisionEnabled(boolean value) { nightVisionEnabled = value; }
-    public void setExperience(int value) { experience = Math.max(0, value); }
+    public void setExperience(int value) { growth.experience = Math.max(0, value); }
     public void setAwakeningDayTime(long value) { awakeningDayTime = value; }
-    public void setWolfSpiritCooldownEnd(long value) { wolfSpiritCooldownEnd = Math.max(0L, value); }
-    public void setWolfSpiritExpireTime(long value) { wolfSpiritExpireTime = Math.max(0L, value); }
-    public void setBloodyBiteCooldownEnd(long value) { bloodyBiteCooldownEnd = Math.max(0L, value); }
-    public void setPounceCooldownEnd(long value) { pounceCooldownEnd = Math.max(0L, value); }
-    public void setSeismicHowlCooldownEnd(long value) { seismicHowlCooldownEnd = Math.max(0L, value); }
-    public void setPounceFlight(com.howlingwerewolf.ability.PounceAbility.Flight flight) { pounceFlight = flight; }
-    public void setScentTrackingCooldownEnd(long value) { scentTrackingCooldownEnd = Math.max(0L, value); }
-    public void setScentTrackingExpireTime(long value) { scentTrackingExpireTime = Math.max(0L, value); }
+    public void setWolfSpiritCooldownEnd(long value) { effects.wolfSpiritCooldownEnd = Math.max(0L, value); }
+    public void setWolfSpiritExpireTime(long value) { effects.wolfSpiritExpireTime = Math.max(0L, value); }
+    public void setBloodyBiteCooldownEnd(long value) { effects.bloodyBiteCooldownEnd = Math.max(0L, value); }
+    public void setPounceCooldownEnd(long value) { effects.pounceCooldownEnd = Math.max(0L, value); }
+    public void setSeismicHowlCooldownEnd(long value) { effects.seismicHowlCooldownEnd = Math.max(0L, value); }
+    public void setScentTrackingCooldownEnd(long value) { effects.scentTrackingCooldownEnd = Math.max(0L, value); }
+    public void setScentTrackingExpireTime(long value) { effects.scentTrackingExpireTime = Math.max(0L, value); }
     public void setScentMode(com.howlingwerewolf.ability.ScentTracking.Mode mode) {
-        scentMode = mode == null ? com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES : mode;
+        effects.scentMode = mode == null ? com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES : mode;
     }
     public void setScentTrackedEntityId(String id) {
-        scentTrackedEntityId = id == null ? "" : id.trim();
+        effects.scentTrackedEntityId = id == null ? "" : id.trim();
     }
-    public void setMoonbloodSurgeCooldownEnd(long value) { moonbloodSurgeCooldownEnd = Math.max(0L, value); }
-    public void setMoonbloodCrashTime(long value) { moonbloodCrashTime = Math.max(0L, value); }
-    public void setMoonbloodCrashVisualEnd(long value) { moonbloodCrashVisualEnd = Math.max(0L, value); }
-    public void setTotemExperienceTicks(int value) { totemExperienceTicks = Math.max(0, Math.min(1200, value)); }
+    public void setMoonbloodSurgeCooldownEnd(long value) { effects.moonbloodSurgeCooldownEnd = Math.max(0L, value); }
+    public void setMoonbloodCrashTime(long value) { effects.moonbloodCrashTime = Math.max(0L, value); }
+    public void setMoonbloodCrashVisualEnd(long value) { effects.moonbloodCrashVisualEnd = Math.max(0L, value); }
+    public void setTotemExperienceTicks(int value) { growth.totemExperienceTicks = Math.max(0, Math.min(BADGE_XP_INTERVAL_TICKS, value)); }
     public void setClawHotbarSlot(int value) { clawHotbarSlot = Math.max(0, Math.min(8, value)); }
 
     public void setLevel(int value) {
-        level = Math.max(1, Math.min(getMaxLevel(), value));
-        experience = 0;
-        experienceGainRemainder = 0.0D;
+        growth.level = Math.max(1, Math.min(getMaxLevel(), value));
+        growth.experience = 0;
+        growth.experienceGainRemainder = 0.0D;
     }
 
-    public int getTreeSkillRank(WerewolfTreeSkill skill) { return treeSkills.getOrDefault(skill, 0); }
+    public int getTreeSkillRank(WerewolfTreeSkill skill) { return growth.treeSkills.getOrDefault(skill, 0); }
     public void setTreeSkillRank(WerewolfTreeSkill skill, int rank) {
-        int clamped = Math.max(0, Math.min(skill.maxRank(), rank));
-        if (clamped == 0) treeSkills.remove(skill);
-        else treeSkills.put(skill, clamped);
+        growth.setTreeSkillRank(skill, rank);
     }
-    public boolean hasAbility(WerewolfAbility ability) { return abilities.contains(ability); }
+    public boolean hasAbility(WerewolfAbility ability) { return !suspended && growth.abilities.contains(ability); }
     /** Learned and switched on: what gameplay checks for a switchable ability. */
-    public boolean usesAbility(WerewolfAbility ability) { return abilities.contains(ability) && !disabledAbilities.contains(ability); }
-    public boolean isAbilityDisabled(WerewolfAbility ability) { return disabledAbilities.contains(ability); }
+    public boolean usesAbility(WerewolfAbility ability) { return !suspended && growth.abilities.contains(ability) && !growth.disabledAbilities.contains(ability); }
+    public boolean isAbilityDisabled(WerewolfAbility ability) { return growth.disabledAbilities.contains(ability); }
     /** Flips a learned switchable ability on or off; returns false when there is nothing to flip. */
     public boolean toggleAbility(WerewolfAbility ability) {
-        if (ability == null || !ability.switchable() || !abilities.contains(ability)) return false;
-        if (!disabledAbilities.remove(ability)) disabledAbilities.add(ability);
+        if (suspended || ability == null || !ability.switchable() || !growth.abilities.contains(ability)) return false;
+        if (!growth.disabledAbilities.remove(ability)) growth.disabledAbilities.add(ability);
         return true;
     }
     public void setAbility(WerewolfAbility ability, boolean unlocked) {
-        if (unlocked) abilities.add(ability); else abilities.remove(ability);
-        if (!unlocked) disabledAbilities.remove(ability);
-        if (!abilities.contains(WerewolfAbility.QUADRUPED_FORM) && form == WerewolfForm.QUADRUPED) {
+        if (unlocked) growth.abilities.add(ability); else growth.abilities.remove(ability);
+        if (!unlocked) growth.disabledAbilities.remove(ability);
+        if (!growth.abilities.contains(WerewolfAbility.QUADRUPED_FORM) && form == WerewolfForm.QUADRUPED) {
             form = WerewolfForm.WEREWOLF;
         }
     }
 
-    public int getSpentTreePoints() { return treeSkills.values().stream().mapToInt(Integer::intValue).sum(); }
-    public int getSpentSkillPoints() { return abilities.stream().mapToInt(WerewolfAbility::cost).sum(); }
+    public int getSpentTreePoints() { return growth.treeSkills.values().stream().mapToInt(Integer::intValue).sum(); }
+    public int getSpentSkillPoints() { return growth.abilities.stream().mapToInt(WerewolfAbility::cost).sum(); }
     public static int treePointsForLevel(int value) {
         return treePointsForLevel(value, getMaxLevel());
     }
@@ -276,34 +237,34 @@ public final class WerewolfData {
         int clamped = Math.max(1, Math.min(maxLevel, value));
         return LEVEL_ONE_SKILL_POINTS + clamped - 1;
     }
-    public int getEarnedTreePoints() { return treePointsForLevel(level, getEffectiveMaxLevel()); }
-    public int getEarnedSkillPoints() { return skillPointsForLevel(level, getEffectiveMaxLevel()); }
+    public int getEarnedTreePoints() { return treePointsForLevel(growth.level, getEffectiveMaxLevel()); }
+    public int getEarnedSkillPoints() { return skillPointsForLevel(growth.level, getEffectiveMaxLevel()); }
     public int getAvailableTreePoints() {
-        return Math.max(0, getEarnedTreePoints() + bonusTreePoints - getSpentTreePoints());
+        return Math.max(0, getEarnedTreePoints() + growth.bonusTreePoints - getSpentTreePoints());
     }
     public int getAvailableSkillPoints() {
-        return Math.max(0, getEarnedSkillPoints() + bonusSkillPoints - getSpentSkillPoints());
+        return Math.max(0, getEarnedSkillPoints() + growth.bonusSkillPoints - getSpentSkillPoints());
     }
     public void setAvailableTreePoints(int desired) {
-        bonusTreePoints = Math.max(0, desired) - getEarnedTreePoints() + getSpentTreePoints();
+        growth.bonusTreePoints = Math.max(0, desired) - getEarnedTreePoints() + getSpentTreePoints();
     }
     public void setAvailableSkillPoints(int desired) {
-        bonusSkillPoints = Math.max(0, desired) - getEarnedSkillPoints() + getSpentSkillPoints();
+        growth.bonusSkillPoints = Math.max(0, desired) - getEarnedSkillPoints() + getSpentSkillPoints();
     }
-    public void addBonusSkillPoints(int amount) { bonusSkillPoints = Math.max(0, bonusSkillPoints + amount); }
-    public void addBonusTreePoints(int amount) { bonusTreePoints = Math.max(0, bonusTreePoints + amount); }
+    public void addBonusSkillPoints(int amount) { growth.bonusSkillPoints = Math.max(0, growth.bonusSkillPoints + amount); }
+    public void addBonusTreePoints(int amount) { growth.bonusTreePoints = Math.max(0, growth.bonusTreePoints + amount); }
 
     public boolean upgradeTreeSkill(WerewolfTreeSkill skill) {
         int current = getTreeSkillRank(skill);
-        if (!werewolf || getAvailableTreePoints() <= 0 || current >= skill.maxRank()) return false;
-        treeSkills.put(skill, current + 1);
+        if (!isWerewolf() || getAvailableTreePoints() <= 0 || current >= skill.maxRank()) return false;
+        growth.treeSkills.put(skill, current + 1);
         return true;
     }
 
     public boolean unlockAbility(WerewolfAbility ability) {
-        if (!werewolf || abilities.contains(ability) || getAvailableSkillPoints() < ability.cost()) return false;
-        abilities.add(ability);
-        disabledAbilities.remove(ability);
+        if (!isWerewolf() || growth.abilities.contains(ability) || getAvailableSkillPoints() < ability.cost()) return false;
+        growth.abilities.add(ability);
+        growth.disabledAbilities.remove(ability);
         return true;
     }
 
@@ -313,25 +274,13 @@ public final class WerewolfData {
     public static int experienceForNextLevel(int currentLevel, int maxLevel) {
         return currentLevel >= maxLevel ? 0 : 25 * (2 * currentLevel + 1);
     }
-    public int getExperienceForNextLevel() { return experienceForNextLevel(level, getEffectiveMaxLevel()); }
+    public int getExperienceForNextLevel() { return experienceForNextLevel(growth.level, getEffectiveMaxLevel()); }
     public static int cumulativeExperienceForLevel(int targetLevel) {
         int clamped = Math.max(1, Math.min(getMaxLevel(), targetLevel));
         return 25 * (clamped * clamped - 1);
     }
     public int addExperience(int amount) {
-        int maxLevel = getMaxLevel();
-        if (!werewolf || level >= maxLevel || amount <= 0) return 0;
-        int levelsGained = 0;
-        experience += amount;
-        while (level < maxLevel) {
-            int needed = experienceForNextLevel(level);
-            if (experience < needed) break;
-            experience -= needed;
-            level++;
-            levelsGained++;
-        }
-        if (level >= maxLevel) experience = 0;
-        return levelsGained;
+        return isWerewolf() ? growth.grant(amount, getEffectiveMaxLevel()) : 0;
     }
 
     /** Applies the server growth-rate setting while preserving fractional XP between awards. */
@@ -340,81 +289,69 @@ public final class WerewolfData {
     }
 
     public int addScaledExperience(int amount, double bonus) {
-        int maxLevel = getMaxLevel();
-        if (!werewolf || level >= maxLevel || amount <= 0) return 0;
-        double multiplier = BASE_EXPERIENCE_SCALE * HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() * bonus;
-        if (multiplier <= 0.0D) {
-            experienceGainRemainder = 0.0D;
-            return 0;
-        }
-        double scaled = amount * multiplier + experienceGainRemainder;
-        int wholePoints = scaled >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int)Math.floor(scaled);
-        experienceGainRemainder = wholePoints == Integer.MAX_VALUE ? 0.0D : scaled - wholePoints;
-        int levelsGained = addExperience(wholePoints);
-        if (level >= maxLevel) experienceGainRemainder = 0.0D;
-        return levelsGained;
+        if (!isWerewolf() || growth.level >= getMaxLevel() || amount <= 0 || !Double.isFinite(bonus) || bonus <= 0) return 0;
+        BigDecimal hunting = BigDecimal.valueOf(amount).multiply(BigDecimal.valueOf(BASE_EXPERIENCE_SCALE))
+                .multiply(BigDecimal.valueOf(HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get()))
+                .multiply(BigDecimal.valueOf(bonus));
+        return creditExperience(hunting);
     }
 
-    public void resetTreeSkills() { treeSkills.clear(); }
+    /** The badge timer belongs to the player, so additional badges never accelerate it. */
+    public boolean advanceBadgeTimer(boolean equipped) {
+        if (!isWerewolf() || !equipped || growth.level >= getMaxLevel() || HWConfig.ALPHA_BADGE_EXPERIENCE_PER_MINUTE.get() == 0
+                || HWConfig.WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get() <= 0.0D) {
+            growth.totemExperienceTicks = 0;
+            return false;
+        }
+        if (++growth.totemExperienceTicks < BADGE_XP_INTERVAL_TICKS) return false;
+        growth.totemExperienceTicks = 0;
+        return true;
+    }
+
+    public record BadgePayout(boolean receivedXp, int levelsGained) {}
+
+    public BadgePayout awardBadgeExperience() {
+        int before = growth.experience;
+        int levels = creditExperience(HWConfig.alphaBadgeXpRate());
+        return new BadgePayout(levels > 0 || growth.experience > before, levels);
+    }
+
+    private int creditExperience(BigDecimal award) {
+        return isWerewolf() ? growth.credit(award, getEffectiveMaxLevel()) : 0;
+    }
+
+    public void resetTreeSkills() { growth.treeSkills.clear(); }
     public void resetAbilities() {
-        abilities.clear();
-        disabledAbilities.clear();
+        growth.abilities.clear();
+        growth.disabledAbilities.clear();
         if (form == WerewolfForm.QUADRUPED) form = WerewolfForm.WEREWOLF;
     }
-    public boolean canResetProgression() { return werewolf && level > 5; }
+    public boolean canResetProgression() { return isWerewolf() && getLevel() > 5; }
     public boolean resetProgressionWithLevelCost() {
         if (!canResetProgression()) return false;
         instinct.clear();
-        level -= 5;
-        experience = 0;
-        experienceGainRemainder = 0.0D;
-        trialStage = 0;
-        bonusSkillPoints = 0;
-        bonusTreePoints = 0;
-        treeSkills.clear();
-        abilities.clear();
-        disabledAbilities.clear();
+        growth.level -= 5;
+        growth.experience = 0;
+        growth.experienceGainRemainder = 0.0D;
+        growth.resetAllocations();
         if (form != WerewolfForm.HUMAN) form = WerewolfForm.WEREWOLF;
-        wolfSpiritCooldownEnd = 0L;
-        wolfSpiritExpireTime = 0L;
-        bloodyBiteCooldownEnd = 0L;
-        pounceCooldownEnd = 0L;
-        seismicHowlCooldownEnd = 0L;
-        pounceFlight = null;
-        scentTrackingCooldownEnd = 0L;
-        scentTrackingExpireTime = 0L;
-        scentTrackedEntityId = "";
-        moonbloodSurgeCooldownEnd = 0L;
-        moonbloodCrashTime = 0L;
-        moonbloodCrashVisualEnd = 0L;
+        effects.clearCooldowns();
+        effects.clearActive();
+        effects.scentTrackedEntityId = "";
         return true;
     }
     public void prepareAfterDeath() {
         instinct.clear();
         form = WerewolfForm.HUMAN;
         moonForced = false;
-        moonbloodCrashTime = 0L;
-        moonbloodCrashVisualEnd = 0L;
-        scentTrackingExpireTime = 0L;
+        effects.clearActive();
     }
 
     /** Returns true only for a fully default state, including cosmetic preferences. */
     public boolean isDefaultState() {
-        return instinct.empty() && !werewolf && form == WerewolfForm.HUMAN && !infected && !moonForced && !alphaDefeated && trialStage == 0
-                && modelSet == WerewolfModelSet.MODERN && skinId.equals(WerewolfModelSet.MODERN.defaultSkinId()) && equipmentShown
-                && !modernPlayerModel && glowingEyes
-                && nightVisionEnabled && level == 1 && experience == 0
-                && experienceGainRemainder == 0.0D
-                && bonusSkillPoints == 0 && bonusTreePoints == 0 && clawHotbarSlot == 1
-                && awakeningDayTime == -1L && wolfSpiritCooldownEnd == 0L
-                && wolfSpiritExpireTime == 0L && bloodyBiteCooldownEnd == 0L
-                && seismicHowlCooldownEnd == 0L
-                && pounceCooldownEnd == 0L && scentTrackingCooldownEnd == 0L && scentTrackingExpireTime == 0L
-                && scentMode == com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES && scentTrackedEntityId.isEmpty()
-                && moonbloodSurgeCooldownEnd == 0L && moonbloodCrashTime == 0L && moonbloodCrashVisualEnd == 0L
-                && totemExperienceTicks == 0 && !noCooldown && getSpentTreePoints() == 0 && abilities.isEmpty()
-                && disabledAbilities.isEmpty()
-                && spiritWolfIds.isEmpty();
+        return instinct.empty() && !hasWolfBlood() && form == WerewolfForm.HUMAN && !moonForced
+                && appearance.isDefault() && nightVisionEnabled && clawHotbarSlot == 1
+                && awakeningDayTime == -1L && !noCooldown && growth.isDefault() && effects.isDefault();
     }
 
     public void reset() {
@@ -424,35 +361,14 @@ public final class WerewolfData {
         infected = false;
         moonForced = false;
         form = WerewolfForm.HUMAN;
-        alphaDefeated = false;
-        trialStage = 0;
+        suspended = false;
+        loadedIdentity = true;
+        growth = new WolfProgression();
+        effects = new WolfAbilityState();
         nightVisionEnabled = true;
-        level = 1;
-        experience = 0;
-        experienceGainRemainder = 0.0D;
-        bonusSkillPoints = 0;
-        bonusTreePoints = 0;
         clawHotbarSlot = 1;
         awakeningDayTime = -1L;
-        wolfSpiritCooldownEnd = 0L;
-        wolfSpiritExpireTime = 0L;
-        bloodyBiteCooldownEnd = 0L;
-        pounceCooldownEnd = 0L;
-        seismicHowlCooldownEnd = 0L;
-        pounceFlight = null;
-        scentTrackingCooldownEnd = 0L;
-        scentTrackingExpireTime = 0L;
-        scentMode = com.howlingwerewolf.ability.ScentTracking.Mode.ALL_CREATURES;
-        scentTrackedEntityId = "";
-        moonbloodSurgeCooldownEnd = 0L;
-        moonbloodCrashTime = 0L;
-        moonbloodCrashVisualEnd = 0L;
-        totemExperienceTicks = 0;
         noCooldown = false;
-        treeSkills.clear();
-        abilities.clear();
-        disabledAbilities.clear();
-        spiritWolfIds.clear();
         syncedMaxLevel = 0;
     }
 
@@ -463,42 +379,45 @@ public final class WerewolfData {
         infected = other.infected;
         moonForced = other.moonForced;
         form = other.form;
-        skinId = other.skinId;
-        modelSet = other.modelSet;
-        modernPlayerModel = other.modernPlayerModel;
-        glowingEyes = other.glowingEyes;
-        equipmentShown = other.equipmentShown;
-        alphaDefeated = other.alphaDefeated;
-        trialStage = other.trialStage;
+        appearance.copyFrom(other.appearance);
+        growth.copyFrom(other.growth);
+        effects.copyFrom(other.effects);
+        loadedIdentity = other.loadedIdentity;
+        suspended = other.suspended;
         nightVisionEnabled = other.nightVisionEnabled;
-        level = other.level;
-        experience = other.experience;
-        experienceGainRemainder = other.experienceGainRemainder;
-        bonusSkillPoints = other.bonusSkillPoints;
-        bonusTreePoints = other.bonusTreePoints;
         clawHotbarSlot = other.clawHotbarSlot;
         awakeningDayTime = other.awakeningDayTime;
-        wolfSpiritCooldownEnd = other.wolfSpiritCooldownEnd;
-        wolfSpiritExpireTime = other.wolfSpiritExpireTime;
-        bloodyBiteCooldownEnd = other.bloodyBiteCooldownEnd;
-        pounceCooldownEnd = other.pounceCooldownEnd;
-        seismicHowlCooldownEnd = other.seismicHowlCooldownEnd;
-        pounceFlight = null;
-        scentTrackingCooldownEnd = other.scentTrackingCooldownEnd;
-        scentTrackingExpireTime = other.scentTrackingExpireTime;
-        scentMode = other.scentMode;
-        scentTrackedEntityId = other.scentTrackedEntityId;
-        moonbloodSurgeCooldownEnd = other.moonbloodSurgeCooldownEnd;
-        moonbloodCrashTime = other.moonbloodCrashTime;
-        moonbloodCrashVisualEnd = other.moonbloodCrashVisualEnd;
-        totemExperienceTicks = other.totemExperienceTicks;
         noCooldown = other.noCooldown;
         syncedMaxLevel = other.syncedMaxLevel;
-        treeSkills.clear(); treeSkills.putAll(other.treeSkills);
-        abilities.clear(); abilities.addAll(other.abilities);
-        disabledAbilities.clear(); disabledAbilities.addAll(other.disabledAbilities);
-        spiritRegistryInitialized = other.spiritRegistryInitialized;
-        spiritWolfIds.clear(); spiritWolfIds.addAll(other.spiritWolfIds);
+        clientRules = other.clientRules;
+    }
+
+    /** Whitelist visible state. Never serialize growth, pending infection or private targeting for observers. */
+    public CompoundTag presentation() {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("Public", true);
+        tag.putString("Form", getForm().id());
+        if (isTransformed()) {
+            appearance.save(tag);
+            tag.putBoolean("Armor", hasAbility(WerewolfAbility.ARMORED_INSTINCT));
+            tag.putBoolean("NightVisionEnabled", nightVisionEnabled);
+            tag.putLong("Burst", effects.moonbloodCrashTime);
+            tag.putLong("Crash", effects.moonbloodCrashVisualEnd);
+        }
+        return tag;
+    }
+
+    public void applyPresentation(CompoundTag tag) {
+        // Remote entities have no skill tree. Trust the server's already validated visible form.
+        form = WerewolfForm.byName(tag.getString("Form"));
+        werewolf = form != WerewolfForm.HUMAN;
+        if (werewolf) appearance.load(tag, false);
+        if (tag.getBoolean("Armor")) growth.abilities.add(WerewolfAbility.ARMORED_INSTINCT);
+        else growth.abilities.remove(WerewolfAbility.ARMORED_INSTINCT);
+        nightVisionEnabled = tag.getBoolean("NightVisionEnabled");
+        effects.moonbloodCrashTime = tag.getLong("Burst");
+        effects.moonbloodCrashVisualEnd = tag.getLong("Crash");
+        if (!werewolf) instinct.clear();
     }
 
     public CompoundTag serializeNBT() {
@@ -509,50 +428,13 @@ public final class WerewolfData {
         tag.putBoolean("Infected", infected);
         tag.putBoolean("MoonForced", moonForced);
         tag.putString("Form", form.id());
-        tag.putString("Skin", skinId);
-        tag.putString("ModelSet", modelSet.id());
-        tag.putBoolean("ModernPlayerModel", modernPlayerModel);
-        tag.putBoolean("GlowingEyes", glowingEyes);
-        tag.putBoolean("ShowEquipment", equipmentShown);
-        tag.putBoolean("AlphaDefeated", alphaDefeated);
-        if (trialStage != 0) tag.putInt("TrialStage", trialStage);
+        appearance.save(tag);
+        growth.save(tag);
+        effects.save(tag);
         tag.putBoolean("NightVisionEnabled", nightVisionEnabled);
-        tag.putInt("Level", level);
-        tag.putInt("Experience", experience);
-        tag.putDouble("ExperienceGainRemainder", experienceGainRemainder);
-        tag.putInt("BonusSkillPoints", bonusSkillPoints);
-        tag.putInt("BonusTreePoints", bonusTreePoints);
         tag.putInt("ClawHotbarSlot", clawHotbarSlot);
         tag.putLong("AwakeningDayTime", awakeningDayTime);
-        tag.putLong("WolfSpiritCooldownEnd", wolfSpiritCooldownEnd);
-        tag.putLong("WolfSpiritExpireTime", wolfSpiritExpireTime);
-        if (spiritRegistryInitialized) tag.putBoolean("SpiritRegistryInitialized", true);
-        tag.putLong("BloodyBiteCooldownEnd", bloodyBiteCooldownEnd);
-        tag.putLong("PounceCooldownEnd", pounceCooldownEnd);
-        tag.putLong("SeismicHowlCooldownEnd", seismicHowlCooldownEnd);
-        tag.putLong("ScentTrackingCooldownEnd", scentTrackingCooldownEnd);
-        tag.putLong("ScentTrackingExpireTime", scentTrackingExpireTime);
-        tag.putString("ScentMode", scentMode.id());
-        if (!scentTrackedEntityId.isEmpty()) tag.putString("ScentTrackedEntity", scentTrackedEntityId);
-        tag.putLong("MoonbloodSurgeCooldownEnd", moonbloodSurgeCooldownEnd);
-        tag.putLong("MoonbloodCrashTime", moonbloodCrashTime);
-        if (moonbloodCrashVisualEnd != 0L) tag.putLong("MoonbloodCrashVisualEnd", moonbloodCrashVisualEnd);
-        tag.putInt("TotemExperienceTicks", totemExperienceTicks);
         if (noCooldown) tag.putBoolean("NoCooldown", true);
-        CompoundTag treeTag = new CompoundTag();
-        for (Map.Entry<WerewolfTreeSkill, Integer> entry : treeSkills.entrySet()) {
-            treeTag.putInt(entry.getKey().id(), entry.getValue());
-        }
-        tag.put("TreeSkills", treeTag);
-        ListTag abilityTag = new ListTag();
-        for (WerewolfAbility ability : abilities) abilityTag.add(StringTag.valueOf(ability.id()));
-        tag.put("Abilities", abilityTag);
-        ListTag disabledTag = new ListTag();
-        for (WerewolfAbility ability : disabledAbilities) disabledTag.add(StringTag.valueOf(ability.id()));
-        tag.put("DisabledAbilities", disabledTag);
-        ListTag spiritTag = new ListTag();
-        for (UUID id : spiritWolfIds) spiritTag.add(StringTag.valueOf(id.toString()));
-        tag.put("SpiritWolves", spiritTag);
         return tag;
     }
 
@@ -567,74 +449,25 @@ public final class WerewolfData {
         infected = tag.getBoolean("Infected");
         moonForced = tag.getBoolean("MoonForced");
         form = WerewolfForm.byName(tag.getString("Form"));
-        setAppearance(WerewolfModelSet.byId(tag.contains("ModelSet") ? tag.getString("ModelSet") : fresh ? "modern" : "classic"), tag.getString("Skin"));
-        modernPlayerModel = tag.getBoolean("ModernPlayerModel");
-        // Optional since 1.5.1: emissive werewolf eyes default to on.
-        glowingEyes = !tag.contains("GlowingEyes") || tag.getBoolean("GlowingEyes");
-        // Optional since 1.3.3: older saves show their equipment.
-        equipmentShown = !tag.contains("ShowEquipment") || tag.getBoolean("ShowEquipment");
-        alphaDefeated = tag.getBoolean("AlphaDefeated");
-        setTrialStage(tag.getInt("TrialStage"));
+        appearance.load(tag, fresh);
+        growth.load(tag);
+        effects.load(tag);
+        loadedIdentity = tag.contains("Werewolf") || tag.contains("Infected");
+        suspended = tag.getBoolean("NetworkConflict");
         nightVisionEnabled = !tag.contains("NightVisionEnabled") || tag.getBoolean("NightVisionEnabled");
-        level = Math.max(1, Math.min(getEffectiveMaxLevel(), tag.getInt("Level")));
-        experience = Math.max(0, tag.getInt("Experience"));
-        double storedRemainder = tag.contains("ExperienceGainRemainder")
-                ? tag.getDouble("ExperienceGainRemainder") : 0.0D;
-        experienceGainRemainder = Double.isFinite(storedRemainder)
-                && storedRemainder >= 0.0D && storedRemainder < 1.0D ? storedRemainder : 0.0D;
-        bonusSkillPoints = tag.getInt("BonusSkillPoints");
-        bonusTreePoints = tag.getInt("BonusTreePoints");
         clawHotbarSlot = tag.contains("ClawHotbarSlot")
                 ? Math.max(0, Math.min(8, tag.getInt("ClawHotbarSlot"))) : 1;
         awakeningDayTime = tag.contains("AwakeningDayTime") ? tag.getLong("AwakeningDayTime") : -1L;
-        wolfSpiritCooldownEnd = Math.max(0L, tag.getLong("WolfSpiritCooldownEnd"));
-        spiritRegistryInitialized = tag.getBoolean("SpiritRegistryInitialized");
-        wolfSpiritExpireTime = Math.max(0L, tag.getLong("WolfSpiritExpireTime"));
-        bloodyBiteCooldownEnd = Math.max(0L, tag.getLong("BloodyBiteCooldownEnd"));
-        pounceCooldownEnd = Math.max(0L, tag.getLong("PounceCooldownEnd"));
-        seismicHowlCooldownEnd = Math.max(0L, tag.getLong("SeismicHowlCooldownEnd"));
-        pounceFlight = null;
-        scentTrackingCooldownEnd = Math.max(0L, tag.getLong("ScentTrackingCooldownEnd"));
-        scentTrackingExpireTime = Math.max(0L, tag.getLong("ScentTrackingExpireTime"));
-        scentMode = com.howlingwerewolf.ability.ScentTracking.Mode.byId(tag.getString("ScentMode"));
-        scentTrackedEntityId = tag.contains("ScentTrackedEntity", Tag.TAG_STRING)
-                ? tag.getString("ScentTrackedEntity").trim() : "";
-        moonbloodSurgeCooldownEnd = Math.max(0L, tag.getLong("MoonbloodSurgeCooldownEnd"));
-        moonbloodCrashTime = Math.max(0L, tag.getLong("MoonbloodCrashTime"));
-        moonbloodCrashVisualEnd = Math.max(0L, tag.getLong("MoonbloodCrashVisualEnd"));
-        totemExperienceTicks = Math.max(0, Math.min(1200, tag.getInt("TotemExperienceTicks")));
         noCooldown = tag.getBoolean("NoCooldown");
-        treeSkills.clear();
-        CompoundTag treeTag = tag.getCompound("TreeSkills");
-        for (WerewolfTreeSkill skill : WerewolfTreeSkill.values()) setTreeSkillRank(skill, treeTag.getInt(skill.id()));
-        abilities.clear();
-        ListTag abilityTag = tag.getList("Abilities", Tag.TAG_STRING);
-        for (int i = 0; i < abilityTag.size(); i++) {
-            WerewolfAbility ability = WerewolfAbility.byName(abilityTag.getString(i));
-            if (ability != null) abilities.add(ability);
-        }
-        // Optional since 1.3.1: older saves have no switched-off abilities.
-        disabledAbilities.clear();
-        ListTag disabledTag = tag.getList("DisabledAbilities", net.minecraft.nbt.Tag.TAG_STRING);
-        for (int i = 0; i < disabledTag.size(); i++) {
-            WerewolfAbility ability = WerewolfAbility.byName(disabledTag.getString(i));
-            if (ability != null && ability.switchable() && abilities.contains(ability)) disabledAbilities.add(ability);
-        }
-        spiritWolfIds.clear();
-        ListTag spiritTag = tag.getList("SpiritWolves", Tag.TAG_STRING);
-        for (int i = 0; i < spiritTag.size(); i++) {
-            try { spiritWolfIds.add(UUID.fromString(spiritTag.getString(i))); }
-            catch (IllegalArgumentException ignored) {}
-        }
         if (!werewolf) {
             form = WerewolfForm.HUMAN;
             moonForced = false;
-            experienceGainRemainder = 0.0D;
+            growth.experienceGainRemainder = 0.0D;
         }
-        if (form == WerewolfForm.QUADRUPED && !abilities.contains(WerewolfAbility.QUADRUPED_FORM)) {
+        if (form == WerewolfForm.QUADRUPED && !growth.abilities.contains(WerewolfAbility.QUADRUPED_FORM)) {
             form = WerewolfForm.WEREWOLF;
         }
-        if (form == WerewolfForm.BEAST && !alphaDefeated) form = WerewolfForm.WEREWOLF;
+        if (form == WerewolfForm.BEAST && !growth.alphaDefeated) form = WerewolfForm.WEREWOLF;
     }
 
     private static CompoundTag migrateData(CompoundTag source) {

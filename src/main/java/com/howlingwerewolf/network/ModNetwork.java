@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class ModNetwork {
-    public static final String PROTOCOL = "46";
+    public static final String PROTOCOL = "48";
     public static final ResourceLocation PROTOCOL_QUERY = ModRegistry.id("protocol");
     public static final int PROTOCOL_NUMBER = Integer.parseInt(PROTOCOL);
 
@@ -36,6 +36,7 @@ public final class ModNetwork {
                     metadata.getName() + " " + metadata.getVersion().getFriendlyString()));
         });
 
+        PayloadTypeRegistry.playS2C().register(PerceptionPacket.TYPE, PerceptionPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(InstinctSyncPacket.TYPE, InstinctSyncPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(MoonfallPacket.TYPE, MoonfallPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(FeralPursuitPacket.TYPE, FeralPursuitPacket.STREAM_CODEC);
@@ -85,17 +86,31 @@ public final class ModNetwork {
         ServerPlayNetworking.send(player, createSyncPacket(player.getId(), data));
     }
 
-    public static void sync(ServerPlayer player, WerewolfData data) {
-        WerewolfPersistence.save(player, data);
-        var packet = createSyncPacket(player.getId(), data);
-        sendToPlayer(player, packet);
-        for (ServerPlayer observer : PlayerLookup.tracking(player)) sendToPlayer(observer, packet);
+    private static final java.util.Map<ServerPlayer, CompoundTag> LAST_APPEARANCE = new java.util.WeakHashMap<>();
+
+    public static SyncWerewolfDataPacket publicPacket(int entityId, WerewolfData data) {
+        return new SyncWerewolfDataPacket(entityId, data.presentation());
     }
 
-    /** Every recipient, including new observers, needs the authoritative progression limit. */
+    public static void sync(ServerPlayer player, WerewolfData data) {
+        CompoundTag snapshot = data.serializeNBT();
+        WerewolfPersistence.writeSnapshot(player, snapshot);
+        sendToPlayer(player, personalPacket(player.getId(), data, snapshot));
+        var visible = publicPacket(player.getId(), data);
+        if (!visible.data().equals(LAST_APPEARANCE.put(player, visible.data()))) {
+            for (ServerPlayer observer : PlayerLookup.tracking(player)) sendToPlayer(observer, visible);
+        }
+    }
+
     public static SyncWerewolfDataPacket createSyncPacket(int entityId, WerewolfData data) {
-        CompoundTag syncData = data.serializeNBT();
+        return personalPacket(entityId, data, data.serializeNBT());
+    }
+
+    private static SyncWerewolfDataPacket personalPacket(int entityId, WerewolfData data, CompoundTag syncData) {
+        if (data.isSuspended()) syncData.putBoolean("NetworkConflict", true);
         syncData.putInt("NetworkMaxLevel", WerewolfData.getMaxLevel());
+        syncData.putString("NetworkBadgeXpRate", com.howlingwerewolf.HWConfig.alphaBadgeXpRate()
+                .stripTrailingZeros().toPlainString());
         syncData.putBoolean("NetworkInstinct", data.instinctEnabled());
         syncData.putBoolean("NetworkMoonBlessing", data.moonBlessingEnabled());
         syncData.putBoolean("NetworkMoonfall", data.moonfallEnabled());

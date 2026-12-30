@@ -1,17 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client.animation;
 
-import com.howlingwerewolf.HWClientConfig;
 import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.client.ArmRenderContext;
-import com.howlingwerewolf.client.ClientFormPresentation;
 import com.howlingwerewolf.client.WerewolfSkinCatalog;
-import com.howlingwerewolf.network.SkillVisualPacket.Transform;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -27,36 +23,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** Visual playback for the local player's empty first-person hand. */
 public final class FirstPersonTransformAnimator {
-    private record Playback(AbstractClientPlayer player, Transform transform, long startTick) {}
-
     private static final float[] BAND_START = {0.15F, 0.28F, 0.42F};
     private static final float[] BAND_END = {0.42F, 0.58F, 0.72F};
-    private static @Nullable Playback active;
 
-    public static void start(AbstractClientPlayer player, Transform transform, long now) {
-        if (Minecraft.getInstance().player != player) return;
-        active = transform.from() != transform.to() && enabled() ? new Playback(player, transform, now) : null;
-    }
-
-    public static void reset() { active = null; }
-
-    public static @Nullable Frame frame(AbstractClientPlayer player, float partialTick) {
-        Playback playback = active;
-        if (playback == null || playback.player() != player || !enabled()) return null;
-        float ticks = Math.max(0, player.level().getGameTime() - playback.startTick() + partialTick);
-        WerewolfForm from = playback.transform().from();
-        WerewolfForm to = playback.transform().to();
+    public static @Nullable Frame dynamic(WerewolfForm from, WerewolfForm to, float ticks) {
         float progress = ticks / duration(from, to);
-        if (progress >= 1) {
-            reset();
-            return null;
-        }
-        return ClientFormPresentation.form(player) == to
-                ? new Frame(from, to, progress, FormTransitionTiming.authoredSeconds(ticks, to)) : null;
-    }
-
-    private static boolean enabled() {
-        return HWClientConfig.transformAnimationStyle() == TransformAnimationStyle.DYNAMIC;
+        return progress >= 1 ? null : new Frame(from, to, progress, FormTransitionTiming.authoredSeconds(ticks, to));
     }
 
     static float duration(WerewolfForm from, WerewolfForm to) {
@@ -68,10 +40,18 @@ public final class FirstPersonTransformAnimator {
         return FormTransitionTiming.duration(base, to);
     }
 
-    public record Frame(WerewolfForm from, WerewolfForm to, float progress, float seconds) {
+    public record Frame(WerewolfForm from, WerewolfForm to, float progress, float seconds, float coat) {
+        public Frame(WerewolfForm from, WerewolfForm to, float progress, float seconds) {
+            this(from, to, progress, seconds, -1);
+        }
+
+        boolean followsCoat() { return coat >= 0; }
+
         public boolean switching() { return biped(from) && biped(to); }
 
-        public boolean drawsFurMesh() { return from != WerewolfForm.QUADRUPED; }
+        public boolean drawsFurMesh() {
+            return followsCoat() || from == WerewolfForm.HUMAN || (to == WerewolfForm.HUMAN && biped(from));
+        }
 
         public WerewolfForm coatForm() { return to == WerewolfForm.HUMAN ? from : to; }
 
@@ -79,26 +59,24 @@ public final class FirstPersonTransformAnimator {
 
         public float humanScale(boolean overlay) {
             if (to == WerewolfForm.QUADRUPED) {
-                return overlay || !biped(from) ? 1 : smooth(0.05F, 0.38F, progress);
+                return overlay || !biped(from) ? 1 : 0;
             }
             if (from == WerewolfForm.QUADRUPED && biped(to)) return overlay ? 1 : 0;
             if (switching() && !overlay) return 0;
             // Keep the wrist visible until the growing wolf forearm can cover it.
-            if (from == WerewolfForm.HUMAN && to == WerewolfForm.WEREWOLF && !overlay)
-                return 1 - smooth(0.64F, 0.80F, progress);
-            return overlay ? (switching() ? smooth(0.12F, 0.56F, progress) : 1)
-                    : 1 - smooth(0.52F, 0.78F, growth());
+            if (overlay) return switching() ? smooth(0.12F, 0.56F, progress) : 1;
+            if (from == WerewolfForm.QUADRUPED) return 1;
+            return 1 - smooth(0.64F, 0.80F, growth());
         }
 
         public float bodyArmScale(boolean overlay) {
-            if (to == WerewolfForm.QUADRUPED) return 1 - smooth(0.04F, 0.55F, progress);
+            if (to == WerewolfForm.QUADRUPED) return 1 - smooth(0.56F, 0.94F, progress);
             if (from == WerewolfForm.QUADRUPED && biped(to)) {
                 return Mth.lerp(smooth(0, 0.55F, progress), 0.65F, 1)
                         + 0.06F * crest(0.35F, 0.55F, 1, progress);
             }
             float p = growth();
-            float start = switching() ? 0.18F : overlay ? 0.28F
-                    : from == WerewolfForm.HUMAN && to == WerewolfForm.WEREWOLF ? 0.42F : 0.52F;
+            float start = switching() ? 0.18F : overlay ? 0.28F : 0.42F;
             float end = overlay ? 0.76F : 0.78F;
             float growth = smooth(start, end, p);
             float overshoot = overlay ? 0.10F : coatForm() == WerewolfForm.BEAST ? 0.22F : 0.08F;
@@ -106,7 +84,7 @@ public final class FirstPersonTransformAnimator {
         }
 
         public float oldArmScale() {
-            return 1 - smooth(0.12F, 0.68F, progress);
+            return 1 - smooth(0.52F, 0.81F, progress);
         }
 
         public float flex() {
@@ -114,10 +92,12 @@ public final class FirstPersonTransformAnimator {
         }
 
         float band(int index) {
+            if (followsCoat()) return Mth.clamp(coat * BAND_START.length - (BAND_START.length - 1 - index), 0, 1);
             return smooth(BAND_START[index], BAND_END[index], furProgress());
         }
 
         float bandBounce(int index) {
+            if (followsCoat()) return crest(.68F, 1, 1.36F, coat * BAND_END.length - (BAND_END.length - 1 - index));
             float end = BAND_END[index];
             return crest(end - 0.08F, end, end + 0.13F, furProgress());
         }
@@ -125,15 +105,16 @@ public final class FirstPersonTransformAnimator {
         private float furProgress() { return to == WerewolfForm.QUADRUPED ? progress * 1.45F : growth(); }
 
         float furHandoff() {
-            return 1 - smooth(0.72F, 0.98F, growth());
+            if (followsCoat() && (from == WerewolfForm.QUADRUPED || to == WerewolfForm.QUADRUPED)) return 1;
+            return 1 - smooth(0.74F, 0.98F, growth());
         }
 
         float clawLength() {
-            if (to == WerewolfForm.QUADRUPED) return 0;
+            if (to == WerewolfForm.QUADRUPED || from == WerewolfForm.QUADRUPED) return 0;
             float p = growth();
-            float length = smooth(switching() ? 0.21F : 0.45F, 0.72F, p)
+            float length = (followsCoat() ? smooth(.14F, .84F, coat) : smooth(0.45F, 0.72F, p))
                     + 0.25F * crest(0.52F, 0.72F, 0.92F, p);
-            return length * (1 - smooth(0.92F, 1, p));
+            return length * (1 - smooth(followsCoat() ? .67F : .92F, followsCoat() ? .83F : 1, p));
         }
 
         float wristSettle() {
@@ -178,7 +159,7 @@ public final class FirstPersonTransformAnimator {
     }
 
     public static ModelPart drawSurface(ArmRenderContext event, Frame frame, WerewolfModelSet modelSet, String skinId,
-                                        float humanSize) {
+                                        float humanSize, boolean overlay) {
         boolean right = event.getArm() == HumanoidArm.RIGHT;
         AbstractClientPlayer player = event.getPlayer();
         boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
@@ -197,7 +178,7 @@ public final class FirstPersonTransformAnimator {
                 drawHumanPart(sleeve, event, skin, humanSize);
             }
         }
-        if (!frame.drawsFurMesh() || !validScale(arm)) return arm;
+        if (!frame.drawsFurMesh() || !validScale(arm) || overlay && frame.followsCoat()) return arm;
         var coat = WerewolfSkinCatalog.texture(skinId, modelSet, frame.coatForm());
         pose.pushPose();
         try {

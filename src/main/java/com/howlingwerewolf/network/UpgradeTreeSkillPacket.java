@@ -1,5 +1,6 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.ability.SkillUse;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfTreeSkill;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -25,7 +26,9 @@ public record UpgradeTreeSkillPacket(WerewolfTreeSkill skill) implements CustomP
     }
 
     public static void handle(UpgradeTreeSkillPacket packet, ServerPlayNetworking.Context context) {
-        ServerPlayer sender = context.player(); WerewolfApi.get(sender).ifPresent(data -> {
+        ServerPlayer sender = context.player();
+        if (!SkillUse.canAct(sender)) return;
+        WerewolfApi.get(sender).ifPresent(data -> {
             if (packet.skill() == WerewolfTreeSkill.PACK_OATH && !com.howlingwerewolf.HWConfig.ENABLE_COMPANIONS.get()) {
                 com.howlingwerewolf.companion.CompanionManager.message(sender, "disabled");
                 return;
