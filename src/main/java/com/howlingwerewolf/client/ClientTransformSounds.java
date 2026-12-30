@@ -6,6 +6,9 @@ import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.network.SkillVisualPacket.Transform;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.BlockPos;
+import com.howlingwerewolf.network.SkillVisualPacket.ShiftSound;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -45,6 +48,29 @@ final class ClientTransformSounds {
             case SILENT -> null;
         };
         if (sound != null) play(level, pos, sound.get(), 1.0F, 1.0F);
+    }
+
+    /** Quiet contact sounds fill the gap between the short entrance cue and the final breath. */
+    static void cinematic(ClientLevel level, Entity body, Transform change, CinematicTransform movie, int age) {
+        if (change.sound() == ShiftSound.SILENT || body.isSilent()) return;
+        Vec3 feet = body.position();
+        boolean stamp = !movie.rising() && (age == Math.round(movie.impact * 0.54F)
+                || age == Math.round(movie.impact * 0.84F));
+        if ((stamp || age == movie.impact) && body.onGround()) {
+            BlockPos pos = body.getOnPos();
+            var block = level.getBlockState(pos);
+            if (!block.isAir()) {
+                var sound = block.getSoundType(level, pos, body);
+                play(level, feet, stamp ? sound.getStepSound() : sound.getFallSound(),
+                        stamp ? 0.28F : 0.72F, movie.heavy() ? 0.64F : 0.83F);
+            }
+        }
+        if (age == movie.handoff && !movie.shedding())
+            play(level, feet, ModSounds.classicWolfSounds().pantSound().value(), 0.29F, movie.heavy() ? 0.59F : 0.81F);
+        if (age == movie.release - 2 && !movie.shedding())
+            play(level, feet, movie.low() ? ModSounds.classicWolfSounds().pantSound().value()
+                    : ModSounds.classicWolfSounds().growlSound().value(),
+                    movie.heavy() ? 0.64F : 0.43F, movie.heavy() ? 0.62F : 0.94F);
     }
 
     private static void play(ClientLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {

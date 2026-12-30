@@ -90,6 +90,8 @@ public final class ClientForgeEvents {
         ClientInstinct.tick(minecraft);
         WerewolfEyeTextures.trimCache();
         if (minecraft.player == null || minecraft.level == null) {
+            ClientPerception.clear();
+            com.howlingwerewolf.content.AlphaWerewolfBadgeItem.setClientXpRate("");
             lastClientDimension = null;
             dimensionResyncTicks = -1;
             com.howlingwerewolf.client.wheel.ClientSkillWheel.onLogout();
@@ -102,6 +104,7 @@ public final class ClientForgeEvents {
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
+            ClientPerception.clear();
             ClientPacketHandlers.clearPendingSyncs();
             com.howlingwerewolf.hunter.client.HunterClientPacketHandlers.clearPendingSyncs();
             // Server-side dimension events may sync before the client has finished swapping its
@@ -235,7 +238,10 @@ public final class ClientForgeEvents {
         if (frame != null) {
             if (!frame.vanilla(frame.to()) && frame.drawsCustom(false)) renderFormBody(event, frame.to(), frame, false);
             if (!frame.vanilla(frame.from()) && frame.drawsCustom(true)) renderFormBody(event, frame.from(), frame, true);
-            if (!frame.vanilla(frame.from()) && !frame.vanilla(frame.to())) event.setCanceled(true);
+            if (!frame.vanilla(frame.from()) && !frame.vanilla(frame.to())) {
+                if (data.exchange() != null) data.exchange().finish(frame);
+                event.setCanceled(true);
+            }
             return;
         }
         WerewolfForm form = data.form();
@@ -276,6 +282,13 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void suppressDuplicateName(RenderNameTagEvent.DoRender event) {
+        if (event.getEntityRenderState() instanceof AvatarRenderState avatar) {
+            var data = WerewolfRenderData.get(avatar);
+            if (data.preview() && data.modernPlayerModel()) {
+                event.setCanceled(true);
+                return;
+            }
+        }
         if (!FormTransitionRender.drawsName(event.getEntityRenderer(), event.getEntityRenderState())) {
             event.setCanceled(true);
         }
@@ -297,7 +310,7 @@ public final class ClientForgeEvents {
         if (player == null || !renderedStack.isEmpty() || player.isInvisible() || player.isScoping()) return null;
         WerewolfData data = WerewolfApi.get(player).orElse(null);
         if (data == null) return null;
-        var frame = FirstPersonTransformAnimator.frame(player, partialTick);
+        var frame = ClientFormPresentation.handFrame(player, partialTick);
         if (frame == null && (!data.isTransformed() || WerewolfSkinRenderContext.usesModernPlayerModel(player))) return null;
         return new MainHandPresentation(data, frame);
     }
@@ -363,7 +376,7 @@ public final class ClientForgeEvents {
         boolean oldOverlay = frame.switching() && usesPlayerOverlay(data, frame.from());
         float human = Math.max(frame.humanScale(overlay), oldOverlay ? frame.oldArmScale() : 0);
         ModelPart anchor = FirstPersonTransformAnimator.drawSurface(event, frame, data.getModelSet(),
-                data.getSkinId(), human);
+                data.getSkinId(), human, overlay);
         if (frame.switching()) drawTransformArm(event, data, anchor, frame.from(), frame.oldArmScale(), -frame.flex());
         drawTransformArm(event, data, anchor, armForm, frame.bodyArmScale(overlay), frame.flex());
     }

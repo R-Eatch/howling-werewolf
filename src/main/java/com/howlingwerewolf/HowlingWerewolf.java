@@ -13,7 +13,6 @@ import com.howlingwerewolf.content.ModStructures;
 import com.howlingwerewolf.content.WerewolfPotionBrewingRecipe;
 import com.howlingwerewolf.content.WolfsbaneBrewingRecipe;
 import com.howlingwerewolf.capability.ModAttachments;
-import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.content.HunterBlockEntities;
 import com.howlingwerewolf.hunter.content.HunterBlocks;
 import com.howlingwerewolf.hunter.content.HunterItems;
@@ -111,6 +110,8 @@ public final class HowlingWerewolf {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
             HWConfig.migrateIfNeeded();
             HWConfig.refreshFearImmunity();
+            com.howlingwerewolf.hunter.network.HunterNetwork.invalidateTuning();
+            HWConfig.warnProgressionLimits();
         });
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading event) -> {
             if (event.getConfig().getSpec() != HWConfig.SPEC) return;
@@ -120,6 +121,8 @@ public final class HowlingWerewolf {
             if (server == null) return;
             // File watchers may reload off-thread. Refresh the clients watching each player, too.
             server.execute(() -> {
+                com.howlingwerewolf.hunter.network.HunterNetwork.invalidateTuning();
+                HWConfig.warnProgressionLimits();
                 if (!HWConfig.isHunterSkillsEnabled()) {
                     com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
                 }
@@ -136,22 +139,6 @@ public final class HowlingWerewolf {
                         }
                         com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
                         com.howlingwerewolf.hunter.network.HunterNetwork.sync(player, hunterData);
-                    });
-                }
-                if (!HWConfig.isHunterSkillsEnabled()) {
-                    com.howlingwerewolf.hunter.ability.HunterAbilityService.clearActiveEffects();
-                }
-                for (var player : server.getPlayerList().getPlayers()) {
-                    HunterApi.get(player).ifPresent(data -> {
-                        data.clearLockedSkillBuffs();
-                        if (!data.hasSkill(com.howlingwerewolf.hunter.HunterSkill.SILVER_SNARE)) {
-                            com.howlingwerewolf.hunter.ability.HunterAbilityService.clearCasterSnares(player.getUUID());
-                        }
-                        if (!data.hunterPathEnabled()) {
-                            com.howlingwerewolf.hunter.siege.HunterReputationService.revokeHunterOffers(player);
-                        }
-                        com.howlingwerewolf.hunter.gear.HunterEquipmentEvents.refreshEquippedGearAttributes(player);
-                        com.howlingwerewolf.hunter.network.HunterNetwork.sync(player, data);
                     });
                 }
             });

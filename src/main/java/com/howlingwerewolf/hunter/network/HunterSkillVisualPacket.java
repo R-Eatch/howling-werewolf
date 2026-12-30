@@ -33,7 +33,8 @@ public record HunterSkillVisualPacket(
         ALPHA_TRIAL_ARRIVE,
         ALPHA_TRIAL_REVIVE,
         ALPHA_TRIAL_BARRIER_HIT,
-        ALPHA_TRIAL_VICTORY
+        ALPHA_TRIAL_VICTORY,
+        CLEAR_SNARES
     }
 
     public static final Type<HunterSkillVisualPacket> TYPE = new Type<>(

@@ -123,7 +123,7 @@ public final class HunterAlphaTrialManager {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.disabled");
             return false;
         }
-        if (!HunterApi.canParticipate(player) || HunterService.hasWolfBlood(player)) {
+        if (!HunterApi.canParticipate(player) || !com.howlingwerewolf.identity.IdentityTransitions.canJoinHunters(player)) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.not_hunter");
             return false;
         }
@@ -135,7 +135,7 @@ public final class HunterAlphaTrialManager {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.overworld_only");
             return false;
         }
-        if (hasActiveTrial(player.getUUID()) || HunterTrialManager.hasActiveTrial(player.getUUID())) {
+        if (com.howlingwerewolf.trial.PlayerActivities.busy(player)) {
             reject(player, "message.howlingwerewolf.hunter.alpha_trial.already_active");
             return false;
         }

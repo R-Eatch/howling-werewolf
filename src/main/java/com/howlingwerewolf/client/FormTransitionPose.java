@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.client;
 
+import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.client.animation.FormTransitionRoute.Pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
@@ -28,6 +29,11 @@ final class FormTransitionPose {
         if (weight <= 0) return null;
         Rig rig = RIGS.computeIfAbsent(model, FormTransitionPose::rig);
         return rig == null ? null : rig.blend(pose, weight);
+    }
+
+    static @Nullable Runnable cinematic(EntityModel<?> model, CinematicTransform movie, float age) {
+        Rig rig = RIGS.computeIfAbsent(model, FormTransitionPose::rig);
+        return rig == null ? null : rig.perform(movie, age);
     }
 
     private static @Nullable Rig rig(EntityModel<?> model) {
@@ -64,7 +70,7 @@ final class FormTransitionPose {
     private static Rig humanoid(HumanoidModel<?> model) {
         // This rig's hat and clothing are children of their corresponding body parts.
         return new Rig(List.of(model.body, model.head, model.rightArm, model.leftArm), model.head,
-                straight(model.rightArm), straight(model.leftArm), straight(model.rightLeg), straight(model.leftLeg), false);
+                straight(model.rightArm), straight(model.leftArm), straight(model.rightLeg), straight(model.leftLeg), false, true);
     }
 
     private static Rig modern(BlockbenchModel.Baked model) {
@@ -108,6 +114,7 @@ final class FormTransitionPose {
 
         Bounds bounds() {
             var bounds = new Bounds();
+            var point = new Vector3f();
             contact.getLast().visit(atParent(contact), (matrix, name, index, cube) -> {
                 for (var face : cube.polygons) for (var vertex : face.vertices()) {
                     bounds.add(matrix.pose().transformPosition(
@@ -182,15 +189,22 @@ final class FormTransitionPose {
         private final List<Limb> hind;
         private final List<ModelPart> joints;
         private final boolean quadruped;
+        private final boolean humanoid;
         private final Map<Pose, List<JointPose>> poses = new EnumMap<>(Pose.class);
 
         Rig(List<ModelPart> upper, ModelPart head, Limb rightArm, Limb leftArm, Limb rightLeg, Limb leftLeg,
             boolean quadruped) {
+            this(upper, head, rightArm, leftArm, rightLeg, leftLeg, quadruped, false);
+        }
+
+        Rig(List<ModelPart> upper, ModelPart head, Limb rightArm, Limb leftArm, Limb rightLeg, Limb leftLeg,
+            boolean quadruped, boolean humanoid) {
             this.upper = upper;
             this.head = head;
             fore = List.of(rightArm, leftArm);
             hind = List.of(rightLeg, leftLeg);
             this.quadruped = quadruped;
+            this.humanoid = humanoid;
             var affected = new LinkedHashSet<>(upper);
             affected.add(head);
             for (Limb limb : List.of(rightArm, leftArm, rightLeg, leftLeg)) affected.addAll(limb.contact());
@@ -203,6 +217,136 @@ final class FormTransitionPose {
             var previous = joints.stream().map(JointPose::new).toList();
             for (JointPose joint : target) joint.blend(weight);
             return () -> previous.forEach(JointPose::restore);
+        }
+
+        private record Saved(JointPose pose, float x, float y, float z) {
+            Saved(ModelPart part) { this(new JointPose(part), part.xScale, part.yScale, part.zScale); }
+
+            void restore() {
+                pose.restore();
+                ModelPart part = pose.part();
+                part.xScale = x;
+                part.yScale = y;
+                part.zScale = z;
+            }
+        }
+
+        /** Bend each knee and hock independently, then anchor the loaded foot to the actual baked sole. */
+        private void shiftWeight(CinematicTransform movie, float age, float plant) {
+            var step = movie.step(age);
+            float contact = CinematicTransform.ramp(age, 0, 9) * (1 - CinematicTransform.ramp(age, movie.duration - 9, movie.duration));
+            if (contact <= 0) return;
+            float before = hipY();
+            for (int i = 0; i < hind.size(); i++) {
+                var leg = hind.get(i);
+                float sign = i == 0 ? 1 : -1;
+                float lift = i == 0 ? step.right() : step.left();
+                float strain = 0.21F * step.load() + 0.17F * step.recoil();
+                float bend = (quadruped ? 0.54F : 1) * (0.49F * lift + strain);
+                var thigh = leg.joint();
+                thigh.xRot -= bend;
+                thigh.zRot += sign * (0.12F * step.stance() + 0.09F * lift) * (1 - 0.57F * plant);
+                thigh.yRot += sign * (0.14F * step.stance() + 0.13F * lift);
+                leg.bend(bend * 1.63F);
+                var toe = leg.contact().getLast();
+                if (toe != thigh && toe != leg.hinge()) toe.xRot -= bend * 0.67F;
+                thigh.xScale *= 1 + 0.15F * strain + 0.09F * step.stance();
+                thigh.zScale *= 1 + 0.17F * step.stance();
+                float bottom = leg.bounds().bottom;
+                float clearance = (quadruped ? 0.045F : 0.076F) * lift;
+                leg.ground(FLOOR + contact * (bottom - FLOOR + clearance));
+            }
+            float drop = (hipY() - before) * (1 - plant);
+            for (ModelPart joint : upper) joint.y += drop;
+        }
+
+        private Runnable perform(CinematicTransform movie, float age) {
+            var m = movie.motion(age);
+            var saved = new ArrayList<Saved>();
+            for (ModelPart joint : joints) saved.add(new Saved(joint));
+            if (quadruped) {
+                float rear = movie.rising() ? CinematicTransform.peak(age, 1, movie.impact * 0.62F, movie.impact)
+                        : CinematicTransform.peak(age, movie.handoff + 4, movie.release, movie.duration);
+                for (JointPose pose : poses.computeIfAbsent(Pose.REAR, this::calibrate)) pose.blend(rear * 0.64F);
+                for (int i = 0; i < 2; i++) {
+                    var paw = fore.get(i).joint();
+                    paw.xRot += (i == 0 ? 0.44F : -0.28F) * rear;
+                }
+            } else {
+                for (JointPose pose : poses.computeIfAbsent(Pose.CROUCH, this::calibrate)) pose.blend(m.crouch());
+                for (JointPose pose : poses.computeIfAbsent(Pose.PLANT, this::calibrate)) pose.blend(m.plant());
+            }
+            shiftWeight(movie, age, m.plant());
+
+            // Vanilla has separate shoulder/head pivots. Move them around the spine with the jacket.
+            float twist = m.twist() * (1 - m.plant()) * (quadruped ? 0.22F : 1);
+            for (ModelPart joint : upper) {
+                float x = joint.x, z = joint.z;
+                joint.x = x * Mth.cos(twist) + z * Mth.sin(twist);
+                joint.z = z * Mth.cos(twist) - x * Mth.sin(twist);
+                joint.yRot += twist;
+            }
+            var face = movie.head(age);
+            // A vanilla head is a sibling of the jacket. Bind its pivot to the shoulder line
+            // even during crouch/attack animations that offset the head and body independently.
+            float bind = CinematicTransform.ramp(age, 0, 10)
+                    * (1 - CinematicTransform.ramp(age, movie.duration - 10, movie.duration));
+            if (humanoid) {
+                var body = upper.getFirst();
+                head.setPos(Mth.lerp(bind, head.x, body.x), Mth.lerp(bind, head.y, body.y + 0.42F),
+                        Mth.lerp(bind, head.z, body.z - 0.56F * m.plant()));
+            } else if (quadruped && upper.size() == 1) {
+                // The imported wolf's chest pitches 88 degrees. Its local Y points along the spine.
+                head.y += 0.92F * bind;
+            }
+            head.yRot += face.yaw() - twist * 0.65F;
+            head.zRot += face.roll() + twist * 0.69F;
+            head.xRot += face.nod() + (quadruped ? 0.47F : 1) * m.pitch();
+            head.zScale *= 1 + 0.16F * m.jaw();
+            for (int i = 0; !quadruped && i < fore.size(); i++) {
+                float sign = i == 0 ? 1 : -1;
+                var limb = fore.get(i);
+                ModelPart arm = limb.joint();
+                float lead = movie.route.from() == WerewolfForm.HUMAN && i == 1 ? 0.38F : 1;
+                float free = 1 - m.plant();
+                var shoulder = movie.shoulder(age, i == 0);
+                arm.y -= shoulder.shrug() * free;
+                arm.xRot -= (m.reach() * lead + sign * twist + shoulder.fold()) * free;
+                arm.zRot += sign * (m.spread() + shoulder.sweep()) * free;
+                arm.yRot += sign * m.reach() * 0.24F * free;
+                limb.bend((-m.reach() * 0.34F - shoulder.shrug() * .55F) * free);
+                arm.yScale *= 1 + m.stretch() * lead * free;
+                arm.xScale *= 1 + (0.66F * m.bulk() + shoulder.flex()) * free;
+                arm.zScale *= 1 + 0.48F * m.bulk() * free;
+            }
+            float emergence = face.muzzle();
+            for (String name : List.of("right_ear", "left_ear", "jaw", "snout", "muzzle", "right_head_fur", "left_head_fur")) {
+                ModelPart detail = head.children.get(name);
+                // The imported rigs hinge the jaw below the muzzle, Classic Beast below the skull.
+                if (detail == null && name.equals("jaw") && head.hasChild("muzzle"))
+                    detail = head.getChild("muzzle").children.get("jaw");
+                if (detail == null) continue;
+                saved.add(new Saved(detail));
+                if (name.equals("jaw")) detail.xRot += 0.49F * m.jaw() + 0.24F * face.bite();
+                else if (name.endsWith("_fur")) {
+                    float side = name.startsWith("right") ? 1 : -1;
+                    float bristle = face.bristle() + side * 0.25F * face.ear();
+                    detail.zRot += side * 0.34F * bristle;
+                    detail.yScale *= 1 + bristle * 0.31F;
+                    detail.xScale *= 1 + bristle * 0.22F;
+                } else if (name.endsWith("_ear")) {
+                    detail.xRot += 0.56F * m.plant() - 0.18F * m.jaw();
+                    detail.zRot += name.startsWith("right") ? face.ear() : -face.ear();
+                    detail.yScale *= 0.38F + 0.62F * emergence;
+                } else detail.zScale *= 0.48F + 0.52F * emergence + 0.08F * face.bite();
+            }
+            ModelPart mane = upper.getFirst().children.get("chest_mane");
+            if (mane != null) {
+                saved.add(new Saved(mane));
+                mane.xScale *= 1 + 0.19F * m.jaw();
+                mane.zScale *= 1 + 0.25F * m.jaw();
+            }
+            return () -> saved.forEach(Saved::restore);
         }
 
         private List<JointPose> calibrate(Pose pose) {

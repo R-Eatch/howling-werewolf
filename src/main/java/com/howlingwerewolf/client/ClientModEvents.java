@@ -161,6 +161,8 @@ public final class ClientModEvents {
                     if (data.preview()) {
                         state.nameTag = null;
                         state.scoreText = null;
+                    } else if (data.perceptionSuffix() != null && state.nameTag != null) {
+                        state.nameTag = state.nameTag.copy().append(data.perceptionSuffix());
                     }
                 }
             }

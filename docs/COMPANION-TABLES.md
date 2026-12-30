@@ -1,6 +1,6 @@
 # Companion hunt and trade tables
 
-For Howling Werewolf 1.6.0 on Minecraft 26.1.2 / NeoForge. These tables come from the JSON built into the mod; once a data pack overrides them, what the server loaded is what counts. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
+For Howling Werewolf 1.8.6 on Minecraft 26.1.2 / NeoForge. These tables come from the JSON built into the mod; once a data pack overrides them, what the server loaded is what counts. [Companion guide](COMPANIONS.md) · [简体中文](COMPANION-TABLES-zh.md)
 
 ## Hunt weights and counts
 

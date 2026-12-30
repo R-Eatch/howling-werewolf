@@ -1,5 +1,6 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.ability.SkillUse;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -23,13 +24,13 @@ public record SetClawSlotPacket(int slot) implements CustomPacketPayload {
     }
 
     public static void handle(SetClawSlotPacket packet, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer sender && packet.slot() >= 0 && packet.slot() < 9) {
+        if (context.player() instanceof ServerPlayer sender && SkillUse.canAct(sender) && packet.slot() >= 0 && packet.slot() < 9) {
             WerewolfApi.get(sender).ifPresent(data -> {
-            if (data.hasAbility(WerewolfAbility.EMPTY_CLAW_SLOT)) {
-                data.setClawHotbarSlot(packet.slot());
-                ModNetwork.sync(sender, data);
-            }
-        });
+                if (data.isWerewolf() && data.hasAbility(WerewolfAbility.EMPTY_CLAW_SLOT)) {
+                    data.setClawHotbarSlot(packet.slot());
+                    ModNetwork.sync(sender, data);
+                }
+            });
         }
     }
 }

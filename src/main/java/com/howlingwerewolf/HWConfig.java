@@ -1,5 +1,6 @@
 package com.howlingwerewolf;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -15,6 +16,7 @@ public final class HWConfig {
     public static final ModConfigSpec.DoubleValue WOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue FERAL_WEREWOLF_INFECTION_CHANCE;
     public static final ModConfigSpec.DoubleValue WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER;
+    public static final ModConfigSpec.IntValue ALPHA_BADGE_EXPERIENCE_PER_MINUTE;
     public static final ModConfigSpec.DoubleValue WEREWOLF_CLAW_DAMAGE_MULTIPLIER;
     public static final ModConfigSpec.IntValue MAX_WEREWOLF_LEVEL;
     public static final ModConfigSpec.BooleanValue GENERATE_HUNTER_WATCHTOWERS;
@@ -102,13 +104,13 @@ public final class HWConfig {
                 .defineInRange("companionSortingReach", 32, 3, 64);
         NPC_MODEL_SET = builder.comment(
                         "Model set for wild werewolves, spawn-egg werewolves, the Alpha and its summoned pack: modern or classic. Default is modern.",
-                        "Modern uses Ashen for the Alpha/pack and a saved random coat for wild werewolves. Classic uses Adrian for all of them.",
+                        "Both families have nine paired coats. Wild werewolves and Alphas roll a saved coat. The pack inherits the Alpha's coat, and tribe members share their settlement coat.",
                         "The server (including the integrated single-player server) controls this setting. Existing entities update after the config reloads; player skin choices are independent.")
                 .define("npcModelSet", "modern", value -> value instanceof String name
                         && (name.equals("classic") || name.equals("modern")));
         NPC_GLOWING_EYES = builder.comment(
                         "Render emissive glowing eyes on NPC werewolves (wild Feral Werewolves, Tribe Werewolves, Tribe Chiefs, Alpha, minions, and companions). Default is true.",
-                        "Player glowing eyes are controlled individually in the Skins screen.")
+                        "Player glowing eyes are controlled individually on the Skins & Animations screen.")
                 .define("npcGlowingEyes", true);
         ADDITIONAL_WEREWOLF_MEAT_ENTRIES = builder.comment(
                         "Additional item tag or item ID patterns treated as meat for transformed werewolves without Hard Life (applies only to edible food items; the #howlingwerewolf:werewolf_meat tag always remains active).",
@@ -124,13 +126,17 @@ public final class HWConfig {
                         "Chance that damage from a wild Feral Werewolf, Tribe Werewolf, or Tribe Chief infects a human player. Alpha-summoned werewolves do not use this chance. Default is 20%.")
                 .defineInRange("feralWerewolfInfectionChance", 0.20D, 0.0D, 1.0D);
         WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER = builder.comment(
-                        "Final multiplier applied to normal werewolf experience gains (base XP pace is scaled by 0.7x since v1.8.0; 1.0 represents the current standard rate). Does not affect administrator XP commands. Default is 1.0.")
+                        "Multiplier for hunting and Alpha Badge XP. Only hunting has the additional 0.7x base scale. Does not affect administrator XP commands. Default is 1.0.")
                 .defineInRange("werewolfExperienceGainMultiplier", 1.0D, 0.0D, 100.0D);
+        ALPHA_BADGE_EXPERIENCE_PER_MINUTE = builder.comment(
+                        "Werewolf XP per 1200 ticks with at least one active Alpha Badge. Default is 5. Set to 0 to disable passive XP.",
+                        "Scaled only by werewolfExperienceGainMultiplier. Does not affect revival.")
+                .defineInRange("alphaBadgeExperiencePerMinute", 5, 0, 10000);
         WEREWOLF_CLAW_DAMAGE_MULTIPLIER = builder.comment(
                         "Multiplies empty-hand werewolf claw damage and damaging Feral Leap landings. Long Claws and Bloody Bite inherit the adjusted claw damage. Held weapons and Moon Rend's percentage are independent.")
                 .defineInRange("werewolfClawDamageMultiplier", 1.0D, 0.1D, 10.0D);
         MAX_WEREWOLF_LEVEL = builder.comment(
-                        "Maximum werewolf progression level. Existing data above a lowered limit is clamped when loaded. Default is 20; maximum is 25.")
+                        "Maximum werewolf progression level. Higher saved levels are preserved while the effective level is capped. Default is 20; maximum is 25.")
                 .defineInRange("maxWerewolfLevel", 20, 1, 25);
         BEAST_VOID_DAMAGE = builder.comment(
                         "Use out-of-world damage for Beast Mode melee attacks. When false, Beast Mode uses the same damage type as normal werewolf attacks. Default is false.")
@@ -337,6 +343,11 @@ public final class HWConfig {
         SPEC = builder.build();
     }
 
+    public static BigDecimal alphaBadgeXpRate() {
+        return BigDecimal.valueOf(ALPHA_BADGE_EXPERIENCE_PER_MINUTE.get())
+                .multiply(BigDecimal.valueOf(WEREWOLF_EXPERIENCE_GAIN_MULTIPLIER.get()));
+    }
+
     static boolean validFearImmuneId(Object value) {
         if (!(value instanceof String id)) return false;
         int separator = id.indexOf(':');
@@ -351,6 +362,18 @@ public final class HWConfig {
 
     public static boolean isAlphaFearImmune(Identifier type) {
         return alphaFearImmune.contains(type);
+    }
+
+    static void warnProgressionLimits() {
+        if (MAX_WEREWOLF_LEVEL.get() < com.howlingwerewolf.trial.AlphaTrialManager.MIN_LEVEL) {
+            HowlingWerewolf.LOGGER.warn("maxWerewolfLevel limits access to higher stage trials and Alpha. Saved levels are preserved.");
+        }
+        if (!isHunterPathEnabled()) return;
+        if (maxHunterTier() > 0 && !isHunterTrialsEnabled()) {
+            HowlingWerewolf.LOGGER.warn("Hunter trials are disabled. New hunters cannot earn promotions.");
+        } else if (maxHunterTier() >= 2 && !isVillageWolfSiegeEnabled()) {
+            HowlingWerewolf.LOGGER.warn("Village sieges are disabled. T2/T3 contracts still require previous siege victories.");
+        }
     }
 
     public static boolean isHunterPathEnabled() {

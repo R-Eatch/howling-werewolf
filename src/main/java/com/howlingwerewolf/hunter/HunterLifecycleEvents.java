@@ -24,7 +24,11 @@ public final class HunterLifecycleEvents {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             HunterApi.get(player).ifPresent(data -> {
-                data.clearActiveSkillBuffs();
+                if (!event.isEndConquered()) {
+                    data.clearActiveSkillBuffs();
+                    com.howlingwerewolf.trial.PlayerActivities.endHunterActivities(player);
+                    com.howlingwerewolf.hunter.ability.HunterAbilityService.endCasts(player);
+                }
                 HunterNetwork.sync(player, data);
             });
         }
@@ -39,7 +43,7 @@ public final class HunterLifecycleEvents {
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof ServerPlayer target) {
             HunterApi.get(target).ifPresent(data -> PacketDistributor.sendToPlayer(observer,
-                    HunterNetwork.createSyncPacket(target.getId(), data)));
+                    HunterNetwork.publicPacket(target.getId(), data)));
         }
     }
 

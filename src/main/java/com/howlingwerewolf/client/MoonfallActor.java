@@ -100,7 +100,7 @@ public final class MoonfallActor {
         if (player == null || player != mc.getCameraEntity()) return false;
         var g = gesture(player);
         if (g == null || WerewolfSkinRenderContext.getForm(player) == WerewolfForm.QUADRUPED
-                || com.howlingwerewolf.client.animation.FirstPersonTransformAnimator.frame(player, partialTick) != null) return false;
+                || ClientFormPresentation.handFrame(player, partialTick) != null) return false;
         hand(pose, player, g, HumanoidArm.RIGHT, equipProgress, ambient, draw);
         hand(pose, player, g, HumanoidArm.LEFT, equipProgress, ambient, draw);
         return true;

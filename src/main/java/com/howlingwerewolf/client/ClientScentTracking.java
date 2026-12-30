@@ -160,7 +160,7 @@ public final class ClientScentTracking {
             return -1;
         }
         double maxRange = pulseMaxRange > 0.0D ? pulseMaxRange : ScentTracking.effectiveRange(player, data);
-        return ScentTracking.classifyColor(player, entity, data, maxRange);
+        return ClientPerception.scentColor(entity, ScentTracking.classifyColor(player, entity, data, maxRange));
     }
 
     public static void tick() {
@@ -210,7 +210,7 @@ public final class ClientScentTracking {
         boolean showAmbient = ambientTick && remaining > FADE_OUT_TICKS;
 
         for (LivingEntity target : nearby) {
-            int color = ScentTracking.classifyColor(player, target, data, pulseMaxRange);
+            int color = ClientPerception.scentColor(target, ScentTracking.classifyColor(player, target, data, pulseMaxRange));
             if (color < 0) continue;
 
             double distToOrigin = target.position().distanceTo(pulseOrigin);

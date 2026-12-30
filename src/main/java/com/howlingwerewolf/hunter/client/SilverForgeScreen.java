@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.client;
 
+import com.howlingwerewolf.hunter.common.HunterPayment;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterTier;
@@ -487,9 +488,9 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
 
             // Tier 1+ Repair Kit Action Button
             if (canRepair) {
-                HunterForgeRules.ForgeCost repairCost = HunterForgeRules.repairCost(stack);
+                HunterPayment.Cost repairCost = HunterForgeRules.repairCost(stack);
                 boolean repairAfford = minecraft != null && minecraft.player != null
-                        && HunterForgeRules.canAfford(minecraft.player, repairCost);
+                        && HunterPayment.canAfford(minecraft.player, repairCost);
                 repairHover = Mth.clamp(repairHover + (hoveringRepair && repairAfford ? dtUi : -dtUi), 0, 1);
                 int rBg = repairAfford
                         ? SilverUi.mix(SilverUi.alpha(SilverUi.OK_GREEN, 0.25F), SilverUi.OK_GREEN, repairHover)
@@ -526,10 +527,10 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                 data.level() + 1, data.maxLevelInTier());
 
         // Reroll Button (upper-right header) with Lunar Quench Dust icon & tier count
-        HunterForgeRules.ForgeCost rCost = HunterForgeRules.rerollCost(data.tier());
+        HunterPayment.Cost rCost = HunterForgeRules.rerollCost(data.tier());
         int dustNeed = rCost.materials().get(0).count();
         int dustHave = minecraft != null && minecraft.player != null
-                ? HunterForgeRules.countItem(minecraft.player.getInventory(), HunterItems.LUNAR_QUENCH_DUST.get()) : 0;
+                ? HunterPayment.countItem(minecraft.player.getInventory(), HunterItems.LUNAR_QUENCH_DUST.get()) : 0;
         boolean creative = minecraft != null && minecraft.player != null && minecraft.player.getAbilities().instabuild;
         HunterGearKind kind = HunterGearKind.of(stack);
         boolean canReroll = kind != null && HunterForgeRules.eligibleAffixes(kind, data).size() > 3;
@@ -586,9 +587,9 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         for (int i = 0; i < Math.min(3, choices.size()); i++) {
             int cx = startX + i * (CARD_W + CARD_GAP);
             HunterAffix affix = choices.get(i);
-            HunterForgeRules.ForgeCost affixCost = HunterForgeRules.enhancementCost(data.tier(), data.level(), affix);
+            HunterPayment.Cost affixCost = HunterForgeRules.enhancementCost(data.tier(), data.level(), affix);
             boolean affordable = tierAllowed && minecraft != null && minecraft.player != null
-                    && HunterForgeRules.canAfford(minecraft.player, affixCost);
+                    && HunterPayment.canAfford(minecraft.player, affixCost);
             boolean inside = mouseX >= cx && mouseX <= cx + CARD_W && mouseY >= cardY && mouseY <= cardY + CARD_H;
             if (inside) hoveredChoice = affix;
             boolean hovered = affordable && inside;
@@ -647,8 +648,8 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                 }
 
                 // Per-affix catalyst micro-chip (icon + count)
-                HunterForgeRules.MaterialCost cat = HunterForgeRules.catalystFor(affix, data.tier());
-                int haveCat = inv != null ? HunterForgeRules.countItem(inv, cat.asItem()) : 0;
+                HunterPayment.MaterialCost cat = HunterForgeRules.catalystFor(affix, data.tier());
+                int haveCat = inv != null ? HunterPayment.countItem(inv, cat.asItem()) : 0;
                 boolean catOk = creative || haveCat >= cat.count();
                 String catStr = "×" + cat.count();
                 int catChipW = 14 + font.width(catStr) + 6;
@@ -688,7 +689,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                     mouseX, mouseY, Component.translatable("screen.howlingwerewolf.hunter_forge.reroll_cost_tag"));
         } else {
             HunterAffix costAffix = hoveredChoice != null ? hoveredChoice : (choices.isEmpty() ? null : choices.get(0));
-            HunterForgeRules.ForgeCost shownCost = HunterForgeRules.enhancementCost(data.tier(), data.level(), costAffix);
+            HunterPayment.Cost shownCost = HunterForgeRules.enhancementCost(data.tier(), data.level(), costAffix);
             renderCostStrip(graphics, theme, shownCost, stageX + 8, stageY + STAGE_H - 18, mouseX, mouseY, null);
         }
     }
@@ -699,10 +700,10 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         int nextTier = data.tier() + 1;
         HunterTier cur = data.hunterTier();
         HunterTier next = HunterTier.byGearTier(nextTier);
-        HunterForgeRules.ForgeCost cost = HunterForgeRules.ascensionCost(data.tier());
+        HunterPayment.Cost cost = HunterForgeRules.ascensionCost(data.tier());
         boolean hunterReady = hunter.canAscendEquipmentTo(nextTier, kind);
         boolean affordable = hunterReady && minecraft != null && minecraft.player != null
-                && HunterForgeRules.canAfford(minecraft.player, cost);
+                && HunterPayment.canAfford(minecraft.player, cost);
         boolean toTier4 = nextTier >= HunterTier.MAX_WEAPON_TIER;
 
         int midX = stageX + STAGE_W / 2;
@@ -810,7 +811,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 
-    private void renderCostStrip(GuiGraphicsExtractor graphics, SilverUi.Theme theme, HunterForgeRules.ForgeCost cost,
+    private void renderCostStrip(GuiGraphicsExtractor graphics, SilverUi.Theme theme, HunterPayment.Cost cost,
                                  int x, int y, int mouseX, int mouseY, @Nullable Component modeTag) {
         if (minecraft == null || minecraft.player == null) return;
         Inventory inv = minecraft.player.getInventory();
@@ -824,8 +825,8 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
             tailW = font.width(xpLabel) + 12;
         }
         int fullW = tailW;
-        for (HunterForgeRules.MaterialCost mat : cost.materials()) {
-            int have = HunterForgeRules.countItem(inv, mat.asItem());
+        for (HunterPayment.MaterialCost mat : cost.materials()) {
+            int have = HunterPayment.countItem(inv, mat.asItem());
             String fullLbl = (have > 99 ? "99+" : Integer.toString(have)) + "/" + mat.count();
             fullW += 19 + font.width(fullLbl) + 3 + 4;
         }
@@ -833,9 +834,9 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
         boolean compact = cost.materials().size() >= 5 || fullW > maxStripW;
         int chipGap = compact ? 2 : 4;
 
-        for (HunterForgeRules.MaterialCost mat : cost.materials()) {
+        for (HunterPayment.MaterialCost mat : cost.materials()) {
             ItemStack icon = new ItemStack(mat.asItem());
-            int have = HunterForgeRules.countItem(inv, mat.asItem());
+            int have = HunterPayment.countItem(inv, mat.asItem());
             boolean ok = creative || have >= mat.count();
             String label = compact
                     ? Integer.toString(mat.count())
@@ -977,7 +978,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                 if (HunterForgeRules.canRepair(stack) && hunter.canUseEquipmentTier(data.tier())) {
                     int rx = leftX + 7, ry = leftY + LEFT_H - 22, rw = LEFT_W - 14, rh = 17;
                     if (mouseX >= rx && mouseX <= rx + rw && mouseY >= ry && mouseY <= ry + rh) {
-                        if (HunterForgeRules.canAfford(minecraft.player, HunterForgeRules.repairCost(stack))) {
+                        if (HunterPayment.canAfford(minecraft.player, HunterForgeRules.repairCost(stack))) {
                             sendAction(HunterForgeActionPacket.Action.REPAIR, 0);
                         }
                         return true;
@@ -993,7 +994,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                         int by = stageY + 67;
                         if (mouseX >= bx && mouseX <= bx + btnW && mouseY >= by && mouseY <= by + btnH) {
                             if (hunter.canAscendEquipmentTo(data.tier() + 1, kind)
-                                    && HunterForgeRules.canAfford(minecraft.player, HunterForgeRules.ascensionCost(data.tier()))) {
+                                    && HunterPayment.canAfford(minecraft.player, HunterForgeRules.ascensionCost(data.tier()))) {
                                 sendAction(HunterForgeActionPacket.Action.ASCEND, 0);
                             }
                             return true;
@@ -1008,7 +1009,7 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                             int rerollY = stageY + 3;
                             if (mouseX >= rerollX && mouseX <= rerollX + rerollW && mouseY >= rerollY && mouseY <= rerollY + 15) {
                                 if (hunter.canUseEquipmentTier(data.tier())
-                                        && HunterForgeRules.canAfford(minecraft.player, HunterForgeRules.rerollCost(data.tier()))) {
+                                        && HunterPayment.canAfford(minecraft.player, HunterForgeRules.rerollCost(data.tier()))) {
                                     sendAction(HunterForgeActionPacket.Action.REROLL, 0);
                                 }
                                 return true;
@@ -1022,8 +1023,8 @@ public final class SilverForgeScreen extends AbstractContainerScreen<SilverForge
                             int cx = startX + i * (CARD_W + CARD_GAP);
                             if (mouseX >= cx && mouseX <= cx + CARD_W && mouseY >= cardY && mouseY <= cardY + CARD_H) {
                                 HunterAffix chosen = data.pendingChoices().get(i);
-                                HunterForgeRules.ForgeCost cost = HunterForgeRules.enhancementCost(data.tier(), data.level(), chosen);
-                                if (hunter.canUseEquipmentTier(data.tier()) && HunterForgeRules.canAfford(minecraft.player, cost)) {
+                                HunterPayment.Cost cost = HunterForgeRules.enhancementCost(data.tier(), data.level(), chosen);
+                                if (hunter.canUseEquipmentTier(data.tier()) && HunterPayment.canAfford(minecraft.player, cost)) {
                                     Component toast = Component.literal("+ ")
                                             .append(chosen.displayName())
                                             .append(" " + chosen.formatValue(1));

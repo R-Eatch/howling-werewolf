@@ -7,6 +7,8 @@
     "CompanionBedUseMixin",
     "EnchantmentHelperMixin",
     "LivingEntityAccessor",
+    "SkillEffectMixin",
+    "PlayerSkillEffectsMixin",
     "LocateWatchtowerMixin",
     "TrialMobSunlightMixin",
     "WolfSpiritMixin"

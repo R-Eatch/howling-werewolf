@@ -7,6 +7,7 @@ import com.howlingwerewolf.WerewolfModelSet;
 import com.howlingwerewolf.client.animation.DynamicAnimationClip;
 import com.howlingwerewolf.client.animation.FormTransitionRoute;
 import com.howlingwerewolf.client.animation.FormTransitionRoute.Pose;
+import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -45,6 +46,16 @@ public final class FormTransitionPoseTests {
         for (var form : List.of(WerewolfForm.WEREWOLF, WerewolfForm.BEAST)) {
             var rig = baked(form);
             var model = new ModernPlayerModel<>(form, rig);
+            var movie = form == WerewolfForm.BEAST ? CinematicTransform.BREAKOUT : CinematicTransform.AWAKENING;
+            var jaw = rig.bone("jaw");
+            var fur = rig.bone("right_head_fur");
+            float jawPitch = jaw.xRot, furWidth = fur.xScale;
+            var undo = Objects.requireNonNull(FormTransitionPose.cinematic(model, movie, movie.release));
+            if (jaw.xRot < jawPitch + 0.4F || fur.xScale <= furWidth)
+                throw new AssertionError("Muzzle and cheek fur must follow the release on " + form);
+            undo.run();
+            close(jawPitch, jaw.xRot, "Jaw restored");
+            close(furWidth, fur.xScale, "Fur restored");
             plant("Modern " + form, model, rig.bone("waist"), rig.paths().get("right_paw"), rig.paths().get("left_paw"),
                     rig.paths().get("right_foot_lower"), rig.paths().get("left_foot_lower"));
         }
@@ -60,6 +71,98 @@ public final class FormTransitionPoseTests {
         var rig = baked(WerewolfForm.QUADRUPED);
         rear("Modern quadruped", new ModernPlayerModel<>(WerewolfForm.QUADRUPED, rig),
                 rig.paths().get("right_foot_lower2"), rig.paths().get("right_foot_lower"));
+    }
+
+    private static void checkHandAndCoat(CinematicTransform movie) {
+        var plan = ClientFormPresentation.plan(movie.route, WerewolfModelSet.MODERN, false,
+                TransformAnimationStyle.CINEMATIC, (form, overlay) -> null);
+        var handoff = plan.createHandoff();
+        for (boolean right : new boolean[]{false, true}) {
+            float last = 0;
+            for (float t = 0; t <= movie.duration; t += .25F) {
+                var hand = movie.handFrame(t, right);
+                if (!(hand.progress() >= last && hand.progress() <= 1)) throw new AssertionError("Hand reversed " + movie);
+                if (movie.changesCoat() && hand.coat() != movie.coat(right ? Part.RIGHT_ARM : Part.LEFT_ARM, t))
+                    throw new AssertionError("Hand coat out of sync " + movie);
+                if (!movie.low() && !movie.rising() && !hand.switching()
+                        && Math.max(hand.humanScale(false), hand.bodyArmScale(false)) < .80F)
+                    throw new AssertionError("Missing wrist " + movie + " at " + t);
+                last = hand.progress();
+            }
+            if (Math.abs(1 - last) > 1e-5F) throw new AssertionError("Unfinished hand gesture " + movie);
+        }
+        if (!movie.changesCoat()) return;
+        boolean returning = movie.route.to() == WerewolfForm.HUMAN;
+        for (Part part : Part.values()) {
+            float last = returning ? 1 : 0;
+            for (float t = 0; t <= movie.duration; t += .25F) {
+                float coat = movie.coat(part, t);
+                if (!(coat >= 0 && coat <= 1) || (returning ? coat > last : coat < last))
+                    throw new AssertionError("Fur reversed " + movie + " " + part + " at " + t);
+                var frame = new ClientFormPresentation.Frame(plan, true, t, handoff);
+                if (coat > 0 && !frame.drawsCustom(returning)) throw new AssertionError("Missing fur pass " + movie);
+                if (coat > 0 && coat < 1 && !frame.morphing()) throw new AssertionError("Unbound coat " + movie);
+                last = coat;
+            }
+            if (last != (returning ? 0 : 1)) throw new AssertionError("Unfinished coat " + movie);
+        }
+    }
+
+    public static void cinematicTimeline() {
+        for (var current : net.minecraft.client.CameraType.values()) {
+            for (var saved : net.minecraft.client.CameraType.values()) {
+                var expected = current == net.minecraft.client.CameraType.THIRD_PERSON_FRONT ? saved : current;
+                if (ClientFormPresentation.restoredView(current, saved) != expected)
+                    throw new AssertionError("Camera restoration " + current + " " + saved);
+            }
+        }
+        for (var route : FormTransitionRoute.values()) {
+            var movie = CinematicTransform.forRoute(route);
+            if (movie.route != route || movie.impact >= movie.handoff || movie.handoff >= movie.release
+                    || movie.release >= movie.duration) throw new AssertionError("Bad cinematic beats " + route);
+            checkHandAndCoat(movie);
+            float stride = 0, turn = 0;
+            for (float t = 0; t <= movie.duration; t += 0.5F) {
+                var feet = movie.step(t);
+                if (feet.left() * feet.right() > 0) throw new AssertionError("Both feet off floor " + route);
+                stride = Math.max(stride, Math.abs(feet.left() - feet.right()));
+                turn = Math.max(turn, Math.abs(movie.head(t).yaw()));
+                float scale = movie.match(t, 2, 3, true);
+                if (!(scale >= 0.75F && scale <= 1.55F)) throw new AssertionError("Scale " + route);
+            }
+            if (stride < 0.9F || turn < 0.3F) throw new AssertionError("Static gait or head " + route);
+            for (var part : com.howlingwerewolf.client.animation.FormTransitionTiming.Part.values()) {
+                float last = 1;
+                for (float t = 0; t <= movie.duration; t += 0.25F) {
+                    float old = movie.outgoing(part, t);
+                    if (!(old >= 0 && old <= last)) throw new AssertionError("Non-monotone handoff");
+                    if (t <= movie.impact && old != 1 || t >= movie.release && old != 0)
+                        throw new AssertionError("Exchange outside the plant");
+                    last = old;
+                    var shot = movie.shot(t, true);
+                    if (!(shot.focus() > 0.25F && shot.distance() > 1.6F && Math.abs(shot.roll()) <= 4
+                            && Math.abs(shot.lens()) <= .14F && Math.abs(shot.forward()) <= .75F
+                            && shot.focus() + shot.distance() * Math.sin(Math.toRadians(shot.pitch())) > .13F))
+                        throw new AssertionError("Invalid framing " + shot);
+                    if (!movie.shot(t, false).equals(movie.shot(0, false))) throw new AssertionError("Reduced motion");
+                }
+            }
+            for (int tick : new int[]{0, movie.duration}) {
+                var m = movie.motion(tick);
+                if (m.plant() != 0 || m.twist() != 0 || m.stretch() != 0 || m.pitch() != 0 || m.lift() != 0
+                        || m.crouch() != 0 || m.reach() != 0 || m.spread() != 0 || m.bulk() != 0 || m.jaw() != 0)
+                    throw new AssertionError("Return to live pose " + m);
+            }
+        }
+        for (int reach : new int[]{5, 6, 8}) {
+            double previous = 0;
+            for (int age = 0; age <= 44; age++) {
+                double radius = com.howlingwerewolf.client.vfx.VfxTuning.howlRadius(reach, age);
+                if (radius < previous || radius > reach || age >= 14 && radius != reach)
+                    throw new AssertionError("Pressure front escaped its hit radius");
+                previous = radius;
+            }
+        }
     }
 
     private static void classicEquipment(WerewolfPlayerModel<?> wolf, PlayerModel carrier) {
@@ -111,7 +214,7 @@ public final class FormTransitionPoseTests {
         }
     }
 
-    private static BlockbenchModel.Baked baked(WerewolfForm form) throws Exception {
+    static BlockbenchModel.Baked baked(WerewolfForm form) throws Exception {
         String asset = "/assets/howlingwerewolf/models/entity/modern/" + form.id() + ".bbmodel";
         try (var reader = new InputStreamReader(Objects.requireNonNull(FormTransitionPoseTests.class.getResourceAsStream(asset)),
                 StandardCharsets.UTF_8)) {
@@ -172,6 +275,54 @@ public final class FormTransitionPoseTests {
         close(initialAngle, probe.xRot, name + " live joint restored");
         close(initialScale, rightPalm.getFirst().yScale, name + " root scale preserved");
         probe.xRot -= 0.32F;
+        List<ModelPart> head = switch (model) {
+            case ModernPlayerModel<?> modern -> modern.rig.paths().get("head");
+            case WerewolfPlayerModel<?> wolf -> path(wolf.root(), "torso", "chest", "head");
+            case BeastPlayerModel<?> beast -> path(beast.root(), "torso", "head");
+            case PlayerModel human -> List.of(human.head);
+            default -> throw new AssertionError(name);
+        };
+        float maxFace = 0;
+        float worstSink = 0, worstAt = 0;
+        String worstMovie = "";
+        for (var movie : CinematicTransform.values()) {
+            var shoulder = rightPalm.getFirst();
+            float scale = shoulder.xScale, live = probe.xRot;
+            float width = torso.xScale, length = torso.yScale;
+            for (float age = 0; age <= movie.duration; age += 0.5F) {
+                var undo = Objects.requireNonNull(FormTransitionPose.cinematic(model, movie, age));
+                try {
+                    maxFace = Math.max(maxFace, bounds(head).max().y);
+                    for (var contact : List.of(rightPalm, leftPalm, rightFoot, leftFoot)) {
+                        float y = bounds(contact).max().y;
+                        if (!Float.isFinite(y)) throw new AssertionError("Non-finite cinematic pose");
+                        if ((contact == rightPalm || contact == leftPalm) && y - 1.5F > worstSink) {
+                            worstSink = y - 1.5F;
+                            worstAt = age;
+                            worstMovie = movie.name();
+                        }
+                        if (age >= 9 && age <= movie.duration - 9 && (contact == rightFoot || contact == leftFoot)) {
+                            var step = movie.step(age);
+                            float lift = contact == rightFoot ? step.right() : step.left();
+                            close(1.5F - 0.076F * lift, y, name + " " + movie + " supporting foot at " + age);
+                        }
+                        if (age == movie.impact && Math.abs(y - 1.5F) > 0.018F)
+                            throw new AssertionError(name + " " + movie + " ground contact " + y);
+                    }
+                } finally {
+                    undo.run();
+                }
+                close(scale, shoulder.xScale, name + " scale restored");
+                close(live, probe.xRot, name + " angle restored");
+                close(initialLean, torso.xRot, name + " lean restored");
+                close(width, torso.xScale, name + " width restored");
+                close(length, torso.yScale, name + " length restored");
+            }
+        }
+        System.out.printf("%s cinematic maximum palm penetration %.5f at %s %.1f, muzzle clearance %.4f%n",
+                name, worstSink, worstMovie, worstAt, 1.5F - maxFace);
+        if (!(maxFace < 1.5F)) throw new AssertionError("Head clipped the floor " + name);
+        if (worstSink > 0.003F) throw new AssertionError("Palm sank below ground " + name);
     }
 
     private static float waistHipDistance(BlockbenchModel.Baked rig) {
@@ -387,6 +538,21 @@ public final class FormTransitionPoseTests {
             restore.run();
         }
         close(beforeFore, bounds(fore).max().y, name + " forepaw restored");
+        for (var movie : CinematicTransform.values()) {
+            if (!movie.low() && !movie.rising()) continue;
+            for (int tick = 0; tick <= movie.duration; tick++) {
+                var undo = Objects.requireNonNull(FormTransitionPose.cinematic(model, movie, tick));
+                try {
+                    float y = bounds(hind).max().y;
+                    if (tick >= 9 && tick <= movie.duration - 9)
+                        close(1.5F - 0.045F * movie.step(tick).right(), y, name + " rear contact at " + tick);
+                } finally {
+                    undo.run();
+                }
+                close(beforeFore, bounds(fore).max().y, name + " forepaw after cinematic");
+                close(beforeHind, bounds(hind).max().y, name + " hind paw after cinematic");
+            }
+        }
     }
 
     private static void overlayClawPivots() throws Exception {

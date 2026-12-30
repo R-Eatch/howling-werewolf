@@ -1,5 +1,6 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.ability.SkillUse;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -21,6 +22,6 @@ public record ToggleBeastModePacket() implements CustomPacketPayload {
     }
 
     public static void handle(ToggleBeastModePacket packet, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer sender) WerewolfFormService.toggleBeastMode(sender);
+        if (context.player() instanceof ServerPlayer sender && SkillUse.canAct(sender)) WerewolfFormService.toggleBeastMode(sender);
     }
 }

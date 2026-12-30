@@ -123,7 +123,7 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
                 true, false, (entity, level) -> entity instanceof Player player && !player.isCreative()
                 && !player.isSpectator()
                 && ((hunterTrial && player.getUUID().equals(trialOwner))
-                || WerewolfApi.get(player).map(data -> data.isWerewolf()).orElse(false))));
+                || com.howlingwerewolf.identity.Identity.of(player).wolfBlood())));
     }
 
     @Override
@@ -484,9 +484,9 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
         // AlphaTrialManager must only see the final death. Revive before calling super.die(),
         // because Forge posts LivingDeathEvent from inside the superclass implementation.
         if (dead || tryRevive()) return;
+        super.die(source);
+        if (!dead) return; // Both trials require confirmed death, including other mods' cancellations.
         if (hunterTrial) {
-            super.die(source);
-            if (!dead) return; // Another mod canceled the death. Keep the trial active.
             HunterAlphaTrialManager.onAlphaDefeated(this);
         } else {
             com.howlingwerewolf.trial.AlphaTrialManager.onAlphaDefeated(this);
@@ -497,7 +497,6 @@ public final class AlphaWerewolfEntity extends Monster implements WerewolfNpcApp
                 minion.discard();
             }
         }
-        if (!hunterTrial) super.die(source);
     }
 
     @Override

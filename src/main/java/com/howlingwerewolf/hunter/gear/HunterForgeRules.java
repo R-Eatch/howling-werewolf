@@ -1,24 +1,22 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.gear;
 
-import com.howlingwerewolf.content.ModBlocks;
-import com.howlingwerewolf.content.ModItems;
+import com.howlingwerewolf.hunter.common.HunterPayment;
+import com.howlingwerewolf.hunter.common.HunterPayment.Cost;
+import com.howlingwerewolf.hunter.common.HunterPayment.MaterialCost;
 import com.howlingwerewolf.hunter.HunterApi;
 import com.howlingwerewolf.hunter.HunterData;
 import com.howlingwerewolf.hunter.HunterTier;
-import com.howlingwerewolf.hunter.HunterSkill;
 import com.howlingwerewolf.hunter.common.HunterCosts;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -38,12 +36,6 @@ import java.util.Random;
  * - Lunar Quench Dust rerolling (T0-T2) & Silver Repair Kit mending (T1-T4)
  */
 public final class HunterForgeRules {
-    public record MaterialCost(ItemLike item, int count) {
-        public Item asItem() { return item.asItem(); }
-    }
-
-    public record ForgeCost(List<MaterialCost> materials, int xpLevels) {}
-
     public static HunterGearData getData(ItemStack stack) {
         if (HunterGearKind.of(stack) == null) return HunterGearData.EMPTY;
         HunterGearData data = stack.get(HunterDataComponents.HUNTER_GEAR.get());
@@ -102,36 +94,6 @@ public final class HunterForgeRules {
         return copy.subList(0, Math.min(3, copy.size()));
     }
 
-    private static MaterialCost resolve(HunterCosts.Ingredient ingredient) {
-        ItemLike item = switch (ingredient.material()) {
-            case SILVER_INGOT -> ModItems.SILVER_INGOT.get();
-            case WOLF_FANG -> HunterItems.WOLF_FANG.get();
-            case AMETHYST_SHARD -> Items.AMETHYST_SHARD;
-            case GLOWSTONE_DUST -> Items.GLOWSTONE_DUST;
-            case DIAMOND -> Items.DIAMOND;
-            case MOONBANE_PEARL -> ModItems.MOONBANE_PEARL.get();
-            case SPYGLASS -> Items.SPYGLASS;
-            case WOLFSBANE -> ModBlocks.WOLFSBANE.get();
-            case CHAIN -> Items.IRON_CHAIN;
-            case LUNAR_QUENCH_DUST -> HunterItems.LUNAR_QUENCH_DUST.get();
-            case ECLIPSE_SILVER_CORE -> HunterItems.ECLIPSE_SILVER_CORE.get();
-            case GLISTERING_MELON_SLICE -> Items.GLISTERING_MELON_SLICE;
-            case WEREWOLF_PELT -> ModItems.WEREWOLF_PELT.get();
-            case NETHER_STAR -> Items.NETHER_STAR;
-            case SILVER_REPAIR_KIT -> HunterItems.SILVER_REPAIR_KIT.get();
-        };
-        return new MaterialCost(item, ingredient.count());
-    }
-
-    private static List<MaterialCost> resolve(List<HunterCosts.Ingredient> ingredients) {
-        return ingredients.stream().map(HunterForgeRules::resolve).toList();
-    }
-
-    public static ForgeCost skillUpgradeCost(HunterSkill skill, int currentLevel) {
-        HunterCosts.Price price = HunterCosts.upgradeCost(skill, currentLevel);
-        return new ForgeCost(resolve(price.materials()), price.xpLevels());
-    }
-
     /** Thematic per-affix catalyst material paired with each tempering option. */
     public static MaterialCost catalystFor(HunterAffix affix, int tier) {
         int scale = tier >= 2 ? 2 : 1;
@@ -158,29 +120,29 @@ public final class HunterForgeRules {
     }
 
     /** Base enhancement cost (without affix catalyst) for compatibility & overview display. */
-    public static ForgeCost enhancementCost(int tier, int currentLevel) {
+    public static Cost enhancementCost(int tier, int currentLevel) {
         return enhancementCost(tier, currentLevel, null);
     }
 
     /** Material + vanilla XP level cost for enhancing a specific affix (T0: 5 steps, T1: 7 steps, T2: 8 steps). */
-    public static ForgeCost enhancementCost(int tier, int currentLevel, @Nullable HunterAffix affix) {
+    public static Cost enhancementCost(int tier, int currentLevel, @Nullable HunterAffix affix) {
         HunterTier ht = HunterTier.byGearTier(tier);
         int maxSteps = ht.maxEnhanceSteps();
-        if (maxSteps <= 0) return new ForgeCost(List.of(), 0);
+        if (maxSteps <= 0) return new Cost(List.of(), 0);
         int step = Math.clamp(currentLevel + 1, 1, maxSteps);
-        List<MaterialCost> mats = new ArrayList<>(resolve(HunterCosts.enhancement(ht.level(), step)));
+        List<MaterialCost> mats = new ArrayList<>(HunterPayment.resolve(HunterCosts.enhancement(ht.level(), step)));
         if (affix != null) {
             mats.add(catalystFor(affix, tier));
         }
-        return new ForgeCost(List.copyOf(mats), ht.enhanceXpLevelCost());
+        return new Cost(List.copyOf(mats), ht.enhanceXpLevelCost());
     }
 
     /** Material + vanilla XP level cost to ascend from {@code currentTier} to {@code currentTier + 1}. */
-    public static ForgeCost ascensionCost(int currentTier) {
+    public static Cost ascensionCost(int currentTier) {
         int next = Math.clamp(currentTier + 1, 1, HunterTier.MAX_WEAPON_TIER);
         HunterTier target = HunterTier.byGearTier(next);
-        List<MaterialCost> mats = resolve(HunterCosts.ascension(next));
-        return new ForgeCost(mats, target.ascendXpLevelCost());
+        List<MaterialCost> mats = HunterPayment.resolve(HunterCosts.ascension(next));
+        return new Cost(mats, target.ascendXpLevelCost());
     }
 
     /** Pure-math count of Lunar Quench Dust needed to reroll affixes for a given temperable tier (1 / 2 / 3 for T0-T2). */
@@ -189,8 +151,8 @@ public final class HunterForgeRules {
     }
 
     /** Cost to reroll the 3 pending affixes once using Lunar Quench Dust (1 / 2 / 3 by tier T0-T2). */
-    public static ForgeCost rerollCost(int tier) {
-        return new ForgeCost(List.of(new MaterialCost(HunterItems.LUNAR_QUENCH_DUST.get(), rerollDustCount(tier))), 0);
+    public static Cost rerollCost(int tier) {
+        return new Cost(List.of(new MaterialCost(HunterItems.LUNAR_QUENCH_DUST.get(), rerollDustCount(tier))), 0);
     }
 
     /** Pure-math count of Silver Repair Kits scaled by gear Tier (1-4) and damage ratio (0..1). */
@@ -204,51 +166,11 @@ public final class HunterForgeRules {
     }
 
     /** Scales Silver Repair Kit + material cost dynamically by gear Tier (1-4) and damage percentage. */
-    public static ForgeCost repairCost(ItemStack stack) {
-        if (!canRepair(stack)) return new ForgeCost(List.of(), 0);
+    public static Cost repairCost(ItemStack stack) {
+        if (!canRepair(stack)) return new Cost(List.of(), 0);
         int tier = Math.clamp(getTier(stack), 1, HunterTier.MAX_WEAPON_TIER);
         float damageRatio = Mth.clamp((float) stack.getDamageValue() / Math.max(1, stack.getMaxDamage()), 0.01F, 1.0F);
-        return new ForgeCost(resolve(HunterCosts.repair(tier, damageRatio)), 0);
-    }
-
-    public static int countItem(Inventory inventory, Item item) {
-        int total = 0;
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack s = inventory.getItem(i);
-            if (!s.isEmpty() && s.is(item)) total += s.getCount();
-        }
-        return total;
-    }
-
-    public static boolean canAfford(Player player, ForgeCost cost) {
-        if (player.getAbilities().instabuild) return true;
-        if (player.experienceLevel < cost.xpLevels()) return false;
-        Inventory inv = player.getInventory();
-        for (MaterialCost mat : cost.materials()) {
-            if (countItem(inv, mat.asItem()) < mat.count()) return false;
-        }
-        return true;
-    }
-
-    public static void consumeCost(Player player, ForgeCost cost) {
-        if (player.getAbilities().instabuild) return;
-        if (cost.xpLevels() > 0) {
-            player.giveExperienceLevels(-cost.xpLevels());
-        }
-        Inventory inv = player.getInventory();
-        for (MaterialCost mat : cost.materials()) {
-            int remaining = mat.count();
-            for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
-                ItemStack s = inv.getItem(i);
-                if (!s.isEmpty() && s.is(mat.asItem())) {
-                    int take = Math.min(remaining, s.getCount());
-                    s.shrink(take);
-                    remaining -= take;
-                }
-            }
-        }
-        inv.setChanged();
-        player.inventoryMenu.broadcastChanges();
+        return new Cost(HunterPayment.resolve(HunterCosts.repair(tier, damageRatio)), 0);
     }
 
     /** Applies one of the 3 rolled choices (index 0..2) after strict server-side validation. */
@@ -263,10 +185,8 @@ public final class HunterForgeRules {
         if (choiceIndex < 0 || choiceIndex >= data.pendingChoices().size()) return false;
 
         HunterAffix chosen = data.pendingChoices().get(choiceIndex);
-        ForgeCost cost = enhancementCost(data.tier(), data.level(), chosen);
-        if (!canAfford(player, cost)) return false;
-
-        consumeCost(player, cost);
+        Cost cost = enhancementCost(data.tier(), data.level(), chosen);
+        if (!HunterPayment.pay(player, cost)) return false;
 
         HunterGearData interim = data.withEnhancement(chosen, List.of());
         List<HunterAffix> nextChoices = interim.isMaxLevelInTier()
@@ -289,8 +209,8 @@ public final class HunterForgeRules {
         List<HunterAffix> eligible = eligibleAffixes(kind, data);
         if (eligible.size() <= 3) return false;
 
-        ForgeCost cost = rerollCost(data.tier());
-        if (!canAfford(player, cost)) return false;
+        Cost cost = rerollCost(data.tier());
+        if (!HunterPayment.canAfford(player, cost)) return false;
 
         List<HunterAffix> previous = data.pendingChoices();
         List<HunterAffix> fresh = rollChoices(eligible, random);
@@ -300,7 +220,7 @@ public final class HunterForgeRules {
                 fresh = rollChoices(eligible, random);
             }
         }
-        consumeCost(player, cost);
+        if (!HunterPayment.pay(player, cost)) return false;
         stack.set(HunterDataComponents.HUNTER_GEAR.get(), data.withPending(fresh));
         return true;
     }
@@ -313,10 +233,8 @@ public final class HunterForgeRules {
         int tier = getTier(stack);
         if (!hunter.canUseEquipmentTier(tier)) return false;
 
-        ForgeCost cost = repairCost(stack);
-        if (!canAfford(player, cost)) return false;
-
-        consumeCost(player, cost);
+        Cost cost = repairCost(stack);
+        if (!HunterPayment.pay(player, cost)) return false;
         stack.setDamageValue(0);
         return true;
     }
@@ -336,10 +254,8 @@ public final class HunterForgeRules {
         int nextTier = data.tier() + 1;
         if (!hunter.canAscendEquipmentTo(nextTier, kind)) return false;
 
-        ForgeCost cost = ascensionCost(data.tier());
-        if (!canAfford(player, cost)) return false;
-
-        consumeCost(player, cost);
+        Cost cost = ascensionCost(data.tier());
+        if (!HunterPayment.pay(player, cost)) return false;
         List<HunterAffix> nextChoices = HunterTier.maxEnhanceForTier(nextTier) > 0
                 ? rollChoices(eligibleAffixes(kind, data), random)
                 : List.of();

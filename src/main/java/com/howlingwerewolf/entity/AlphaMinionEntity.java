@@ -1,6 +1,5 @@
 package com.howlingwerewolf.entity;
 
-import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.trial.stage.StageTrialEncounters;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -68,7 +67,7 @@ public final class AlphaMinionEntity extends Wolf implements WerewolfNpcAppearan
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10,
                 true, false, (entity, level) -> entity instanceof Player player && !player.isCreative()
                 && !player.isSpectator()
-                && WerewolfApi.get(player).map(data -> data.isWerewolf()).orElse(false)));
+                && com.howlingwerewolf.identity.Identity.of(player).wolfBlood()));
     }
 
     public void configure(UUID owner, @org.jetbrains.annotations.Nullable LivingEntity target) {

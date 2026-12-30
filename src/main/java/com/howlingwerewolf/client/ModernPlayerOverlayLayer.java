@@ -41,9 +41,18 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AvatarRenderStat
         if (parts == null) return;
         var model = getParentModel();
         Identifier texture = WerewolfSkinCatalog.texture(data.skinId(), WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF);
+        int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
+        if (frame != null && frame.plan().cinematic() != null) {
+            parts.resetPose();
+            RenderType cutout = RenderTypes.entityCutout(texture);
+            grow(model.head, parts.head(), pose, collector, cutout, light, overlay, head);
+            grow(model.body, parts.tail(), pose, collector, cutout, light, overlay, tail);
+            grow(model.rightArm, parts.rightArm(), pose, collector, cutout, light, overlay, right);
+            grow(model.leftArm, parts.leftArm(), pose, collector, cutout, light, overlay, left);
+            return;
+        }
         RenderType type = isPartial(head) || isPartial(tail) || isPartial(right) || isPartial(left)
                 ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture);
-        int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
         float strength = state.isCrouching ? 0.55F : 1.0F;
         parts.resetPose();
         try {
@@ -87,6 +96,19 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AvatarRenderStat
     }
 
     private static boolean isPartial(float opacity) { return opacity > 0 && opacity < 1; }
+
+    private static void grow(ModelPart parent, ModelPart part, PoseStack pose, SubmitNodeCollector collector,
+                             RenderType type, int light, int overlay, float amount) {
+        if (amount <= 0.001F || !parent.visible || !BlockbenchModel.hasRenderScale(parent)) return;
+        pose.pushPose();
+        try {
+            parent.translateAndRotate(pose);
+            pose.scale(amount, amount, amount);
+            FormTransitionRender.submitPart(part, pose, collector, type, light, overlay, -1);
+        } finally {
+            pose.popPose();
+        }
+    }
 
     private static void draw(ModelPart parent, ModelPart part, PoseStack pose, SubmitNodeCollector collector,
                              RenderType type, int light, int overlay, float opacity) {

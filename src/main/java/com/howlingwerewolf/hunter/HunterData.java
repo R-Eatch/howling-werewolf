@@ -26,53 +26,45 @@ public final class HunterData implements ValueIOSerializable {
     private boolean hunterAlphaDefeated;
     private int clearedTrialsMask;
     private int villageSiegeWins;
-    private int hawkeyeLevel;
-    private int snareLevel;
-    private int judgmentLevel;
-    private long hawkeyeCooldownEnd;
-    private long hawkeyeExpireTime;
-    private int hawkeyeCharges;
-    private long snareCooldownEnd;
-    private long judgmentCooldownEnd;
-    private long judgmentExpireTime;
+    private HunterSkillState skills = new HunterSkillState();
+    private final transient HunterRuleView rules = new HunterRuleView();
+    private transient boolean suspended;
+    private transient long visibleJudgmentEnd;
+
+    public void setVisibleJudgmentEnd(long end) { visibleJudgmentEnd = end; }
+    public boolean showJudgment(long now) { return now < visibleJudgmentEnd || isJudgmentActive(now); }
     private long lastManualSiegeDay = -1L;
     private long lastContractUseDay = -1L;
     private boolean noCooldown;
 
-    // Client-side only mirror of server config rules.
-    private Boolean syncedHunterEnabled;
-    private Boolean syncedSiegeEnabled;
-    private Boolean syncedSkillsEnabled;
-    private Boolean syncedForgingEnabled;
-    private Boolean syncedTrialsEnabled;
-    private Boolean syncedTier4Enabled;
-    private Boolean syncedTier4VoidEnabled;
-    private Boolean syncedTier4BlockEnabled;
-    private Integer syncedMaxTier;
+    public void suspendForConflict(boolean value) { suspended = value; }
+    public boolean isSuspended() { return suspended; }
 
     /** Raw saved Hunter oath membership (unaffected by disableHunterPath; used for persistence and oath-clearing). */
     public boolean hasHunterOath() { return hunter; }
     /** True only when the player holds the Silver Oath AND the Hunter path is active in server config. */
-    public boolean isHunter() { return hunter && hunterPathEnabled(); }
+    public boolean isHunter() { return hunter && !suspended && hunterPathEnabled(); }
     public int getRawTierLevel() { return hunter ? tier : 0; }
     public int getTierLevel() { return isHunter() ? Math.min(tier, maxHunterTier()) : 0; }
+    public HunterRank rank() { return HunterRank.byLevel(getTierLevel()); }
+    /** Legacy API. Use rank() for player rules. */
     public HunterTier getTier() { return HunterTier.byLevel(getTierLevel()); }
     public boolean hasRawDefeatedHunterAlpha() { return hunter && tier >= HunterTier.MAX_TIER && hunterAlphaDefeated; }
     public boolean hasDefeatedHunterAlpha() {
         return isHunter() && tier4WeaponsEnabled() && getTierLevel() >= HunterTier.MAX_TIER && hunterAlphaDefeated;
     }
-    public String titleTranslationKey() { return HunterTier.playerTitleKey(getTierLevel(), hasDefeatedHunterAlpha()); }
+    public String titleTranslationKey() { return rank().titleKey(hasDefeatedHunterAlpha()); }
     public int getClearedTrialsMask() { return clearedTrialsMask; }
     public int getVillageSiegeWins() { return villageSiegeWins; }
     public int getReputationLevel() { return isHunter() ? computeReputationForWins(villageSiegeWins) : 0; }
     public boolean isNoCooldown() { return noCooldown; }
 
-    public long getHawkeyeCooldownEnd() { return hawkeyeCooldownEnd; }
-    public long getHawkeyeExpireTime() { return hawkeyeExpireTime; }
-    public int getHawkeyeCharges() { return hawkeyeCharges; }
-    public long getSnareCooldownEnd() { return snareCooldownEnd; }
-    public long getJudgmentCooldownEnd() { return judgmentCooldownEnd; }
-    public long getJudgmentExpireTime() { return judgmentExpireTime; }
+    public long getHawkeyeCooldownEnd() { return skills.hawkeyeCooldownEnd; }
+    public long getHawkeyeExpireTime() { return skills.hawkeyeExpireTime; }
+    public int getHawkeyeCharges() { return skills.hawkeyeCharges; }
+    public long getSnareCooldownEnd() { return skills.snareCooldownEnd; }
+    public long getJudgmentCooldownEnd() { return skills.judgmentCooldownEnd; }
+    public long getJudgmentExpireTime() { return skills.judgmentExpireTime; }
     public long getLastManualSiegeDay() { return lastManualSiegeDay; }
     public long getLastContractUseDay() { return lastContractUseDay; }
     public void setLastManualSiegeDay(long day) { lastManualSiegeDay = Math.max(-1L, day); }
@@ -91,18 +83,18 @@ public final class HunterData implements ValueIOSerializable {
     }
 
     public boolean isHawkeyeActive(long gameTime) {
-        return hasSkill(HunterSkill.HAWKEYE) && gameTime < hawkeyeExpireTime && hawkeyeCharges > 0;
+        return hasSkill(HunterSkill.HAWKEYE) && gameTime < skills.hawkeyeExpireTime && skills.hawkeyeCharges > 0;
     }
 
     public boolean isJudgmentActive(long gameTime) {
-        return hasSkill(HunterSkill.MOON_JUDGMENT) && gameTime < judgmentExpireTime;
+        return hasSkill(HunterSkill.MOON_JUDGMENT) && gameTime < skills.judgmentExpireTime;
     }
 
     public long cooldownEnd(HunterSkill skill) {
         return switch (skill) {
-            case HAWKEYE -> hawkeyeCooldownEnd;
-            case SILVER_SNARE -> snareCooldownEnd;
-            case MOON_JUDGMENT -> judgmentCooldownEnd;
+            case HAWKEYE -> skills.hawkeyeCooldownEnd;
+            case SILVER_SNARE -> skills.snareCooldownEnd;
+            case MOON_JUDGMENT -> skills.judgmentCooldownEnd;
         };
     }
 
@@ -110,16 +102,7 @@ public final class HunterData implements ValueIOSerializable {
         return isHunter() && skillsEnabled() && getTierLevel() >= skill.requiredTier();
     }
 
-    public int getRawSkillLevel(HunterSkill skill) {
-        if (!hunter || tier < skill.requiredTier()) return 0;
-        int raw = switch (skill) {
-            case HAWKEYE -> hawkeyeLevel;
-            case SILVER_SNARE -> snareLevel;
-            case MOON_JUDGMENT -> judgmentLevel;
-        };
-        return Math.clamp(raw <= 0 ? HunterSkillRules.MIN_LEVEL : raw,
-                HunterSkillRules.MIN_LEVEL, HunterSkillRules.MAX_LEVEL);
-    }
+    public int getRawSkillLevel(HunterSkill skill) { return skills.rank(skill); }
 
     public int getSkillLevel(HunterSkill skill) {
         if (!hasSkill(skill)) return 0;
@@ -128,13 +111,7 @@ public final class HunterData implements ValueIOSerializable {
 
     public void setSkillLevel(HunterSkill skill, int level) {
         if (!hunter || tier < skill.requiredTier()) return;
-        int clamped = Math.clamp(level, HunterSkillRules.MIN_LEVEL, HunterSkillRules.MAX_LEVEL);
-        if (clamped < getRawSkillLevel(skill)) return;
-        switch (skill) {
-            case HAWKEYE -> hawkeyeLevel = clamped;
-            case SILVER_SNARE -> snareLevel = clamped;
-            case MOON_JUDGMENT -> judgmentLevel = clamped;
-        }
+        skills.promote(skill, level);
     }
 
     public boolean canUpgradeSkill(HunterSkill skill) {
@@ -148,13 +125,9 @@ public final class HunterData implements ValueIOSerializable {
         return next;
     }
 
-    private void syncSkillLevelsToTier() {
-        hawkeyeLevel = hunter && tier >= HunterSkill.HAWKEYE.requiredTier()
-                ? Math.clamp(hawkeyeLevel <= 0 ? 1 : hawkeyeLevel, 1, HunterSkillRules.MAX_LEVEL) : 0;
-        snareLevel = hunter && tier >= HunterSkill.SILVER_SNARE.requiredTier()
-                ? Math.clamp(snareLevel <= 0 ? 1 : snareLevel, 1, HunterSkillRules.MAX_LEVEL) : 0;
-        judgmentLevel = hunter && tier >= HunterSkill.MOON_JUDGMENT.requiredTier()
-                ? Math.clamp(judgmentLevel <= 0 ? 1 : judgmentLevel, 1, HunterSkillRules.MAX_LEVEL) : 0;
+    public boolean canChallenge(HunterTrialType trial) {
+        return isHunter() && trialsEnabled() && trial.targetTier() <= maxHunterTier()
+                && getTierLevel() >= trial.requiredTier() && villageSiegeWins >= trial.requiredSiegeWins();
     }
 
     public boolean hasClearedTrial(HunterTrialType trial) {
@@ -189,142 +162,70 @@ public final class HunterData implements ValueIOSerializable {
     }
 
     public void setSyncedRules(boolean hunterEnabled, boolean siegeEnabled) {
-        this.syncedHunterEnabled = hunterEnabled;
-        this.syncedSiegeEnabled = siegeEnabled;
+        rules.setSyncedRules(hunterEnabled, siegeEnabled);
     }
 
     public void setSyncedRules(boolean hunterEnabled, boolean siegeEnabled, boolean skillsEnabled,
                                boolean forgingEnabled, boolean trialsEnabled, boolean tier4Enabled,
                                boolean tier4VoidEnabled, boolean tier4BlockEnabled,
                                int maxTier) {
-        this.syncedHunterEnabled = hunterEnabled;
-        this.syncedSiegeEnabled = siegeEnabled;
-        this.syncedSkillsEnabled = skillsEnabled;
-        this.syncedForgingEnabled = forgingEnabled;
-        this.syncedTrialsEnabled = trialsEnabled;
-        this.syncedTier4Enabled = tier4Enabled;
-        this.syncedTier4VoidEnabled = tier4VoidEnabled;
-        this.syncedTier4BlockEnabled = tier4BlockEnabled;
-        this.syncedMaxTier = Math.clamp(maxTier, 0, HunterTier.MAX_TIER);
+        rules.setSyncedRules(hunterEnabled, siegeEnabled, skillsEnabled, forgingEnabled, trialsEnabled,
+                tier4Enabled, tier4VoidEnabled, tier4BlockEnabled, maxTier);
     }
 
-    public boolean hunterPathEnabled() {
-        return syncedHunterEnabled != null
-                ? syncedHunterEnabled
-                : com.howlingwerewolf.HWConfig.isHunterPathEnabled();
-    }
-
-    public boolean villageSiegeEnabled() {
-        if (!hunterPathEnabled()) return false;
-        return syncedSiegeEnabled != null
-                ? syncedSiegeEnabled
-                : com.howlingwerewolf.HWConfig.isVillageWolfSiegeEnabled();
-    }
-
-    public boolean skillsEnabled() {
-        if (!hunterPathEnabled()) return false;
-        return syncedSkillsEnabled != null
-                ? syncedSkillsEnabled
-                : com.howlingwerewolf.HWConfig.isHunterSkillsEnabled();
-    }
-
-    public boolean forgingEnabled() {
-        if (!hunterPathEnabled()) return false;
-        return syncedForgingEnabled != null
-                ? syncedForgingEnabled
-                : com.howlingwerewolf.HWConfig.isHunterGearForgingEnabled();
-    }
-
-    public boolean trialsEnabled() {
-        if (!hunterPathEnabled()) return false;
-        return syncedTrialsEnabled != null
-                ? syncedTrialsEnabled
-                : com.howlingwerewolf.HWConfig.isHunterTrialsEnabled();
-    }
-
-    public boolean tier4WeaponsEnabled() {
-        if (!hunterPathEnabled()) return false;
-        return syncedTier4Enabled != null
-                ? syncedTier4Enabled
-                : com.howlingwerewolf.HWConfig.isTier4WeaponsEnabled();
-    }
-
-    public boolean tier4SwordVoidEnabled() {
-        if (!tier4WeaponsEnabled()) return false;
-        return syncedTier4VoidEnabled != null
-                ? syncedTier4VoidEnabled
-                : com.howlingwerewolf.HWConfig.isTier4SwordVoidDamageEnabled();
-    }
-
-    public boolean tier4SwordBlockEnabled() {
-        if (!tier4WeaponsEnabled()) return false;
-        return syncedTier4BlockEnabled != null
-                ? syncedTier4BlockEnabled
-                : com.howlingwerewolf.HWConfig.isTier4SwordBlockEnabled();
-    }
-
-    public int maxHunterTier() {
-        return syncedMaxTier != null
-                ? syncedMaxTier
-                : com.howlingwerewolf.HWConfig.maxHunterTier();
-    }
+    public boolean hunterPathEnabled() { return rules.hunterPathEnabled(); }
+    public boolean villageSiegeEnabled() { return rules.villageSiegeEnabled(); }
+    public boolean skillsEnabled() { return rules.skillsEnabled(); }
+    public boolean forgingEnabled() { return rules.forgingEnabled(); }
+    public boolean trialsEnabled() { return rules.trialsEnabled(); }
+    public boolean tier4WeaponsEnabled() { return rules.tier4WeaponsEnabled(); }
+    public boolean tier4SwordVoidEnabled() { return rules.tier4SwordVoidEnabled(); }
+    public boolean tier4SwordBlockEnabled() { return rules.tier4SwordBlockEnabled(); }
+    public int maxHunterTier() { return rules.maxHunterTier(); }
 
     public void clearLockedSkillBuffs() {
         if (!hasSkill(HunterSkill.HAWKEYE)) {
-            hawkeyeExpireTime = 0L;
-            hawkeyeCharges = 0;
+            skills.hawkeyeExpireTime = 0L;
+            skills.hawkeyeCharges = 0;
         }
-        if (!hasSkill(HunterSkill.MOON_JUDGMENT)) judgmentExpireTime = 0L;
+        if (!hasSkill(HunterSkill.MOON_JUDGMENT)) skills.judgmentExpireTime = 0L;
     }
 
     public void clearActiveSkillBuffs() {
-        hawkeyeExpireTime = 0L;
-        hawkeyeCharges = 0;
-        judgmentExpireTime = 0L;
+        skills.clearActiveSkillBuffs();
     }
 
     public void awaken() {
         if (hunter) return;
-        hunter = true;
-        tier = 0;
-        hunterAlphaDefeated = false;
-        clearedTrialsMask = 0;
-        villageSiegeWins = 0;
-        hawkeyeLevel = 0;
-        snareLevel = 0;
-        judgmentLevel = 0;
-        clearTransientBuffsAndCooldowns();
+        resetOath(true);
     }
 
-    /** Only the Werewolf Potion can break the oath. */
+    /** Shared by potion and administrative removal. */
     void clearAllOnOathBreak() {
-        hunter = false;
+        resetOath(false);
+    }
+
+    private void resetOath(boolean sworn) {
+        hunter = sworn;
         tier = 0;
         hunterAlphaDefeated = false;
         clearedTrialsMask = 0;
         villageSiegeWins = 0;
-        hawkeyeLevel = 0;
-        snareLevel = 0;
-        judgmentLevel = 0;
-        noCooldown = false;
-        clearTransientBuffsAndCooldowns();
+        skills = new HunterSkillState();
+        suspended = false;
+        if (!sworn) noCooldown = false;
+        lastManualSiegeDay = lastContractUseDay = -1L;
     }
 
     public void clearTransientBuffsAndCooldowns() {
-        hawkeyeCooldownEnd = 0L;
-        hawkeyeExpireTime = 0L;
-        hawkeyeCharges = 0;
-        snareCooldownEnd = 0L;
-        judgmentCooldownEnd = 0L;
-        judgmentExpireTime = 0L;
+        skills.clearSkillCooldowns();
+        skills.clearActiveSkillBuffs();
         lastManualSiegeDay = -1L;
         lastContractUseDay = -1L;
     }
 
     public void clearSkillCooldowns() {
-        hawkeyeCooldownEnd = 0L;
-        snareCooldownEnd = 0L;
-        judgmentCooldownEnd = 0L;
+        skills.clearSkillCooldowns();
     }
 
     public void clearCooldowns() {
@@ -344,7 +245,7 @@ public final class HunterData implements ValueIOSerializable {
         for (HunterTrialType trial : HunterTrialType.values()) {
             if (trial.targetTier() <= tier) clearedTrialsMask |= trial.bitMask();
         }
-        syncSkillLevelsToTier();
+        skills.unlockThrough(tier);
     }
 
     public void setHunterAlphaDefeated(boolean defeated) {
@@ -359,7 +260,7 @@ public final class HunterData implements ValueIOSerializable {
         if (trial.targetTier() > tier) {
             tier = trial.targetTier();
         }
-        syncSkillLevelsToTier();
+        skills.unlockThrough(tier);
         return first;
     }
 
@@ -381,39 +282,20 @@ public final class HunterData implements ValueIOSerializable {
         return HunterProgression.reputation(wins);
     }
 
-    private long scaledCooldownTicks(int baseTicks) {
-        if (noCooldown || baseTicks <= 0) return 0L;
-        double mult = com.howlingwerewolf.HWConfig.hunterSkillCooldownMultiplier();
-        if (mult <= 0.0D) return 0L;
-        return Math.max(1L, Math.round(baseTicks * mult));
-    }
-
     public void startHawkeye(long now) {
-        HunterSkillRules.HawkeyeStats stats = HunterSkillRules.hawkeye(getSkillLevel(HunterSkill.HAWKEYE));
-        hawkeyeExpireTime = now + stats.durationTicks();
-        hawkeyeCharges = stats.charges();
-        long cd = scaledCooldownTicks(stats.cooldownTicks());
-        hawkeyeCooldownEnd = cd <= 0L ? 0L : now + cd;
+        skills.startHawkeye(now, getSkillLevel(HunterSkill.HAWKEYE), noCooldown);
     }
 
     public boolean consumeHawkeyeCharge(long now) {
-        if (!isHawkeyeActive(now)) return false;
-        hawkeyeCharges = Math.max(0, hawkeyeCharges - 1);
-        if (hawkeyeCharges == 0) hawkeyeExpireTime = 0L;
-        return true;
+        return hasSkill(HunterSkill.HAWKEYE) && skills.consumeHawkeyeCharge(now);
     }
 
     public void startSnare(long now) {
-        HunterSkillRules.SnareStats stats = HunterSkillRules.snare(getSkillLevel(HunterSkill.SILVER_SNARE));
-        long cd = scaledCooldownTicks(stats.cooldownTicks());
-        snareCooldownEnd = cd <= 0L ? 0L : now + cd;
+        skills.startSnare(now, getSkillLevel(HunterSkill.SILVER_SNARE), noCooldown);
     }
 
     public void startJudgment(long now) {
-        HunterSkillRules.JudgmentStats stats = HunterSkillRules.judgment(getSkillLevel(HunterSkill.MOON_JUDGMENT));
-        judgmentExpireTime = now + stats.durationTicks();
-        long cd = scaledCooldownTicks(stats.cooldownTicks());
-        judgmentCooldownEnd = cd <= 0L ? 0L : now + cd;
+        skills.startJudgment(now, getSkillLevel(HunterSkill.MOON_JUDGMENT), noCooldown);
     }
 
     public void copyFrom(HunterData other) {
@@ -422,15 +304,8 @@ public final class HunterData implements ValueIOSerializable {
         hunterAlphaDefeated = other.hunterAlphaDefeated;
         clearedTrialsMask = other.clearedTrialsMask;
         villageSiegeWins = other.villageSiegeWins;
-        hawkeyeLevel = other.hawkeyeLevel;
-        snareLevel = other.snareLevel;
-        judgmentLevel = other.judgmentLevel;
-        hawkeyeCooldownEnd = other.hawkeyeCooldownEnd;
-        hawkeyeExpireTime = other.hawkeyeExpireTime;
-        hawkeyeCharges = other.hawkeyeCharges;
-        snareCooldownEnd = other.snareCooldownEnd;
-        judgmentCooldownEnd = other.judgmentCooldownEnd;
-        judgmentExpireTime = other.judgmentExpireTime;
+        skills.copyFrom(other.skills);
+        suspended = other.suspended;
         lastManualSiegeDay = other.lastManualSiegeDay;
         lastContractUseDay = other.lastContractUseDay;
         noCooldown = other.noCooldown;
@@ -446,15 +321,7 @@ public final class HunterData implements ValueIOSerializable {
         if (villageSiegeWins != 0) tag.putInt("VillageSiegeWins", villageSiegeWins);
         // Victories are the source of truth, including while the path is disabled.
         if (villageSiegeWins > 0) tag.putInt("Reputation", computeReputationForWins(villageSiegeWins));
-        if (hawkeyeLevel != 0) tag.putInt("HawkeyeLevel", hawkeyeLevel);
-        if (snareLevel != 0) tag.putInt("SnareLevel", snareLevel);
-        if (judgmentLevel != 0) tag.putInt("JudgmentLevel", judgmentLevel);
-        if (hawkeyeCooldownEnd != 0L) tag.putLong("HawkeyeCooldownEnd", hawkeyeCooldownEnd);
-        if (hawkeyeExpireTime != 0L) tag.putLong("HawkeyeExpireTime", hawkeyeExpireTime);
-        if (hawkeyeCharges != 0) tag.putInt("HawkeyeCharges", hawkeyeCharges);
-        if (snareCooldownEnd != 0L) tag.putLong("SnareCooldownEnd", snareCooldownEnd);
-        if (judgmentCooldownEnd != 0L) tag.putLong("JudgmentCooldownEnd", judgmentCooldownEnd);
-        if (judgmentExpireTime != 0L) tag.putLong("JudgmentExpireTime", judgmentExpireTime);
+        skills.save(tag);
         if (lastManualSiegeDay >= 0L) tag.putLong("LastManualSiegeDay", lastManualSiegeDay);
         if (lastContractUseDay >= 0L) tag.putLong("LastContractUseDay", lastContractUseDay);
         if (noCooldown) tag.putBoolean("NoCooldown", true);
@@ -472,19 +339,13 @@ public final class HunterData implements ValueIOSerializable {
         hunterAlphaDefeated = hunter && tier >= HunterTier.MAX_TIER && tag.getBooleanOr("HunterAlphaDefeated", false);
         clearedTrialsMask = hunter ? (tag.getIntOr("ClearedTrials", 0) & 0x7) : 0;
         villageSiegeWins = hunter ? Math.clamp(tag.getIntOr("VillageSiegeWins", 0), 0, 9999) : 0;
-        hawkeyeLevel = tag.contains("HawkeyeLevel") ? tag.getIntOr("HawkeyeLevel", 0)
-                : (hunter && tier >= HunterSkill.HAWKEYE.requiredTier() ? 1 : 0);
-        snareLevel = tag.contains("SnareLevel") ? tag.getIntOr("SnareLevel", 0)
-                : (hunter && tier >= HunterSkill.SILVER_SNARE.requiredTier() ? 1 : 0);
-        judgmentLevel = tag.contains("JudgmentLevel") ? tag.getIntOr("JudgmentLevel", 0)
-                : (hunter && tier >= HunterSkill.MOON_JUDGMENT.requiredTier() ? 1 : 0);
-        syncSkillLevelsToTier();
-        hawkeyeCooldownEnd = hunter ? Math.max(0L, tag.getLongOr("HawkeyeCooldownEnd", 0L)) : 0L;
-        hawkeyeExpireTime = hunter ? Math.max(0L, tag.getLongOr("HawkeyeExpireTime", 0L)) : 0L;
-        hawkeyeCharges = hunter ? Math.clamp(tag.getIntOr("HawkeyeCharges", 0), 0, HAWKEYE_MAX_CHARGES) : 0;
-        snareCooldownEnd = hunter ? Math.max(0L, tag.getLongOr("SnareCooldownEnd", 0L)) : 0L;
-        judgmentCooldownEnd = hunter ? Math.max(0L, tag.getLongOr("JudgmentCooldownEnd", 0L)) : 0L;
-        judgmentExpireTime = hunter ? Math.max(0L, tag.getLongOr("JudgmentExpireTime", 0L)) : 0L;
+        // v2 had no individual ranks. v3 and v4 use the same keys.
+        // Before v4 rank could be saved independently. An explicit win count is authoritative.
+        if (hunter && tag.getIntOr("DataVersion", 0) < 4 && !tag.contains("VillageSiegeWins") && tag.contains("Reputation")) {
+            villageSiegeWins = HunterProgression.winsForRank(tag.getIntOr("Reputation", 0));
+        }
+        skills.load(tag, hunter, tier);
+        suspended = tag.getBooleanOr("NetworkConflict", false);
         lastManualSiegeDay = hunter && tag.contains("LastManualSiegeDay")
                 ? Math.max(-1L, tag.getLongOr("LastManualSiegeDay", 0L)) : -1L;
         lastContractUseDay = hunter && tag.contains("LastContractUseDay")

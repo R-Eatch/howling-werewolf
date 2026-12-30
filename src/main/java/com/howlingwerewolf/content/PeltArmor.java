@@ -1,5 +1,6 @@
 package com.howlingwerewolf.content;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.hunter.gear.HunterForgeRules;
 import com.howlingwerewolf.entity.SettlementCombat;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.Item;
@@ -47,7 +49,7 @@ public final class PeltArmor {
         int pieces = countPieces(bearer);
         if (pieces == 4) damage *= source.is(DamageTypes.FELL_OUT_OF_WORLD) ? 0.98F : 0.96F;
         if (pieces <= 0) return damage;
-        if (SettlementCombat.isWerewolf(source.getEntity())) {
+        if (Identity.exposedWolf(source.getEntity())) {
             // Preserve the Silver-Oath Moonwarden NPC's v1.7.0 10%/piece anti-werewolf DR so Warden vs Tribe Chief 1v1
             // stays balanced at 4.10 vs 4.10 dmg/hit on Normal (and 6.25 on Hard) after the v1.8.0 player armor rebalance.
             if (bearer instanceof com.howlingwerewolf.entity.SettlementLeaderEntity leader && leader.isWarden()) {

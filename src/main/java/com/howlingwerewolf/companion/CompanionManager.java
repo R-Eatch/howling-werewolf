@@ -89,6 +89,8 @@ public final class CompanionManager {
             default -> {
                 CompanionRecord record = data.find(packet.target());
                 if (record == null || !record.belongsTo(player.getUUID())) return;
+                if (sheltered(player) && packet.action() != CompanionActionPacket.Action.INVENTORY
+                        && packet.action() != CompanionActionPacket.Action.DISMISS) return;
                 switch (packet.action()) {
                     case FOLLOW -> command(player, record, CompanionMode.FOLLOW);
                     case GUARD -> command(player, record, CompanionMode.GUARD);
@@ -275,7 +277,56 @@ public final class CompanionManager {
         handle(player, new CompanionActionPacket(CompanionActionPacket.Action.OPEN, record.id));
     }
 
+    public static boolean sheltered(ServerPlayer player) {
+        return !WerewolfApi.get(player).orElseThrow().isWerewolf();
+    }
+
+    /** End active jobs without deleting the owner's roster, inventory or purchased ranks. */
+    public static void shelter(ServerPlayer player) {
+        var server = player.level().getServer();
+        var data = CompanionSavedData.get(server);
+        long now = server.overworld().getGameTime();
+        for (CompanionRecord record : data.ownedBy(player.getUUID())) {
+            closeInventory(player, record);
+            if (record.mode == CompanionMode.SORT) CompanionSorting.cancel(server, record.id);
+            var entity = data.loaded(record.id);
+            if (entity != null) entity.park();
+            if (record.mode == CompanionMode.HUNT) {
+                record.huntCooldownEnd = CompanionRules.huntCooldownEnd(now, record.huntEnd);
+                record.huntStart = record.huntEnd = 0L;
+            }
+            if (record.mode != CompanionMode.DEAD) record.mode = CompanionMode.REST;
+            record.moonblood = CompanionRecord.Moonblood.NONE;
+            data.setDirty();
+        }
+    }
+
     public static void openInventory(ServerPlayer player, CompanionRecord record) {
+        if (record.belongsTo(player.getUUID()) && sheltered(player) && HWConfig.ENABLE_COMPANIONS.get()) {
+            // Withdrawal only. Never offer remote storage or discard overflow.
+            for (int i = 0; i < record.inventory.getContainerSize(); i++) {
+                ItemStack stack = record.inventory.getItem(i);
+                if (stack.isEmpty()) continue;
+                // Inventory.add can silently consume creative overflow. Only move into real free space.
+                var inventory = player.getInventory();
+                while (!stack.isEmpty()) {
+                    int slot = inventory.getSlotWithRemainingSpace(stack);
+                    if (slot < 0) slot = inventory.getFreeSlot();
+                    if (slot < 0) break;
+                    ItemStack existing = inventory.getItem(slot);
+                    int space = Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize()) - existing.getCount();
+                    if (space <= 0) break;
+                    ItemStack moved = stack.split(Math.min(space, stack.getCount()));
+                    if (existing.isEmpty()) inventory.setItem(slot, moved);
+                    else existing.grow(moved.getCount());
+                    inventory.setChanged();
+                    record.inventory.setChanged();
+                }
+            }
+            player.inventoryMenu.broadcastChanges();
+            message(player, record.inventory.isEmpty() ? "withdrawn" : "withdraw_full");
+            return;
+        }
         if (!HWConfig.ENABLE_COMPANIONS.get()) { message(player, "disabled"); return; }
         if (!record.belongsTo(player.getUUID()) || !record.mode.hasEntity()) { message(player, "unavailable"); return; }
         WerewolfCompanionEntity entity = CompanionSavedData.get(player.level().getServer()).loaded(record.id);
@@ -305,7 +356,7 @@ public final class CompanionManager {
             if (record.modernSkin.equals(skin)) return;
             record.modernSkin = skin;
         } else {
-            boolean valid = java.util.Arrays.stream(WerewolfSkin.values()).anyMatch(coat -> ("howlingwerewolf:" + coat.getId()).equals(skin));
+            boolean valid = WerewolfSkin.CATALOG.stream().anyMatch(coat -> coat.skinId().equals(skin));
             if (!valid) return;
             if (record.classicSkin.equals(skin)) return;
             record.classicSkin = skin;
@@ -428,6 +479,11 @@ public final class CompanionManager {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!player.isAlive() || player.isSpectator()) continue;
             var roster = data.ownedBy(player.getUUID());
+            if (!roster.isEmpty() && sheltered(player)) {
+                if (maintain && roster.stream().anyMatch(r -> data.loaded(r.id) != null
+                        || r.mode != CompanionMode.REST && r.mode != CompanionMode.DEAD)) shelter(player);
+                continue;
+            }
             if (maintain) {
                 for (CompanionRecord record : roster) {
                     if (!enabled(player, record) && record.mode.hasEntity() && record.mode != CompanionMode.REST) {
@@ -510,6 +566,7 @@ public final class CompanionManager {
         tag.putString("View", "manage");
         tag.putBoolean("SystemEnabled", HWConfig.ENABLE_COMPANIONS.get());
         tag.putBoolean("SortingEnabled", CompanionSorting.enabled());
+        tag.putBoolean("Sheltered", sheltered(player));
         tag.putInt("Capacity", capacity(player));
         tag.putInt("Skill", skillRank(player));
         tag.putString("Address", data.address(player.getUUID()));
@@ -518,7 +575,7 @@ public final class CompanionManager {
         if (HWConfig.npcModelSet() == WerewolfModelSet.MODERN) {
             for (ModernSkin skin : ModernSkin.values()) addSkin(skins, skin.skinId());
         } else {
-            for (WerewolfSkin skin : WerewolfSkin.values()) addSkin(skins, "howlingwerewolf:" + skin.getId());
+            for (WerewolfSkin skin : WerewolfSkin.CATALOG) addSkin(skins, skin.skinId());
         }
         tag.put("Skins", skins);
         ListTag entries = new ListTag();

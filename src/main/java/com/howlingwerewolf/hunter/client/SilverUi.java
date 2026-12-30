@@ -244,7 +244,7 @@ public final class SilverUi {
         state.nameTag = null;
         state.scoreText = null;
         int radius = Math.max(4, Math.round(scale * 1.7F));
-        graphics.entity(state, scale, new Vector3f(0, radius / (2F * scale), 0), poseRot, camera,
+        graphics.entity(state, scale, new Vector3f(0, radius / scale, 0), poseRot, camera,
                 Math.round(x) - radius, Math.round(feet) - radius * 2, Math.round(x) + radius, Math.round(feet));
     }
 

@@ -58,7 +58,6 @@ import java.util.UUID;
 
 @EventBusSubscriber(modid = HowlingWerewolf.MOD_ID)
 public final class WerewolfSurvivalRules {
-    private static final int TOTEM_XP_INTERVAL_TICKS = 20 * 60;
 
     private static final Map<UUID, FoodSnapshot> FOOD_SNAPSHOTS = new HashMap<>();
     private static final Map<UUID, Float> LAST_EXHAUSTION = new HashMap<>();
@@ -145,6 +144,7 @@ public final class WerewolfSurvivalRules {
             int mastery = data.getTreeSkillRank(WerewolfTreeSkill.HUNTING_MASTERY);
             float multiplier = mastery >= 2 ? 0.75F : mastery == 1 ? 0.60F : 0.50F;
             int amount = Math.max(1, (int)Math.ceil(target.getMaxHealth() * multiplier));
+            if (data.getLevel() >= data.getEffectiveMaxLevel()) return;
             int levels = data.addScaledExperience(amount, FullMoonService.huntingXpMultiplier(player, data));
             if (levels > 0) {
                 player.sendSystemMessage(Component.translatable("message.howlingwerewolf.level_up",
@@ -331,22 +331,12 @@ public final class WerewolfSurvivalRules {
     }
 
     public static void processTotemExperience(ServerPlayer player, WerewolfData data) {
-        if (!data.isWerewolf() || !AlphaBadgeEquipment.hasBadge(player)) {
-            data.setTotemExperienceTicks(0);
-            return;
-        }
-        int ticks = data.getTotemExperienceTicks() + 1;
-        if (ticks < TOTEM_XP_INTERVAL_TICKS) {
-            data.setTotemExperienceTicks(ticks);
-            return;
-        }
-        data.setTotemExperienceTicks(0);
-        boolean gainedExperience = data.getLevel() < WerewolfData.getMaxLevel();
-        int levels = data.addScaledExperience(10);
-        if (gainedExperience) {
+        if (!data.advanceBadgeTimer(data.isWerewolf() && AlphaBadgeEquipment.hasBadge(player))) return;
+        WerewolfData.BadgePayout payout = data.awardBadgeExperience();
+        if (payout.receivedXp()) {
             ModSounds.notifyPlayer(player, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.45F, 1.25F);
         }
-        if (levels > 0) {
+        if (payout.levelsGained() > 0) {
             player.sendSystemMessage(Component.translatable("message.howlingwerewolf.level_up",
                     data.getLevel())
                     .withStyle(ChatFormatting.GOLD));

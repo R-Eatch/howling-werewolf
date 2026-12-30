@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 package com.howlingwerewolf.hunter.client;
 
+import com.howlingwerewolf.hunter.common.HunterPayment;
+import com.howlingwerewolf.hunter.HunterRank;
 import com.howlingwerewolf.content.ModBlocks;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.hunter.HunterApi;
@@ -33,6 +35,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -325,7 +328,7 @@ public final class HunterHandbookScreen extends Screen {
                         : unlocked ? KEY + "trial.state.ready" : KEY + "trial.state.locked");
                 write(state, cleared ? SilverUi.OK_GREEN : unlocked ? theme.accent() : SilverUi.DANGER, 6);
                 write(Component.translatable(KEY + "trial.unlocks", t.targetTier(),
-                        Component.translatable(HunterTier.byLevel(t.targetTier()).translationKey())), theme.ink(), 7);
+                        Component.translatable(HunterRank.byLevel(t.targetTier()).translationKey())), theme.ink(), 7);
                 writeBullet(Component.translatable(KEY + "trial." + t.id() + ".prereq"), theme.sub(), 6);
                 writeBullet(Component.translatable(KEY + "trial." + t.id() + ".boss"), theme.ink(), 6);
                 writeBullet(Component.translatable(KEY + "trial." + t.id() + ".reward"), theme.accent(), 7);
@@ -505,9 +508,9 @@ public final class HunterHandbookScreen extends Screen {
                         upgradePill.active = false;
                         upgradePill.gold(true);
                     } else {
-                        HunterForgeRules.ForgeCost cost = HunterForgeRules.skillUpgradeCost(sel.skill, curLvl);
+                        HunterPayment.Cost cost = HunterPayment.skillUpgradeCost(sel.skill, curLvl);
                         boolean canAfford = minecraft != null && minecraft.player != null
-                                && HunterForgeRules.canAfford(minecraft.player, cost);
+                                && HunterPayment.canAfford(minecraft.player, cost);
                         upgradePill.setMessage(Component.translatable(KEY + "skill.upgrade", curLvl + 1));
                         quotedSkill = sel.skill;
                         quotedLevel = curLvl;
@@ -793,10 +796,15 @@ public final class HunterHandbookScreen extends Screen {
             previewFigure = new RemotePlayer(mc.level, mc.player.getGameProfile()) {
                 @Override public boolean isSpectator() { return false; }
                 @Override public boolean isCreative() { return false; }
+                @Override public PlayerSkin getSkin() {
+                    return mc.player != null ? mc.player.getSkin() : super.getSkin();
+                }
                 @Override public boolean isModelPartShown(PlayerModelPart part) {
                     return mc.player != null && mc.player.isModelPartShown(part);
                 }
             };
+            // This GUI-only player never spawns. 26.x requires a nonzero ID for equipment rendering.
+            previewFigure.setId(-1);
         }
         RemotePlayer fig = previewFigure;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -818,7 +826,8 @@ public final class HunterHandbookScreen extends Screen {
         int x0 = Math.round(x - radius - 54), x1 = Math.round(x + radius + 54);
         SilverUi.enableScissor(graphics, x0, TOP_BAND, x1, stageBottom);
         try {
-            SilverUi.entity(graphics, fig, size, x, feet, poseRot, camera);
+            // Picture-in-picture bounds do not inherit the handbook's 2D pose scale.
+            SilverUi.entity(graphics, fig, size * uiScale, x * uiScale, feet * uiScale, poseRot, camera);
         } finally {
             graphics.disableScissor();
         }
@@ -1095,7 +1104,7 @@ public final class HunterHandbookScreen extends Screen {
             int unlockRoom = limitX - x;
             if (unlockRoom > 24) {
                 Component unlocks = Component.translatable(KEY + "trial.unlocks",
-                        t.targetTier(), Component.translatable(HunterTier.byLevel(t.targetTier()).translationKey()));
+                        t.targetTier(), Component.translatable(HunterRank.byLevel(t.targetTier()).translationKey()));
                 SilverUi.text(graphics, font, SilverUi.fit(font, unlocks.getString(), unlockRoom),
                         x, top, t == HunterTrialType.MOON_RECKONING ? SilverUi.GOLD_BRIGHT : SilverUi.BAND_SUB);
             }
@@ -1223,7 +1232,7 @@ public final class HunterHandbookScreen extends Screen {
 
     private void drawSkillUpgradeCostStrip(GuiGraphicsExtractor graphics, HunterSkill skill, int curLvl,
                                            int x, int y, int maxW, float mouseX, float mouseY) {
-        HunterForgeRules.ForgeCost cost = HunterForgeRules.skillUpgradeCost(skill, curLvl);
+        HunterPayment.Cost cost = HunterPayment.skillUpgradeCost(skill, curLvl);
         Component lbl = Component.translatable(KEY + "skill.upgrade_label", curLvl + 1);
         SilverUi.text(graphics, font, lbl, x, y + 5, SilverUi.GOLD_BRIGHT);
         int cx = x + font.width(lbl) + 6;
@@ -1233,17 +1242,17 @@ public final class HunterHandbookScreen extends Screen {
         Component xpTxt = cost.xpLevels() > 0 ? Component.translatable(KEY + "skill.xp_short", cost.xpLevels()) : null;
         int xpW = xpTxt != null ? font.width(xpTxt) + 10 : 0;
         int neededFull = xpW;
-        for (HunterForgeRules.MaterialCost mat : cost.materials()) {
-            int have = player != null ? HunterForgeRules.countItem(player.getInventory(), mat.asItem()) : 0;
+        for (HunterPayment.MaterialCost mat : cost.materials()) {
+            int have = player != null ? HunterPayment.countItem(player.getInventory(), mat.asItem()) : 0;
             String qty = (have > 99 ? "99+" : Integer.toString(have)) + "/" + mat.count();
             neededFull += 18 + font.width(qty) + 6 + 4;
         }
         boolean compact = cx + neededFull > limitX;
         int gap = compact ? 2 : 4;
 
-        for (HunterForgeRules.MaterialCost mat : cost.materials()) {
+        for (HunterPayment.MaterialCost mat : cost.materials()) {
             ItemStack icon = new ItemStack(mat.asItem());
-            int have = player != null ? HunterForgeRules.countItem(player.getInventory(), mat.asItem()) : 0;
+            int have = player != null ? HunterPayment.countItem(player.getInventory(), mat.asItem()) : 0;
             boolean ok = creative || have >= mat.count();
             String qty = compact
                     ? Integer.toString(mat.count())
@@ -1440,7 +1449,7 @@ public final class HunterHandbookScreen extends Screen {
         SilverUi.centered(graphics, font, Component.literal(SilverUi.fit(font, permanent.getString(), figureWidth - 10)),
                 cx, Math.max(ny + 2, y + 60), rep > 0 ? SilverUi.OK_GREEN : theme.faint());
 
-        // Visual progress bars for Villager (-30% max) & Moonwarden (-40% max) discounts
+        // Scale each bar against the same rank table that prices trades.
         int barW = figureWidth - 18;
         int bx = x + 9;
         float vRate = data != null ? data.villagerDiscountRate() : 0F;
@@ -1450,14 +1459,14 @@ public final class HunterHandbookScreen extends Screen {
         SilverUi.text(graphics, font, SilverUi.fit(font, Component.translatable(KEY + "rep.villager_discount", Math.round(vRate * 100)).getString(), barW),
                 bx, by1, discountLive ? SilverUi.OK_GREEN : theme.faint());
         SilverUi.round(graphics, bx, by1 + 10, barW, 5, 2, SilverUi.alpha(theme.line(), 0.65F));
-        if (vRate > 0) SilverUi.round(graphics, bx, by1 + 10, Math.max(4, Math.round(barW * (vRate / 0.30F))), 5, 2,
+        if (vRate > 0) SilverUi.round(graphics, bx, by1 + 10, Math.max(4, Math.round(barW * (vRate / com.howlingwerewolf.hunter.common.HunterProgression.villagerDiscountRate(HunterData.MAX_REPUTATION)))), 5, 2,
                 discountLive ? SilverUi.OK_GREEN : theme.faint());
 
         int by2 = by1 + 20;
         SilverUi.text(graphics, font, SilverUi.fit(font, Component.translatable(KEY + "rep.warden_discount", Math.round(wRate * 100)).getString(), barW),
                 bx, by2, discountLive ? theme.gold() : theme.faint());
         SilverUi.round(graphics, bx, by2 + 10, barW, 5, 2, SilverUi.alpha(theme.line(), 0.65F));
-        if (wRate > 0) SilverUi.round(graphics, bx, by2 + 10, Math.max(4, Math.round(barW * (wRate / 0.40F))), 5, 2,
+        if (wRate > 0) SilverUi.round(graphics, bx, by2 + 10, Math.max(4, Math.round(barW * (wRate / com.howlingwerewolf.hunter.common.HunterProgression.wardenDiscountRate(HunterData.MAX_REPUTATION)))), 5, 2,
                 discountLive ? theme.gold() : theme.faint());
     }
 
@@ -1683,8 +1692,7 @@ public final class HunterHandbookScreen extends Screen {
     }
 
     private static boolean isTrialUnlocked(@Nullable HunterData data, HunterTrialType t) {
-        return data != null && data.isHunter() && data.getTierLevel() >= t.requiredTier()
-                && data.getVillageSiegeWins() >= t.requiredSiegeWins();
+        return data != null && data.canChallenge(t);
     }
 
     private static Item contractItemFor(HunterTrialType t) {

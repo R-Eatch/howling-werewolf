@@ -62,6 +62,8 @@ public final class FormTransitionRender {
             Frame frame = frame(avatar);
             if (frame != null && (frame.vanilla(frame.from()) || frame.vanilla(frame.to()))) {
                 withPass(renderer, avatar, frame, !frame.vanilla(frame.to()), submit);
+                var exchange = WerewolfRenderData.get(avatar).exchange();
+                if (exchange != null) exchange.finish(frame);
                 return;
             }
         }
@@ -95,9 +97,11 @@ public final class FormTransitionRender {
     }
 
     public static boolean drawsLayer(Object renderer, EntityRenderState state, RenderLayer<?, ?> layer) {
-        if (layer instanceof ModernPlayerOverlayLayer) return true;
         Pass pass = pass(renderer, state);
         if (pass == null) return true;
+        // The old eyes, armour and held items follow only one skeleton and would float off the blended body.
+        if (pass.frame().blendingSkeletons()) return false;
+        if (layer instanceof ModernPlayerOverlayLayer) return true;
         if (layer instanceof ItemInHandLayer<?, ?> || layer instanceof WerewolfHeldItemLayer<?>) return pass.ownsHands();
         return layer instanceof WerewolfEyeGlowLayer<?, ?> ? pass.ownsHead() : pass.ownsLayers();
     }
@@ -124,6 +128,15 @@ public final class FormTransitionRender {
         // snapshot and the layers need the same live pose during this pass.
         model.setupAnim(state);
         Frame frame = pass.frame();
+        var movie = frame.plan().cinematic();
+        if (movie != null) {
+            var restore = FormTransitionPose.cinematic(model, movie, frame.age());
+            if (restore != null) CURRENT.get().restores().add(restore);
+            var motion = movie.motion(frame.age());
+            float match = movie.match(frame.age(), height(frame, frame.from()), height(frame, frame.to()), pass.outgoing());
+            scaleAtFeet(pose, match * (1 + motion.bulk()), match * (1 + motion.lift()));
+            return;
+        }
         if (!pass.outgoing() && frame.authoredBody() && model instanceof ModernPlayerModel<?> modern) {
             if (frame.clipStarted()) {
                 applyClip(frame, modern, CURRENT.get().restores());
@@ -258,6 +271,7 @@ public final class FormTransitionRender {
     private static float height(Frame frame, WerewolfForm form) {
         if (frame.vanilla(form)) return 1.875F;
         if (frame.modern()) return ModernPlayerModel.height(form);
+        if (form == WerewolfForm.QUADRUPED) return 0.85F;
         return form == WerewolfForm.BEAST ? 2.64F : 2.10F;
     }
 
@@ -273,6 +287,21 @@ public final class FormTransitionRender {
                                      int light, int overlay, int color, int outlineColor, Supplier<Identifier> texture) {
         Pass pass = pass(renderer, state);
         if (pass == null) return false;
+        // Vanilla runs setupAnim again when it draws queued models. Snapshot the posed player
+        // below so the body stays attached to the ears, claws and tail submitted by the overlay.
+        if (!pass.frame().sharedBody() && pass.frame().plan().cinematic() != null) {
+            var exchange = WerewolfRenderData.get(pass.state()).exchange();
+            if (exchange == null) {
+                if (!pass.frame().drawsCustom(pass.outgoing())) return true;
+                var frame = pass.frame();
+                if (frame.age() < 1 || frame.age() >= frame.plan().duration() - 1) return false;
+                var body = new CinematicMesh.Body(model, pose, texture.get(), light, overlay, color);
+                body.submitFlex(collector, frame.plan().cinematic(), frame.age());
+                return true;
+            }
+            exchange.capture(pass.outgoing(), new CinematicMesh.Body(model, pose, texture.get(), light, overlay, color), collector);
+            return true;
+        }
         if (!pass.outgoing() && pass.frame().authoredBody() && !pass.frame().clipStarted()) return true;
 
         int[] solid = new int[PARTS.length], fading = new int[PARTS.length], outlines = new int[PARTS.length];
@@ -297,7 +326,8 @@ public final class FormTransitionRender {
         ModelPart snapshot = BlockbenchModel.snapshot(model.root());
         if (snapshot == null) return true;
         if (hasSolid && !type.isOutline()) {
-            RenderType opaque = type.hasBlending() ? RenderTypes.entityCutout(texture.get()) : type;
+            RenderType opaque = type.hasBlending() && !pass.frame().sharedBody()
+                    ? RenderTypes.entityCutout(texture.get()) : type;
             collector.submitCustomGeometry(pose, opaque, geometry(snapshot, part -> solid[part.ordinal()], light, overlay));
         }
         if (hasFading && !type.isOutline()) {
@@ -351,13 +381,23 @@ public final class FormTransitionRender {
         }
     }
 
-    private static Part region(String bone, Part parent) {
+    static @Nullable ModelPart root(EntityModel<?> model) {
+        return switch (model) {
+            case ModernPlayerModel<?> modern -> modern.rig.root();
+            case WerewolfPlayerModel<?> wolf -> wolf.root();
+            case BeastPlayerModel<?> beast -> beast.root();
+            case QuadrupedWerewolfModel<?> quadruped -> quadruped.root();
+            default -> null;
+        };
+    }
+
+    static Part region(String bone, Part parent) {
         return switch (bone) {
-            case "head" -> Part.HEAD;
-            case "rightArm", "right_arm", "right_upper_arm", "front_RightLeg", "right_front_leg" -> Part.RIGHT_ARM;
-            case "leftArm", "left_arm", "left_upper_arm", "front_LeftLeg", "left_front_leg" -> Part.LEFT_ARM;
-            case "rightLeg", "right_leg", "right_thigh", "right_hind_leg" -> Part.RIGHT_LEG;
-            case "leftLeg", "left_leg", "left_thigh", "left_hind_leg" -> Part.LEFT_LEG;
+            case "head", "hat" -> Part.HEAD;
+            case "rightArm", "right_arm", "right_sleeve", "right_upper_arm", "front_RightLeg", "right_front_leg" -> Part.RIGHT_ARM;
+            case "leftArm", "left_arm", "left_sleeve", "left_upper_arm", "front_LeftLeg", "left_front_leg" -> Part.LEFT_ARM;
+            case "rightLeg", "right_leg", "right_pants", "right_thigh", "right_hind_leg" -> Part.RIGHT_LEG;
+            case "leftLeg", "left_leg", "left_pants", "left_thigh", "left_hind_leg" -> Part.LEFT_LEG;
             case "tail", "tail_base" -> Part.TAIL;
             default -> parent;
         };
@@ -370,7 +410,7 @@ public final class FormTransitionRender {
 
     static float overlayOpacity(@Nullable Frame frame, boolean usesOverlay, Part part) {
         if (frame == null) return usesOverlay ? 1 : 0;
-        if (frame.overlay(frame.to())) return frame.sharedBody() ? 1 : 1 - frame.outgoing(part);
+        if (frame.overlay(frame.to())) return frame.sharedBody() && frame.plan().cinematic() == null ? 1 : 1 - frame.outgoing(part);
         return frame.overlay(frame.from()) ? (frame.authoredOverlay() ? 1 : frame.outgoing(part)) : 0;
     }
 

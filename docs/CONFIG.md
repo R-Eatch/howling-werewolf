@@ -2,7 +2,7 @@
 
 [简体中文](CONFIG-zh.md) · [Back to README](../README.md)
 
-This guide covers Howling Werewolf 1.8.4 for Minecraft 26.1.2 / NeoForge.
+This guide covers Howling Werewolf 1.8.6 for Minecraft 26.1.2 / NeoForge.
 
 ## Where the files are
 
