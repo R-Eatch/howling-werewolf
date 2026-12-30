@@ -10,6 +10,7 @@ import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -41,6 +42,17 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AvatarRenderStat
         var model = getParentModel();
         Identifier texture = WerewolfSkinCatalog.texture(data.skinId(), WerewolfModelSet.MODERN, WerewolfForm.WEREWOLF);
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
+        if (frame != null && frame.plan().cinematic() != null) {
+            parts.resetPose();
+            RenderType cutout = RenderTypes.entityCutout(texture);
+            grow(model.head, parts.head(), pose, collector, cutout, light, overlay, head);
+            grow(model.body, parts.tail(), pose, collector, cutout, light, overlay, tail);
+            grow(model.rightArm, parts.rightArm(), pose, collector, cutout, light, overlay, right);
+            grow(model.leftArm, parts.leftArm(), pose, collector, cutout, light, overlay, left);
+            return;
+        }
+        RenderType type = isPartial(head) || isPartial(tail) || isPartial(right) || isPartial(left)
+                ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture);
         float strength = state.isCrouching ? 0.55F : 1.0F;
         parts.resetPose();
         try {
@@ -80,6 +92,21 @@ public final class ModernPlayerOverlayLayer extends RenderLayer<AvatarRenderStat
             draw(arm, armPart, pose, collector, texture, light, OverlayTexture.NO_OVERLAY, 1);
         } finally {
             parts.resetPose();
+        }
+    }
+
+    private static boolean isPartial(float opacity) { return opacity > 0 && opacity < 1; }
+
+    private static void grow(ModelPart parent, ModelPart part, PoseStack pose, SubmitNodeCollector collector,
+                             RenderType type, int light, int overlay, float amount) {
+        if (amount <= 0.001F || !parent.visible || !BlockbenchModel.hasRenderScale(parent)) return;
+        pose.pushPose();
+        try {
+            parent.translateAndRotate(pose);
+            pose.scale(amount, amount, amount);
+            FormTransitionRender.submitPart(part, pose, collector, type, light, overlay, -1);
+        } finally {
+            pose.popPose();
         }
     }
 

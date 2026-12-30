@@ -7,6 +7,7 @@ import com.howlingwerewolf.hunter.content.HunterBlocks;
 import com.howlingwerewolf.hunter.content.HunterItems;
 import com.howlingwerewolf.hunter.forge.HunterMenus;
 import com.howlingwerewolf.hunter.gear.HunterDataComponents;
+import com.howlingwerewolf.hunter.network.HunterNetwork;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.capability.ModAttachments;
 import com.mojang.logging.LogUtils;
@@ -26,11 +27,19 @@ public final class HowlingWerewolf implements ModInitializer {
     public static final Logger LOGGER = LogUtils.getLogger();
     @Override public void onInitialize() {
         HWConfig.load();
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> HWConfig.load());
+        HunterNetwork.invalidateTuning();
+        HWConfig.warnProgressionLimits();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            HWConfig.load();
+            HunterNetwork.invalidateTuning();
+            HWConfig.warnProgressionLimits();
+        });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD
                 .register((server, manager, success) -> {
                     if (success) {
                         HWConfig.load();
+                        HunterNetwork.invalidateTuning();
+                        HWConfig.warnProgressionLimits();
                         FabricEvents.reloadHunterConfig(server);
                         for (var player : server.getPlayerList().getPlayers()) {
                             com.howlingwerewolf.capability.WerewolfApi.get(player).ifPresent(data -> ModNetwork.sync(player, data));

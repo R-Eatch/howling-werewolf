@@ -52,7 +52,7 @@ public final class AlphaTrialManager {
     private static final String PENDING_STAGE_FAILURE_TAG = "HowlingWerewolfStageTrialFailed";
     private static final Map<UUID, TrialLocation> ACTIVE_TRIALS = new ConcurrentHashMap<>();
 
-    public enum FailureReason { OWNER_MISSING, OWNER_LEFT, ALTAR_BROKEN, PEACEFUL, SPAWN_REJECTED }
+    public enum FailureReason { OWNER_MISSING, OWNER_LEFT, ALTAR_BROKEN, PEACEFUL, SPAWN_REJECTED, IDENTITY_LOST }
 
     public static void tryStart(ServerPlayer player, BlockPos center) {
         ServerLevel level = player.level();
@@ -104,13 +104,38 @@ public final class AlphaTrialManager {
         } else if (time < 13000L || time >= 23000L) {
             reject(player, "message.howlingwerewolf.trial.night_only");
         } else if (level.getBlockEntity(center) instanceof RitualAltarBlockEntity altar && altar.isCentral()) {
-            if (altar.isTrialActive() || altar.isCompanionRitualActive() || ACTIVE_TRIALS.containsKey(player.getUUID())) {
+            if (altar.isTrialActive() || altar.isCompanionRitualActive() || PlayerActivities.busy(player)) {
                 reject(player, "message.howlingwerewolf.trial.already_active");
             } else {
                 return altar;
             }
         }
         return null;
+    }
+
+    public static boolean hasActiveTrial(UUID playerId) { return ACTIVE_TRIALS.containsKey(playerId); }
+
+    public static void cancelForDeath(ServerPlayer player) { cancel(player, FailureReason.OWNER_MISSING); }
+    public static void cancelForIdentityChange(ServerPlayer player) { cancel(player, FailureReason.IDENTITY_LOST); }
+
+    private static void cancel(ServerPlayer player, FailureReason reason) {
+        TrialLocation location = ACTIVE_TRIALS.remove(player.getUUID());
+        if (location == null) return;
+        ServerLevel level = player.level().getServer().getLevel(location.dimension());
+        if (level != null && level.getBlockEntity(location.center()) instanceof RitualAltarBlockEntity altar
+                && player.getUUID().equals(altar.getTrialOwner())) {
+            fail(altar, reason);
+        }
+    }
+
+    private static boolean eligible(ServerPlayer owner, ServerLevel level, RitualAltarBlockEntity altar) {
+        if (owner == null || !owner.isAlive() || owner.isSpectator() || owner.level() != level) return false;
+        WerewolfData data = WerewolfApi.get(owner).orElseThrow();
+        if (!data.isWerewolf()) return false;
+        var stage = altar.getStageType();
+        return stage == null
+                ? data.getLevel() >= MIN_LEVEL && (data.hasClearedAllStageTrials() || data.hasDefeatedAlpha())
+                : data.getLevel() >= stage.requiredLevel() && data.getTrialStage() >= stage.requiredPreviousStage();
     }
 
     public static void trackTrial(ServerLevel level, RitualAltarBlockEntity altar) {
@@ -141,9 +166,18 @@ public final class AlphaTrialManager {
             return;
         }
         UUID ownerId = altar.getTrialOwner();
-        trackTrial(level, altar);
+        if (ownerId == null) {
+            fail(altar, FailureReason.OWNER_MISSING);
+            return;
+        }
+        var location = new TrialLocation(level.dimension(), altar.getBlockPos());
+        var previous = ACTIVE_TRIALS.putIfAbsent(ownerId, location);
+        if (previous != null && !previous.equals(location)) {
+            fail(altar, FailureReason.OWNER_MISSING);
+            return;
+        }
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
-        if (owner == null || !owner.isAlive() || owner.level() != level) {
+        if (!eligible(owner, level, altar)) {
             fail(altar, FailureReason.OWNER_MISSING);
             return;
         }
@@ -334,8 +368,10 @@ public final class AlphaTrialManager {
         if (reason == FailureReason.SPAWN_REJECTED) {
             Block.popResource(level, altar.getBlockPos().above(), new ItemStack(ModItems.MOONBANE_PEARL.get(), 4));
         }
-        Block.popResource(level, altar.getBlockPos().above(),
-                new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()));
+        // Identity loss (e.g. curing mid-trial) forfeits the consolation badge to prevent cure-farming.
+        if (reason != FailureReason.IDENTITY_LOST) {
+            Block.popResource(level, altar.getBlockPos().above(), new ItemStack(ModItems.ALPHA_WEREWOLF_BADGE.get()));
+        }
         discardTrialEntities(level, altar);
         level.playSound(null, altar.getBlockPos(), SoundEvents.BEACON_DEACTIVATE,
                 SoundSource.BLOCKS, 1.2F, 0.55F);
@@ -366,7 +402,9 @@ public final class AlphaTrialManager {
         UUID ownerId = altar.getTrialOwner();
         stopTracking(level, altar);
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
-        if (owner == null || !owner.isAlive()) {
+        if (!eligible(owner, level, altar) || !ownerId.equals(alpha.getTrialOwner())
+                || level.getDifficulty() == Difficulty.PEACEFUL
+                || horizontalDistance(owner.position(), Vec3.atCenterOf(altar.getBlockPos())) > BARRIER_RADIUS + 0.5D) {
             fail(altar, FailureReason.OWNER_MISSING);
             return;
         }

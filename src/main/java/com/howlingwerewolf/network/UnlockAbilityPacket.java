@@ -1,5 +1,6 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.ability.SkillUse;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.capability.WerewolfApi;
@@ -24,7 +25,9 @@ public record UnlockAbilityPacket(WerewolfAbility ability) implements CustomPack
     }
 
     public static void handle(UnlockAbilityPacket packet, ServerPlayNetworking.Context context) {
-        ServerPlayer sender = context.player(); WerewolfApi.get(sender).ifPresent(data -> {
+        ServerPlayer sender = context.player();
+        if (!SkillUse.canAct(sender)) return;
+        WerewolfApi.get(sender).ifPresent(data -> {
             if (data.unlockAbility(packet.ability())) {
                 WerewolfGuide.firstPoint(sender);
                 ModNetwork.sync(sender, data);

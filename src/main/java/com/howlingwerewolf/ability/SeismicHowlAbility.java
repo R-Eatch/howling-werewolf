@@ -6,7 +6,6 @@ import com.howlingwerewolf.WerewolfForm;
 import com.howlingwerewolf.capability.WerewolfApi;
 import com.howlingwerewolf.content.ModSounds;
 import com.howlingwerewolf.form.FullMoonService;
-import com.howlingwerewolf.form.InstinctService;
 import com.howlingwerewolf.network.ModNetwork;
 import com.howlingwerewolf.network.SkillVisualPacket;
 import net.minecraft.network.chat.Component;
@@ -36,8 +35,7 @@ public final class SeismicHowlAbility {
     public static void cast(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator()) return;
         WerewolfApi.get(player).ifPresent(data -> {
-            if (!data.isWerewolf() || !data.isTransformed() || !data.hasAbility(WerewolfAbility.SEISMIC_HOWL)
-                    || InstinctService.rejectSkill(player, data)) return;
+            if (!SkillUse.mayCast(player, data, WerewolfAbility.SEISMIC_HOWL)) return;
             var level = player.level();
             long now = level.getGameTime();
             long remaining = data.getSeismicHowlCooldownEnd() - now;

@@ -22,7 +22,9 @@ public final class WerewolfCapabilityEvents {
         WerewolfPersistence.copyPersistentRoot(oldPlayer, player);
         if (!alive) {
             WolfSpiritAbility.removeSpiritWolves(player, data);
+            com.howlingwerewolf.ability.PounceAbility.clearTransientTracking(oldPlayer);
             ClawCombatEvents.clearTransientTracking(oldPlayer);
+            AlphaTrialManager.cancelForDeath(oldPlayer);
             WerewolfFormService.prepareAfterDeath(player, data);
         }
         WerewolfPersistence.save(player, data);
@@ -44,6 +46,8 @@ public final class WerewolfCapabilityEvents {
             WolfSpiritAbility.removeSpiritWolves(player, data);
             WerewolfPersistence.save(player, data);
         });
+        WerewolfFormService.clearTransientTracking(player);
+        com.howlingwerewolf.ability.PounceAbility.clearTransientTracking(player);
         WerewolfSurvivalRules.clearTransientTracking(player);
         ClawCombatEvents.clearTransientTracking(player);
     }

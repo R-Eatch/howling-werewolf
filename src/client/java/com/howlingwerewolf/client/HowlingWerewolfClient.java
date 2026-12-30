@@ -68,6 +68,8 @@ public final class HowlingWerewolfClient implements ClientModInitializer {
                 ctx.client().execute(() -> ClientPacketHandlers.applyInstinct(packet)));
         ClientPlayNetworking.registerGlobalReceiver(com.howlingwerewolf.network.FeralPursuitPacket.TYPE, (packet, ctx) ->
                 ctx.client().execute(() -> ClientPacketHandlers.pursue(packet.targetId())));
+        ClientPlayNetworking.registerGlobalReceiver(PerceptionPacket.TYPE, (packet, context) ->
+                context.client().execute(() -> ClientPerception.accept(packet)));
         ClientPlayNetworking.registerGlobalReceiver(SkillVisualPacket.TYPE, (packet, context) ->
                 context.client().execute(() -> ClientPacketHandlers.skillVisual(packet)));
         ClientPlayNetworking.registerGlobalReceiver(SyncWerewolfDataPacket.TYPE,(packet,context) -> context.client().execute(() -> ClientPacketHandlers.applySync(packet)));

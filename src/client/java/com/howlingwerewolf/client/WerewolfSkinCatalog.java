@@ -83,14 +83,14 @@ public final class WerewolfSkinCatalog extends SimplePreparableReloadListener<We
 
     private static List<Entry> builtins() {
         List<Entry> result = new ArrayList<>();
-        for (WerewolfSkin skin : WerewolfSkin.values()) {
-            String base = "textures/entity/" + (skin == WerewolfSkin.ADRIAN ? "" : "skins/" + skin.getId() + "/");
+        for (WerewolfSkin skin : WerewolfSkin.CATALOG) {
+            String base = skin.textureFolder();
             Map<WerewolfForm, Identifier> textures = new EnumMap<>(WerewolfForm.class);
             textures.put(WerewolfForm.WEREWOLF, Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "werewolf.png"));
             textures.put(WerewolfForm.QUADRUPED, Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "quadruped_werewolf.png"));
             textures.put(WerewolfForm.BEAST, Identifier.fromNamespaceAndPath(HowlingWerewolf.MOD_ID, base + "beast.png"));
             String name = skin.getId().substring(0, 1).toUpperCase(java.util.Locale.ROOT) + skin.getId().substring(1);
-            result.add(new Entry(HowlingWerewolf.MOD_ID + ":" + skin.getId(), WerewolfModelSet.CLASSIC, name, "", "R_Eatch", textures, Map.of(), true));
+            result.add(new Entry(skin.skinId(), WerewolfModelSet.CLASSIC, name, "", "R_Eatch", textures, Map.of(), true));
         }
         for (ModernSkin skin : ModernSkin.values()) {
             Map<WerewolfForm, Identifier> textures = new EnumMap<>(WerewolfForm.class);

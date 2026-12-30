@@ -29,13 +29,6 @@ public record UseAbilityPacket(WerewolfAbility ability, int targetId) implements
 
     public static void handle(UseAbilityPacket packet, ServerPlayNetworking.Context context) {
         ServerPlayer sender = context.player();
-        if (packet.targetId() < -1) return;
-        if (packet.ability() != WerewolfAbility.SUMMON_WOLF_SPIRIT
-                && packet.ability() != WerewolfAbility.BLOODY_BITE
-                && packet.ability() != WerewolfAbility.POUNCE
-                && packet.ability() != WerewolfAbility.MOONBLOOD_SURGE
-                && packet.ability() != WerewolfAbility.SEISMIC_HOWL) return;
-        if (packet.ability() != WerewolfAbility.BLOODY_BITE && packet.targetId() != -1) return;
         WerewolfGameplayEvents.useAbility(sender, packet.ability(), packet.targetId());
     }
 }

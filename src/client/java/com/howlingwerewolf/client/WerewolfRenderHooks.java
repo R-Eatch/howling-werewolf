@@ -47,7 +47,7 @@ public final class WerewolfRenderHooks {
         if (player == null || !renderedStack.isEmpty() || player.isInvisible() || player.isScoping()) return null;
         WerewolfData data = WerewolfApi.get(player).orElse(null);
         if (data == null) return null;
-        var frame = FirstPersonTransformAnimator.frame(player, partialTick);
+        var frame = ClientFormPresentation.handFrame(player, partialTick);
         if (frame == null && (!data.isTransformed() || WerewolfSkinRenderContext.usesModernPlayerModel(player))) return null;
         return new MainHandPresentation(data, frame);
     }
@@ -100,7 +100,7 @@ public final class WerewolfRenderHooks {
         boolean overlay = usesPlayerOverlay(data, armForm);
         boolean oldOverlay = frame.switching() && usesPlayerOverlay(data, frame.from());
         float human = Math.max(frame.humanScale(overlay), oldOverlay ? frame.oldArmScale() : 0);
-        ModelPart anchor = FirstPersonTransformAnimator.drawSurface(context, frame, data.getModelSet(), data.getSkinId(), human);
+        ModelPart anchor = FirstPersonTransformAnimator.drawSurface(context, frame, data.getModelSet(), data.getSkinId(), human, overlay);
         if (frame.switching()) drawTransformArm(context, data, anchor, frame.from(), frame.oldArmScale(), -frame.flex());
         drawTransformArm(context, data, anchor, armForm, frame.bodyArmScale(overlay), frame.flex());
     }
@@ -135,7 +135,7 @@ public final class WerewolfRenderHooks {
 
     public static void extract(AbstractClientPlayer player, AvatarRenderState state, float partialTick) {
         var data = WerewolfRenderData.forEntity(player, partialTick);
-        var frame = FormTransitionRender.extract(player, state, partialTick);
+        var frame = data.transition();
         if (rendererContext != null && (data.form() == WerewolfForm.QUADRUPED
                 || frame != null && frame.from() == WerewolfForm.QUADRUPED)) {
             rendererContext.getItemModelResolver().updateForLiving(data.mouthItem(), player.getMainHandItem(),
@@ -145,6 +145,8 @@ public final class WerewolfRenderHooks {
         if (data.preview()) {
             state.nameTag = null;
             state.scoreText = null;
+        } else if (data.perceptionSuffix() != null && state.nameTag != null) {
+            state.nameTag = state.nameTag.copy().append(data.perceptionSuffix());
         }
     }
 
@@ -168,6 +170,8 @@ public final class WerewolfRenderHooks {
             if (frame.vanilla(frame.from()) || frame.vanilla(frame.to())) {
                 FormTransitionRender.withPass(vanilla, state, frame, !frame.vanilla(frame.to()), submitVanilla);
             }
+            var exchange = data.exchange();
+            if (exchange != null) exchange.finish(frame);
         } else {
             submitForm(state, pose, collector, camera, data, data.form(), null, false);
         }

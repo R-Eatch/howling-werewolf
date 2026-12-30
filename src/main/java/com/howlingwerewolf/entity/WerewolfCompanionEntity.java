@@ -14,6 +14,7 @@ import com.howlingwerewolf.companion.CompanionMode;
 import com.howlingwerewolf.companion.CompanionRecord;
 import com.howlingwerewolf.companion.CompanionRules;
 import com.howlingwerewolf.companion.CompanionSavedData;
+import com.howlingwerewolf.companion.CompanionSorting;
 import com.howlingwerewolf.content.ModItems;
 import com.howlingwerewolf.ability.MoonbloodSurgeAbility;
 import com.howlingwerewolf.content.ModSounds;
@@ -93,8 +94,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     private long nextIdleLine;
     private boolean merchantTimeWarning;
     private long nextMerchantTrade;
-    private String merchantClassicSkin;
-    private String merchantModernSkin;
+    private ModernSkin merchantCoat = ModernSkin.ASHEN;
     private final FactionExplorerMaps explorerMaps = new FactionExplorerMaps();
     private final SimpleContainer merchantInventory = new SimpleContainer(CompanionRules.INVENTORY_SIZE);
     private final Set<BlockPos> openedContainers = new HashSet<>();
@@ -110,8 +110,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         expiresAt = level.getGameTime() + CompanionRules.MERCHANT_LIFETIME;
         resetIdleDialogue();
         if (!level.isClientSide()) {
-            merchantModernSkin = ModernSkin.values()[random.nextInt(ModernSkin.values().length)].skinId();
-            merchantClassicSkin = "howlingwerewolf:" + WerewolfSkin.values()[random.nextInt(WerewolfSkin.values().length)].getId();
+            merchantCoat = ModernSkin.values()[random.nextInt(ModernSkin.values().length)];
             refreshAppearance();
             setHealth(getMaxHealth());
         }
@@ -139,8 +138,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
         return ModernSkin.bySkinId(getNpcSkinId()) == null ? WerewolfModelSet.CLASSIC : WerewolfModelSet.MODERN;
     }
     @Override public ModernSkin getNpcCoat() {
-        ModernSkin coat = ModernSkin.bySkinId(getNpcSkinId());
-        return coat == null ? ModernSkin.ASHEN : coat;
+        return WerewolfSkin.classicFor(getNpcSkinId()).modern();
     }
     @Override public WerewolfForm getNpcForm() { return WerewolfForm.WEREWOLF; }
     @Nullable public CompanionRecord record() { return record; }
@@ -185,7 +183,8 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     public boolean isRecruited() { return entityData.get(RECRUITED); }
     public void refreshAppearance() {
         if (level().isClientSide()) return;
-        setSkin(record != null ? record.skin() : HWConfig.npcModelSet() == WerewolfModelSet.MODERN ? merchantModernSkin : merchantClassicSkin);
+        setSkin(record != null ? record.skin() : HWConfig.npcModelSet() == WerewolfModelSet.MODERN
+                ? merchantCoat.skinId() : WerewolfSkin.fromModern(merchantCoat).skinId());
     }
 
     public void bind(CompanionRecord record) {
@@ -337,7 +336,7 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
             if (restBedGoal != null) restBedGoal.resetSleepPeriodIfAwakeTime(level);
         }
         ServerPlayer player = owner();
-        if (player == null) { wakeUpFromBed(); CompanionManager.remember(this); discard(); return; }
+        if (player == null || CompanionManager.sheltered(player)) { park(); return; }
         if (moonbloodCrashPending && level.getGameTime() >= record.moonblood.surgeEnd()) {
             moonbloodCrashPending = false;
             applyMoonbloodCrash(player, level.getGameTime() - record.moonblood.surgeEnd());
@@ -583,7 +582,11 @@ public final class WerewolfCompanionEntity extends AbstractVillager implements W
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         if (!input.getBooleanOr("SharedTradeTable", false)) offers = null;
-        setSkin(input.getStringOr("CompanionSkin", getNpcSkinId()));
+        String savedSkin = input.getStringOr("CompanionSkin", "");
+        if (!savedSkin.isEmpty()) {
+            setSkin(savedSkin);
+            merchantCoat = getNpcCoat();
+        }
         explorerMaps.load(input);
     }
 

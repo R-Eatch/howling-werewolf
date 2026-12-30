@@ -15,6 +15,8 @@
     "NaturalSpawnerMixin",
     "EnchantmentHelperMixin",
     "MobMixin",
+    "SkillEffectMixin",
+    "PlayerSkillEffectsMixin",
     "LocateWatchtowerMixin",
     "WolfSpiritMixin",
     "InventoryMixin",

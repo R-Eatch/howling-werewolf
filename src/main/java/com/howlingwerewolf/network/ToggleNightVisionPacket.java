@@ -1,5 +1,6 @@
 package com.howlingwerewolf.network;
 
+import com.howlingwerewolf.ability.SkillUse;
 import com.howlingwerewolf.HowlingWerewolf;
 import com.howlingwerewolf.form.WerewolfFormService;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -20,6 +21,7 @@ public record ToggleNightVisionPacket() implements CustomPacketPayload {
     }
 
     public static void handle(ToggleNightVisionPacket packet, ServerPlayNetworking.Context context) {
-        WerewolfFormService.toggleNightVision(context.player());
+        var sender = context.player();
+        if (SkillUse.canAct(sender)) WerewolfFormService.toggleNightVision(sender);
     }
 }

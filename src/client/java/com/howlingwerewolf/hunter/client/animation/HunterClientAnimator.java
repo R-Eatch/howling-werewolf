@@ -124,7 +124,11 @@ public final class HunterClientAnimator {
 
     public static boolean isHumanHunter(Player player) {
         if (player == null || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
-        if (!HunterApi.isHunter(player)) return false;
+        if (player == net.minecraft.client.Minecraft.getInstance().player) {
+            if (!HunterApi.isHunter(player)) return false;
+        } else if (!CUES.containsKey(player) && !player.getMainHandItem().is(ModItems.SILVER_SWORD.get())
+                && !(player.getMainHandItem().getItem() instanceof HunterCrossbowItem)
+                && !(player.getOffhandItem().getItem() instanceof HunterCrossbowItem)) return false;
         return WerewolfApi.get(player).map(d -> d.getForm() == WerewolfForm.HUMAN).orElse(true);
     }
 

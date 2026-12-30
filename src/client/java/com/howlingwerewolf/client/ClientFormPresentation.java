@@ -14,7 +14,11 @@ import com.howlingwerewolf.client.animation.FormTransitionTiming.Part;
 import com.howlingwerewolf.client.animation.TransformAnimationStyle;
 import com.howlingwerewolf.network.SkillVisualPacket.Transform;
 import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -27,18 +31,26 @@ import java.util.function.BiFunction;
 /** Render-only transition curves for player bodies and third-person framing. */
 public final class ClientFormPresentation {
     private static final Map<Player, Change> CHANGES = new WeakHashMap<>();
+    private static @Nullable Player actor;
+    private static @Nullable CameraType previousView;
     private static final int CAMERA_TICKS = 18;
     private static final float MOTION_RECOVERY_TICKS = 18.0F;
 
-    public enum ClipMode { NONE, FULL, REVERSE, MOTION }
+    public enum ClipMode { NONE, FULL, REVERSE, MOTION, CINEMATIC }
 
     private static final class Change {
         private final Transform transform;
         private final long start;
+        private final TransformAnimationStyle style;
+        private final float duration;
+        private float lastYaw, yaw;
         private @Nullable TransitionPlan lastPlan;
         private FormTransitionTiming.Handoff handoff;
 
-        Change(Transform transform, long start) {
+        Change(Transform transform, long start, TransformAnimationStyle style, TransitionPlan plan) {
+            this.style = style;
+            this.duration = plan.duration();
+            handoff(plan);
             this.transform = transform;
             this.start = start;
         }
@@ -59,7 +71,12 @@ public final class ClientFormPresentation {
     public record TransitionPlan(FormTransitionRoute route, boolean playerOverlay, float duration,
                                  @Nullable DynamicAnimationClip clip, ClipMode mode, float clipStart,
                                  float motionStartSeconds) {
+        CinematicTransform cinematic() {
+            return mode == ClipMode.CINEMATIC ? CinematicTransform.forRoute(route) : null;
+        }
+
         public float handoffTick() {
+            if (mode == ClipMode.CINEMATIC) return cinematic().handoff;
             return mode == ClipMode.MOTION ? clipStart : route.handoffTick(duration);
         }
 
@@ -100,6 +117,10 @@ public final class ClientFormPresentation {
                                       BiFunction<WerewolfForm, Boolean, @Nullable DynamicAnimationClip> clips) {
         boolean modern = modelSet == WerewolfModelSet.MODERN;
         boolean overlay = modern && prefersOverlay;
+        if (style == TransformAnimationStyle.CINEMATIC) {
+            return new TransitionPlan(route, overlay, CinematicTransform.forRoute(route).duration,
+                    null, ClipMode.CINEMATIC, 0, 0);
+        }
         WerewolfForm target = route.to();
         float handoffTick = route.motionHandoffTick();
         DynamicAnimationClip clip = null;
@@ -151,10 +172,27 @@ public final class ClientFormPresentation {
         float motionWeight() { return plan.motionWeight(age); }
         float prepare() { return plan.prepare(age); }
         float recover() { return plan.recover(age); }
-        float outgoing(Part part) { return handoff.outgoing(part, age); }
+        float outgoing(Part part) {
+            var movie = plan.cinematic();
+            return movie == null ? handoff.outgoing(part, age) : movie.outgoing(part, age);
+        }
+
+        boolean morphing() {
+            return plan.cinematic() != null && !sharedBody() && drawsCustom(true) && drawsCustom(false);
+        }
+
+        boolean blendingSkeletons() {
+            if (plan.cinematic() == null || sharedBody()) return false;
+            float weight = outgoing(Part.BODY);
+            return weight > 0 && weight < 1;
+        }
 
         boolean drawsCustom(boolean outgoing) {
             if (!outgoing && authoredBody()) return clipStarted();
+            // A fully human skeleton can already carry the other model's coat.
+            var movie = plan.cinematic();
+            if (movie != null && movie.changesCoat() && !vanilla(outgoing ? from() : to())
+                    && movie.coat(Part.RIGHT_ARM, age) > 0) return true;
             for (Part part : Part.values()) {
                 if (outgoing ? outgoing(part) > 0 : outgoing(part) < 1) return true;
             }
@@ -171,36 +209,131 @@ public final class ClientFormPresentation {
     }
 
     static void reset() {
+        releaseCamera(Minecraft.getInstance());
         CHANGES.clear();
-        FirstPersonTransformAnimator.reset();
     }
 
-    static void start(Player player, Transform transform, long now) {
-        CHANGES.put(player, new Change(transform, now));
-        if (player instanceof AbstractClientPlayer clientPlayer) FirstPersonTransformAnimator.start(clientPlayer, transform, now);
+    static @Nullable CinematicTransform start(Player player, Transform transform, long now) {
+        Minecraft mc = Minecraft.getInstance();
+        if (player == actor) releaseCamera(mc);
+        boolean local = player == mc.player;
+        var route = FormTransitionRoute.between(transform.from(), transform.to());
+        if (route == null || !(player instanceof AbstractClientPlayer clientPlayer)) return null;
+        var style = HWClientConfig.transformAnimationStyle();
+        var data = WerewolfApi.get(player).orElse(null);
+        var model = WerewolfSkinRenderContext.getModelSet(clientPlayer);
+        var plan = plan(route, model, data != null && data.prefersModernPlayerModel(), style, DynamicAnimationResources::forForm);
+        Change change = new Change(transform, now, style, plan);
+        change.lastYaw = change.yaw = player.yBodyRot;
+        CHANGES.put(player, change);
+        if (local && HWClientConfig.cinematicTransformations() && eligible(player) && mc.getCameraEntity() == player) {
+            actor = player;
+            previousView = mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }
+        return plan.cinematic();
+    }
+
+    private static boolean eligible(Player player) {
+        return player.isAlive() && !player.isRemoved() && !player.isSpectator()
+                && !player.isInvisible() && !player.isSleeping();
+    }
+
+    static CameraType restoredView(CameraType current, @Nullable CameraType saved) {
+        // A manual perspective change always wins, including an early exit from a cutscene.
+        return saved != null && current == CameraType.THIRD_PERSON_FRONT ? saved : current;
+    }
+
+    private static void releaseCamera(Minecraft mc) {
+        if (previousView != null) {
+            CameraType current = mc.options.getCameraType();
+            CameraType restored = restoredView(current, previousView);
+            if (restored != current) mc.options.setCameraType(restored);
+        }
+        previousView = null;
+        actor = null;
+    }
+
+    static void tick(Minecraft mc) {
+        if (actor == null) return;
+        Change change = CHANGES.get(actor);
+        if (actor != mc.player || actor != mc.getCameraEntity() || actor.level() != mc.level
+                || !eligible(actor) || !HWClientConfig.cinematicTransformations()
+                || mc.options.getCameraType() != CameraType.THIRD_PERSON_FRONT
+                || change == null || change.age(actor, 0) >= change.duration
+                || change.age(actor, 0) > 2 && form(actor) != change.transform.to()) {
+            CHANGES.remove(actor);
+            releaseCamera(mc);
+        } else {
+            change.lastYaw = change.yaw;
+            float turn = Mth.wrapDegrees(actor.yBodyRot - change.yaw);
+            change.yaw += Mth.clamp(turn * .32F, -12, 12);
+        }
+    }
+
+    static boolean playing(Entity player, long start) {
+        if (!(player instanceof Player p) || !eligible(p)) return false;
+        Change change = CHANGES.get(p);
+        return change != null && change.style == TransformAnimationStyle.CINEMATIC && change.start == start;
+    }
+
+    public record CameraShot(float yaw, float pitch, Vec3 pivot, float distance, float roll, float lens) {}
+
+    public static @Nullable CameraShot cameraShot(Entity entity, float partialTick) {
+        if (actor == null || actor != entity || Minecraft.getInstance().options.getCameraType() != CameraType.THIRD_PERSON_FRONT)
+            return null;
+        Change change = CHANGES.get(actor);
+        if (change == null || change.style != TransformAnimationStyle.CINEMATIC) return null;
+        float age = change.age(actor, partialTick);
+        if (age >= change.duration) return null;
+        var shot = change.lastPlan.cinematic().shot(age, ClientEffectStyle.current().usesScreenEffects());
+        float body = Mth.lerp(partialTick, change.lastYaw, change.yaw);
+        Vec3 axis = Vec3.directionFromRotation(0, body);
+        Vec3 pivot = axis.scale(shot.forward()).add(shot.lateral() * axis.z, shot.focus(), -shot.lateral() * axis.x);
+        return new CameraShot(body + 180 + shot.yawOffset(), shot.pitch(), pivot, shot.distance(), shot.roll(), shot.lens());
     }
 
     public static WerewolfForm form(Player player) {
         return WerewolfApi.get(player).map(data -> data.getForm()).orElse(WerewolfForm.HUMAN);
     }
 
+    /** First and third person read the same change, including its start tick and captured style. */
+    static @Nullable FirstPersonTransformAnimator.Frame handFrame(AbstractClientPlayer player, float partialTick) {
+        // A manual exit from the automatic camera cancels the entire animation on the next tick.
+        if (player == actor || Minecraft.getInstance().player != player || !eligible(player)) return null;
+        var change = CHANGES.get(player);
+        if (change == null || change.style == TransformAnimationStyle.CLASSIC || form(player) != change.transform.to())
+            return null;
+        float age = change.age(player, partialTick);
+        var movie = change.lastPlan.cinematic();
+        if (movie == null) return FirstPersonTransformAnimator.dynamic(change.transform.from(), change.transform.to(), age);
+        if (age >= movie.duration) return null;
+        return movie.handFrame(age, player.getMainArm() == HumanoidArm.RIGHT);
+    }
+
     static @Nullable Frame frame(AbstractClientPlayer player, float partialTick) {
-        if (WerewolfSkinRenderContext.isPreview(player) || player.isSpectator() || player.isInvisible()) return null;
+        if (WerewolfSkinRenderContext.isPreview(player)) return WerewolfSkinRenderContext.previewFrame(player);
+        if (player.isSpectator() || player.isInvisible()
+                || FirstPersonBodyCompat.active(null)) return null;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != player.level() || mc.getCameraEntity() == player && mc.options.getCameraType().isFirstPerson()) {
             return null;
         }
         Change change = CHANGES.get(player);
-        if (change == null) return null;
+        if (change == null || !eligible(player)) return null;
         FormTransitionRoute route = FormTransitionRoute.between(change.transform.from(), change.transform.to());
         if (route == null) return null;
         var data = WerewolfApi.get(player).orElse(null);
         WerewolfForm target = route.to();
         if (data == null || data.getForm() != target) return null;
         WerewolfModelSet modelSet = data.getModelSet();
-        var plan = plan(route, modelSet, data.prefersModernPlayerModel(), HWClientConfig.transformAnimationStyle(),
-                DynamicAnimationResources::forForm);
+        boolean overlay = modelSet == WerewolfModelSet.MODERN && data.prefersModernPlayerModel();
         float age = change.age(player, partialTick);
+        if (age >= change.duration) {
+            CHANGES.remove(player);
+            return null;
+        }
+        var plan = plan(route, modelSet, overlay, change.style, DynamicAnimationResources::forForm);
         if (age >= plan.duration()) return null;
         return new Frame(plan, modelSet == WerewolfModelSet.MODERN, age, change.handoff(plan));
     }

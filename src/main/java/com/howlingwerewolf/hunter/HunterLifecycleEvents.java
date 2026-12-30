@@ -12,9 +12,21 @@ public final class HunterLifecycleEvents {
         sync(player);
     }
 
-    public static void onRespawn(ServerPlayer player) {
+    public static void copy(ServerPlayer oldPlayer, ServerPlayer player) {
+        HunterApi.get(oldPlayer).ifPresent(oldData -> {
+            HunterData copy = new HunterData();
+            copy.copyFrom(oldData);
+            player.setAttached(com.howlingwerewolf.capability.ModAttachments.HUNTER, copy);
+        });
+    }
+
+    public static void onRespawn(ServerPlayer player, boolean endConquered) {
         HunterApi.get(player).ifPresent(data -> {
-            data.clearActiveSkillBuffs();
+            if (!endConquered) {
+                data.clearActiveSkillBuffs();
+                com.howlingwerewolf.trial.PlayerActivities.endHunterActivities(player);
+                com.howlingwerewolf.hunter.ability.HunterAbilityService.endCasts(player);
+            }
             HunterNetwork.sync(player, data);
         });
     }
@@ -25,7 +37,7 @@ public final class HunterLifecycleEvents {
 
     public static void onStartTracking(ServerPlayer observer, ServerPlayer target) {
         HunterApi.get(target).ifPresent(data -> ModNetwork.sendToPlayer(observer,
-                HunterNetwork.createSyncPacket(target.getId(), data)));
+                HunterNetwork.publicPacket(target.getId(), data)));
     }
 
     private static void sync(ServerPlayer player) {

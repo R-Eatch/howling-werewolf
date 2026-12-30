@@ -54,8 +54,9 @@ public final class FabricEvents {
         ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(Event.DEFAULT_PHASE, lifecyclePhase);
         ServerPlayerEvents.AFTER_RESPAWN.register(lifecyclePhase, (oldPlayer, player, alive) -> {
             WerewolfCapabilityEvents.copy(oldPlayer, player, alive);
+            HunterLifecycleEvents.copy(oldPlayer, player);
             WerewolfCapabilityEvents.restoreAndSync(player);
-            HunterLifecycleEvents.onRespawn(player);
+            HunterLifecycleEvents.onRespawn(player, alive);
         });
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
             WerewolfCapabilityEvents.restoreAndSync(player);
@@ -64,8 +65,10 @@ public final class FabricEvents {
         EntityTrackingEvents.START_TRACKING.register((entity, observer) -> {
             if (entity instanceof ServerPlayer target) {
                 HunterLifecycleEvents.onStartTracking(observer, target);
-                WerewolfApi.get(target).ifPresent(data ->
-                        ModNetwork.sendToPlayer(observer, ModNetwork.createSyncPacket(target.getId(), data)));
+                WerewolfApi.get(target).ifPresent(data -> {
+                    ModNetwork.sendToPlayer(observer, ModNetwork.publicPacket(target.getId(), data));
+                    com.howlingwerewolf.network.InstinctSyncPacket.sendPublicTo(observer, target, data.instinct());
+                });
             }
             if (entity instanceof LivingEntity target) BloodyBiteWound.trackWound(observer, target);
             if (entity instanceof Wolf wolf) WolfSpiritRegistry.trackSpirit(observer, wolf);

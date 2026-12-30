@@ -30,6 +30,7 @@ public final class ClientEvents {
         if (minecraft.player == null || minecraft.level == null) {
             lastClientDimension = null;
             dimensionResyncTicks = -1;
+            ClientPerception.clear();
             com.howlingwerewolf.client.wheel.ClientSkillWheel.onLogout();
             secondDimensionResyncTicks = -1;
             return;
@@ -40,6 +41,7 @@ public final class ClientEvents {
         ResourceKey<Level> currentDimension = minecraft.level.dimension();
         if (lastClientDimension == null || !lastClientDimension.equals(currentDimension)) {
             lastClientDimension = currentDimension;
+            ClientPerception.clear();
             ClientPacketHandlers.clearPendingSyncs();
             // Server-side dimension events may sync before the client has finished swapping its
             // LocalPlayer/Level. Request authoritative state shortly afterwards, then once more

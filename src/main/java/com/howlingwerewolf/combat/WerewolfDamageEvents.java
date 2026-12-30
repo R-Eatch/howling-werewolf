@@ -1,5 +1,6 @@
 package com.howlingwerewolf.combat;
 
+import com.howlingwerewolf.identity.Identity;
 import com.howlingwerewolf.HWConfig;
 import com.howlingwerewolf.WerewolfAbility;
 import com.howlingwerewolf.WerewolfForm;
@@ -54,8 +55,8 @@ public final class WerewolfDamageEvents {
         if (guard.canceled()) return false;
         amount = HunterCombatEvents.applyHunterWeaponDamage(target, source, guard.amount());
         if (source.is(DamageTypes.PLAYER_ATTACK) && source.getEntity() instanceof ServerPlayer attacker
-                && !ClawCombatEvents.isApplyingSplash(source, target) && !BloodyBiteAbility.isApplyingDamage(source, target)) {
-            if (HunterCombatEvents.isUnqualifiedHunterWeapon(attacker, attacker.getMainHandItem())) return false;
+                && !ClawCombatEvents.isApplyingSplash(source, target) && !BloodyBiteAbility.isApplyingDamage(source, target)
+                && !HunterCombatEvents.isUnqualifiedHunterWeapon(attacker, attacker.getMainHandItem())) {
             WerewolfData data = WerewolfApi.get(attacker).orElse(null);
             if (data != null && data.isTransformed()) {
                 float rawDamage = amount * attackMultiplier(data);
@@ -90,6 +91,12 @@ public final class WerewolfDamageEvents {
         return target.level() instanceof ServerLevel level && target.hurtServer(level, source, amount);
     }
 
+    public static boolean isMaxBeastImmune(WerewolfData data) {
+        return data.isWerewolf() && data.isTransformed() && data.isBeastMode()
+                && data.getLevel() >= WerewolfData.getMaxLevel()
+                && data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) >= WerewolfTreeSkill.DEFENSE.maxRank();
+    }
+
     private static boolean rejectEarly(LivingEntity target, DamageSource source, float amount) {
         if (!(target instanceof ServerPlayer victim)) return false;
         WerewolfData data = WerewolfApi.get(victim).orElse(null);
@@ -102,13 +109,14 @@ public final class WerewolfDamageEvents {
                             || infectionSource instanceof TribeWerewolfEntity
                             || infectionSource instanceof SettlementLeaderEntity leader && !leader.isWarden())
                     ? HWConfig.FERAL_WEREWOLF_INFECTION_CHANCE.get() : -1.0D;
-            if (infectionChance >= 0.0D && victim.getRandom().nextDouble() < infectionChance) {
+            if (infectionChance >= 0.0D && amount > 0.0F
+                    && com.howlingwerewolf.identity.IdentityTransitions.canBeInfected(victim)
+                    && victim.getRandom().nextDouble() < infectionChance) {
                 WerewolfFormService.infectFromBite(victim, data);
             }
         }
         if (!data.isWerewolf() || !data.isTransformed()) return false;
-        boolean killImmune = source.is(DamageTypes.GENERIC_KILL)
-                && data.isBeastMode() && data.getLevel() >= WerewolfData.getMaxLevel();
+        boolean killImmune = source.is(DamageTypes.GENERIC_KILL) && isMaxBeastImmune(data);
         boolean fallImmune = source.is(DamageTypes.FALL)
                 && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) >= 2;
         return killImmune || fallImmune || naturalReduction(victim, data, source) >= 1.0D;
@@ -116,13 +124,18 @@ public final class WerewolfDamageEvents {
 
     private static double naturalReduction(ServerPlayer victim, WerewolfData data, DamageSource source) {
         if (source.is(DamageTypes.GENERIC_KILL)) return 0.0D;
-        double rawReduction = data.getLevel() * 0.02D + data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) * 0.08D;
-        int armorPieces = data.getForm() == WerewolfForm.WEREWOLF && data.hasAbility(WerewolfAbility.ARMORED_INSTINCT)
-                ? WerewolfAttributeModifiers.countArmorBearingPieces(victim) : 0;
-        double armorSuppression = Math.max(0.0D, 1.0D - armorPieces * 0.25D);
-        double cap = data.isBeastMode() ? 1.0D : 0.90D;
-        double formMultiplier = data.isBeastMode() ? BEAST_DEFENSE_MULTIPLIER : 1.0D;
-        double reduction = Math.min(cap, rawReduction * armorSuppression * formMultiplier);
+        double reduction;
+        if (isMaxBeastImmune(data)) {
+            reduction = 1.0D;
+        } else {
+            double rawReduction = data.getLevel() * 0.02D + data.getTreeSkillRank(WerewolfTreeSkill.DEFENSE) * 0.08D;
+            int armorPieces = data.getForm() == WerewolfForm.WEREWOLF && data.hasAbility(WerewolfAbility.ARMORED_INSTINCT)
+                    ? WerewolfAttributeModifiers.countArmorBearingPieces(victim) : 0;
+            double armorSuppression = Math.max(0.0D, 1.0D - armorPieces * 0.25D);
+            double cap = data.isBeastMode() ? 0.99D : 0.90D;
+            double formMultiplier = data.isBeastMode() ? BEAST_DEFENSE_MULTIPLIER : 1.0D;
+            reduction = Math.min(cap, rawReduction * armorSuppression * formMultiplier);
+        }
         return source.is(DamageTypes.FELL_OUT_OF_WORLD) ? reduction * 0.5D : reduction;
     }
 
@@ -133,14 +146,21 @@ public final class WerewolfDamageEvents {
         damage = HunterCrossbowItem.damage(victim, source, skilled.damage());
         if (victim instanceof ServerPlayer player) {
             WerewolfData data = WerewolfApi.get(player).orElse(null);
-            if (data != null && data.isWerewolf() && data.isTransformed()) {
-                if (source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
-                if (!HunterAbilityService.isApplyingJudgmentBurst() && !HunterCrossbowItem.firedArrow(source)
+            boolean nativeWolf = data != null && data.isWerewolf() && data.isTransformed();
+            if (nativeWolf || Identity.exposedWolf(player)) {
+                boolean judgmentBurst = HunterAbilityService.isApplyingJudgmentBurst();
+                boolean eclipseVoid = HunterCombatEvents.isEclipseVoidSource(source);
+                if (nativeWolf && source.is(DamageTypeTags.IS_FIRE)) damage *= WEREWOLF_FIRE_MULTIPLIER;
+                if (!judgmentBurst && !HunterCrossbowItem.firedArrow(source)
                         && source.getEntity() instanceof LivingEntity attacker && attacker.getMainHandItem().is(ModTags.SILVER_WEAPONS)) {
-                    if (!HunterCombatEvents.isEclipseVoidSource(source)) damage *= HWConfig.silverWeaponWerewolfMultiplier();
+                    if (!eclipseVoid) damage *= HWConfig.silverWeaponWerewolfMultiplier();
                     if (damage > 0.0F) player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
                 }
-                if (!source.is(DamageTypes.GENERIC_KILL)) {
+            }
+            if (nativeWolf) {
+                if (source.is(DamageTypes.GENERIC_KILL)) {
+                    if (isMaxBeastImmune(data)) damage = 0.0F;
+                } else {
                     double reduction = naturalReduction(player, data, source);
                     if (reduction < 1.0D) {
                         reduction = HunterAbilityService.applyHawkeyeNaturalDrPierce(skilled.hawkeyeLevel(), reduction);
@@ -149,12 +169,16 @@ public final class WerewolfDamageEvents {
                 }
                 if (source.is(DamageTypes.FALL)
                         && data.getTreeSkillRank(WerewolfTreeSkill.FALL_RESISTANCE) == 1) damage *= 0.5F;
-            } else if (!source.is(DamageTypes.GENERIC_KILL)) {
+            }
+            // A provider can explicitly authorise both paths. Single-path damage order is unchanged.
+            if (!source.is(DamageTypes.GENERIC_KILL)) {
                 HunterData hunter = HunterApi.get(player).orElse(null);
-                if (hunter != null && hunter.isHunter()) {
-                    double reduction = hunter.getTier().naturalDamageReduction();
-                    if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) reduction *= 0.5D;
-                    damage *= (float) (1.0D - reduction);
+                if (hunter != null && hunter.isHunter() && hunter.hunterPathEnabled()) {
+                    double hunterDr = hunter.rank().naturalDamageReduction();
+                    if (hunterDr > 0.0D) {
+                        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) hunterDr *= 0.5D;
+                        damage *= (float) (1.0D - hunterDr);
+                    }
                     damage = HunterAbilityService.applyMoonJudgmentAegis(player, hunter, source, damage);
                 }
             }

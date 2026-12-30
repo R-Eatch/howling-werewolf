@@ -13,6 +13,10 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.Player;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -41,6 +45,32 @@ abstract class FormCameraMixin {
     @Shadow @Final private Vector3f left;
     @Shadow private Entity entity;
     @Shadow private boolean isPanoramicMode;
+    @Shadow private boolean detached;
+    @Shadow protected abstract void setPosition(Vec3 position);
+    @Shadow protected abstract void setRotation(float yaw, float pitch);
+    @Shadow protected abstract void move(float distance, float vertical, float lateral);
+    @Shadow private float getMaxZoom(float distance) { throw new AssertionError(); }
+
+    // Move the pivot first, then let vanilla shorten the boom at walls along the new view axis.
+    @Inject(method = "alignWithEntity", at = @At("TAIL"))
+    private void howling$frameTransformation(float partialTick, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!detached || mc.options.getCameraType() != net.minecraft.client.CameraType.THIRD_PERSON_FRONT
+                || (Object) this != mc.gameRenderer.mainCamera() || entity == null) return;
+        var shot = ClientFormPresentation.cameraShot(entity, partialTick);
+        if (shot == null) return;
+        Vec3 pivot = entity.getPosition(partialTick).add(shot.pivot());
+        // The pivot itself now travels ahead of the feet. Clip that path as well as the boom.
+        Vec3 anchor = entity.getPosition(partialTick).add(0, shot.pivot().y, 0);
+        if (pivot.distanceToSqr(anchor) > 1.0E-6) {
+            var hit = entity.level().clip(new ClipContext(anchor, pivot, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity));
+            if (hit.getType() != HitResult.Type.MISS) pivot = anchor.lerp(hit.getLocation(), .8);
+        }
+        setPosition(pivot);
+        setRotation(shot.yaw(), shot.pitch());
+        howling$applyRoll(shot.roll());
+        move(-getMaxZoom(shot.distance()), 0, 0);
+    }
     @Shadow private float eyeHeight;
     @Shadow private float eyeHeightOld;
     @Unique private Player howling$player;

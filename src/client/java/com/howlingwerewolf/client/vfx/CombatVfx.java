@@ -23,33 +23,13 @@ import static com.howlingwerewolf.client.vfx.VfxMath.*;
 public final class CombatVfx {
     public static final int CLAW_TICKS = VfxTuning.CLAW_TICKS;
 
+    /** A short refraction at the pressure front. No emissive shell or scene lights. */
     public static void seismicHowl(Batch vp, Vec3 cam, Layers layers, SeismicHowl howl, double age, boolean firstPerson) {
-        int color = formColor(howl.form()), light = formLight(howl.form());
-        double f = fade(age, VfxTuning.HOWL_DURATION);
         double t = age / VfxTuning.HOWL_WAVE_TICKS;
-        double radius = 0.45 + (howl.radius() - 0.45) * ease(t);
-        Vec3 ground = howl.feet().add(0, 0.065, 0);
-        Vec3 throat = howl.feet().add(0, howl.eyeHeight(), 0);
-        double pulse = f * (0.83 - 0.17 * Math.cos(age * TAU / 10));
-        drawGroundSigil(vp, cam, ground, howl.radius() * (0.29 + 0.21 * ease(age / 6)), -age * 0.052,
-                age / 20, pulse, age / VfxTuning.HOWL_DURATION, SIGIL_VORTEX, color, 0.0, light, 1.0);
-        drawGroundSigil(vp, cam, ground.add(0, 0.022, 0), radius, 0.0, age / 20, f * 0.7,
-                ease(t), SIGIL_FRACTURE, color, 1.2, light, 1.0);
-        if (t < 1) {
-            drawDomeShell(vp, cam, ground, radius, (1.1 + howl.eyeHeight()) * (1 - 0.75 * t),
-                    age / 20, (firstPerson ? 0.22 : 0.55) * (1 - t), t, color, light, false);
-            if (HWClientConfig.skillScreenEffects()) {
-                vp.addShockwave(throat, radius, (firstPerson ? 0.38 : 0.76) * (1 - t), 0.07, 0.52, 0);
-            }
-        }
-        if (!firstPerson) {
-            Vec3 crest = throat.add(0, 1.1 + 0.46 * ease(age / 10), 0);
-            drawCelestial(vp, cam, crest, 0.52 + 0.19 * pulse, age / 20, f,
-                    age / VfxTuning.HOWL_DURATION, CELESTIAL_FULLMOON, color, pulse, light, 0.52);
-            orbitRing(layers.glow(), crest, 0.88, age, 0.3, 0.52, light, f);
-            if (age < 17) shards3D(layers.glow(), throat, age, 0.65, howl.radius() * 0.63, color, light, 18, 17);
-        }
-        vp.addLight(throat, howl.radius() * 1.38, light, pulse * (firstPerson ? 0.44 : 0.86));
+        if (t >= 1 || !HWClientConfig.skillScreenEffects()) return;
+        double radius = VfxTuning.howlRadius(howl.radius(), age);
+        vp.addShockwave(howl.feet().add(0, 0.24, 0), radius,
+                (firstPerson ? 0.075 : 0.16) * (1 - t), 0.038, 0.28, 0);
     }
 
     public static void moonbloodBurst(Batch vp, Vec3 cam, Layers layers, Vec3 feet, double age, boolean firstPerson) {
