@@ -293,7 +293,10 @@ public final class SilverForgeBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+        CompoundTag tag = saveWithoutMetadata();
+        // 1.20.1 converts an empty update tag to null. Keep the final clear visible to clients.
+        tag.putInt("PlacedContract", placedContract);
+        return tag;
     }
 
     @Nullable
