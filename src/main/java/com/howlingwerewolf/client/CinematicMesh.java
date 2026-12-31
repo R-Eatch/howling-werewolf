@@ -116,16 +116,18 @@ final class CinematicMesh {
                 human(pose, Part.LEFT_LEG, human.leftLeg, human.leftPants);
             } else {
                 var root = FormTransitionRender.root(model);
-                if (root != null) visit(root, pose, Part.BODY, 0, false, "root");
+                if (root != null) visit(root, pose, Part.BODY, 0, false, "root", null);
             }
         }
 
         private void human(PoseStack pose, Part part, ModelPart base, ModelPart clothing) {
-            visit(base, pose, part, 0, false, "base");
-            visit(clothing, pose, part, 0, true, "clothing");
+            // Each skin layer is a child of its limb. Capture it once in the
+            // parent pose and mark it for the same moving seam as the base skin.
+            visit(base, pose, part, 0, false, "base", clothing);
         }
 
-        private void visit(ModelPart bone, PoseStack pose, Part part, int slot, boolean detail, String owner) {
+        private void visit(ModelPart bone, PoseStack pose, Part part, int slot, boolean detail, String owner,
+                           ModelPart clothing) {
             if (!bone.visible || !BlockbenchModel.hasRenderScale(bone)) return;
             pose.pushPose();
             try {
@@ -138,6 +140,10 @@ final class CinematicMesh {
                     }
                 }
                 for (var child : bone.children.entrySet()) {
+                    if (child.getValue() == clothing) {
+                        visit(clothing, pose, part, slot, true, "clothing", null);
+                        continue;
+                    }
                     String name = child.getKey();
                     Part next = FormTransitionRender.region(name, part);
                     int index = switch (name) {
@@ -159,7 +165,7 @@ final class CinematicMesh {
                         case "real_tail" -> "tail_base";
                         default -> name.startsWith("cube_") ? owner : name;
                     };
-                    visit(child.getValue(), pose, next, index, decoration, key);
+                    visit(child.getValue(), pose, next, index, decoration, key, null);
                 }
             } finally {
                 pose.popPose();
