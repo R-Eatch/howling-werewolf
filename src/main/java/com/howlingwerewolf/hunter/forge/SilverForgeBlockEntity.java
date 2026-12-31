@@ -293,7 +293,10 @@ public final class SilverForgeBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
-        return saveWithoutMetadata(provider);
+        CompoundTag tag = saveWithoutMetadata(provider);
+        // The 1.21.1 client skips empty updates. Send zero when the last offering is removed.
+        tag.putInt("PlacedContract", placedContract);
+        return tag;
     }
 
     @Nullable
